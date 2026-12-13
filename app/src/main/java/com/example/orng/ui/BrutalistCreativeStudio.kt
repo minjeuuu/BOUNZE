@@ -3002,7 +3002,7 @@ private fun TrackGridPicker(
             Box(modifier = Modifier.weight(1f)) {
                 if (coverSearch.isEmpty()) {
                     Text(
-                        text = "Search cover by song, artist, or album…",
+                        text = "Search cover by song, artist, or album...",
                         style = MaterialTheme.typography.labelSmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,

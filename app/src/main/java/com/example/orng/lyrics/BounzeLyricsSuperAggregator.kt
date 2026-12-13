@@ -1278,7 +1278,7 @@ object BounzeLyricsSuperAggregator {
     private suspend fun fetchQqMusicSynced(title: String, artist: String, durationSec: Int): UnifiedSyncedLyrics? {
         val searchJson = getText(
             "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=${enc("$artist $title")}&p=1&n=4&format=json",
-            headers = mapOf("Referer" to "https://y.qq.com/")
+            extraHeaders = mapOf("Referer" to "https://y.qq.com/")
         ) ?: return null
         val songList = runCatching {
             JSONObject(searchJson).optJSONObject("data")?.optJSONObject("song")?.optJSONArray("list")
@@ -1296,7 +1296,7 @@ object BounzeLyricsSuperAggregator {
         if (bestMid.isBlank()) return null
         val lrcJson = getText(
             "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=${enc(bestMid)}&format=json&nobase64=0",
-            headers = mapOf("Referer" to "https://y.qq.com/")
+            extraHeaders = mapOf("Referer" to "https://y.qq.com/")
         ) ?: return null
         val root = runCatching { JSONObject(lrcJson) }.getOrNull() ?: return null
         val rawLrc = decodeBase64Utf8(root.optString("lyric"))
@@ -1339,7 +1339,7 @@ object BounzeLyricsSuperAggregator {
     private suspend fun fetchMiguSynced(title: String, artist: String): UnifiedSyncedLyrics? {
         val searchJson = getText(
             "https://pd.musicapp.migu.cn/MIGUM3.0/v1.0/content/search_all.do?text=${enc("$artist $title")}&pageNo=1&pageSize=3&searchSwitch=%7B%22song%22:1%7D",
-            headers = mapOf("Referer" to "https://music.migu.cn/")
+            extraHeaders = mapOf("Referer" to "https://music.migu.cn/")
         ) ?: return null
         val lrcUrl = Regex(""""lyricUrl"\s*:\s*"(https?://[^"]+)"""").find(searchJson)?.groupValues?.getOrNull(1) ?: return null
         val raw = getText(lrcUrl.replace("\\/", "/")) ?: return null
@@ -1351,7 +1351,7 @@ object BounzeLyricsSuperAggregator {
     private suspend fun fetchBilibiliBcc(title: String, artist: String): UnifiedSyncedLyrics? {
         val searchJson = getText(
             "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${enc("$artist $title")}&page=1",
-            headers = mapOf("Referer" to "https://www.bilibili.com/")
+            extraHeaders = mapOf("Referer" to "https://www.bilibili.com/")
         ) ?: return null
         val bvid = Regex(""""bvid"\s*:\s*"(BV[0-9A-Za-z]+)"""").find(searchJson)?.groupValues?.getOrNull(1) ?: return null
         val viewJson = getText("https://api.bilibili.com/x/web-interface/view?bvid=$bvid") ?: return null

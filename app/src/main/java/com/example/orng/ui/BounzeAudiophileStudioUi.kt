@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.orng.audio.AiPackInstallStatus
 import com.example.orng.audio.AudioAnalysisBus
 import com.example.orng.audio.AudioFidelityTier
 import com.example.orng.audio.AudioHapticsMode
@@ -388,9 +389,10 @@ fun BounzeAudiophileProLabDialog(
     val rightThresholds = remember { mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
 
     // On-Demand AI Packs state
-    val aiPacks by BounzeAiPackManager.packs.collectAsState()
+    val aiPacks by BounzeAiPackManager.packStates.collectAsState()
+    val mlThermal = remember(aiPacks) { BounzeAiPackManager.readDeviceThermalAndMemory(context) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        BounzeAiPackManager.refreshStatus(context)
+        BounzeAiPackManager.refreshStates(context)
     }
 
     val stemState by BounzeAudiophileEngine.stemMix.collectAsState()
@@ -821,7 +823,7 @@ fun BounzeAudiophileProLabDialog(
                     }
                 }
 
-                else -> {
+                2 -> {
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1186,9 +1188,9 @@ fun BounzeAudiophileProLabDialog(
                     }
                 }
 
-                4 -> {
+                else -> {
                     // On-Demand Offline AI & DSP Packs Manager (Zero Base-APK Bloat)
-                    val totalMb = BounzeAiPackManager.totalInstalledBytes(context) / (1024.0 * 1024.0)
+                    val totalMb = mlThermal.totalPackStorageMb
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1197,7 +1199,7 @@ fun BounzeAudiophileProLabDialog(
                     ) {
                         LabSectionCard(title = "ON-DEMAND AI & DSP PACKS", bg = Color(0xFFCCFF00)) {
                             Text(
-                                text = "INSTALLED STORAGE: ${String.format(Locale.US, "%.1f MB", totalMb)} | ${aiPacks.count { it.isInstalled }} / ${aiPacks.size} PACKS READY",
+                                text = "STORAGE: ${String.format(Locale.US, "%.1f MB", totalMb)} | ${aiPacks.count { it.status == AiPackInstallStatus.INSTALLED }} / ${aiPacks.size} READY | RAM ${String.format(Locale.US, "%.1f GB", mlThermal.availRamGb)} FREE (${mlThermal.thermalStatusLabel})",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black
@@ -1213,35 +1215,37 @@ fun BounzeAudiophileProLabDialog(
 
                         aiPacks.forEach { st ->
                             val pack = st.descriptor
+                            val isBusy = st.status == AiPackInstallStatus.DOWNLOADING || st.status == AiPackInstallStatus.VERIFYING
+                            val isReady = st.status == AiPackInstallStatus.INSTALLED
                             LabSectionCard(title = "${pack.title.uppercase(Locale.US)} (${pack.approxSizeMb} MB)", bg = tokens.palette.surface) {
                                 Text(
                                     text = "${pack.category} | ${pack.subtitle}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = tokens.palette.inkMuted
                                 )
-                                if (st.isDownloading) {
+                                if (isBusy) {
                                     Text(
-                                        text = "DOWNLOADING: ${(st.progress * 100f).roundToInt()}%",
+                                        text = if (st.status == AiPackInstallStatus.VERIFYING) "VERIFYING SHA-256..." else "DOWNLOADING: ${(st.progress * 100f).roundToInt()}%",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                         color = tokens.palette.ink
                                     )
-                                } else if (!st.errorMessage.isNullOrBlank()) {
+                                } else if (st.errorText.isNotBlank()) {
                                     Text(
-                                        text = st.errorMessage,
+                                        text = st.errorText,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFB91C1C)
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     when {
-                                        st.isDownloading -> {
+                                        isBusy -> {
                                             NeoLabBtn("CANCEL DOWNLOAD", Color(0xFFFF9DE2), Modifier.fillMaxWidth()) {
                                                 BounzeAiPackManager.cancelDownload(pack.id)
                                             }
                                         }
-                                        st.isInstalled -> {
+                                        isReady -> {
                                             NeoLabBtn("INSTALLED & VERIFIED", Color(0xFFCCFF00), Modifier.weight(1f)) {
-                                                onShowToast("${pack.title} is installed (${st.installedBytes / 1024} KB)")
+                                                onShowToast("${pack.title} installed (${st.downloadedBytes / 1024} KB)")
                                             }
                                             NeoLabBtn("DELETE", Color(0xFFFF6B6B), Modifier.width(96.dp)) {
                                                 BounzeAiPackManager.deletePack(context, pack.id)
@@ -1250,10 +1254,8 @@ fun BounzeAudiophileProLabDialog(
                                         }
                                         else -> {
                                             NeoLabBtn("DOWNLOAD PACK (${pack.approxSizeMb} MB)", Color(0xFF7CD4FF), Modifier.fillMaxWidth()) {
-                                                labScope.launch {
-                                                    val ok = BounzeAiPackManager.downloadPack(context, pack.id)
-                                                    onShowToast(if (ok) "${pack.title} ready!" else "Download interrupted; tap again to resume")
-                                                }
+                                                BounzeAiPackManager.startDownload(context, pack.id)
+                                                onShowToast("Downloading ${pack.title}...")
                                             }
                                         }
                                     }
@@ -1765,6 +1767,34 @@ private fun StemSliderRow(
             valueRange = 0f..1.4f,
             colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent)
         )
+    }
+}
+
+@Composable
+private fun LabSectionCard(
+    title: String,
+    bg: Color,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = tokens.monoFont,
+                fontWeight = FontWeight.Black
+            ),
+            color = if (bg == tokens.palette.surface) tokens.palette.ink else Color(0xFF111111)
+        )
+        content()
     }
 }
 

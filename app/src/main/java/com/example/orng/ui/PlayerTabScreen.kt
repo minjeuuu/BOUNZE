@@ -42,6 +42,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -3716,9 +3719,9 @@ private fun PlayerLyricsModePanel(
 
         // Section 145 Floating Bottom Lyrics Utility Bar (Click-Only Translate Left | Provider Attribution Center | Click-Only Pronunciation Right)
         AnimatedVisibility(visible = !readerMode, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            val provLabel = remember(lyricsFetchStatus.lastProviderUsed, settings.preferredLyricsProvider) {
+            val provLabel = remember(lyricsFetchStatus.lastProviderUsed, settings.preferredLyricsProviderId) {
                 lyricsFetchStatus.lastProviderUsed?.label
-                    ?: settings.preferredLyricsProvider.takeIf { it.isNotBlank() && !it.equals("auto", ignoreCase = true) }
+                    ?: settings.preferredLyricsProviderId.takeIf { it.isNotBlank() && !it.equals("auto", ignoreCase = true) }
                     ?: "BOUNZE! Lyrics"
             }
             Row(

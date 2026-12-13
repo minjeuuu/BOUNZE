@@ -2558,7 +2558,7 @@ private fun LiveWebRadioScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     BounzeMascotLoader(
-                        label = "TUNING WORLD RADIO…",
+                        label = "TUNING WORLD RADIO...",
                         subLabel = "Scanning global stations"
                     )
                 }
@@ -3428,7 +3428,7 @@ private fun AestheticLiveTvScreen(
             item {
                 Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
                     BounzeMascotLoader(
-                        label = "LOADING LIVE TV…",
+                        label = "LOADING LIVE TV...",
                         subLabel = "Loading Live TV channels"
                     )
                 }

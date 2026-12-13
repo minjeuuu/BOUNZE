@@ -143,6 +143,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -3692,8 +3693,49 @@ private fun LazyListScope.RenderTracksByViewMode(
 ) {
     val cols = resolveGridColumns(viewMode, isTablet, isLargeTablet)
     if (cols == 1) {
+        val discByIndex = if (showTrackNumbers) {
+            tracks.map { it.discNumber.substringBefore('/').filter(Char::isDigit).toIntOrNull() ?: 1 }
+        } else emptyList()
+        val hasMultiDisc = discByIndex.distinct().size > 1
         itemsIndexed(tracks, key = { _, t -> t.id }) { idx, track ->
             val hasLrc = lyricsByTrack[track.id]?.lrcText?.isNotBlank() == true
+            val discNum = discByIndex.getOrNull(idx) ?: 1
+            val showDiscBanner = hasMultiDisc && (idx == 0 || discByIndex.getOrNull(idx - 1) != discNum)
+            if (showDiscBanner) {
+                val discTracks = tracks.filter {
+                    (it.discNumber.substringBefore('/').filter(Char::isDigit).toIntOrNull() ?: 1) == discNum
+                }
+                val tokens = LocalOrngTokens.current
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (idx == 0) 2.dp else 10.dp, bottom = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF111111))
+                        .border(2.dp, Color(0xFFCCFF00), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "DISC $discNum",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp
+                        ),
+                        color = Color(0xFFCCFF00)
+                    )
+                    Text(
+                        text = "${discTracks.size} TRACKS | ${formatTotalRuntime(discTracks)}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = Color.White.copy(alpha = 0.82f)
+                    )
+                }
+            }
             TrackRowCard(
                 track = track,
                 query = query,
@@ -5700,6 +5742,30 @@ internal fun TrackRowCard(
                             color = rowMuted,
                             maxLines = 1,
                             softWrap = false
+                        )
+                    }
+                }
+            }
+            if (isCurrent) {
+                val liveTel by com.example.orng.audio.AudioAnalysisBus.telemetry.collectAsState()
+                val activeLevel = liveTel.overallEnergy.coerceIn(0f, 1f)
+                val b1 = (0.35f + liveTel.bassEnergy * 0.65f).coerceIn(0.28f, 1f)
+                val b2 = (0.28f + activeLevel * 0.72f).coerceIn(0.28f, 1f)
+                val b3 = (0.32f + liveTel.trebleEnergy * 0.68f).coerceIn(0.28f, 1f)
+                Row(
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .height(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    listOf(b1, b2, b3).forEach { frac ->
+                        Box(
+                            modifier = Modifier
+                                .width(3.5.dp)
+                                .height((18f * frac).dp)
+                                .clip(RoundedCornerShape(1.5.dp))
+                                .background(Color(0xFF111111))
                         )
                     }
                 }

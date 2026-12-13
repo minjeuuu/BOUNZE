@@ -249,6 +249,53 @@ fun AuthSignInDialog(
         }
     }
 
+    var showUnifiedGoogleYtAuth by remember { mutableStateOf(false) }
+    var unifiedGoogleLoginHint by remember { mutableStateOf("") }
+
+    if (showUnifiedGoogleYtAuth) {
+        val oauthUrl = remember(context, unifiedGoogleLoginHint) {
+            com.example.orng.online.YouTubePersonalLibraryClient.buildSupabaseYouTubeOAuthUrl(
+                supabaseUrl = GoogleAuthManager.getVerifiedBaseUrl(context),
+                redirectUri = "bounze://auth/callback",
+                loginHint = unifiedGoogleLoginHint
+            )
+        }
+        InAppYouTubeOAuthDialog(
+            authUrl = oauthUrl,
+            callbackSchemes = setOf("bounze", "dev.minjeuuu.bounze", "com.anmnso.bounze", "orng"),
+            onOAuthCallbackUri = { uri ->
+                val frag = uri.fragment.orEmpty()
+                val fragMap = frag.split("&").mapNotNull { part ->
+                    val idx = part.indexOf('=')
+                    if (idx > 0) part.substring(0, idx) to android.net.Uri.decode(part.substring(idx + 1)) else null
+                }.toMap()
+                val pTok = fragMap["provider_token"].orEmpty()
+                    .ifBlank { uri.getQueryParameter("provider_token").orEmpty() }
+                val pRef = fragMap["provider_refresh_token"].orEmpty()
+                    .ifBlank { uri.getQueryParameter("provider_refresh_token").orEmpty() }
+                if (pTok.isNotBlank()) {
+                    com.example.orng.online.YouTubePersonalLibraryClient.saveGoogleProviderTokens(context, pTok, pRef)
+                }
+                GoogleAuthManager.handleOAuthCallbackUri(
+                    context = context,
+                    uri = uri,
+                    scope = scope,
+                    onAuthSuccess = { snap ->
+                        isBusy = false
+                        showUnifiedGoogleYtAuth = false
+                        onAccountChanged(snap)
+                        onShowToast("Google & YouTube Music connected (${snap.displayName})")
+                        onDismiss()
+                    }
+                )
+            },
+            onDismiss = {
+                showUnifiedGoogleYtAuth = false
+                isBusy = false
+            }
+        )
+    }
+
     BounzeFullBleedDialog(onDismissRequest = onDismiss, compactCardMaxWidth = 580.dp) {
         BackHandler(enabled = true) { onDismiss() }
 
@@ -491,18 +538,8 @@ fun AuthSignInDialog(
                                     if (!account.hasYouTubeAccess && cloudConfigured) {
                                         BrutalMechanicalButton(
                                             onClick = {
-                                                GoogleAuthManager.launchYouTubeMusicLink(
-                                                    context = context,
-                                                    scope = scope,
-                                                    onError = { err ->
-                                                        isError = true
-                                                        statusMessage = err
-                                                        onShowToast(err)
-                                                    },
-                                                    onBrowserLaunched = {
-                                                        onShowToast("Complete YouTube Music link in browser")
-                                                    }
-                                                )
+                                                unifiedGoogleLoginHint = account.email
+                                                showUnifiedGoogleYtAuth = true
                                             },
                                             containerColor = Color(0xFFFFD84D),
                                             modifier = Modifier.fillMaxWidth().height(46.dp)
@@ -614,46 +651,51 @@ fun AuthSignInDialog(
                                 }
                             }
 
-                            // 1. google sign-in button
+                            // 1. Unified Google + YouTube Music single sign-in button (links both in 1 step!)
                             BrutalMechanicalButton(
                                 onClick = {
                                     if (isBusy) return@BrutalMechanicalButton
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    isBusy = true
                                     statusMessage = null
                                     isError = false
-                                    GoogleAuthManager.onGoogleSignInClicked(
-                                        context = context,
-                                        credentialManager = credentialManager,
-                                        onAuthSuccess = { snap ->
-                                            isBusy = false
-                                            onAccountChanged(snap)
-                                            onShowToast("Welcome to BOUNZE!, ${snap.displayName}!")
-                                            onDismiss()
-                                        },
-                                        onAuthError = { err ->
-                                            isBusy = false
-                                            isError = !err.contains("browser", ignoreCase = true)
-                                            statusMessage = err
-                                        },
-                                        onAuthCancelled = {
-                                            isBusy = false
-                                            isError = false
-                                            statusMessage = "Sign-in cancelled"
-                                        },
-                                        scope = scope,
-                                        onRequestNativeAccountPicker = {
-                                            runCatching {
-                                                nativeGooglePickerLauncher.launch(
-                                                    GoogleAuthManager.buildNativeGoogleAccountPickerIntent()
-                                                )
-                                            }.onFailure { err ->
+                                    if (cloudConfigured) {
+                                        unifiedGoogleLoginHint = ""
+                                        showUnifiedGoogleYtAuth = true
+                                    } else {
+                                        isBusy = true
+                                        GoogleAuthManager.onGoogleSignInClicked(
+                                            context = context,
+                                            credentialManager = credentialManager,
+                                            onAuthSuccess = { snap ->
                                                 isBusy = false
-                                                isError = true
-                                                statusMessage = err.localizedMessage ?: "No Google accounts found on this device"
+                                                onAccountChanged(snap)
+                                                onShowToast("Welcome to BOUNZE!, ${snap.displayName}!")
+                                                onDismiss()
+                                            },
+                                            onAuthError = { err ->
+                                                isBusy = false
+                                                isError = !err.contains("browser", ignoreCase = true)
+                                                statusMessage = err
+                                            },
+                                            onAuthCancelled = {
+                                                isBusy = false
+                                                isError = false
+                                                statusMessage = "Sign-in cancelled"
+                                            },
+                                            scope = scope,
+                                            onRequestNativeAccountPicker = {
+                                                runCatching {
+                                                    nativeGooglePickerLauncher.launch(
+                                                        GoogleAuthManager.buildNativeGoogleAccountPickerIntent()
+                                                    )
+                                                }.onFailure { err ->
+                                                    isBusy = false
+                                                    isError = true
+                                                    statusMessage = err.localizedMessage ?: "No Google accounts found on this device"
+                                                }
                                             }
-                                        }
-                                    )
+                                        )
+                                    }
                                 },
                                 containerColor = Color(0xFFCCFF00),
                                 modifier = Modifier.fillMaxWidth().height(54.dp).testTag("auth_google_btn")
@@ -672,7 +714,7 @@ fun AuthSignInDialog(
                                         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
                                     }
                                     Text(
-                                        text = "CONTINUE WITH GOOGLE",
+                                        text = "CONTINUE WITH GOOGLE & YT MUSIC",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontFamily = tokens.displayFont,
                                             fontWeight = FontWeight.Black

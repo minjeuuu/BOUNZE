@@ -104,17 +104,21 @@ object YouTubePersonalLibraryClient {
     }
 
     /**
-     * Builds the verified Supabase Google OAuth URL requesting `youtube.readonly` so Supabase
-     * returns `provider_token` in the callback fragment/session.
+     * Builds the verified Supabase Google OAuth URL requesting `email profile youtube.readonly`
+     * in one unified sign-in pass (pre-filling `login_hint` if the user already picked a Google email).
      */
     fun buildSupabaseYouTubeOAuthUrl(
         supabaseUrl: String = GoogleAuthManager.DEFAULT_CLOUD_URL,
-        redirectUri: String = "bounze://auth/callback"
+        redirectUri: String = "bounze://auth/callback",
+        loginHint: String = ""
     ): String {
         val base = GoogleAuthManager.normalizeSupabaseBaseUrl(supabaseUrl).trimEnd('/')
         val encodedRedirect = URLEncoder.encode(redirectUri, "UTF-8")
         val encodedScopes = URLEncoder.encode("email profile $YOUTUBE_READONLY_SCOPE", "UTF-8")
-        return "$base/auth/v1/authorize?provider=google&redirect_to=$encodedRedirect&scopes=$encodedScopes&access_type=offline&prompt=consent"
+        val hintParam = loginHint.trim().takeIf { it.contains("@") }?.let {
+            "&login_hint=${URLEncoder.encode(it, "UTF-8")}"
+        }.orEmpty()
+        return "$base/auth/v1/authorize?provider=google&redirect_to=$encodedRedirect&scopes=$encodedScopes&access_type=offline&prompt=select_account+consent$hintParam"
     }
 
     /**

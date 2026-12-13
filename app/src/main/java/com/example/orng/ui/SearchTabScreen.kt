@@ -2054,7 +2054,7 @@ fun SearchTabScreen(
                     item {
                         OrngCard {
                             BounzeMascotLoader(
-                                label = if (detectedPlaylistId != null) "LOADING PLAYLIST…" else "SEARCHING CATALOG…",
+                                label = if (detectedPlaylistId != null) "LOADING PLAYLIST..." else "SEARCHING CATALOG...",
                                 mascotSize = 44.dp,
                                 compact = true,
                                 modifier = Modifier.fillMaxWidth().padding(10.dp)
@@ -2640,7 +2640,7 @@ fun SearchTabScreen(
                     .padding(horizontal = 18.dp, vertical = 12.dp)
             ) {
                 BounzeMascotLoader(
-                    label = resolvingNavigationLabel.orEmpty().ifBlank { "LOADING…" },
+                    label = resolvingNavigationLabel.orEmpty().ifBlank { "LOADING..." },
                     mascotSize = 40.dp,
                     compact = true
                 )

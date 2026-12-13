@@ -2202,7 +2202,7 @@ fun InteractiveBounzyBuddy(
  */
 @Composable
 fun BounzeMascotLoader(
-    label: String = "BOUNZING AUDIO…",
+    label: String = "BOUNZING AUDIO...",
     subLabel: String? = null,
     mascotSize: Dp = 68.dp,
     compact: Boolean = false,

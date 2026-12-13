@@ -4288,7 +4288,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (settings.value.sleepWaitTrackEnd && _playback.value.isPlaying) {
                 val finishingTrackId = _playback.value.currentTrack?.id
-                showToast("Sleep timer waiting for current track to finish…")
+                showToast("Sleep timer waiting for current track to finish...")
                 var waitedSec = 0
                 while (_playback.value.isPlaying &&
                     _playback.value.currentTrack?.id == finishingTrackId &&

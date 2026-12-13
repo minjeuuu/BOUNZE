@@ -902,7 +902,7 @@ object BounzeRichMetadataAndArtEngine {
         val source: String
     )
 
-    data class SongDnaRelation(
+    data class MbSongDnaRelation(
         val relationType: String,
         val targetName: String,
         val detail: String
@@ -968,7 +968,7 @@ object BounzeRichMetadataAndArtEngine {
         }
     }
 
-    suspend fun fetchSongDnaRelations(title: String, artist: String): List<SongDnaRelation> = withContext(Dispatchers.IO) {
+    suspend fun fetchSongDnaRelations(title: String, artist: String): List<MbSongDnaRelation> = withContext(Dispatchers.IO) {
         val q = enc("recording:\"$title\" AND artist:\"$artist\"")
         val search = httpGetJson("https://musicbrainz.org/ws/2/recording/?query=$q&limit=1&fmt=json", 4000)
             ?: return@withContext emptyList()
@@ -989,7 +989,7 @@ object BounzeRichMetadataAndArtEngine {
                 val attrText = if (attrs != null && attrs.length() > 0) {
                     (0 until attrs.length()).mapNotNull { attrs.optString(it).takeIf { x -> x.isNotBlank() } }.joinToString(", ")
                 } else ""
-                add(SongDnaRelation(relationType = type, targetName = targetName, detail = attrText))
+                add(MbSongDnaRelation(relationType = type, targetName = targetName, detail = attrText))
             }
         }.distinctBy { "${it.relationType}|${it.targetName}" }
     }

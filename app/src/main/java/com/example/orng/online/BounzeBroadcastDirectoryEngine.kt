@@ -490,7 +490,7 @@ object BounzeBroadcastDirectoryEngine {
     }
 
     private fun fetchRadioGardenByCountry(countryCode: String, maxItems: Int): List<GlobalRadioStation> {
-        val pin = globeCountries.firstOrNull { it.isoCode.equals(countryCode, ignoreCase = true) } ?: return emptyList()
+        val pin = globePins.firstOrNull { it.countryCode.equals(countryCode, ignoreCase = true) } ?: return emptyList()
         val searchTxt = httpGetText("https://radio.garden/api/search?q=${enc(pin.countryName)}", 3200) ?: return emptyList()
         val hits = runCatching {
             JSONObject(searchTxt).optJSONObject("hits")?.optJSONArray("hits")
@@ -515,8 +515,8 @@ object BounzeBroadcastDirectoryEngine {
                     streamUrl = "https://radio.garden/api/ara/content/listen/$chanId/channel.mp3",
                     tags = "Radio Garden",
                     bitrateKbps = 128,
-                    latitude = pin.lat,
-                    longitude = pin.lon,
+                    latitude = pin.latDeg,
+                    longitude = pin.lonDeg,
                     sourceProvider = "Radio Garden"
                 )
             )

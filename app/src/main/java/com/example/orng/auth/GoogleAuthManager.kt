@@ -319,6 +319,13 @@ object GoogleAuthManager {
             .putLong(KEY_EXPIRES_AT, session.expiresAtEpochSec)
             .putString(KEY_PROVIDER, session.provider)
             .apply()
+        if (session.providerToken.isNotBlank()) {
+            com.example.orng.online.YouTubePersonalLibraryClient.saveGoogleProviderTokens(
+                context = appCtx,
+                providerToken = session.providerToken,
+                providerRefreshToken = session.providerRefreshToken
+            )
+        }
     }
 
     private fun clearPersistedSession(context: Context?) {

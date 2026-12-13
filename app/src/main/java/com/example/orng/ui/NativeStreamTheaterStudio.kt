@@ -560,7 +560,7 @@ fun NativeStreamTheaterOverlay(
                 modifier = Modifier.align(Alignment.Center)
             ) {
                 BounzeMascotLoader(
-                    label = "LOADING OFFICIAL HD VIDEO…",
+                    label = "LOADING OFFICIAL HD VIDEO...",
                     subLabel = "Tuning cinema audio + video",
                     compact = true
                 )
@@ -818,7 +818,7 @@ fun NativeStreamTheaterOverlay(
                         modifier = Modifier.align(Alignment.Center)
                     ) {
                         BounzeMascotLoader(
-                            label = "BOUNZING HD VIDEO…",
+                            label = "BOUNZING HD VIDEO...",
                             subLabel = "Resolving official stream",
                             compact = true
                         )
@@ -1198,7 +1198,7 @@ fun NativeStreamTheaterOverlay(
 
             if (theaterLyricsLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BounzeMascotLoader(label = "SYNCING VIDEO LYRICS…", subLabel = "Video keeps playing non-stop")
+                    BounzeMascotLoader(label = "SYNCING VIDEO LYRICS...", subLabel = "Video keeps playing non-stop")
                 }
             } else if (parsedTheaterLyrics == null || parsedTheaterLyrics.lines.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1570,7 +1570,7 @@ fun NativeLiveRadioConsole(
                     contentAlignment = Alignment.Center
                 ) {
                     BounzeMascotLoader(
-                        label = "TUNING LIVE STATIONS…",
+                        label = "TUNING LIVE STATIONS...",
                         subLabel = "Scanning global streams",
                         compact = true
                     )

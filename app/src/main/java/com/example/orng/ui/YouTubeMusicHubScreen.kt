@@ -532,6 +532,7 @@ fun YouTubeMusicHubScreen(
 
     if (showInAppYouTubeAuth) {
         InAppYouTubeOAuthDialog(
+            loginHint = googleAccount.email,
             onDismiss = { showInAppYouTubeAuth = false },
             onAuthCompleted = {
                 showInAppYouTubeAuth = false
@@ -3631,6 +3632,7 @@ fun YouTubeMusicTrackCard(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun InAppYouTubeOAuthDialog(
+    loginHint: String = "",
     onDismiss: () -> Unit,
     onAuthCompleted: () -> Unit,
     onFallbackExternalBrowser: () -> Unit,
@@ -3639,10 +3641,11 @@ private fun InAppYouTubeOAuthDialog(
     val context = LocalContext.current
     val tokens = LocalOrngTokens.current
     val scope = rememberCoroutineScope()
-    val oauthUrl = remember(context) {
+    val oauthUrl = remember(context, loginHint) {
         YouTubePersonalLibraryClient.buildSupabaseYouTubeOAuthUrl(
             supabaseUrl = GoogleAuthManager.getVerifiedBaseUrl(context),
-            redirectUri = "bounze://auth/callback"
+            redirectUri = "bounze://auth/callback",
+            loginHint = loginHint
         )
     }
     var pageLoading by remember { mutableStateOf(true) }
@@ -3656,8 +3659,8 @@ private fun InAppYouTubeOAuthDialog(
                 .background(tokens.palette.surface)
         ) {
             BrutalModalTopHeader(
-                title = "LINK YOUTUBE MUSIC",
-                subtitle = "IN-APP GOOGLE SIGN-IN | NO EXTERNAL BROWSER",
+                title = "YOUTUBE MUSIC SYNC",
+                subtitle = "GOOGLE ACCOUNT & LIBRARY LINK",
                 headerBg = Color(0xFFCCFF00),
                 onClose = onDismiss
             )
@@ -3728,7 +3731,7 @@ private fun InAppYouTubeOAuthDialog(
                                                 uri = uri,
                                                 scope = scope,
                                                 onAuthSuccess = { _ ->
-                                                    onShowToast("YouTube Music connected in-app!")
+                                                    onShowToast("YouTube Music synced!")
                                                     onAuthCompleted()
                                                 }
                                             )

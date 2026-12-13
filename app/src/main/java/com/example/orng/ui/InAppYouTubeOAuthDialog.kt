@@ -67,8 +67,8 @@ fun InAppYouTubeOAuthDialog(
                 .navigationBarsPadding()
         ) {
             BrutalModalTopHeader(
-                title = "IN-APP YOUTUBE MUSIC SYNC",
-                subtitle = "DIRECT ACCOUNT SIGN-IN",
+                title = "GOOGLE & YOUTUBE MUSIC",
+                subtitle = "UNIFIED ACCOUNT & LIBRARY SYNC",
                 headerBg = Color(0xFFCCFF00),
                 onClose = onDismiss,
                 mascotMood = BounzyMood.WINK_GUIDE
