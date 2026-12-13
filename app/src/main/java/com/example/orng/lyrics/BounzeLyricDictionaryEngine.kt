@@ -73,7 +73,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-data class LyricWordDefinition(
+data class QuickLyricWordDefinition(
     val headword: String,
     val reading: String = "",
     val partOfSpeech: String = "",
@@ -85,7 +85,7 @@ data class LyricWordDefinition(
     val jlptLevel: String = ""
 )
 
-data class LyricVocabFlashcard(
+data class QuickLyricVocabFlashcard(
     val id: String = UUID.randomUUID().toString(),
     val word: String,
     val reading: String,
@@ -109,9 +109,9 @@ object BounzeLyricDictionaryEngine {
             .build()
     }
 
-    private val definitionCache = ConcurrentHashMap<String, LyricWordDefinition>()
-    private val _flashcards = MutableStateFlow<List<LyricVocabFlashcard>>(emptyList())
-    val flashcards: StateFlow<List<LyricVocabFlashcard>> = _flashcards.asStateFlow()
+    private val definitionCache = ConcurrentHashMap<String, QuickLyricWordDefinition>()
+    private val _flashcards = MutableStateFlow<List<QuickLyricVocabFlashcard>>(emptyList())
+    val flashcards: StateFlow<List<QuickLyricVocabFlashcard>> = _flashcards.asStateFlow()
 
     fun loadFlashcards(context: Context) {
         val raw = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -124,7 +124,7 @@ object BounzeLyricDictionaryEngine {
                 val word = o.optString("word").trim()
                 if (word.isBlank()) continue
                 add(
-                    LyricVocabFlashcard(
+                    QuickLyricVocabFlashcard(
                         id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
                         word = word,
                         reading = o.optString("reading"),
@@ -140,11 +140,11 @@ object BounzeLyricDictionaryEngine {
         _flashcards.value = parsed
     }
 
-    fun saveFlashcard(context: Context, def: LyricWordDefinition, sourceTrack: String) {
+    fun saveFlashcard(context: Context, def: QuickLyricWordDefinition, sourceTrack: String) {
         val existing = _flashcards.value
         if (existing.any { it.word.equals(def.headword, ignoreCase = true) }) return
         val next = listOf(
-            LyricVocabFlashcard(
+            QuickLyricVocabFlashcard(
                 word = def.headword,
                 reading = def.reading,
                 definition = def.definitions.firstOrNull().orEmpty(),
@@ -170,7 +170,7 @@ object BounzeLyricDictionaryEngine {
         persistFlashcards(context, next)
     }
 
-    private fun persistFlashcards(context: Context, list: List<LyricVocabFlashcard>) {
+    private fun persistFlashcards(context: Context, list: List<QuickLyricVocabFlashcard>) {
         val arr = JSONArray()
         list.forEach { c ->
             arr.put(
@@ -213,7 +213,7 @@ object BounzeLyricDictionaryEngine {
         return out.take(18)
     }
 
-    suspend fun lookupWord(rawWord: String): LyricWordDefinition? = withContext(Dispatchers.IO) {
+    suspend fun lookupWord(rawWord: String): QuickLyricWordDefinition? = withContext(Dispatchers.IO) {
         val clean = rawWord.trim().trim(',', '.', '!', '?', '"', '\'', '(', ')', '[', ']')
         if (clean.isBlank()) return@withContext null
         val key = clean.lowercase(Locale.US)
@@ -223,9 +223,9 @@ object BounzeLyricDictionaryEngine {
         val hasHangul = clean.any { it in '\uAC00'..'\uD7A3' || it in '\u1100'..'\u11FF' }
         val hasHanzi = clean.any { it in '\u4E00'..'\u9FFF' }
 
-        val result: LyricWordDefinition? = coroutineScope {
+        val result: QuickLyricWordDefinition? = coroutineScope {
             val tatoebaDef = async { fetchTatoebaExamples(clean) }
-            val primary: LyricWordDefinition? = when {
+            val primary: QuickLyricWordDefinition? = when {
                 hasKana -> fetchJisho(clean) ?: fetchWiktionary(clean, "JA")
                 hasHanzi -> fetchMoedict(clean) ?: fetchJisho(clean) ?: fetchWiktionary(clean, "ZH")
                 hasHangul -> fetchWiktionary(clean, "KO")
@@ -242,7 +242,7 @@ object BounzeLyricDictionaryEngine {
         result
     }
 
-    private fun fetchFreeDictionary(word: String): LyricWordDefinition? = runCatching {
+    private fun fetchFreeDictionary(word: String): QuickLyricWordDefinition? = runCatching {
         val body = httpGet("https://api.dictionaryapi.dev/api/v2/entries/en/${enc(word)}") ?: return@runCatching null
         val arr = JSONArray(body)
         val first = arr.optJSONObject(0) ?: return@runCatching null
@@ -276,7 +276,7 @@ object BounzeLyricDictionaryEngine {
             }
         }
         if (defs.isEmpty()) return@runCatching null
-        LyricWordDefinition(
+        QuickLyricWordDefinition(
             headword = first.optString("word").ifBlank { word },
             reading = phonetic,
             partOfSpeech = pos,
@@ -288,7 +288,7 @@ object BounzeLyricDictionaryEngine {
         )
     }.getOrNull()
 
-    private fun fetchJisho(word: String): LyricWordDefinition? = runCatching {
+    private fun fetchJisho(word: String): QuickLyricWordDefinition? = runCatching {
         val body = httpGet("https://jisho.org/api/v1/search/words?keyword=${enc(word)}") ?: return@runCatching null
         val data = JSONObject(body).optJSONArray("data") ?: return@runCatching null
         val first = data.optJSONObject(0) ?: return@runCatching null
@@ -309,7 +309,7 @@ object BounzeLyricDictionaryEngine {
             }
         }
         if (defs.isEmpty()) return@runCatching null
-        LyricWordDefinition(
+        QuickLyricWordDefinition(
             headword = head,
             reading = reading,
             partOfSpeech = pos,
@@ -320,7 +320,7 @@ object BounzeLyricDictionaryEngine {
         )
     }.getOrNull()
 
-    private fun fetchMoedict(word: String): LyricWordDefinition? = runCatching {
+    private fun fetchMoedict(word: String): QuickLyricWordDefinition? = runCatching {
         val body = httpGet("https://www.moedict.tw/uni/${enc(word)}") ?: return@runCatching null
         val root = JSONObject(body)
         val heteronyms = root.optJSONArray("heteronyms") ?: return@runCatching null
@@ -346,7 +346,7 @@ object BounzeLyricDictionaryEngine {
             }
         }
         if (defs.isEmpty()) return@runCatching null
-        LyricWordDefinition(
+        QuickLyricWordDefinition(
             headword = root.optString("title").ifBlank { word },
             reading = reading,
             partOfSpeech = pos,
@@ -357,7 +357,7 @@ object BounzeLyricDictionaryEngine {
         )
     }.getOrNull()
 
-    private fun fetchWiktionary(word: String, langHint: String): LyricWordDefinition? = runCatching {
+    private fun fetchWiktionary(word: String, langHint: String): QuickLyricWordDefinition? = runCatching {
         val body = httpGet("https://en.wiktionary.org/api/rest_v1/page/definition/${enc(word)}") ?: return@runCatching null
         val root = JSONObject(body)
         val keys = root.keys()
@@ -382,7 +382,7 @@ object BounzeLyricDictionaryEngine {
             if (defs.size >= 4) break
         }
         if (defs.isEmpty()) return@runCatching null
-        LyricWordDefinition(
+        QuickLyricWordDefinition(
             headword = word,
             partOfSpeech = pos,
             languageBadge = langBadge,
@@ -432,7 +432,7 @@ fun BounzeLyricDictionaryDialog(
     var activeTab by remember { mutableIntStateOf(0) } // 0 = LOOKUP | 1 = FLASHCARDS
     var query by remember(activeLyricLine) { mutableStateOf(wordTokens.firstOrNull().orEmpty()) }
     var loading by remember { mutableStateOf(false) }
-    var definition by remember { mutableStateOf<LyricWordDefinition?>(null) }
+    var definition by remember { mutableStateOf<QuickLyricWordDefinition?>(null) }
 
     LaunchedEffect(Unit) {
         BounzeLyricDictionaryEngine.loadFlashcards(context)

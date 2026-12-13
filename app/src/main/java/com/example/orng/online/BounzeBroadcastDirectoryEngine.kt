@@ -353,7 +353,7 @@ object BounzeBroadcastDirectoryEngine {
                 } else emptyList()
             }
             val fastJob = async {
-                if (cc == "us" || cc == "gb" || cc == "ca") {
+                if (cc in setOf("us", "gb", "ca", "au", "de", "fr", "es", "it", "br", "mx")) {
                     parseM3uPlaylist(
                         url = "https://i.mjh.nz/PlutoTV/$cc.m3u8",
                         fallbackCountry = ccUpper,
@@ -362,6 +362,10 @@ object BounzeBroadcastDirectoryEngine {
                         url = "https://i.mjh.nz/SamsungTVPlus/$cc.m3u8",
                         fallbackCountry = ccUpper,
                         providerName = "Samsung FAST"
+                    ) + parseM3uPlaylist(
+                        url = "https://i.mjh.nz/Plex/$cc.m3u8",
+                        fallbackCountry = ccUpper,
+                        providerName = "Plex FAST"
                     )
                 } else emptyList()
             }
@@ -475,12 +479,79 @@ object BounzeBroadcastDirectoryEngine {
         val cc = countryCode.uppercase(Locale.US).ifBlank { "US" }
         coroutineScope {
             val rbJob = async { fetchRadioBrowserByCountry(cc, limit) }
+            val rgJob = async { fetchRadioGardenByCountry(cc, 24) }
             val somaJob = async { if (cc == "US") fetchSomaFmChannels() else emptyList() }
-            (rbJob.await() + somaJob.await())
+            val icecastJob = async { if (cc == "ALL" || cc == "US") fetchIcecastDirectory(20) else emptyList() }
+            (rbJob.await() + rgJob.await() + somaJob.await() + icecastJob.await())
                 .filter { it.streamUrl.startsWith("http://", true) || it.streamUrl.startsWith("https://", true) }
                 .distinctBy { it.streamUrl.trim() }
                 .sortedBy { it.name.lowercase(Locale.US) }
         }
+    }
+
+    private fun fetchRadioGardenByCountry(countryCode: String, maxItems: Int): List<GlobalRadioStation> {
+        val pin = globeCountries.firstOrNull { it.isoCode.equals(countryCode, ignoreCase = true) } ?: return emptyList()
+        val searchTxt = httpGetText("https://radio.garden/api/search?q=${enc(pin.countryName)}", 3200) ?: return emptyList()
+        val hits = runCatching {
+            JSONObject(searchTxt).optJSONObject("hits")?.optJSONArray("hits")
+        }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<GlobalRadioStation>()
+        for (i in 0 until hits.length()) {
+            if (out.size >= maxItems) break
+            val src = hits.optJSONObject(i)?.optJSONObject("_source") ?: continue
+            if (src.optString("type") != "channel") continue
+            val page = src.optJSONObject("page") ?: continue
+            val urlPath = page.optString("url").trim()
+            val chanId = urlPath.substringAfterLast("/", "").trim()
+            val title = page.optString("title").trim()
+            if (chanId.isBlank() || title.isBlank()) continue
+            out.add(
+                GlobalRadioStation(
+                    id = "rg_$chanId",
+                    name = title,
+                    countryCode = countryCode,
+                    countryName = page.optString("country").ifBlank { pin.countryName },
+                    city = page.optString("place"),
+                    streamUrl = "https://radio.garden/api/ara/content/listen/$chanId/channel.mp3",
+                    tags = "Radio Garden",
+                    bitrateKbps = 128,
+                    latitude = pin.lat,
+                    longitude = pin.lon,
+                    sourceProvider = "Radio Garden"
+                )
+            )
+        }
+        return out
+    }
+
+    private fun fetchIcecastDirectory(maxItems: Int): List<GlobalRadioStation> {
+        val xml = httpGetText("https://dir.xiph.org/yp.xml", 3800) ?: return emptyList()
+        val entryRe = Regex("""<entry>([\s\S]*?)</entry>""")
+        val nameRe = Regex("""<server_name>(.*?)</server_name>""")
+        val urlRe = Regex("""<listen_url>(.*?)</listen_url>""")
+        val genreRe = Regex("""<genre>(.*?)</genre>""")
+        val brRe = Regex("""<bitrate>(\d+)</bitrate>""")
+        val out = mutableListOf<GlobalRadioStation>()
+        for (m in entryRe.findAll(xml)) {
+            if (out.size >= maxItems) break
+            val block = m.groupValues[1]
+            val stream = urlRe.find(block)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val name = nameRe.find(block)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            if (stream.isBlank() || name.isBlank()) continue
+            out.add(
+                GlobalRadioStation(
+                    id = "ice_${stream.hashCode()}",
+                    name = name,
+                    countryCode = "US",
+                    countryName = "Worldwide",
+                    streamUrl = stream,
+                    tags = genreRe.find(block)?.groupValues?.getOrNull(1).orEmpty(),
+                    bitrateKbps = brRe.find(block)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 128,
+                    sourceProvider = "Icecast YP"
+                )
+            )
+        }
+        return out
     }
 
     private fun fetchRadioBrowserByCountry(countryCode: String, limit: Int): List<GlobalRadioStation> {

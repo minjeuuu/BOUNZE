@@ -2524,6 +2524,7 @@ fun AdFreeYouTubeVideoStage(
     isInPipMode: Boolean = false,
     preferExactVideoId: Boolean = false,
     startPositionMs: Long = 0L,
+    forceStartPosition: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
@@ -2780,13 +2781,26 @@ fun AdFreeYouTubeVideoStage(
     fun prepareNativeMedia(preservePosition: Boolean) {
         val posKey = resolvedVideoId?.takeIf { it.isNotBlank() } ?: cleanInputId?.ifBlank { directVideoUrl.orEmpty() }
         val handoffMs = if (!preservePosition) StreamPlaybackModeController.consumePendingResumePositionMs() else 0L
-        val savedRecentMs = if (handoffMs <= 0L && !preservePosition) ActiveNativePlayerCoordinator.getRecentVideoPosition(posKey) else 0L
+        val explicitStartMs = if (!preservePosition && (forceStartPosition || startPositionMs > 0L)) {
+            startPositionMs.coerceAtLeast(0L)
+        } else {
+            -1L
+        }
+        val savedRecentMs = if (handoffMs <= 0L && explicitStartMs < 0L && !preservePosition) {
+            ActiveNativePlayerCoordinator.getRecentVideoPosition(posKey)
+        } else {
+            0L
+        }
         val resumePos = if (preservePosition) {
             maxOf(exoPlayer.currentPosition, positionMs).coerceAtLeast(0L)
         } else {
-            maxOf(handoffMs, savedRecentMs, startPositionMs).coerceAtLeast(0L)
+            when {
+                handoffMs > 0L -> handoffMs
+                explicitStartMs >= 0L -> explicitStartMs
+                else -> savedRecentMs
+            }.coerceAtLeast(0L)
         }
-        if (resumePos > 0L) positionMs = resumePos
+        positionMs = resumePos
         errorMessage = null
         isBuffering = true
         isReadyState = false

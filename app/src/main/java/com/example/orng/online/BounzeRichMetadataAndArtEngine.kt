@@ -891,6 +891,139 @@ object BounzeRichMetadataAndArtEngine {
         }
     }
 
+    // --- 5. Global Charts (Apple RSS + Deezer Public Charts), Song DNA Relations, OpenTDB Trivia & Ambient Soundscapes ---
+
+    data class GlobalChartEntry(
+        val rank: Int,
+        val title: String,
+        val artist: String,
+        val album: String,
+        val coverUrl: String,
+        val source: String
+    )
+
+    data class SongDnaRelation(
+        val relationType: String,
+        val targetName: String,
+        val detail: String
+    )
+
+    data class MusicTriviaQuestion(
+        val question: String,
+        val correctAnswer: String,
+        val allChoices: List<String>,
+        val difficulty: String
+    )
+
+    data class AmbientSoundscapeSource(
+        val id: String,
+        val title: String,
+        val category: String,
+        val attribution: String,
+        val streamUrl: String
+    )
+
+    val ambientSoundscapeCatalog: List<AmbientSoundscapeSource> = listOf(
+        AmbientSoundscapeSource("nasa_jupiter", "NASA Juno: Jupiter Magnetosphere", "SPACE", "NASA Open Audio (Public Domain)", "https://images-assets.nasa.gov/audio/PIA21061/PIA21061~orig.mp3"),
+        AmbientSoundscapeSource("nasa_voyager", "NASA Voyager: Interstellar Plasma", "SPACE", "NASA Open Audio (Public Domain)", "https://images-assets.nasa.gov/audio/PIA17471/PIA17471~orig.mp3"),
+        AmbientSoundscapeSource("somafm_drone", "SomaFM Drone Zone Focus", "AMBIENT", "SomaFM Community Radio", "https://ice1.somafm.com/dronezone-128-mp3"),
+        AmbientSoundscapeSource("somafm_space", "SomaFM Deep Space One", "SPACE", "SomaFM Community Radio", "https://ice1.somafm.com/deepspaceone-128-mp3"),
+        AmbientSoundscapeSource("somafm_lofi", "SomaFM Groove Salad Chill", "CHILL", "SomaFM Community Radio", "https://ice1.somafm.com/groovesalad-128-mp3")
+    )
+
+    suspend fun fetchAppleRssCharts(countryCode: String = "us", limit: Int = 25): List<GlobalChartEntry> = withContext(Dispatchers.IO) {
+        val cc = countryCode.lowercase(Locale.US).ifBlank { "us" }
+        val url = "https://rss.applemarketingtools.com/api/v2/$cc/music/most-played/${limit.coerceIn(5, 50)}/songs.json"
+        val root = httpGetJson(url, 4000) ?: return@withContext emptyList()
+        val results = root.optJSONObject("feed")?.optJSONArray("results") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until results.length()) {
+                val o = results.optJSONObject(i) ?: continue
+                val title = o.optString("name").trim()
+                val artist = o.optString("artistName").trim()
+                if (title.isBlank()) continue
+                val rawArt = o.optString("artworkUrl100").trim()
+                val hdArt = rawArt.replace("100x100bb", "600x600bb")
+                add(GlobalChartEntry(rank = i + 1, title = title, artist = artist, album = "", coverUrl = hdArt, source = "Apple Music Charts"))
+            }
+        }
+    }
+
+    suspend fun fetchDeezerGlobalCharts(limit: Int = 25): List<GlobalChartEntry> = withContext(Dispatchers.IO) {
+        val url = "https://api.deezer.com/chart/0/tracks?limit=${limit.coerceIn(5, 50)}"
+        val root = httpGetJson(url, 4000) ?: return@withContext emptyList()
+        val data = root.optJSONArray("data") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until data.length()) {
+                val o = data.optJSONObject(i) ?: continue
+                val title = o.optString("title").trim()
+                val artist = o.optJSONObject("artist")?.optString("name").orEmpty().trim()
+                val album = o.optJSONObject("album")?.optString("title").orEmpty().trim()
+                val cover = o.optJSONObject("album")?.optString("cover_big").orEmpty().ifBlank {
+                    o.optJSONObject("album")?.optString("cover_medium").orEmpty()
+                }
+                if (title.isBlank()) continue
+                add(GlobalChartEntry(rank = i + 1, title = title, artist = artist, album = album, coverUrl = cover, source = "Deezer Global Charts"))
+            }
+        }
+    }
+
+    suspend fun fetchSongDnaRelations(title: String, artist: String): List<SongDnaRelation> = withContext(Dispatchers.IO) {
+        val q = enc("recording:\"$title\" AND artist:\"$artist\"")
+        val search = httpGetJson("https://musicbrainz.org/ws/2/recording/?query=$q&limit=1&fmt=json", 4000)
+            ?: return@withContext emptyList()
+        val recId = search.optJSONArray("recordings")?.optJSONObject(0)?.optString("id").orEmpty()
+        if (recId.isBlank()) return@withContext emptyList()
+        val detail = httpGetJson("https://musicbrainz.org/ws/2/recording/$recId?inc=artist-rels+work-rels+recording-rels&fmt=json", 4500)
+            ?: return@withContext emptyList()
+        val rels = detail.optJSONArray("relations") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until rels.length().coerceAtMost(24)) {
+                val r = rels.optJSONObject(i) ?: continue
+                val type = r.optString("type").uppercase(Locale.US)
+                val targetName = r.optJSONObject("artist")?.optString("name")
+                    ?: r.optJSONObject("recording")?.optString("title")
+                    ?: r.optJSONObject("work")?.optString("title")
+                    ?: continue
+                val attrs = r.optJSONArray("attributes")
+                val attrText = if (attrs != null && attrs.length() > 0) {
+                    (0 until attrs.length()).mapNotNull { attrs.optString(it).takeIf { x -> x.isNotBlank() } }.joinToString(", ")
+                } else ""
+                add(SongDnaRelation(relationType = type, targetName = targetName, detail = attrText))
+            }
+        }.distinctBy { "${it.relationType}|${it.targetName}" }
+    }
+
+    suspend fun fetchOpenTdbMusicTrivia(amount: Int = 10): List<MusicTriviaQuestion> = withContext(Dispatchers.IO) {
+        val root = httpGetJson("https://opentdb.com/api.php?amount=${amount.coerceIn(5, 20)}&category=12&type=multiple", 4500)
+            ?: return@withContext emptyList()
+        val results = root.optJSONArray("results") ?: return@withContext emptyList()
+        fun unescapeHtml(s: String): String = s
+            .replace("&quot;", "\"")
+            .replace("&#039;", "'")
+            .replace("&apos;", "'")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&eacute;", "e")
+            .replace("&rsquo;", "'")
+        buildList {
+            for (i in 0 until results.length()) {
+                val o = results.optJSONObject(i) ?: continue
+                val q = unescapeHtml(o.optString("question"))
+                val ans = unescapeHtml(o.optString("correct_answer"))
+                val inc = o.optJSONArray("incorrect_answers") ?: continue
+                val choices = buildList {
+                    add(ans)
+                    for (j in 0 until inc.length()) add(unescapeHtml(inc.optString(j)))
+                }.shuffled()
+                if (q.isNotBlank() && ans.isNotBlank() && choices.size >= 2) {
+                    add(MusicTriviaQuestion(q, ans, choices, o.optString("difficulty", "medium").uppercase(Locale.US)))
+                }
+            }
+        }
+    }
+
     // --- HTTP & Crypto Helpers ---
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")

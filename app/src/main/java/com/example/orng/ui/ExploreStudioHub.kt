@@ -1232,8 +1232,7 @@ private fun WorldwideCountryPickerModal(
                             .weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                            .padding(bottom = navBottomInset + 24.dp),
+                            .padding(top = 4.dp, bottom = navBottomInset + 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         BounzeInteractive3DGlobeCard(

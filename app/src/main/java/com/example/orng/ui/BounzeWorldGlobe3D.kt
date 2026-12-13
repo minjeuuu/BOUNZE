@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
@@ -53,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -71,6 +74,7 @@ import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -573,7 +577,9 @@ fun BounzeInteractive3DGlobeCard(
 
     var yawDeg by remember { mutableFloatStateOf(-120f) }
     var pitchDeg by remember { mutableFloatStateOf(16f) }
-    var zoomScale by remember { mutableFloatStateOf(1.0f) }
+    var velYaw by remember { mutableFloatStateOf(0f) }
+    var velPitch by remember { mutableFloatStateOf(0f) }
+    var zoomScale by remember { mutableFloatStateOf(1.06f) }
     var atlasPanX by remember { mutableFloatStateOf(0f) }
     var atlasPanY by remember { mutableFloatStateOf(0f) }
     var autoSpin by remember { mutableStateOf(true) }
@@ -586,87 +592,165 @@ fun BounzeInteractive3DGlobeCard(
     }
 
     LaunchedEffect(autoSpin, flatAtlasMode) {
-        while (autoSpin && !flatAtlasMode) {
+        while (!flatAtlasMode) {
             delay(16L)
-            yawDeg = (yawDeg + 0.24f) % 360f
+            if (autoSpin) {
+                yawDeg = (yawDeg + 0.22f) % 360f
+            } else if (abs(velYaw) > 0.01f || abs(velPitch) > 0.01f) {
+                yawDeg = (yawDeg + velYaw) % 360f
+                pitchDeg = (pitchDeg + velPitch).coerceIn(-78f, 78f)
+                velYaw *= 0.91f
+                velPitch *= 0.91f
+            }
+        }
+    }
+
+    val starfield = remember {
+        List(72) { idx ->
+            val sx = ((idx * 173 + 37) % 1000) / 1000f
+            val sy = ((idx * 317 + 91) % 1000) / 1000f
+            val r = if (idx % 5 == 0) 2.2f else if (idx % 3 == 0) 1.5f else 1.0f
+            val a = if (idx % 4 == 0) 0.55f else 0.28f
+            Triple(Offset(sx, sy), r, a)
         }
     }
 
     val pulseInf = rememberInfiniteTransition(label = "globePulse")
     val beaconPulse by pulseInf.animateFloat(
         initialValue = 0.72f,
-        targetValue = 1.45f,
+        targetValue = 1.55f,
         animationSpec = infiniteRepeatable(tween(1050, easing = LinearEasing), RepeatMode.Reverse),
         label = "beacon"
     )
 
-    // 22 realistic multi-point continents & major archipelagos (latDeg to lonDeg)
+    // 38 high-detail multi-point continents, peninsulas & archipelagos (latDeg to lonDeg)
     val landmasses: List<List<Pair<Double, Double>>> = remember {
         listOf(
-            // North & Central America
+            // North & Central America (Alaska, Hudson Bay, Labrador, Florida, Yucatan, Baja)
             listOf(
-                70.0 to -162.0, 71.0 to -135.0, 68.0 to -105.0, 62.0 to -78.0, 54.0 to -56.0,
-                45.0 to -60.0, 40.0 to -74.0, 26.0 to -80.0, 29.0 to -90.0, 21.0 to -97.0,
-                16.0 to -88.0, 9.0 to -79.0, 14.0 to -92.0, 23.0 to -106.0, 32.0 to -117.0,
-                48.0 to -125.0, 58.0 to -138.0, 61.0 to -152.0
+                71.0 to -156.0, 69.5 to -136.0, 68.5 to -114.0, 64.0 to -94.0, 58.0 to -94.0,
+                53.0 to -81.0, 62.0 to -77.5, 59.0 to -64.0, 52.0 to -55.5, 46.5 to -60.5,
+                43.5 to -66.0, 41.0 to -70.0, 39.0 to -74.5, 35.0 to -75.5, 30.5 to -81.5,
+                25.2 to -80.2, 26.0 to -82.0, 30.0 to -84.0, 29.0 to -90.0, 26.0 to -97.2,
+                21.0 to -97.2, 18.5 to -94.0, 21.3 to -87.0, 17.5 to -88.2, 15.8 to -84.0,
+                11.0 to -83.5, 9.0 to -78.0, 8.2 to -81.5, 11.0 to -85.8, 14.5 to -92.3,
+                16.2 to -98.0, 20.5 to -105.5, 24.5 to -108.0, 31.2 to -114.0, 23.0 to -110.0,
+                28.0 to -114.5, 32.5 to -117.2, 34.5 to -120.6, 38.0 to -123.0, 42.0 to -124.5,
+                48.4 to -124.7, 54.5 to -130.5, 59.5 to -140.0, 60.5 to -151.0, 55.0 to -162.0,
+                60.0 to -166.0, 65.5 to -168.0, 69.0 to -164.0
             ),
+            // Baffin Island & Canadian Arctic Archipelago
+            listOf(73.0 to -84.0, 70.5 to -69.0, 63.0 to -65.0, 65.0 to -76.0, 69.5 to -82.0),
+            listOf(73.2 to -116.0, 72.5 to -102.0, 68.5 to -104.0, 69.5 to -117.0),
+            listOf(51.5 to -55.5, 47.5 to -52.8, 46.8 to -55.8, 49.0 to -59.0), // Newfoundland
             // Greenland
-            listOf(82.0 to -32.0, 78.0 to -18.0, 66.0 to -36.0, 60.0 to -45.0, 70.0 to -54.0, 78.0 to -68.0),
-            // Cuba & Hispaniola
-            listOf(23.0 to -84.0, 22.0 to -74.0, 19.8 to -75.0, 21.5 to -83.0),
-            listOf(19.8 to -73.0, 19.2 to -68.4, 18.1 to -69.5, 18.5 to -74.0),
+            listOf(
+                83.2 to -34.0, 81.0 to -16.0, 75.0 to -19.0, 68.5 to -27.0, 60.2 to -43.5,
+                64.5 to -52.0, 72.0 to -56.0, 77.5 to -70.0, 81.5 to -58.0
+            ),
+            // Caribbean: Cuba, Hispaniola, Jamaica, Puerto Rico
+            listOf(23.1 to -84.9, 22.8 to -79.0, 20.3 to -74.2, 19.8 to -77.5, 21.9 to -83.5),
+            listOf(19.9 to -73.4, 19.6 to -69.2, 18.2 to -68.4, 17.6 to -71.5, 18.3 to -74.4),
+            listOf(18.5 to -78.3, 18.4 to -76.2, 17.7 to -76.5, 17.9 to -78.1),
+            listOf(18.5 to -67.2, 18.4 to -65.6, 17.9 to -65.8, 18.0 to -67.1),
             // South America
             listOf(
-                11.0 to -74.0, 10.0 to -62.0, 4.0 to -52.0, -5.0 to -35.0, -15.0 to -39.0,
-                -23.0 to -43.0, -35.0 to -53.0, -46.0 to -66.0, -55.0 to -68.0, -46.0 to -75.0,
-                -30.0 to -72.0, -18.0 to -71.0, -5.0 to -81.0, 4.0 to -77.0
+                11.8 to -72.0, 10.6 to -62.5, 7.5 to -58.5, 4.5 to -51.5, 0.0 to -49.5,
+                -5.2 to -35.2, -10.0 to -36.0, -15.5 to -39.0, -22.9 to -42.0, -25.5 to -48.5,
+                -33.5 to -53.2, -35.2 to -57.5, -39.0 to -62.0, -43.0 to -65.0, -49.0 to -67.5,
+                -54.8 to -67.0, -55.5 to -70.0, -51.0 to -75.0, -44.0 to -74.5, -36.5 to -73.0,
+                -24.0 to -70.6, -18.0 to -71.2, -12.0 to -77.2, -5.0 to -81.3, 1.0 to -80.0,
+                5.5 to -77.5, 9.5 to -75.8
             ),
-            // UK & Ireland
-            listOf(58.6 to -5.0, 57.5 to -1.8, 51.0 to 1.4, 50.1 to -5.5, 54.0 to -4.5),
-            listOf(55.2 to -7.8, 54.2 to -5.5, 51.5 to -9.5, 53.5 to -10.0),
             // Iceland
-            listOf(66.2 to -22.5, 66.0 to -14.5, 63.6 to -15.5, 64.0 to -22.5),
-            // Scandinavia
-            listOf(71.0 to 26.0, 68.0 to 30.0, 60.0 to 29.0, 56.0 to 15.0, 58.0 to 7.0, 64.0 to 10.0, 69.0 to 18.0),
-            // Mainland Europe
+            listOf(66.4 to -22.8, 66.2 to -14.5, 64.0 to -14.2, 63.4 to -19.0, 64.2 to -22.8),
+            // Great Britain & Ireland
+            listOf(58.6 to -5.1, 57.7 to -1.8, 55.6 to -1.6, 52.8 to 1.7, 51.1 to 1.4, 50.1 to -5.6, 52.0 to -5.0, 54.6 to -3.6, 56.5 to -5.8),
+            listOf(55.3 to -7.4, 54.6 to -5.5, 52.2 to -6.3, 51.5 to -9.8, 53.6 to -10.1),
+            // Scandinavia (Norway, Sweden, Finland)
             listOf(
-                36.0 to -9.0, 43.0 to -9.0, 43.5 to -1.5, 48.5 to -4.5, 51.0 to 2.0, 54.0 to 9.0,
-                55.0 to 21.0, 60.0 to 30.0, 54.0 to 39.0, 46.0 to 38.0, 41.0 to 29.0, 38.0 to 23.0,
-                42.0 to 18.0, 45.0 to 13.0, 43.5 to 7.0, 37.0 to -1.0
+                71.1 to 25.8, 70.0 to 31.0, 65.8 to 24.5, 60.2 to 29.0, 60.0 to 21.0,
+                63.5 to 21.0, 65.5 to 22.0, 60.0 to 18.8, 55.4 to 13.0, 58.0 to 11.4,
+                58.0 to 7.0, 62.0 to 5.0, 65.0 to 11.5, 68.5 to 15.0, 70.2 to 19.5
             ),
-            // Italy Peninsula
-            listOf(45.5 to 10.0, 44.0 to 13.0, 40.0 to 18.5, 38.0 to 15.5, 41.5 to 12.0, 44.5 to 8.5),
-            // Africa
+            // Mainland Europe (Iberia, France, Central, Balkans, Greece, Crimea)
             listOf(
-                35.5 to -6.0, 37.0 to 10.0, 32.0 to 15.0, 31.5 to 32.5, 22.0 to 37.0, 12.0 to 44.0,
-                11.5 to 51.0, -2.0 to 41.0, -15.0 to 40.5, -26.0 to 33.0, -34.5 to 20.0, -28.0 to 16.0,
-                -15.0 to 12.0, -4.0 to 11.0, 4.5 to 9.0, 5.0 to -4.0, 12.0 to -16.5, 21.0 to -17.0
+                36.0 to -5.6, 37.0 to -9.0, 43.3 to -9.3, 43.4 to -1.7, 47.8 to -4.6,
+                49.6 to -1.8, 51.1 to 2.2, 53.6 to 6.5, 54.4 to 10.2, 54.6 to 18.5,
+                57.5 to 21.5, 59.8 to 28.5, 56.0 to 38.0, 47.2 to 39.0, 45.2 to 36.6,
+                44.5 to 33.5, 46.4 to 30.8, 41.2 to 29.0, 40.5 to 24.0, 38.0 to 23.8,
+                36.6 to 22.5, 39.5 to 20.0, 42.5 to 18.5, 45.5 to 13.5, 44.3 to 8.8,
+                43.2 to 5.4, 42.4 to 3.2, 39.5 to -0.3, 36.7 to -2.2
+            ),
+            // Italy Peninsula, Sicily & Sardinia
+            listOf(45.6 to 10.5, 44.4 to 12.6, 41.8 to 16.2, 40.1 to 18.5, 38.0 to 15.7, 39.8 to 15.8, 41.9 to 12.2, 44.4 to 8.9),
+            listOf(38.2 to 15.6, 37.0 to 15.3, 36.7 to 14.0, 37.8 to 12.4, 38.1 to 13.5),
+            listOf(41.2 to 9.4, 39.2 to 9.6, 39.0 to 8.4, 41.0 to 8.3),
+            // Africa (Full Coastline + Horn + Cape)
+            listOf(
+                35.8 to -5.5, 36.8 to 3.0, 37.2 to 10.5, 33.5 to 11.2, 32.8 to 15.0,
+                31.2 to 20.0, 31.6 to 25.5, 31.3 to 32.5, 27.8 to 34.0, 21.5 to 37.0,
+                15.0 to 40.5, 11.8 to 43.5, 11.8 to 51.3, 5.0 to 48.5, -1.5 to 41.5,
+                -10.5 to 40.5, -16.5 to 40.0, -25.8 to 32.8, -33.0 to 28.0, -34.8 to 20.0,
+                -33.5 to 18.0, -26.0 to 15.0, -17.5 to 11.8, -6.0 to 12.2, 1.0 to 9.4,
+                4.3 to 9.2, 6.3 to 3.4, 4.8 to -2.0, 4.5 to -7.6, 8.5 to -13.3,
+                14.7 to -17.5, 21.0 to -17.0, 27.8 to -13.2, 33.5 to -7.6
             ),
             // Madagascar
-            listOf(-12.2 to 49.2, -16.0 to 50.2, -25.2 to 47.0, -24.5 to 44.0, -16.0 to 45.5),
-            // Arabia & Middle East
-            listOf(37.0 to 27.0, 41.0 to 41.0, 30.0 to 48.0, 23.0 to 59.0, 13.0 to 44.0, 29.0 to 34.5, 36.0 to 35.5),
-            // Mainland Asia, Siberia, India & Indochina
+            listOf(-12.0 to 49.3, -15.5 to 50.4, -20.0 to 48.8, -25.4 to 47.0, -25.1 to 44.0, -19.5 to 44.3, -15.5 to 46.2),
+            // Arabia, Anatolia & Levant
             listOf(
-                42.0 to 41.0, 56.0 to 58.0, 68.0 to 62.0, 73.0 to 105.0, 70.0 to 145.0, 65.0 to 176.0,
-                53.0 to 158.0, 43.0 to 135.0, 39.0 to 122.0, 30.0 to 122.0, 22.0 to 114.0, 12.0 to 109.0,
-                2.0 to 103.5, 16.0 to 97.0, 22.0 to 89.0, 8.0 to 77.5, 22.0 to 69.0, 25.5 to 61.0, 30.0 to 49.0
+                41.2 to 28.8, 41.5 to 41.5, 37.0 to 44.5, 30.0 to 48.5, 26.0 to 50.5,
+                25.5 to 56.4, 22.5 to 59.8, 16.8 to 54.0, 12.6 to 43.5, 21.5 to 39.2,
+                28.0 to 34.8, 31.5 to 34.4, 36.2 to 36.0, 36.5 to 29.0, 38.5 to 26.5
             ),
-            // Korean Peninsula & Japan & Taiwan
-            listOf(40.0 to 124.5, 41.0 to 129.5, 35.0 to 129.0, 34.8 to 126.2),
-            listOf(45.0 to 144.5, 41.0 to 141.5, 35.5 to 140.8, 31.2 to 131.0, 34.5 to 131.0, 39.0 to 139.5),
-            listOf(25.2 to 121.5, 22.0 to 121.0, 22.5 to 120.2, 24.8 to 120.8),
-            // Philippines & Maritime Southeast Asia (Sumatra, Java, Borneo, PNG)
-            listOf(18.5 to 120.6, 15.0 to 121.8, 7.0 to 126.2, 6.8 to 122.0, 13.0 to 120.2),
-            listOf(5.5 to 95.5, -5.8 to 105.5, -8.5 to 115.0, -6.5 to 106.0, 3.0 to 99.0),
-            listOf(6.8 to 117.0, 1.0 to 118.5, -3.5 to 115.0, 1.5 to 109.5),
-            listOf(-1.0 to 131.0, -5.0 to 141.0, -10.0 to 150.0, -8.0 to 138.0),
-            // Australia & New Zealand
+            // Mainland Eurasia, Siberia, Kamchatka, China, Indochina & India
             listOf(
-                -11.5 to 131.0, -12.0 to 142.5, -24.0 to 153.0, -37.5 to 150.0, -38.5 to 141.0,
-                -35.0 to 116.0, -22.0 to 113.5, -16.0 to 123.0
+                41.5 to 41.5, 47.0 to 40.0, 56.0 to 45.0, 67.5 to 42.0, 69.5 to 60.0,
+                73.0 to 80.0, 77.2 to 104.0, 73.5 to 125.0, 70.5 to 152.0, 66.5 to 179.0,
+                61.0 to 172.0, 51.0 to 156.8, 59.5 to 150.0, 54.0 to 139.0, 43.0 to 135.0,
+                40.0 to 124.2, 38.8 to 118.0, 35.5 to 120.0, 31.2 to 122.0, 24.5 to 118.5,
+                21.5 to 111.0, 20.8 to 106.8, 16.0 to 108.5, 10.5 to 107.0, 9.0 to 105.0,
+                13.5 to 100.5, 6.0 to 103.5, 1.3 to 103.8, 5.5 to 100.2, 16.5 to 97.5,
+                22.2 to 91.5, 21.5 to 87.5, 16.0 to 81.0, 8.1 to 77.5, 15.0 to 74.0,
+                22.5 to 69.0, 25.2 to 66.5, 25.5 to 57.5, 30.0 to 48.5
             ),
-            listOf(-35.0 to 173.5, -39.0 to 178.0, -46.5 to 168.0, -41.5 to 171.5)
+            // Sri Lanka
+            listOf(9.8 to 80.2, 7.5 to 81.8, 6.0 to 80.6, 7.2 to 79.8),
+            // Korean Peninsula
+            listOf(40.5 to 124.4, 42.2 to 130.4, 37.8 to 129.0, 35.1 to 129.1, 34.6 to 126.2, 37.5 to 126.4),
+            // Japan: Hokkaido, Honshu, Kyushu/Shikoku
+            listOf(45.4 to 141.9, 43.3 to 145.6, 41.8 to 141.0, 43.2 to 140.4),
+            listOf(41.4 to 141.3, 38.2 to 141.5, 35.4 to 140.8, 34.4 to 136.8, 34.2 to 131.0, 35.6 to 133.5, 37.5 to 137.0, 40.5 to 140.0),
+            listOf(33.8 to 130.8, 31.2 to 131.0, 31.4 to 130.1, 33.4 to 129.6),
+            // Taiwan
+            listOf(25.3 to 121.6, 23.8 to 121.6, 21.9 to 120.8, 23.4 to 120.1, 25.1 to 121.2),
+            // Philippines: Luzon, Visayas, Mindanao
+            listOf(18.6 to 120.8, 18.4 to 122.3, 15.2 to 121.6, 12.8 to 124.1, 13.3 to 122.0, 14.5 to 120.2, 16.5 to 120.3),
+            listOf(11.8 to 122.0, 11.5 to 125.4, 9.6 to 125.0, 9.5 to 122.2),
+            listOf(9.8 to 125.6, 7.2 to 126.5, 5.6 to 125.4, 6.8 to 122.0, 8.6 to 123.3),
+            // Sumatra, Java, Borneo, Sulawesi, New Guinea
+            listOf(5.8 to 95.3, 3.2 to 99.6, -1.0 to 104.2, -5.9 to 105.9, -4.5 to 102.5, 1.5 to 97.8),
+            listOf(-6.1 to 105.8, -6.8 to 111.5, -8.5 to 114.5, -8.2 to 108.5, -7.0 to 106.2),
+            listOf(7.0 to 117.2, 4.2 to 118.8, 1.0 to 118.5, -3.5 to 116.0, -3.2 to 111.0, 1.8 to 109.2, 5.0 to 114.8),
+            listOf(1.6 to 125.0, -1.5 to 123.5, -5.2 to 122.5, -5.5 to 119.5, -0.5 to 119.8, 1.2 to 121.5),
+            listOf(-0.8 to 131.2, -2.5 to 140.5, -6.5 to 147.8, -10.4 to 150.6, -9.2 to 146.5, -8.5 to 138.0, -4.5 to 134.0),
+            // Australia & Tasmania
+            listOf(
+                -11.8 to 131.0, -12.4 to 136.8, -15.5 to 136.5, -16.8 to 141.0, -10.8 to 142.5,
+                -19.0 to 146.8, -25.0 to 153.2, -33.5 to 151.6, -37.8 to 150.0, -38.8 to 144.0,
+                -35.5 to 137.0, -32.0 to 132.5, -35.0 to 117.5, -31.8 to 115.6, -22.2 to 113.8,
+                -18.0 to 122.2, -14.2 to 126.5
+            ),
+            listOf(-40.8 to 145.0, -41.2 to 148.2, -43.5 to 146.8, -42.5 to 145.2),
+            // New Zealand: North Island & South Island
+            listOf(-34.5 to 172.8, -37.7 to 178.5, -41.5 to 175.3, -39.2 to 173.8, -36.5 to 174.2),
+            listOf(-40.6 to 172.6, -42.5 to 173.8, -46.6 to 168.4, -45.8 to 166.5, -42.5 to 171.2),
+            // Antarctica Rim
+            listOf(
+                -65.0 to -60.0, -70.0 to -10.0, -68.0 to 40.0, -67.0 to 90.0,
+                -66.5 to 140.0, -73.0 to 175.0, -74.0 to -130.0, -72.0 to -85.0
+            )
         )
     }
 
@@ -682,24 +766,35 @@ fun BounzeInteractive3DGlobeCard(
 
     fun focusAndSelectPin(pin: GlobeCountryPin) {
         autoSpin = false
+        velYaw = 0f
+        velPitch = 0f
         tappedCluster = emptyList()
         yawDeg = (-pin.lonDeg).toFloat()
-        pitchDeg = (pin.latDeg * 0.65).toFloat().coerceIn(-62f, 62f)
+        pitchDeg = (pin.latDeg * 0.65).toFloat().coerceIn(-68f, 68f)
         onSelectCountry(pin)
+    }
+
+    fun jumpToRegion(targetLat: Float, targetLon: Float) {
+        autoSpin = false
+        velYaw = 0f
+        velPitch = 0f
+        flatAtlasMode = false
+        yawDeg = -targetLon
+        pitchDeg = (targetLat * 0.65f).coerceIn(-65f, 65f)
+        zoomScale = 1.25f
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(tokens.palette.surface)
-            .border(2.5.dp, Color(0xFF111111), RoundedCornerShape(20.dp))
-            .padding(14.dp),
+            .background(tokens.palette.surface),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Header + 3D Globe / 2D Atlas Mode Toggle + Zoom / Spin controls
+        // Header + 3D Globe / 2D Atlas Mode Toggle + Zoom / Spin controls (padded cleanly)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -735,7 +830,7 @@ fun BounzeInteractive3DGlobeCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${pins.size} nations | Tap any beacon to tune",
+                        text = "${pins.size} nations | Pinch to zoom or tap beacon",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
@@ -752,7 +847,7 @@ fun BounzeInteractive3DGlobeCard(
                         .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                         .clickable {
                             flatAtlasMode = !flatAtlasMode
-                            zoomScale = 1.0f
+                            zoomScale = if (flatAtlasMode) 1.0f else 1.06f
                             atlasPanX = 0f
                             atlasPanY = 0f
                             tappedCluster = emptyList()
@@ -790,7 +885,7 @@ fun BounzeInteractive3DGlobeCard(
                         .background(tokens.palette.surface2)
                         .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                         .clickable {
-                            zoomScale = (zoomScale - 0.30f).coerceIn(0.85f, 4.2f)
+                            zoomScale = (zoomScale - 0.30f).coerceIn(0.85f, 4.5f)
                             if (zoomScale <= 1.05f) { atlasPanX = 0f; atlasPanY = 0f }
                         },
                     contentAlignment = Alignment.Center
@@ -801,37 +896,80 @@ fun BounzeInteractive3DGlobeCard(
                         .clip(RoundedCornerShape(8.dp))
                         .background(tokens.palette.surface2)
                         .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                        .clickable { zoomScale = (zoomScale + 0.30f).coerceIn(0.85f, 4.2f) },
+                        .clickable { zoomScale = (zoomScale + 0.30f).coerceIn(0.85f, 4.5f) },
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Rounded.ZoomIn, contentDescription = "Zoom in", tint = tokens.palette.ink, modifier = Modifier.size(15.dp)) }
             }
         }
 
-        // Interactive 3D Globe OR Pannable/Zoomable 2D World Atlas | ALL 247 countries clickable!
+        // Quick Continent Jump Strip (padded cleanly)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            listOf(
+                Triple("AMERICAS", 16f, -84f),
+                Triple("EUROPE", 49f, 14f),
+                Triple("AFRICA", 2f, 20f),
+                Triple("ASIA", 32f, 102f),
+                Triple("PACIFIC", -20f, 145f)
+            ).forEach { (label, lat, lon) ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(tokens.palette.surface2)
+                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                        .clickable { jumpToRegion(lat, lon) }
+                        .padding(vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 8.5.sp
+                        ),
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // TRUE EDGE-TO-EDGE Full-Bleed 3D Globe OR Pannable/Zoomable 2D World Atlas | ALL 247 countries clickable!
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF0C1222))
-                .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(16.dp))
-                .pointerInput(flatAtlasMode, zoomScale) {
-                    detectDragGestures(
-                        onDragStart = { autoSpin = false },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            if (flatAtlasMode) {
-                                val maxPanX = (size.width * (zoomScale - 1f) * 0.55f).coerceAtLeast(0f)
-                                val maxPanY = (size.height * (zoomScale - 1f) * 0.55f).coerceAtLeast(0f)
-                                atlasPanX = (atlasPanX + dragAmount.x).coerceIn(-maxPanX, maxPanX)
-                                atlasPanY = (atlasPanY + dragAmount.y).coerceIn(-maxPanY, maxPanY)
-                            } else {
-                                val dragSens = (0.42f / zoomScale.coerceAtLeast(1f))
-                                yawDeg = (yawDeg + dragAmount.x * dragSens) % 360f
-                                pitchDeg = (pitchDeg + dragAmount.y * (0.35f / zoomScale.coerceAtLeast(1f))).coerceIn(-75f, 75f)
-                            }
+                .height(436.dp)
+                .background(Color(0xFF070C18))
+                .border(2.5.dp, Color(0xFF111111))
+                .pointerInput(flatAtlasMode) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        autoSpin = false
+                        if (zoom != 1f) {
+                            zoomScale = (zoomScale * zoom).coerceIn(0.85f, 4.5f)
                         }
-                    )
+                        if (flatAtlasMode) {
+                            val maxPanX = (size.width * (zoomScale - 1f) * 0.58f).coerceAtLeast(0f)
+                            val maxPanY = (size.height * (zoomScale - 1f) * 0.58f).coerceAtLeast(0f)
+                            atlasPanX = (atlasPanX + pan.x).coerceIn(-maxPanX, maxPanX)
+                            atlasPanY = (atlasPanY + pan.y).coerceIn(-maxPanY, maxPanY)
+                        } else {
+                            val sensX = 0.38f / zoomScale.coerceAtLeast(1f)
+                            val sensY = 0.32f / zoomScale.coerceAtLeast(1f)
+                            val dx = pan.x * sensX
+                            val dy = pan.y * sensY
+                            yawDeg = (yawDeg + dx) % 360f
+                            pitchDeg = (pitchDeg + dy).coerceIn(-78f, 78f)
+                            velYaw = dx * 0.45f
+                            velPitch = dy * 0.45f
+                        }
+                    }
                 }
                 .pointerInput(projectedPins) {
                     detectTapGestures { tapOffset ->
@@ -840,8 +978,8 @@ fun BounzeInteractive3DGlobeCard(
                             .map { it to hypot((it.second.x - tapOffset.x).toDouble(), (it.second.y - tapOffset.y).toDouble()) }
                             .sortedBy { it.second }
                         val nearest = visible.firstOrNull()
-                        if (nearest != null && nearest.second <= 46.0) {
-                            val nearby = visible.filter { it.second <= 26.0 }.map { it.first.first }.take(8)
+                        if (nearest != null && nearest.second <= 48.0) {
+                            val nearby = visible.filter { it.second <= 26.0 }.map { it.first.first }.take(10)
                             if (nearby.size > 1) {
                                 autoSpin = false
                                 tappedCluster = nearby
@@ -858,22 +996,42 @@ fun BounzeInteractive3DGlobeCard(
                 val cx = w * 0.5f
                 val cy = h * 0.5f
 
+                // Deep space backdrop & subtle starfield
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF101D3A), Color(0xFF070C18)),
+                        center = Offset(cx, cy),
+                        radius = maxOf(w, h) * 0.75f
+                    ),
+                    topLeft = Offset.Zero,
+                    size = size
+                )
+                starfield.forEach { (pt, r, a) ->
+                    drawCircle(Color.White.copy(alpha = a), radius = r, center = Offset(pt.x * w, pt.y * h))
+                }
+
                 if (flatAtlasMode) {
                     fun mapX(lon: Double): Float = cx + (((lon + 180.0) / 360.0 * w).toFloat() - cx) * zoomScale + atlasPanX
                     fun mapY(lat: Double): Float = cy + (((90.0 - lat) / 180.0 * h).toFloat() - cy) * zoomScale + atlasPanY
 
-                    drawRect(Color(0xFF132F7A), Offset.Zero, size)
+                    drawRect(Color(0xFF112C73), Offset.Zero, size)
                     for (lat in -60..60 step 30) {
                         val y = mapY(lat.toDouble())
                         drawLine(Color.White.copy(alpha = 0.14f), Offset(0f, y), Offset(w, y), 1.1f)
+                    }
+                    // Tropics & Polar circles
+                    listOf(23.5, -23.5, 66.5, -66.5).forEach { specialLat ->
+                        val y = mapY(specialLat)
+                        drawLine(Color(0xFF7CD4FF).copy(alpha = 0.18f), Offset(0f, y), Offset(w, y), 1.0f)
                     }
                     for (lon in -150..150 step 30) {
                         val x = mapX(lon.toDouble())
                         drawLine(Color.White.copy(alpha = 0.14f), Offset(x, 0f), Offset(x, h), 1.1f)
                     }
-                    drawLine(Color(0xFFCCFF00).copy(alpha = 0.25f), Offset(0f, mapY(0.0)), Offset(w, mapY(0.0)), 1.4f)
+                    drawLine(Color(0xFFCCFF00).copy(alpha = 0.30f), Offset(0f, mapY(0.0)), Offset(w, mapY(0.0)), 1.6f)
+                    drawLine(Color(0xFFFFD84D).copy(alpha = 0.24f), Offset(mapX(0.0), 0f), Offset(mapX(0.0), h), 1.3f)
 
-                    landmasses.forEach { poly ->
+                    landmasses.forEachIndexed { polyIdx, poly ->
                         val path = Path()
                         poly.forEachIndexed { idx, (la, lo) ->
                             val x = mapX(lo)
@@ -881,7 +1039,8 @@ fun BounzeInteractive3DGlobeCard(
                             if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
                         }
                         path.close()
-                        drawPath(path, Color(0xFFCCFF00))
+                        val isAntarctica = polyIdx == landmasses.lastIndex
+                        drawPath(path, if (isAntarctica) Color(0xFFE6F0FF) else Color(0xFFCCFF00))
                         drawPath(path, Color(0xFF111111), style = Stroke(width = 1.6f))
                     }
 
@@ -894,16 +1053,16 @@ fun BounzeInteractive3DGlobeCard(
                             val isSel = pin.countryCode.equals(selectedCountryCode, true)
                             val dotCol = if (isSel) Color(0xFFFF4D9E) else Color(pin.accentHex)
                             if (isSel) {
-                                drawCircle(dotCol.copy(alpha = 0.45f), radius = 12f * beaconPulse, center = Offset(x, y))
+                                drawCircle(dotCol.copy(alpha = 0.45f), radius = 14f * beaconPulse, center = Offset(x, y))
                             }
-                            drawCircle(Color(0xFF111111), radius = if (isSel) 7.5f else 4.2f, center = Offset(x, y))
-                            drawCircle(dotCol, radius = if (isSel) 5.0f else 2.7f, center = Offset(x, y))
+                            drawCircle(Color(0xFF111111), radius = if (isSel) 7.8f else 4.2f, center = Offset(x, y))
+                            drawCircle(dotCol, radius = if (isSel) 5.2f else 2.8f, center = Offset(x, y))
                         }
                     }
                     projectedPins = nextProj
                 } else {
-                    // 3D Orthographic Neo-Brutalist Broadcast Globe
-                    val radius = (minOf(w, h) * 0.43f) * zoomScale
+                    // Edge-to-Edge 3D Orthographic Neo-Brutalist Broadcast Globe
+                    val radius = (minOf(w, h) * 0.465f) * zoomScale
                     val yawRad = yawDeg * PI / 180.0
                     val pitchRad = pitchDeg * PI / 180.0
 
@@ -923,10 +1082,28 @@ fun BounzeInteractive3DGlobeCard(
                         )
                     }
 
+                    // Atmospheric outer halo ring
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF7CD4FF).copy(alpha = 0.34f), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = radius * 1.14f
+                        ),
+                        radius = radius * 1.14f,
+                        center = Offset(cx, cy)
+                    )
                     // Hard Neo-Brutal offset shadow behind sphere
-                    drawCircle(Color(0xFF04060D), radius = radius, center = Offset(cx + 8f, cy + 8f))
-                    // Deep ocean cobalt fill
-                    drawCircle(Color(0xFF1D4ED8), radius = radius, center = Offset(cx, cy))
+                    drawCircle(Color(0xFF02040A), radius = radius, center = Offset(cx + 9f, cy + 9f))
+                    // Deep cobalt ocean with specular hemisphere light
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF2B6EF2), Color(0xFF173D9E), Color(0xFF0D235E)),
+                            center = Offset(cx - radius * 0.28f, cy - radius * 0.28f),
+                            radius = radius * 1.45f
+                        ),
+                        radius = radius,
+                        center = Offset(cx, cy)
+                    )
 
                     val sphereClip = Path().apply {
                         addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius))
@@ -935,27 +1112,47 @@ fun BounzeInteractive3DGlobeCard(
                         for (lat in -60..60 step 30) {
                             val path = Path()
                             var started = false
-                            for (lon in -180..180 step 10) {
+                            for (lon in -180..180 step 8) {
                                 val (x, y, z) = project(lat.toDouble(), lon.toDouble())
                                 if (z > 0f) {
                                     if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
                                 } else started = false
                             }
-                            drawPath(path, Color.White.copy(alpha = if (lat == 0) 0.28f else 0.15f), style = Stroke(width = if (lat == 0) 1.6f else 1.1f))
+                            drawPath(
+                                path,
+                                color = if (lat == 0) Color(0xFFCCFF00).copy(alpha = 0.34f) else Color.White.copy(alpha = 0.16f),
+                                style = Stroke(width = if (lat == 0) 1.8f else 1.1f)
+                            )
+                        }
+                        // Tropics of Cancer & Capricorn
+                        listOf(23.5, -23.5).forEach { tropic ->
+                            val path = Path()
+                            var started = false
+                            for (lon in -180..180 step 10) {
+                                val (x, y, z) = project(tropic, lon.toDouble())
+                                if (z > 0f) {
+                                    if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
+                                } else started = false
+                            }
+                            drawPath(path, Color(0xFF7CD4FF).copy(alpha = 0.20f), style = Stroke(width = 1.0f))
                         }
                         for (lon in -180 until 180 step 30) {
                             val path = Path()
                             var started = false
-                            for (lat in -85..85 step 8) {
+                            for (lat in -85..85 step 7) {
                                 val (x, y, z) = project(lat.toDouble(), lon.toDouble())
                                 if (z > 0f) {
                                     if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
                                 } else started = false
                             }
-                            drawPath(path, Color.White.copy(alpha = 0.15f), style = Stroke(width = 1.1f))
+                            drawPath(
+                                path,
+                                color = if (lon == 0) Color(0xFFFFD84D).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.15f),
+                                style = Stroke(width = if (lon == 0) 1.5f else 1.1f)
+                            )
                         }
 
-                        landmasses.forEach { poly ->
+                        landmasses.forEachIndexed { polyIdx, poly ->
                             val pts = poly.map { (la, lo) -> project(la, lo) }
                             if (pts.any { it.third > 0f }) {
                                 val path = Path()
@@ -963,23 +1160,36 @@ fun BounzeInteractive3DGlobeCard(
                                     if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
                                 }
                                 path.close()
-                                drawPath(path, Color(0xFFCCFF00))
-                                drawPath(path, Color(0xFF111111), style = Stroke(width = 2.2f))
+                                val isAntarctica = polyIdx == landmasses.lastIndex
+                                drawPath(path, if (isAntarctica) Color(0xFFE6F0FF) else Color(0xFFCCFF00))
+                                drawPath(path, Color(0xFF111111), style = Stroke(width = 2.0f))
                             }
                         }
+
+                        // Subtle orbital hemisphere vignette for 3D spherical depth
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.Transparent, Color.Transparent, Color(0x55040814)),
+                                center = Offset(cx - radius * 0.18f, cy - radius * 0.18f),
+                                radius = radius * 1.08f
+                            ),
+                            radius = radius,
+                            center = Offset(cx, cy)
+                        )
 
                         val nextProj = mutableListOf<Triple<GlobeCountryPin, Offset, Float>>()
                         pins.forEach { pin ->
                             val (x, y, z) = project(pin.latDeg, pin.lonDeg)
                             nextProj.add(Triple(pin, Offset(x, y), z))
-                            if (z > 0.08f) {
+                            if (z > 0.06f) {
                                 val isSel = pin.countryCode.equals(selectedCountryCode, true)
                                 val dotCol = if (isSel) Color(0xFFFF4D9E) else Color(pin.accentHex)
+                                val depthScale = (0.78f + z * 0.28f).coerceIn(0.75f, 1.08f)
                                 if (isSel) {
-                                    drawCircle(dotCol.copy(alpha = 0.42f), radius = 14f * beaconPulse, center = Offset(x, y))
+                                    drawCircle(dotCol.copy(alpha = 0.45f), radius = 15f * beaconPulse, center = Offset(x, y))
                                 }
-                                drawCircle(Color(0xFF111111), radius = if (isSel) 9.0f else 5.6f, center = Offset(x, y))
-                                drawCircle(dotCol, radius = if (isSel) 6.0f else 3.8f, center = Offset(x, y))
+                                drawCircle(Color(0xFF111111), radius = (if (isSel) 9.4f else 5.4f) * depthScale, center = Offset(x, y))
+                                drawCircle(dotCol, radius = (if (isSel) 6.2f else 3.6f) * depthScale, center = Offset(x, y))
                             }
                         }
                         projectedPins = nextProj
@@ -989,16 +1199,46 @@ fun BounzeInteractive3DGlobeCard(
                 }
             }
 
+            // Top-right Reset / Recenter Selected Nation button inside edge-to-edge viewport
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xEE11131C))
+                    .border(1.8.dp, Color(0xFF7CD4FF), RoundedCornerShape(10.dp))
+                    .clickable {
+                        if (selectedPin != null) {
+                            focusAndSelectPin(selectedPin)
+                            zoomScale = 1.35f
+                        } else {
+                            zoomScale = 1.06f
+                            atlasPanX = 0f
+                            atlasPanY = 0f
+                            autoSpin = true
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MyLocation,
+                    contentDescription = "Center globe",
+                    tint = Color(0xFF7CD4FF),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
             // Live Selected Nation Telemetry Badge anchored bottom-left inside globe frame
             if (selectedPin != null) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(8.dp)
+                        .padding(10.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Color(0xEE11131C))
                         .border(1.8.dp, Color(0xFFCCFF00), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
@@ -1016,7 +1256,7 @@ fun BounzeInteractive3DGlobeCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = String.format(Locale.US, "LAT %+.1f | LON %+.1f", selectedPin.latDeg, selectedPin.lonDeg),
+                            text = String.format(Locale.US, "LAT %+.1f | LON %+.1f | %.1fX", selectedPin.latDeg, selectedPin.lonDeg, zoomScale),
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
                             color = Color.White.copy(alpha = 0.80f)
                         )
@@ -1025,10 +1265,11 @@ fun BounzeInteractive3DGlobeCard(
             }
         }
 
-        // Built-in Live Country Search across ALL 245 nations (no static pinned clutter!)
+        // Built-in Live Country Search across ALL 247 nations (padded cleanly below full-bleed globe)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 14.dp)
                 .clip(RoundedCornerShape(11.dp))
                 .background(tokens.palette.surface2)
                 .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
@@ -1073,7 +1314,10 @@ fun BounzeInteractive3DGlobeCard(
         // Precision Disambiguation Strip when tapping dense regions (e.g. Europe / Caribbean / Pacific) OR live search matches
         val shownPins = if (searchQuery.isNotBlank()) searchMatches else tappedCluster
         if (shownPins.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = if (searchQuery.isNotBlank()) "MATCHING COUNTRIES (${shownPins.size})" else "TAP COUNTRY IN THIS REGION",
                     style = MaterialTheme.typography.labelSmall.copy(

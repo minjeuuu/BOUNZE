@@ -74,6 +74,7 @@ import com.example.orng.audio.AudioAnalysisBus
 import com.example.orng.audio.AudioFidelityTier
 import com.example.orng.audio.AudioHapticsMode
 import com.example.orng.audio.AutoEqProfile
+import com.example.orng.audio.BounzeAiPackManager
 import com.example.orng.audio.BounzeAudiophileEngine
 import com.example.orng.audio.LosslessVerificationReport
 import com.example.orng.audio.ReplayGainMode
@@ -83,9 +84,13 @@ import com.example.orng.lyrics.BounzeLyricsSuperAggregator
 import com.example.orng.lyrics.LyricWordDefinition
 import com.example.orng.lyrics.LyricsTimingCalibratorStore
 import com.example.ui.theme.LocalOrngTokens
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun BounzeSignalPathDialog(
@@ -360,11 +365,33 @@ fun BounzeAudiophileProLabDialog(
     val isLandscapeTablet = cfg.screenWidthDp >= 720 && cfg.screenWidthDp > cfg.screenHeightDp
 
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS & LAB")
+    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS", "ABX & HEAR", "AI PACKS")
+    val labScope = rememberCoroutineScope()
 
     var eqQuery by remember { mutableStateOf("") }
     var peqPasteText by remember { mutableStateOf("") }
     var showPeqImport by remember { mutableStateOf(false) }
+
+    // Statistical ABX Blind Test state
+    var abxTargetTrials by remember { mutableIntStateOf(10) }
+    var abxCompleted by remember { mutableIntStateOf(0) }
+    var abxCorrect by remember { mutableIntStateOf(0) }
+    var abxSecretIsB by remember { mutableStateOf(kotlin.random.Random.nextBoolean()) }
+    var abxActiveSlot by remember { mutableStateOf("A") }
+
+    // Per-Ear Hearing Calibration Sweep state
+    val sweepFreqs = remember { listOf(125, 250, 500, 1000, 2000, 4000, 8000, 12000) }
+    var sweepEar by remember { mutableStateOf("LEFT") }
+    var sweepIdx by remember { mutableIntStateOf(3) }
+    var sweepTonePlaying by remember { mutableStateOf(false) }
+    val leftThresholds = remember { mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
+    val rightThresholds = remember { mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
+
+    // On-Demand AI Packs state
+    val aiPacks by BounzeAiPackManager.packs.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        BounzeAiPackManager.refreshStatus(context)
+    }
 
     val stemState by BounzeAudiophileEngine.stemMix.collectAsState()
     val abLoop by BounzeAudiophileEngine.abLoop.collectAsState()
@@ -394,7 +421,7 @@ fun BounzeAudiophileProLabDialog(
             ) {
             BrutalModalTopHeader(
                 title = "AUDIOPHILE PRO LAB",
-                subtitle = "AUTOEQ | 4-STEM | A-B LOOP | HAPTICS | THEORY",
+                subtitle = "AUTOEQ | 4-STEM | HAPTICS | ABX | AI PACKS",
                 headerBg = Color(0xFF7CD4FF),
                 onClose = onDismiss,
                 mascotMood = BounzyMood.DJ_SCRATCH
@@ -405,27 +432,28 @@ fun BounzeAudiophileProLabDialog(
                     .fillMaxWidth()
                     .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
             ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 tabs.forEachIndexed { idx, label ->
                     val selected = activeTab == idx
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) Color(0xFFCCFF00) else tokens.palette.surface)
-                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
                             .clickable { activeTab = idx }
-                            .padding(vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black
+                                fontWeight = FontWeight.Black,
+                                fontSize = 9.5.sp
                             ),
                             color = if (selected) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
@@ -969,6 +997,267 @@ fun BounzeAudiophileProLabDialog(
                             )
                             NeoLabBtn("TEST BASS HAPTIC PULSE", Color(0xFFFFD84D), Modifier.fillMaxWidth()) {
                                 BounzeAudiophileEngine.testHapticPulse(context)
+                            }
+                        }
+                    }
+                }
+
+                3 -> {
+                    // ABX Statistical Blind Listening Test + Per-Ear Hearing Calibration Sweep
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        fun computeBinomialPValue(n: Int, k: Int): Double {
+                            if (n <= 0) return 1.0
+                            fun nCr(total: Int, choose: Int): Double {
+                                var res = 1.0
+                                for (i in 1..choose) res = res * (total - i + 1) / i
+                                return res
+                            }
+                            var sum = 0.0
+                            for (i in k..n) sum += nCr(n, i) * 0.5.pow(n)
+                            return sum.coerceIn(0.0, 1.0)
+                        }
+                        val pVal = computeBinomialPValue(abxCompleted, abxCorrect)
+                        val accPct = if (abxCompleted > 0) ((abxCorrect * 100f) / abxCompleted).roundToInt() else 0
+
+                        LabSectionCard(title = "ABX BLIND LISTENING TEST LAB", bg = tokens.palette.surface) {
+                            Text(
+                                text = "Compare Source A (Flat Reference) vs Source B (Active AutoEQ/DSP) blindly. Identify whether hidden stream X matches A or B across $abxTargetTrials randomized trials.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.palette.inkMuted
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf(10, 16, 20).forEach { target ->
+                                    NeoLabBtn(
+                                        label = "$target TRIALS",
+                                        bg = if (abxTargetTrials == target) Color(0xFFCCFF00) else tokens.palette.surface2,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        abxTargetTrials = target
+                                        abxCompleted = 0
+                                        abxCorrect = 0
+                                        abxSecretIsB = kotlin.random.Random.nextBoolean()
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                listOf("A" to "LISTEN A", "B" to "LISTEN B", "X" to "LISTEN X").forEach { (slot, lbl) ->
+                                    NeoLabBtn(
+                                        label = lbl,
+                                        bg = if (abxActiveSlot == slot) Color(0xFF7CD4FF) else tokens.palette.surface2,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        abxActiveSlot = slot
+                                        val applyB = (slot == "B") || (slot == "X" && abxSecretIsB)
+                                        onApplyAutoEqBands(
+                                            if (applyB) "ABX Slot B" else "ABX Flat Reference",
+                                            if (applyB) listOf(1.5f, 1.0f, 0.2f, -0.5f, -0.8f, 0.4f, 1.2f, 1.8f, 1.4f, 0.8f)
+                                            else List(10) { 0f }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                NeoLabBtn("X IS A", Color(0xFFFFD84D), Modifier.weight(1f)) {
+                                    if (abxCompleted < abxTargetTrials) {
+                                        if (!abxSecretIsB) abxCorrect++
+                                        abxCompleted++
+                                        abxSecretIsB = kotlin.random.Random.nextBoolean()
+                                        abxActiveSlot = "X"
+                                    }
+                                }
+                                NeoLabBtn("X IS B", Color(0xFFFF9DE2), Modifier.weight(1f)) {
+                                    if (abxCompleted < abxTargetTrials) {
+                                        if (abxSecretIsB) abxCorrect++
+                                        abxCompleted++
+                                        abxSecretIsB = kotlin.random.Random.nextBoolean()
+                                        abxActiveSlot = "X"
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "TRIAL $abxCompleted / $abxTargetTrials | SCORE $abxCorrect ($accPct%) | p = ${String.format(Locale.US, "%.4f", pVal)} ${if (abxCompleted >= 8 && pVal < 0.05) "(STATISTICALLY SIGNIFICANT)" else "(CHANCE RANGE)"}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black
+                                ),
+                                color = tokens.palette.ink
+                            )
+                        }
+
+                        LabSectionCard(title = "PER-EAR HEARING CALIBRATION SWEEP", bg = tokens.palette.surface) {
+                            val freqHz = sweepFreqs[sweepIdx]
+                            val currentCurve = if (sweepEar == "LEFT") leftThresholds else rightThresholds
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                NeoLabBtn("LEFT EAR", if (sweepEar == "LEFT") Color(0xFFCCFF00) else tokens.palette.surface2, Modifier.weight(1f)) { sweepEar = "LEFT" }
+                                NeoLabBtn("RIGHT EAR", if (sweepEar == "RIGHT") Color(0xFF7CD4FF) else tokens.palette.surface2, Modifier.weight(1f)) { sweepEar = "RIGHT" }
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                sweepFreqs.forEachIndexed { idx, hz ->
+                                    val lbl = if (hz >= 1000) "${hz / 1000}kHz" else "${hz}Hz"
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (sweepIdx == idx) Color(0xFFFFD84D) else tokens.palette.surface2)
+                                            .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                            .clickable { sweepIdx = idx }
+                                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = lbl,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
+                                            color = if (sweepIdx == idx) Color(0xFF111111) else tokens.palette.ink
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "$sweepEar EAR @ ${freqHz} Hz COMPENSATION: ${String.format(Locale.US, "%+.1f dB", currentCurve[sweepIdx])}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                color = tokens.palette.ink
+                            )
+                            Slider(
+                                value = currentCurve[sweepIdx],
+                                onValueChange = { currentCurve[sweepIdx] = it },
+                                valueRange = -6f..6f,
+                                colors = SliderDefaults.colors(thumbColor = Color(0xFF111111), activeTrackColor = Color(0xFFCCFF00))
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                NeoLabBtn(
+                                    label = if (sweepTonePlaying) "PLAYING TONE..." else "PLAY ${freqHz}Hz TONE",
+                                    bg = Color(0xFF7CD4FF),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    if (!sweepTonePlaying) {
+                                        sweepTonePlaying = true
+                                        labScope.launch(Dispatchers.Default) {
+                                            runCatching {
+                                                val sr = 44100
+                                                val samples = (sr * 0.65f).toInt()
+                                                val buf = ShortArray(samples * 2)
+                                                val isLeft = sweepEar == "LEFT"
+                                                for (i in 0 until samples) {
+                                                    val env = (i.toFloat() / 900f).coerceIn(0f, 1f) * ((samples - i).toFloat() / 900f).coerceIn(0f, 1f)
+                                                    val v = (sin(2.0 * PI * freqHz * i / sr) * 9000.0 * env).toInt().coerceIn(-32767, 32767).toShort()
+                                                    buf[i * 2] = if (isLeft) v else 0
+                                                    buf[i * 2 + 1] = if (isLeft) 0 else v
+                                                }
+                                                val at = android.media.AudioTrack.Builder()
+                                                    .setAudioAttributes(
+                                                        android.media.AudioAttributes.Builder()
+                                                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                                                            .build()
+                                                    )
+                                                    .setAudioFormat(
+                                                        android.media.AudioFormat.Builder()
+                                                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                                                            .setSampleRate(sr)
+                                                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_STEREO)
+                                                            .build()
+                                                    )
+                                                    .setBufferSizeInBytes(buf.size * 2)
+                                                    .setTransferMode(android.media.AudioTrack.MODE_STATIC)
+                                                    .build()
+                                                at.write(buf, 0, buf.size)
+                                                at.play()
+                                                kotlinx.coroutines.delay(700L)
+                                                at.stop()
+                                                at.release()
+                                            }
+                                            sweepTonePlaying = false
+                                        }
+                                    }
+                                }
+                                NeoLabBtn("APPLY HEARING EQ", Color(0xFFCCFF00), Modifier.weight(1f)) {
+                                    val avg = List(10) { band ->
+                                        val idx = (band * 7 / 9).coerceIn(0, 7)
+                                        ((leftThresholds[idx] + rightThresholds[idx]) * 0.5f).coerceIn(-6f, 6f)
+                                    }
+                                    onApplyAutoEqBands("Personal Hearing Profile", avg)
+                                    onShowToast("Personal hearing EQ applied")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                4 -> {
+                    // On-Demand Offline AI & DSP Packs Manager (Zero Base-APK Bloat)
+                    val totalMb = BounzeAiPackManager.totalInstalledBytes(context) / (1024.0 * 1024.0)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LabSectionCard(title = "ON-DEMAND AI & DSP PACKS", bg = Color(0xFFCCFF00)) {
+                            Text(
+                                text = "INSTALLED STORAGE: ${String.format(Locale.US, "%.1f MB", totalMb)} | ${aiPacks.count { it.isInstalled }} / ${aiPacks.size} PACKS READY",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black
+                                ),
+                                color = Color(0xFF111111)
+                            )
+                            Text(
+                                text = "Download studio vocal separation, offline forced lyric alignment, chord detection, and offline dictionary packs on demand.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF111111)
+                            )
+                        }
+
+                        aiPacks.forEach { st ->
+                            val pack = st.descriptor
+                            LabSectionCard(title = "${pack.title.uppercase(Locale.US)} (${pack.approxSizeMb} MB)", bg = tokens.palette.surface) {
+                                Text(
+                                    text = "${pack.category} | ${pack.subtitle}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.palette.inkMuted
+                                )
+                                if (st.isDownloading) {
+                                    Text(
+                                        text = "DOWNLOADING: ${(st.progress * 100f).roundToInt()}%",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                        color = tokens.palette.ink
+                                    )
+                                } else if (!st.errorMessage.isNullOrBlank()) {
+                                    Text(
+                                        text = st.errorMessage,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFB91C1C)
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    when {
+                                        st.isDownloading -> {
+                                            NeoLabBtn("CANCEL DOWNLOAD", Color(0xFFFF9DE2), Modifier.fillMaxWidth()) {
+                                                BounzeAiPackManager.cancelDownload(pack.id)
+                                            }
+                                        }
+                                        st.isInstalled -> {
+                                            NeoLabBtn("INSTALLED & VERIFIED", Color(0xFFCCFF00), Modifier.weight(1f)) {
+                                                onShowToast("${pack.title} is installed (${st.installedBytes / 1024} KB)")
+                                            }
+                                            NeoLabBtn("DELETE", Color(0xFFFF6B6B), Modifier.width(96.dp)) {
+                                                BounzeAiPackManager.deletePack(context, pack.id)
+                                                onShowToast("Removed ${pack.title}")
+                                            }
+                                        }
+                                        else -> {
+                                            NeoLabBtn("DOWNLOAD PACK (${pack.approxSizeMb} MB)", Color(0xFF7CD4FF), Modifier.fillMaxWidth()) {
+                                                labScope.launch {
+                                                    val ok = BounzeAiPackManager.downloadPack(context, pack.id)
+                                                    onShowToast(if (ok) "${pack.title} ready!" else "Download interrupted; tap again to resume")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

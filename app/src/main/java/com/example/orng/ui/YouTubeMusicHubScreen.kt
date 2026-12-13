@@ -2088,8 +2088,117 @@ fun YouTubeMusicHubScreen(
                 }
             }
 
-            // ReChord 2-Column Split Activity Grid inside Explore (Charts)
+            // Live Global Charts (Apple Music RSS + Deezer Public Charts) & Moods inside Explore (Charts)
             if (section == "CHARTS") {
+                item {
+                    var globalChartFeed by remember { mutableStateOf("APPLE") }
+                    var globalEntries by remember { mutableStateOf<List<com.example.orng.online.BounzeRichMetadataAndArtEngine.GlobalChartEntry>>(emptyList()) }
+                    var globalLoading by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(globalChartFeed) {
+                        globalLoading = true
+                        globalEntries = if (globalChartFeed == "APPLE") {
+                            com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchAppleRssCharts("us", 15)
+                        } else {
+                            com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchDeezerGlobalCharts(15)
+                        }
+                        globalLoading = false
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "LIVE GLOBAL TOP CHARTS",
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                color = tokens.palette.ink
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("APPLE" to "APPLE RSS", "DEEZER" to "DEEZER").forEach { (id, lbl) ->
+                                    val active = globalChartFeed == id
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (active) Color(0xFFCCFF00) else tokens.palette.surface)
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                            .bouncyClick { globalChartFeed = id }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = lbl,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                            color = if (active) Color(0xFF111111) else tokens.palette.ink
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (globalLoading && globalEntries.isEmpty()) {
+                            Text(
+                                text = "SYNCING GLOBAL CHART FEED...",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                                color = tokens.palette.inkMuted
+                            )
+                        } else if (globalEntries.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                globalEntries.take(10).forEach { entry ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(tokens.palette.surface)
+                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                            .bouncyClick {
+                                                searchQuery = "${entry.title} ${entry.artist}"
+                                                section = "SEARCH"
+                                                loadFeed()
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .background(if (entry.rank <= 3) Color(0xFFCCFF00) else tokens.palette.surface2)
+                                                .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "#${entry.rank}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
+                                                color = if (entry.rank <= 3) Color(0xFF111111) else tokens.palette.ink
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = entry.title,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                                                color = tokens.palette.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${entry.artist} | ${entry.source}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.5.sp),
+                                                color = tokens.palette.inkMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Search & Play", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     val splitActivities = remember {
                         listOf(

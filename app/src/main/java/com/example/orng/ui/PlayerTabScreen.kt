@@ -527,6 +527,7 @@ fun PlayerTabScreen(
     var showVideoLyricsPanel by remember(safeTrackId) { mutableStateOf(true) }
     var videoSessionActive by remember(safeTrackId) { mutableStateOf(false) }
     var activeVideoIdForLyrics by remember(safeTrackId) { mutableStateOf<String?>(null) }
+    var videoSponsorIntroOffsetMs by remember(safeTrackId, activeVideoIdForLyrics) { mutableLongStateOf(0L) }
     var videoAlignedLyrics by remember(safeTrackId, safeLrcText, activeVideoIdForLyrics) {
         mutableStateOf<com.example.orng.lyrics.YouTubeVideoTimedLyricsAligner.VideoAlignedLyricsResult?>(null)
     }
@@ -691,7 +692,7 @@ fun PlayerTabScreen(
             val wasVideo = videoSessionActive
             videoSessionActive = false
             if (wasVideo) {
-                onSwitchToOfficialAudio(videoLivePosMs)
+                onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
             }
         }
     }
@@ -700,7 +701,7 @@ fun PlayerTabScreen(
     DisposableEffect(Unit) {
         onDispose {
             if (videoSessionActive && videoIsLivePlaying) {
-                onSwitchToOfficialAudio(videoLivePosMs)
+                onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
             }
         }
     }
@@ -1324,7 +1325,7 @@ fun PlayerTabScreen(
                                         onClick = {
                                             videoSessionActive = false
                                             mode = "DECK"
-                                            onSwitchToOfficialAudio(videoLivePosMs)
+                                            onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
                                         }
                                     )
                                 }
@@ -1541,7 +1542,7 @@ fun PlayerTabScreen(
                         onCloseVideo = {
                             videoSessionActive = false
                             mode = "DECK"
-                            onSwitchToOfficialAudio(videoLivePosMs)
+                            onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
                         },
                         onDownloadVideoById = { vid ->
                             onDownloadVideoById(vid)
@@ -1555,6 +1556,9 @@ fun PlayerTabScreen(
                             if (vid != activeVideoIdForLyrics) {
                                 activeVideoIdForLyrics = vid
                             }
+                        },
+                        onSponsorIntroOffsetResolved = { sbMs ->
+                            videoSponsorIntroOffsetMs = sbMs
                         }
                     )
 
@@ -1590,7 +1594,7 @@ fun PlayerTabScreen(
                                     onSwitchToAudio = {
                                         videoSessionActive = false
                                         mode = "DECK"
-                                        onSwitchToOfficialAudio(videoLivePosMs)
+                                        onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
                                     },
                                     onNext = onNext,
                                     onFetchLyrics = { t -> onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, t.title, t.artist) },
@@ -5627,9 +5631,11 @@ private fun PlayerPersistentVideoSlot(
     onCloseVideo: () -> Unit,
     onDownloadVideoById: (String) -> Unit,
     onPositionUpdate: (Long, Boolean) -> Unit,
-    onResolvedVideoId: (String?) -> Unit = {}
+    onResolvedVideoId: (String?) -> Unit = {},
+    onSponsorIntroOffsetResolved: (Long) -> Unit = {}
 ) {
     val tokens = LocalOrngTokens.current
+    val latestAudioPosMs by rememberUpdatedState(startPositionMs)
     // Keep playing video visible as a live floating mini-stage when viewing synced lyrics!
     var showMiniVideoInLyrics by remember { mutableStateOf(true) }
     val trackId = track?.id
@@ -5642,39 +5648,48 @@ private fun PlayerPersistentVideoSlot(
     }
     var resolvedOfficialVideoId by remember(trackId) { mutableStateOf<String?>(null) }
     var resolvingOfficialMv by remember(trackId) { mutableStateOf(false) }
+    var lockedVideoStartPosMs by remember(trackId, keepVideoAlive) { mutableLongStateOf(startPositionMs.coerceAtLeast(0L)) }
 
     LaunchedEffect(trackId, keepVideoAlive) {
         val t = track ?: return@LaunchedEffect
         if (!keepVideoAlive) return@LaunchedEffect
+        resolvingOfficialMv = true
         val isUnofficialLocked = !baseAudioVid.isNullOrBlank() &&
             com.example.orng.online.ExactVideoSelectionLock.isUnofficialLocked(baseAudioVid)
         val alreadyOfficialMv = !baseAudioVid.isNullOrBlank() &&
             t.codec.equals("NATIVE HD", ignoreCase = true) &&
             t.genre.equals("Music Video", ignoreCase = true)
-        if (isUnofficialLocked || alreadyOfficialMv) {
-            resolvedOfficialVideoId = baseAudioVid
-            return@LaunchedEffect
+        val finalVid = when {
+            isUnofficialLocked || alreadyOfficialMv -> baseAudioVid
+            !resolvedOfficialVideoId.isNullOrBlank() -> resolvedOfficialVideoId
+            else -> {
+                // Smart Audio -> Official MV resolution: always pass isVideo = false so router EXCLUDES
+                // the static Topic audio videoId and switches to the genuine Official Music Video
+                kotlinx.coroutines.withTimeoutOrNull(6500L) {
+                    val seed = com.example.orng.online.YtMusicItem(
+                        videoId = baseAudioVid.orEmpty(),
+                        title = t.title,
+                        artist = t.artist,
+                        album = t.album,
+                        durationSec = (t.durationMs / 1000L).coerceAtLeast(0L),
+                        thumbnailUrl = t.artUri.orEmpty(),
+                        isVideo = false
+                    )
+                    com.example.orng.online.YouTubeStreamVersionRouter
+                        .resolveBestOfficialVideoItem(seed)
+                        .videoId
+                        .takeIf { it.length == 11 }
+                } ?: baseAudioVid
+            }
         }
-        if (!resolvedOfficialVideoId.isNullOrBlank()) return@LaunchedEffect
-        resolvingOfficialMv = true
-        // Smart Audio -> Official MV resolution: always pass isVideo = false so router EXCLUDES
-        // the static Topic audio videoId and switches to the genuine Official Music Video
-        val foundMvId = kotlinx.coroutines.withTimeoutOrNull(6500L) {
-            val seed = com.example.orng.online.YtMusicItem(
-                videoId = baseAudioVid.orEmpty(),
-                title = t.title,
-                artist = t.artist,
-                album = t.album,
-                durationSec = (t.durationMs / 1000L).coerceAtLeast(0L),
-                thumbnailUrl = t.artUri.orEmpty(),
-                isVideo = false
-            )
-            com.example.orng.online.YouTubeStreamVersionRouter
-                .resolveBestOfficialVideoItem(seed)
-                .videoId
-                .takeIf { it.length == 11 }
-        }
-        resolvedOfficialVideoId = foundMvId ?: baseAudioVid
+        val sbIntroMs = if (!finalVid.isNullOrBlank()) {
+            kotlinx.coroutines.withTimeoutOrNull(1400L) {
+                com.example.orng.lyrics.YouTubeVideoTimedLyricsAligner.computeSponsorBlockIntroOffsetMs(finalVid)
+            } ?: 0L
+        } else 0L
+        onSponsorIntroOffsetResolved(sbIntroMs)
+        lockedVideoStartPosMs = (latestAudioPosMs.coerceAtLeast(0L) + sbIntroMs).coerceAtLeast(0L)
+        resolvedOfficialVideoId = finalVid
         resolvingOfficialMv = false
     }
 
@@ -5786,7 +5801,7 @@ private fun PlayerPersistentVideoSlot(
             )
         }
         Box(modifier = if (isBorderlessPip) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-            if (resolvingOfficialMv && resolvedVid.isNullOrBlank()) {
+            if (resolvingOfficialMv) {
                 Box(
                     modifier = (if (isBorderlessPip) Modifier.fillMaxSize() else if (isHiddenBackgroundVideo) Modifier.size(1.dp) else if (isMiniDocked) Modifier.fillMaxWidth().height(132.dp) else Modifier.fillMaxWidth().aspectRatio(16f / 10.2f))
                         .clip(RoundedCornerShape(if (isBorderlessPip) 0.dp else if (isMiniDocked) 14.dp else 18.dp))
@@ -5823,7 +5838,8 @@ private fun PlayerPersistentVideoSlot(
                     onPositionUpdate = onPositionUpdate,
                     isInPipMode = isBorderlessPip,
                     preferExactVideoId = !resolvedVid.isNullOrBlank() && (isExplicitMvTrack || resolvedVid != baseAudioVid),
-                    startPositionMs = startPositionMs,
+                    startPositionMs = lockedVideoStartPosMs,
+                    forceStartPosition = true,
                     modifier = when {
                         isBorderlessPip -> Modifier.fillMaxSize()
                         isHiddenBackgroundVideo -> Modifier.size(1.dp)

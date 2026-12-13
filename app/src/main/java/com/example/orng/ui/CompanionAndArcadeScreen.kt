@@ -154,6 +154,7 @@ fun CompanionAndArcadeScreen(
             CartridgeMeta("synth_snake", "SYNTH SNAKE", "60FPS neon glide", Icons.Rounded.Timeline, "RETRO", Color(0xFF7AE7DF), "Snake", needsVerticalScroll = false),
             CartridgeMeta("guess_track", "GUESS TRACK", "Mystery vinyl quiz", Icons.Rounded.Quiz, "QUIZ", Color(0xFFFF85B3), "Guess", needsVerticalScroll = true),
             CartridgeMeta("lyric_blank", "LYRIC BLANK", "Fill the lyric line", Icons.Rounded.EditNote, "QUIZ", Color(0xFFA7C7FF), "Lyric", needsVerticalScroll = true),
+            CartridgeMeta("open_trivia", "MUSIC TRIVIA", "Live OpenTDB quiz", Icons.Rounded.Quiz, "QUIZ", Color(0xFF7CD4FF), "Trivia", needsVerticalScroll = true),
             CartridgeMeta("memory_match", "COVER MATCH", "Flip album pairs", Icons.Rounded.Style, "PUZZLE", Color(0xFFFFE14D), "Cover", needsVerticalScroll = true),
             CartridgeMeta("tempo_tapper", "TEMPO TAPPER", "BPM tap reflex lab", Icons.Rounded.Speed, "RHYTHM", Color(0xFFD2F56F), "Tempo", needsVerticalScroll = false)
         )
@@ -222,7 +223,7 @@ fun CompanionAndArcadeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "12 pure-touch cartridges synced to your music",
+                            text = "13 pure-touch cartridges synced to your music",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = tokens.palette.inkMuted,
                             softWrap = true
@@ -385,7 +386,7 @@ fun CompanionAndArcadeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     NeoBrutalOptionPill(
-                        label = "ALL 12 GAMES",
+                        label = "ALL 13 GAMES",
                         selected = section == "ARCADE",
                         selectedColor = Color(0xFFCCFF00),
                         onClick = { section = "ARCADE" },
@@ -852,6 +853,10 @@ fun CompanionAndArcadeScreen(
                                         onFinish = { s, acc, g, _ -> onRecordArcadeScore("Lyric Blank", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
+                                    "open_trivia" -> OpenTdbMusicTriviaGame(
+                                        onFinish = { s, acc, g -> onRecordArcadeScore("Music Trivia", null, s, acc, g, 0) },
+                                        onExit = { activeGame = null }
+                                    )
                                     "beat_catcher" -> BeatCatcherGame(
                                         bpm = currentTrack?.bpm ?: 92,
                                         onFinish = { s, acc, g, _ -> onRecordArcadeScore("Beat Catcher", currentTrack?.id, s, acc, g, 0) },
@@ -949,6 +954,199 @@ private fun ArcadeSummaryStatCard(
                 maxLines = 1,
                 softWrap = false
             )
+        }
+    }
+}
+
+@Composable
+private fun OpenTdbMusicTriviaGame(
+    onFinish: (score: Int, accuracy: Float, grade: String) -> Unit,
+    onExit: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    var questions by remember { mutableStateOf<List<com.example.orng.online.BounzeRichMetadataAndArtEngine.MusicTriviaQuestion>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var reloadNonce by remember { mutableIntStateOf(0) }
+    var currentIndex by remember { mutableIntStateOf(0) }
+    var score by remember { mutableIntStateOf(0) }
+    var correctCount by remember { mutableIntStateOf(0) }
+    var streak by remember { mutableIntStateOf(0) }
+    var pickedChoice by remember { mutableStateOf<String?>(null) }
+    var finished by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(reloadNonce) {
+        loading = true
+        pickedChoice = null
+        currentIndex = 0
+        score = 0
+        correctCount = 0
+        streak = 0
+        finished = false
+        questions = com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchOpenTdbMusicTrivia(10)
+        loading = false
+    }
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArcadeSummaryStatCard("SCORE", "$score", Color(0xFFCCFF00), Modifier.weight(1f))
+            ArcadeSummaryStatCard("STREAK", "x$streak", Color(0xFFFFD84D), Modifier.weight(1f))
+            ArcadeSummaryStatCard(
+                "QUESTION",
+                if (questions.isEmpty()) "0/0" else "${(currentIndex + 1).coerceAtMost(questions.size)}/${questions.size}",
+                Color(0xFF7CD4FF),
+                Modifier.weight(1f)
+            )
+        }
+
+        when {
+            loading -> {
+                OrngCard {
+                    Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
+                        BounzeMascotLoader(label = "LOADING MUSIC TRIVIA...")
+                    }
+                }
+            }
+            questions.isEmpty() -> {
+                OrngCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "OFFLINE OR RATE LIMITED",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                            color = tokens.palette.ink
+                        )
+                        Text(
+                            text = "Could not load OpenTDB music questions right now. Check connection and retry.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.palette.inkMuted
+                        )
+                        BrutalMechanicalButton(
+                            onClick = { reloadNonce++ },
+                            containerColor = Color(0xFFCCFF00),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("RETRY TRIVIA", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                        }
+                    }
+                }
+            }
+            finished -> {
+                val acc = if (questions.isNotEmpty()) correctCount.toFloat() / questions.size.toFloat() else 0f
+                val grade = when {
+                    acc >= 0.9f -> "S+"
+                    acc >= 0.8f -> "A"
+                    acc >= 0.6f -> "B"
+                    else -> "C"
+                }
+                OrngCard(containerColor = Color(0xFFCCFF00)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "ROUND COMPLETE | GRADE $grade",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFF111111)
+                        )
+                        Text(
+                            text = "Correct: $correctCount / ${questions.size} (${(acc * 100f).roundToInt()}%) | Final Score: $score",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFF111111)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            BrutalMechanicalButton(
+                                onClick = { reloadNonce++ },
+                                containerColor = Color(0xFF7CD4FF),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("NEW ROUND", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            }
+                            BrutalMechanicalButton(
+                                onClick = onExit,
+                                containerColor = Color(0xFFFFFFFF),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("EXIT", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                val q = questions[currentIndex]
+                OrngCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "OPENTDB MUSIC | ${q.difficulty.uppercase(Locale.US)}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                            color = tokens.palette.inkMuted
+                        )
+                        Text(
+                            text = q.question,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                            color = tokens.palette.ink
+                        )
+                        q.allChoices.forEach { choice ->
+                            val isPicked = pickedChoice == choice
+                            val isRight = choice == q.correctAnswer
+                            val bg = when {
+                                pickedChoice == null -> tokens.palette.surface2
+                                isRight -> Color(0xFFCCFF00)
+                                isPicked -> Color(0xFFFF6B6B)
+                                else -> tokens.palette.surface2
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(bg)
+                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                    .clickable(enabled = pickedChoice == null) {
+                                        pickedChoice = choice
+                                        if (isRight) {
+                                            correctCount++
+                                            streak++
+                                            score += 100 + streak * 25
+                                        } else {
+                                            streak = 0
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                            ) {
+                                Text(
+                                    text = choice,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = if (pickedChoice != null && (isRight || isPicked)) Color(0xFF111111) else tokens.palette.ink
+                                )
+                            }
+                        }
+                        if (pickedChoice != null) {
+                            BrutalMechanicalButton(
+                                onClick = {
+                                    if (currentIndex + 1 >= questions.size) {
+                                        finished = true
+                                        val acc = correctCount.toFloat() / questions.size.toFloat()
+                                        val g = when {
+                                            acc >= 0.9f -> "S+"
+                                            acc >= 0.8f -> "A"
+                                            acc >= 0.6f -> "B"
+                                            else -> "C"
+                                        }
+                                        onFinish(score, acc, g)
+                                    } else {
+                                        currentIndex++
+                                        pickedChoice = null
+                                    }
+                                },
+                                containerColor = Color(0xFFFFD84D),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (currentIndex + 1 >= questions.size) "VIEW RESULTS" else "NEXT QUESTION",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                                    color = Color(0xFF111111)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
