@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -121,7 +125,7 @@ fun NeoBrutalVectorMusicNote(
 /**
  * Editorial Neo-Brutalist Kinetic Splash:
  * Fast (< 950 ms), tactile Swiss color-block wipe, peeking spinning LP sleeve with the
- * minimal Acid Face emblem, and monumental baseline-clipped BOUNZE wordmark.
+ * signature Acid B-Note emblem, and monumental baseline-clipped BOUNZE! wordmark.
  */
 @Composable
 fun BounzeSplashScreen(
@@ -324,59 +328,27 @@ fun BounzeSplashScreen(
                             .background(Color(0xFF111111))
                     )
 
-                    // Crisp Square Vinyl Sleeve featuring the redesigned minimal winking Acid Face
+                    // Crisp Square Vinyl Sleeve featuring the signature Acid B-Note emblem
                     Box(
                         modifier = Modifier
                             .size(sleeveSize)
                             .clip(RoundedCornerShape(22.dp))
-                            .background(Color(0xFFFAF8F2))
+                            .background(Color(0xFFCCFF00))
                             .border(3.2.dp, Color(0xFF111111), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize().padding(18.dp)) {
-                            val w = size.width
-                            val h = size.height
-                            val ink = Color(0xFF111111)
-                            val strokeW = (w * 0.085f).coerceAtLeast(5.dp.toPx())
-
-                            // Clean vertical capsule left eye
-                            val eyeW = w * 0.16f
-                            val eyeH = h * 0.27f
-                            drawRoundRect(
-                                color = ink,
-                                topLeft = Offset(w * 0.22f, h * 0.24f),
-                                size = Size(eyeW, eyeH),
-                                cornerRadius = CornerRadius(eyeW * 0.5f, eyeW * 0.5f)
-                            )
-                            drawCircle(
-                                color = Color.White,
-                                radius = eyeW * 0.22f,
-                                center = Offset(w * 0.28f, h * 0.32f)
-                            )
-
-                            // Animated right eye transitioning into crisp playful wink arc
-                            val winkPath = Path().apply {
-                                val lift = h * 0.12f * winkProgress.value
-                                moveTo(w * 0.58f, h * 0.39f)
-                                quadraticTo(w * 0.70f, h * 0.39f - lift, w * 0.82f, h * 0.39f)
-                            }
-                            drawPath(
-                                path = winkPath,
-                                color = ink,
-                                style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-
-                            // Crisp confident curved smile
-                            val smilePath = Path().apply {
-                                moveTo(w * 0.27f, h * 0.64f)
-                                quadraticTo(w * 0.50f, h * 0.84f, w * 0.73f, h * 0.64f)
-                            }
-                            drawPath(
-                                path = smilePath,
-                                color = ink,
-                                style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                        }
+                        val markScale = 1.24f + 0.08f * winkProgress.value
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_bounze_fg_acid_wink),
+                            contentDescription = "BOUNZE! Acid B-Note",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = markScale
+                                    scaleY = markScale
+                                }
+                        )
                     }
                 }
 

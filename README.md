@@ -69,22 +69,22 @@ sha256sum -c SHA256SUMS.txt
 - **Collector Vault, Music Arcade, 36 Widgets & 16 Icons:** Track physical CD/Vinyl/Cassette/Photocard collections with `bounze://` NFC tags, play 13 music arcade cartridges including live OpenTDB Music Trivia, place 36 audio-reactive home widgets, and choose from 16 redesigned adaptive launcher icons.
 
 <div align="center">
-  <img src="docs/assets/icons/acid_wink.svg" width="44" alt="Acid Face" />
+  <img src="docs/assets/icons/acid_wink.svg" width="44" alt="Acid B-Note" />
   <img src="docs/assets/icons/pink_pop.svg" width="44" alt="Star Pop" />
-  <img src="docs/assets/icons/cyan_wave.svg" width="44" alt="Cyan Shades" />
+  <img src="docs/assets/icons/cyan_wave.svg" width="44" alt="Cyan Wave" />
   <img src="docs/assets/icons/obsidian.svg" width="44" alt="Obsidian B" />
-  <img src="docs/assets/icons/poster_gold.svg" width="44" alt="Gold B-Note" />
-  <img src="docs/assets/icons/matcha.svg" width="44" alt="Matcha Zen" />
-  <img src="docs/assets/icons/lavender.svg" width="44" alt="Star Dream" />
-  <img src="docs/assets/icons/coral.svg" width="44" alt="Coral Hype" />
+  <img src="docs/assets/icons/poster_gold.svg" width="44" alt="Gold B" />
+  <img src="docs/assets/icons/matcha.svg" width="44" alt="Matcha Synth" />
+  <img src="docs/assets/icons/lavender.svg" width="44" alt="Lavender Disc" />
+  <img src="docs/assets/icons/coral.svg" width="44" alt="Coral Bars" />
   <img src="docs/assets/icons/vinyl.svg" width="44" alt="Vinyl Press" />
-  <img src="docs/assets/icons/cyber.svg" width="44" alt="Cyber Visor" />
+  <img src="docs/assets/icons/cyber.svg" width="44" alt="Cyber Tape" />
   <img src="docs/assets/icons/chrome.svg" width="44" alt="Chrome B" />
   <img src="docs/assets/icons/cherry.svg" width="44" alt="Sonic Heart" />
   <img src="docs/assets/icons/studio.svg" width="44" alt="Studio Cans" />
   <img src="docs/assets/icons/radio.svg" width="44" alt="Retro FM" />
-  <img src="docs/assets/icons/volt.svg" width="44" alt="Volt B-Note" />
-  <img src="docs/assets/icons/note.svg" width="44" alt="Cobalt B" />
+  <img src="docs/assets/icons/volt.svg" width="44" alt="Volt Surge" />
+  <img src="docs/assets/icons/note.svg" width="44" alt="Beamed Note" />
 </div>
 
 ---

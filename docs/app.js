@@ -163,22 +163,22 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid Face', desc: 'Bold Playdate-style winking face centered cleanly on acid lime' },
-    { id: 'pink_pop', name: 'Star Pop', desc: 'Minimal Neo-Brutalist star-eyed face on bubblegum pink' },
-    { id: 'cyan_wave', name: 'Cyan Shades', desc: 'Crisp sunglasses face emblem centered on electric cyan' },
-    { id: 'obsidian', name: 'Obsidian B', desc: 'Signature B-Note music monogram in acid lime on deep obsidian' },
-    { id: 'poster_gold', name: 'Gold B-Note', desc: 'Jet-ink B-Note monogram with Play counter on Swiss poster gold' },
-    { id: 'matcha', name: 'Matcha Zen', desc: 'Peaceful closed-eye face with crisp leaf sprout on matcha green' },
-    { id: 'lavender', name: 'Star Dream', desc: 'Dreamy sparkle-eyed face with humming grin on soft lavender' },
-    { id: 'coral', name: 'Coral Hype', desc: 'Expressive brows and lightning cheek stamp on punchy coral' },
-    { id: 'vinyl', name: 'Vinyl Press', desc: 'Grooved LP platter with acid lime center label & tonearm' },
-    { id: 'cyber', name: 'Cyber Visor', desc: 'Dark carbon cyber face with glowing acid LED visor & EQ bar' },
-    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast metallic B-Note monogram on studio chrome' },
-    { id: 'cherry', name: 'Sonic Heart', desc: 'Bold white heart pulsing with a hot-pink audio waveform' },
-    { id: 'studio', name: 'Studio Cans', desc: 'Over-ear studio headphones framing a 5-bar acid spectrum' },
-    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with yellow tuner dial & antenna' },
-    { id: 'volt', name: 'Volt B-Note', desc: 'High-voltage acid lime B-Note monogram on pitch black' },
-    { id: 'note', name: 'Cobalt B', desc: 'International cobalt B-Note monogram on risograph cream' }
+    { id: 'acid_wink', name: 'Acid B-Note', desc: 'Signature sculpted B-Note mark with play triangle and vinyl notehead on acid lime' },
+    { id: 'pink_pop', name: 'Star Pop', desc: 'Bold four-point starburst framing an eighth note on bubblegum pink' },
+    { id: 'cyan_wave', name: 'Cyan Wave', desc: 'Neo-Brutalist audio scope tracing an acid acoustic crest on electric cyan' },
+    { id: 'obsidian', name: 'Obsidian B', desc: 'Acid-lime B monogram with hot-pink center dot and cyan shadow on obsidian' },
+    { id: 'poster_gold', name: 'Gold B', desc: 'Jet-ink Swiss B monogram with hot-pink offset shadow on poster gold' },
+    { id: 'matcha', name: 'Matcha Synth', desc: 'Pocket hardware synthesizer deck with OLED wave, rotary knobs, and keys' },
+    { id: 'lavender', name: 'Lavender Disc', desc: 'Prismatic compact disc with lime, cyan, and pink optical reflections' },
+    { id: 'coral', name: 'Coral Bars', desc: 'Five-band tactile equalizer tower with crisp ink shadows on punchy coral' },
+    { id: 'vinyl', name: 'Vinyl Press', desc: 'Grooved LP platter with acid lime center label and articulated tonearm' },
+    { id: 'cyber', name: 'Cyber Tape', desc: 'Twin-reel carbon cassette tape with acid label and neon pink-cyan hubs' },
+    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast ink B monogram with cyan offset shadow on studio chrome' },
+    { id: 'cherry', name: 'Sonic Heart', desc: 'Bold warm-paper heart pulsing with a three-bar audio waveform on cherry red' },
+    { id: 'studio', name: 'Studio Cans', desc: 'Over-ear studio headphones framing a tri-color acid spectrum' },
+    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with acid tuner dial and telescoping antenna' },
+    { id: 'volt', name: 'Volt Surge', desc: 'High-voltage acid lime bolt with hot-pink offset shadow on pitch black' },
+    { id: 'note', name: 'Beamed Note', desc: 'Chunky beamed double eighth-note in cobalt and acid lime on cream paper' }
   ];
 
   let activeSkinIdx = 0;

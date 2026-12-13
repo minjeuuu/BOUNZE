@@ -232,22 +232,22 @@ private data class AppIconPreset(
 )
 
 private val bounzeAppIconPresets = listOf(
-    AppIconPreset("acid_wink", "MainActivityDefault", "Acid Face", Color(0xFFCCFF00), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("pink_pop", "MainActivityPinkPop", "Star Pop", Color(0xFFFF85D0), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("cyan_wave", "MainActivityCyanWave", "Cyan Shades", Color(0xFF52CCFF), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian B", Color(0xFF0E1017), Color(0xFFCCFF00), Color(0xFFCCFF00), true, true),
-    AppIconPreset("poster_gold", "MainActivityPosterGold", "Gold B-Note", Color(0xFFFFD84D), Color(0xFF111111), Color(0xFF111111), true, false),
-    AppIconPreset("matcha_cream", "MainActivityMatcha", "Matcha Zen", Color(0xFFA8E89E), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("lavender_dream", "MainActivityLavender", "Star Dream", Color(0xFFC4A8FF), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("sunset_coral", "MainActivityCoral", "Coral Hype", Color(0xFFFF6B4A), Color(0xFF111111), Color(0xFF111111), true, false),
+    AppIconPreset("acid_wink", "MainActivityDefault", "Acid B-Note", Color(0xFFCCFF00), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.MusicNote),
+    AppIconPreset("pink_pop", "MainActivityPinkPop", "Star Pop", Color(0xFFFF85D0), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.AutoAwesome),
+    AppIconPreset("cyan_wave", "MainActivityCyanWave", "Cyan Wave", Color(0xFF52CCFF), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.GraphicEq),
+    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian B", Color(0xFF0E1017), Color(0xFFCCFF00), Color(0xFFCCFF00), true, false, Icons.Rounded.MusicNote),
+    AppIconPreset("poster_gold", "MainActivityPosterGold", "Gold B", Color(0xFFFFD84D), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.MusicNote),
+    AppIconPreset("matcha_cream", "MainActivityMatcha", "Matcha Synth", Color(0xFFA8E89E), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.Equalizer),
+    AppIconPreset("lavender_dream", "MainActivityLavender", "Lavender Disc", Color(0xFFC4A8FF), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.Album),
+    AppIconPreset("sunset_coral", "MainActivityCoral", "Coral Bars", Color(0xFFFF6B4A), Color(0xFF111111), Color(0xFF111111), true, false, Icons.Rounded.Equalizer),
     AppIconPreset("vinyl_classic", "MainActivityVinyl", "Vinyl Press", Color(0xFF12141E), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Album),
-    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Visor", Color(0xFF0B1214), Color(0xFF00FF87), Color(0xFF00FF87), false, false, Icons.Rounded.GraphicEq),
+    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Tape", Color(0xFF0B1214), Color(0xFF00FF87), Color(0xFF00FF87), false, false, Icons.Rounded.GraphicEq),
     AppIconPreset("y2k_chrome", "MainActivityChrome", "Chrome B", Color(0xFFE6ECF5), Color(0xFF111318), Color(0xFF111318), false, false, Icons.Rounded.AutoAwesome),
     AppIconPreset("cherry_soda", "MainActivityCherry", "Sonic Heart", Color(0xFFFF3366), Color(0xFF111111), Color(0xFFFFFFFF), false, false, Icons.Rounded.Favorite),
     AppIconPreset("studio_cans", "MainActivityStudio", "Studio Cans", Color(0xFF1A1F2E), Color(0xFF7CD4FF), Color(0xFF7CD4FF), false, false, Icons.Rounded.Headphones),
     AppIconPreset("fm_radio", "MainActivityRadio", "Retro FM", Color(0xFFFF8C42), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.Radio),
-    AppIconPreset("volt_bolt", "MainActivityVolt", "Volt B-Note", Color(0xFF111111), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Bolt),
-    AppIconPreset("hires_note", "MainActivityNote", "Cobalt B", Color(0xFFFAF4E6), Color(0xFF1D4ED8), Color(0xFF1D4ED8), false, false, Icons.Rounded.MusicNote)
+    AppIconPreset("volt_bolt", "MainActivityVolt", "Volt Surge", Color(0xFF111111), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Bolt),
+    AppIconPreset("hires_note", "MainActivityNote", "Beamed Note", Color(0xFFFAF4E6), Color(0xFF1D4ED8), Color(0xFF1D4ED8), false, false, Icons.Rounded.MusicNote)
 )
 
 private val audiophileDspProfiles = listOf(
@@ -2377,7 +2377,7 @@ private fun LookAndFeelSettingsPage(
                         val ok = BounzeAppIconManager.applyAppIcon(context, "acid_wink")
                         selectedIconId = BounzeAppIconManager.getSelectedIconId(context)
                         iconStatusText = if (ok) {
-                            "Restored Acid Mascot | launcher updates in 1-3s"
+                            "Restored Acid B-Note | launcher updates in 1-3s"
                         } else {
                             "Could not switch icon alias"
                         }
@@ -2390,7 +2390,7 @@ private fun LookAndFeelSettingsPage(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("ALL" to "ALL (16)", "MASCOT" to "MASCOT (8)", "GLYPH" to "GLYPH (8)").forEach { (id, lbl) ->
+            listOf("ALL" to "ALL (16)", "MASCOT" to "SIGNATURE (8)", "GLYPH" to "STUDIO (8)").forEach { (id, lbl) ->
                 NeoBrutalOptionPill(
                     label = lbl,
                     selected = iconFilterMode == id,
@@ -2451,8 +2451,6 @@ private fun LookAndFeelSettingsPage(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
-                        } else if (preset.useMascot) {
-                            NeoBrutalWinkingMascot(size = 40.dp, isWinking = preset.isWinking, beatPulse = 0.25f)
                         } else if (preset.glyph != null) {
                             Icon(
                                 imageVector = preset.glyph,
