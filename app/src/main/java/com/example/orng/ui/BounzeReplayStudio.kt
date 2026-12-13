@@ -22,8 +22,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,6 +84,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -559,6 +562,7 @@ private fun buildReplayPeriodThemeSpec(period: ReplayPeriod): ReplayPeriodThemeS
  * Clean minimal top story progress bar + pause/close icons only
  * Dedicated Finale Share Studio for 4 selectable 1080×1920 IG Story PNG layouts + Animated MP4 Clip
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BounzeReplayStoryOverlay(
     tracks: List<TrackEntity>,
@@ -566,6 +570,7 @@ fun BounzeReplayStoryOverlay(
     initialPeriod: ReplayPeriod = BounzeReplayAutoPopupScheduler.resolveScheduledReplayForToday().period,
     initialYear: Int = BounzeReplayAutoPopupScheduler.resolveScheduledReplayForToday().year,
     onPlayTrack: (TrackEntity) -> Unit = {},
+    onCreatePlaylist: ((String, List<String>) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     BackHandler { onDismiss() }
@@ -975,6 +980,50 @@ fun BounzeReplayStoryOverlay(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+                val collectorSummary = remember(data, selectedYear) {
+                    ReplayCollectorSummaryData(
+                        editionTitle = "BOUNZE! PULSE ${data.yearLabel}",
+                        periodSubtitle = data.periodSubtitle,
+                        totalMinutes = data.totalMinutes,
+                        totalPlays = data.totalPlays,
+                        uniqueArtistsCount = data.uniqueArtists,
+                        topGenre = data.topGenres.firstOrNull()?.first ?: "Hi-Fi Audio",
+                        topTracks = data.topTracks.map { (tr, _) -> tr.title to tr.artist },
+                        topArtists = data.topArtists.map { (artist, plays) -> artist to "$plays PLAYS" },
+                        avgBpm = data.avgBpm.takeIf { it > 0 } ?: 108,
+                        hiResPercent = data.losslessPercent,
+                        peakHourLabel = data.peakHourLabel,
+                        streakDays = history.map { it.dayKey }.distinct().size.coerceAtLeast(1),
+                        seedHash = (data.totalPlays * 31 + data.uniqueArtists * 17 + selectedYear)
+                    )
+                }
+                if (packState == "STORY_OPEN" && slideIndex < totalSlides - 1) {
+                    val ribbonPalette = remember(slideIndex, collectorSummary.seedHash) {
+                        BounzeReplayCreativeBrain.paletteForSlide(slideIndex, collectorSummary.seedHash)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = replayMaxW)
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                            .rotate(if (slideIndex % 2 == 0) -1.1f else 1.1f)
+                            .background(Color(0xFF111111))
+                            .border(2.dp, ribbonPalette.primaryAccent)
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = ribbonPalette.marqueeText + ribbonPalette.marqueeText,
+                            color = ribbonPalette.primaryAccent,
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 9.5.sp,
+                            letterSpacing = 1.sp,
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 56.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -1038,18 +1087,70 @@ fun BounzeReplayStoryOverlay(
                                 4 -> WrappedAudioAuraSlide(data = data, theme = theme, wavePhase = wavePhase, pulseBeat = pulseBeat)
                                 5 -> WrappedPersonaRhythmSlide(data = data, theme = theme)
                                 6 -> WrappedSongRadarSlide(data = data, totalLibraryTracks = tracks.size, theme = theme, wavePhase = wavePhase)
-                                else -> WrappedShareFinaleSlide(
-                                    data = data,
-                                    theme = theme,
-                                    selectedLayout = selectedShareLayout,
-                                    isExporting = isExporting,
-                                    onSelectLayout = { selectedShareLayout = it },
-                                    onSavePng = { saveReplayToGallery(selectedShareLayout, animatedVideo = false) },
-                                    onSaveMp4 = { saveReplayToGallery(selectedShareLayout, animatedVideo = true) },
-                                    onShareIgImage = { shareReplayToIg(selectedShareLayout, animatedVideo = false, preferIg = true) },
-                                    onShareIgAnimated = { shareReplayToIg(selectedShareLayout, animatedVideo = true, preferIg = true) },
-                                    onShareGeneric = { shareReplayToIg(selectedShareLayout, animatedVideo = false, preferIg = false) }
-                                )
+                                else -> {
+                                    fun editionToLayout(ed: ReplayPosterEdition): ReplayShareLayout = when (ed) {
+                                        ReplayPosterEdition.VINYL_ZINE -> ReplayShareLayout.VINYL_MAGAZINE
+                                        ReplayPosterEdition.CARTOON_POP -> ReplayShareLayout.BENTO_GRID
+                                        ReplayPosterEdition.HOLO_TCG -> ReplayShareLayout.HOLO_CARD
+                                        ReplayPosterEdition.ZINE_RECEIPT -> ReplayShareLayout.RECEIPT_STRIP
+                                        ReplayPosterEdition.AUDIO_DNA -> ReplayShareLayout.AUDIO_DNA
+                                    }
+                                    BounzeReplayGrandFinaleSlide(
+                                        summary = collectorSummary,
+                                        displayFont = tokens.displayFont,
+                                        monoFont = tokens.monoFont,
+                                        onSaveAutoPlaylist = {
+                                            val edition = when (selectedPeriod) {
+                                                ReplayPeriod.WEEKLY, ReplayPeriod.MONTHLY -> ScheduledReplayEdition.MONTHLY_DROP
+                                                ReplayPeriod.QUARTERLY -> ScheduledReplayEdition.MIDYEAR_REWIND
+                                                ReplayPeriod.YEARLY, ReplayPeriod.ALL_TIME -> ScheduledReplayEdition.YEARLY_WRAPPED
+                                            }
+                                            val topIds = data.topTracks.map { it.first.id }
+                                            val lateNightIds = history.filter { ev ->
+                                                val h = Calendar.getInstance().apply { timeInMillis = ev.timestamp }.get(Calendar.HOUR_OF_DAY)
+                                                h >= 22 || h <= 4
+                                            }.map { it.trackId }.distinct()
+                                            val generated = BounzeReplayScheduleEngine.generateSavableReplayPlaylists(
+                                                edition = edition,
+                                                year = selectedYear,
+                                                topTrackIds = topIds.ifEmpty { tracks.take(15).map { it.id } },
+                                                lateNightTrackIds = lateNightIds,
+                                                mostRepeatedTrackIds = tracks.sortedByDescending { it.playCount }.take(15).map { it.id }
+                                            )
+                                            if (onCreatePlaylist != null && generated.isNotEmpty()) {
+                                                generated.forEach { (plName, ids) ->
+                                                    onCreatePlaylist(plName, ids)
+                                                }
+                                                Toast.makeText(
+                                                    context,
+                                                    "Saved ${generated.size} BOUNZE! PULSE playlist${if (generated.size > 1) "s" else ""} to Library!",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            } else {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Generated ${generated.size} PULSE playlists (${topIds.size} top tracks)",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        onSavePosterImage = { ed ->
+                                            val ly = editionToLayout(ed)
+                                            selectedShareLayout = ly
+                                            saveReplayToGallery(ly, animatedVideo = false)
+                                        },
+                                        onExportStoryVideo = { ed ->
+                                            val ly = editionToLayout(ed)
+                                            selectedShareLayout = ly
+                                            saveReplayToGallery(ly, animatedVideo = true)
+                                        },
+                                        onShareStory = { ed ->
+                                            val ly = editionToLayout(ed)
+                                            selectedShareLayout = ly
+                                            shareReplayToIg(ly, animatedVideo = false, preferIg = true)
+                                        }
+                                    )
+                                }
                             }
                             }
                         }
@@ -1795,7 +1896,7 @@ private fun WrappedMinutesSlide(
                         useMono = true
                     )
                     Text(
-                        text = "≈ ${String.format(Locale.US, "%.1f", data.totalMinutes / 60f)} HOURS OF PURE HI-FI SOUND",
+                        text = "~ ${String.format(Locale.US, "%.1f", data.totalMinutes / 60f)} HOURS OF PURE HI-FI SOUND",
                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
@@ -2223,7 +2324,7 @@ private fun WrappedTopTracksSlide(
                                 )
                             }
                             OrngPillBadge(
-                                text = "${cnt}×",
+                                text = "${cnt}x",
                                 bgColor = if (isFirst) Color(0xFF111111) else Color(0xFFFFD84D),
                                 contentColor = if (isFirst) Color(0xFFCCFF00) else Color(0xFF111111),
                                 useMono = true
@@ -2520,7 +2621,7 @@ private fun WrappedAudioAuraSlide(
                 val colors = listOf(Color(0xFFCCFF00), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFFFD84D), Color(0xFF9EFFC3))
                 genres.forEachIndexed { i, (g, cnt) ->
                     OrngPillBadge(
-                        text = "${g.uppercase(Locale.US)} | ${cnt}×",
+                        text = "${g.uppercase(Locale.US)} | ${cnt}x",
                         bgColor = colors[i % colors.size],
                         contentColor = Color(0xFF111111),
                         useMono = true
@@ -3018,7 +3119,7 @@ private fun WrappedShareFinaleSlide(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
                         Text(
-                            text = if (isExporting) "SAVING…" else "SAVE PNG",
+                            text = if (isExporting) "SAVING..." else "SAVE PNG",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111),
                             maxLines = 1,
@@ -3035,7 +3136,7 @@ private fun WrappedShareFinaleSlide(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Icon(Icons.Rounded.Movie, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
                         Text(
-                            text = if (isExporting) "ENCODING…" else "SAVE MP4 REEL",
+                            text = if (isExporting) "ENCODING..." else "SAVE MP4 REEL",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111),
                             maxLines = 1,

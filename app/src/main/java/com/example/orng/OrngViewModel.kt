@@ -3042,7 +3042,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             _lyricsFetchStatus.value = _lyricsFetchStatus.value.copy(
                 isLoading = true,
-                message = "Generating pronunciation / Baybayin..."
+                message = "Generating pronunciation..."
             )
             val detected = LyricsTranslator.detectSourceLanguageHint(existing.lrcText)
             val pron = if (LyricsTranslator.isFilipinoLanguage(detected)) {
@@ -3109,7 +3109,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 forceReTranslate = true,
                 targetLangOverride = resolvedLang
             )
-            prefs.update { it.copy(lyricsShowTranslation = true, lyricsShowPronunciation = true) }
+            prefs.update { it.copy(lyricsShowTranslation = true) }
             _lyricsFetchStatus.value = _lyricsFetchStatus.value.copy(
                 isLoading = false,
                 message = "Translated to ${resolvedLang.uppercase()}"

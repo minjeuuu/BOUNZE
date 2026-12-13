@@ -155,7 +155,7 @@ object BounzePartyEngine {
     private const val PARTY_DISCOVERY_PORT = 49189
     private const val PARTY_NSD_TYPE = "_bounzeparty._tcp."
     private const val CLOUD_RELAY_BASE = "https://ntfy.sh"
-    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/"
+    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/share.html"
 
     private val myId = UUID.randomUUID().toString().take(8)
     private var serverSocket: ServerSocket? = null
@@ -467,8 +467,8 @@ object BounzePartyEngine {
         val port = sock?.localPort ?: 49182
         serverSocket = sock
         val endpoint = "$ip:$port"
-        // NEVER expose raw LAN IP addresses in shared invite links! Clean web + room code link works on ANY network.
-        val deepLink = "$SHARE_SITE_BASE?party=$code"
+        // NEVER expose raw LAN IP addresses in shared invite links! Clean OpenGraph share preview link works on ANY network.
+        val deepLink = "$SHARE_SITE_BASE?type=jam&room=$code&title=Live%20BOUNZE!%20JAM&artist=${android.net.Uri.encode(cleanName)}"
         cloudRelayRoomTopic = cloudTopicForCode(code)
         isCloudGuestMode = false
         seenCloudCmdIds.clear()
@@ -844,7 +844,7 @@ object BounzePartyEngine {
             role = BounzePartyRole.GUEST,
             roomCode = roomHint,
             hostEndpoint = if (useCloudFirst) "" else endpoint,
-            inviteDeepLink = "$SHARE_SITE_BASE?party=$roomHint",
+            inviteDeepLink = "$SHARE_SITE_BASE?type=jam&room=$roomHint&title=Live%20BOUNZE!%20JAM",
             myName = cleanName,
             myMoodKey = moodKey,
             statusMessage = if (useCloudFirst) "CONNECTING VIA GLOBAL RELAY | $roomHint..." else "JOINING PARTY $roomHint...",

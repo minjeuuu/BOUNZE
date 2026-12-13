@@ -2403,27 +2403,38 @@ a {
   }
   .dock-wrap {
     top: 8px;
-    padding: 0 10px;
+    padding: 0 8px;
+    overflow-x: clip;
   }
   .dock-bar {
     width: 100%;
-    gap: 4px;
-    padding: 5px 6px;
+    max-width: 100%;
+    gap: 3px;
+    padding: 4px 5px;
     box-shadow: 3px 3px 0 var(--shadow);
+    overflow: hidden;
   }
   .dock-status {
-    padding: 4px 7px;
-    font-size: 0.66rem;
+    padding: 4px 6px;
+    font-size: 0.6rem;
+    flex-shrink: 1;
+    min-width: 0;
   }
   .dock-links {
     gap: 1px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: space-between;
   }
   .dock-links a {
-    padding: 5px 6px;
-    font-size: 0.72rem;
+    padding: 4px 4px;
+    font-size: 0.66rem;
+    min-width: 0;
   }
   .theme-cycle {
-    padding: 4px 7px;
+    padding: 4px 6px;
+    min-width: 30px;
+    flex-shrink: 0;
   }
   .theme-cycle-name {
     display: none;

@@ -31,7 +31,7 @@ Every screen lives inside a sharp, responsive Neo-Brutalist interface crafted fo
 
 ### Direct Signed APK
 1. Open the [Latest Release](https://github.com/minjeuuu/BOUNZE/releases/latest) page.
-2. Download the signed `BOUNZE-release.apk` (verify checksums anytime with the included `SHA256SUMS.txt`).
+2. Download the signed `BOUNZE-release.apk` (supports `arm64-v8a`, `armeabi-v7a`, and `x86_64` with full 16 KB ELF page-size alignment; verify integrity anytime with the attached `SHA256SUMS.txt`).
 3. Tap to install and grant media permissions to scan your local collection, or stream right away with zero account required.
 
 ### Obtainium (Automatic Background Updates)

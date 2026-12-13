@@ -2783,7 +2783,7 @@ object BounzeCoachMarkStore {
         ),
         BounzeCoachStep(
             title = "3-Line Live Syllable-Synced Lyrics",
-            description = "Tap Lyrics for real-time vocal-synced lines with original script, romanization/Baybayin & English translation!",
+            description = "Tap Lyrics for real-time vocal-synced lines with original script, romanization & translation!",
             arrowDirection = CoachArrowDirection.DOWN_CENTER,
             badge = "LYRICS",
             anchorId = "coach_player_dock_lyrics",

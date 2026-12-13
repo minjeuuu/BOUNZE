@@ -836,9 +836,12 @@ object YouTubeCatalogService {
                     val cleanTrk = trk.title.replace(Regex("""[\(\[].*?[\)\]]"""), "").trim()
                     if (cleanTrk.isBlank()) return@async emptyList()
                     val artistLead = resolvedAlbum.artist.ifBlank { trk.artist }
-                    val mvHits = runCatching { searchOfficialVideos("$artistLead $cleanTrk official music video", maxItems = 4) }.getOrDefault(emptyList())
-                    val visPerfHits = runCatching { searchOfficialVideos("$artistLead $cleanTrk official visualizer performance", maxItems = 4) }.getOrDefault(emptyList())
-                    mvHits + visPerfHits
+                    val mvHits = runCatching { searchOfficialVideos("$artistLead $cleanTrk official music video", maxItems = 3) }.getOrDefault(emptyList())
+                    val visHits = runCatching { searchOfficialVideos("$artistLead $cleanTrk official visualizer", maxItems = 2) }.getOrDefault(emptyList())
+                    val perfHits = if (mvHits.isEmpty()) {
+                        runCatching { searchOfficialVideos("$artistLead $cleanTrk official performance video", maxItems = 2) }.getOrDefault(emptyList())
+                    } else emptyList()
+                    mvHits + visHits + perfHits
                 }
             }.awaitAll().flatten()
 
@@ -2944,6 +2947,14 @@ fun StreamAlbumDetailScreen(
                                 )
                             }
                             itemsIndexed(tracks, key = { idx, t -> "tab_alb_tr_${idx}_${t.videoId}" }) { idx, track ->
+                                val cleanTrkLow = track.title.replace(Regex("""[\(\[].*?[\)\]]"""), "").trim().lowercase(Locale.US)
+                                val matchedTrackVid = remember(classifiedVideos, cleanTrkLow) {
+                                    if (cleanTrkLow.length < 2) null
+                                    else classifiedVideos.firstOrNull { cv ->
+                                        cv.matchedTrackTitle.equals(track.title, ignoreCase = true) ||
+                                            cv.video.title.lowercase(Locale.US).contains(cleanTrkLow)
+                                    }
+                                }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -2956,7 +2967,7 @@ fun StreamAlbumDetailScreen(
                                         )
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Text(
                                         text = String.format(Locale.US, "%02d", idx + 1),
@@ -2981,6 +2992,35 @@ fun StreamAlbumDetailScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                    }
+                                    if (matchedTrackVid != null) {
+                                        val vidLabel = when {
+                                            matchedTrackVid.kind.badge.equals("OFFICIAL MV", true) -> "MV"
+                                            matchedTrackVid.kind.badge.equals("PERFORMANCE", true) -> "LIVE"
+                                            else -> "VIS"
+                                        }
+                                        val vidCol = when (vidLabel) {
+                                            "MV" -> Color(0xFFFF9DE2)
+                                            "LIVE" -> Color(0xFFFFD84D)
+                                            else -> Color(0xFF7CD4FF)
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(7.dp))
+                                                .background(vidCol)
+                                                .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                                                .clickable { onPlayVideo(matchedTrackVid.video) }
+                                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = vidLabel, tint = Color(0xFF111111), modifier = Modifier.size(12.dp))
+                                            Text(
+                                                text = vidLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                                color = Color(0xFF111111)
+                                            )
+                                        }
                                     }
                                     Text(
                                         text = formatCatalogDuration(track.durationSec),
@@ -3361,6 +3401,14 @@ fun StreamAlbumDetailScreen(
                 }
 
                 itemsIndexed(tracks, key = { idx, t -> "alb_tr_${idx}_${t.videoId}" }) { idx, track ->
+                    val cleanTrkLow = track.title.replace(Regex("""[\(\[].*?[\)\]]"""), "").trim().lowercase(Locale.US)
+                    val matchedTrackVid = remember(classifiedVideos, cleanTrkLow) {
+                        if (cleanTrkLow.length < 2) null
+                        else classifiedVideos.firstOrNull { cv ->
+                            cv.matchedTrackTitle.equals(track.title, ignoreCase = true) ||
+                                cv.video.title.lowercase(Locale.US).contains(cleanTrkLow)
+                        }
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3373,7 +3421,7 @@ fun StreamAlbumDetailScreen(
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = String.format(Locale.US, "%02d", idx + 1),
@@ -3398,6 +3446,35 @@ fun StreamAlbumDetailScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                        if (matchedTrackVid != null) {
+                            val vidLabel = when {
+                                matchedTrackVid.kind.badge.equals("OFFICIAL MV", true) -> "MV"
+                                matchedTrackVid.kind.badge.equals("PERFORMANCE", true) -> "LIVE"
+                                else -> "VIS"
+                            }
+                            val vidCol = when (vidLabel) {
+                                "MV" -> Color(0xFFFF9DE2)
+                                "LIVE" -> Color(0xFFFFD84D)
+                                else -> Color(0xFF7CD4FF)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(vidCol)
+                                    .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                                    .clickable { onPlayVideo(matchedTrackVid.video) }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = vidLabel, tint = Color(0xFF111111), modifier = Modifier.size(12.dp))
+                                Text(
+                                    text = vidLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                    color = Color(0xFF111111)
+                                )
+                            }
                         }
                         Text(
                             text = formatCatalogDuration(track.durationSec),

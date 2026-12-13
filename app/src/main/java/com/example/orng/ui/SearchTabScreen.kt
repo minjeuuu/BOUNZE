@@ -467,7 +467,8 @@ fun SearchTabScreen(
     onWatchYouTubeVideo: (YtMusicItem) -> Unit = {},
     onSaveYouTubeTrack: (YtMusicItem) -> Unit = {},
     onDownloadYouTubeMedia: (YtMusicItem, Boolean) -> Unit = { _, _ -> },
-    onOpenSongDetector: () -> Unit = {}
+    onOpenSongDetector: () -> Unit = {},
+    onOpenNowPlaying: () -> Unit = {}
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
@@ -2567,54 +2568,9 @@ fun SearchTabScreen(
             item { Spacer(Modifier.height(28.dp)) }
         }
 
-        // Full-screen online album detail modal
-        activeOnlineAlbum?.let { album ->
-            BounzeFullBleedDialog(
-                onDismissRequest = {
-                    activeOnlineAlbum = null
-                    if (albumReturnArtist != null) {
-                        activeOnlineArtist = albumReturnArtist
-                        albumReturnArtist = null
-                    }
-                }
-            ) {
-                StreamAlbumDetailScreen(
-                    album = album,
-                    onBack = {
-                        activeOnlineAlbum = null
-                        if (albumReturnArtist != null) {
-                            activeOnlineArtist = albumReturnArtist
-                            albumReturnArtist = null
-                        }
-                    },
-                    onOpenNowPlaying = {
-                        activeOnlineAlbum = null
-                        albumReturnArtist = null
-                        activeOnlineArtist = null
-                    },
-                    onPlayTrack = { track, _ ->
-                        onPlayYouTubeAudio(track)
-                    },
-                    onPlayVideo = { video ->
-                        onWatchYouTubeVideo(video.copy(isVideo = true))
-                    },
-                    onOpenArtist = { artist ->
-                        albumReturnArtist = null
-                        activeOnlineAlbum = null
-                        activeOnlineArtist = artist
-                    },
-                    onLongPressTrack = { track ->
-                        longPressedItem = track
-                    }
-                )
-            }
-        }
-
-        // Full-screen online artist detail modal
+        // Inline Full-Screen Online Artist & Album Detail Overlays (keeps Global Floating Mini-Player live!)
         activeOnlineArtist?.let { artist ->
-            BounzeFullBleedDialog(
-                onDismissRequest = { activeOnlineArtist = null }
-            ) {
+            OrngBackdrop(modifier = Modifier.fillMaxSize()) {
                 StreamArtistDetailScreen(
                     artist = artist,
                     onBack = {
@@ -2630,6 +2586,36 @@ fun SearchTabScreen(
                     },
                     onPlayVideo = { video ->
                         onWatchYouTubeVideo(video.copy(isVideo = true))
+                    },
+                    onLongPressTrack = { track ->
+                        longPressedItem = track
+                    }
+                )
+            }
+        }
+
+        activeOnlineAlbum?.let { album ->
+            OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+                StreamAlbumDetailScreen(
+                    album = album,
+                    onBack = {
+                        activeOnlineAlbum = null
+                        if (albumReturnArtist != null) {
+                            activeOnlineArtist = albumReturnArtist
+                            albumReturnArtist = null
+                        }
+                    },
+                    onOpenNowPlaying = onOpenNowPlaying,
+                    onPlayTrack = { track, _ ->
+                        onPlayYouTubeAudio(track)
+                    },
+                    onPlayVideo = { video ->
+                        onWatchYouTubeVideo(video.copy(isVideo = true))
+                    },
+                    onOpenArtist = { artist ->
+                        albumReturnArtist = null
+                        activeOnlineAlbum = null
+                        activeOnlineArtist = artist
                     },
                     onLongPressTrack = { track ->
                         longPressedItem = track

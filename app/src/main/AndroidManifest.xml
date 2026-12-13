@@ -37,7 +37,7 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
-    <!-- Allow direct Instagram Story, Samsung Wearable/Fit3, and Media Output Switcher intent resolution on Android 11+ -->
+    <!-- Allow direct Instagram Story, Wear OS / Galaxy Watch, and Media Output Switcher intent resolution on Android 11+ -->
     <queries>
         <package android:name="com.instagram.android" />
         <package android:name="com.samsung.android.app.watchmanager" />
@@ -45,7 +45,6 @@
         <package android:name="com.samsung.android.waterplugin" />
         <package android:name="com.samsung.android.heartplugin" />
         <package android:name="com.samsung.android.modenaplugin" />
-        <package android:name="com.samsung.wearable.fit3plugin" />
         <intent>
             <action android:name="com.instagram.share.ADD_TO_STORY" />
         </intent>
@@ -110,14 +109,19 @@
                     android:pathPrefix="/callback" />
             </intent-filter>
 
-            <!-- BOUNZE! Party Live Jam Deep Link (bounze://party/CODE?host=IP:PORT) -->
+            <!-- BOUNZE! Deep Links (JAM, BEAM, Track, Album, Playlist, Pulse, Legacy Party) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="bounze"
-                    android:host="party" />
+                <data android:scheme="bounze" android:host="party" />
+                <data android:scheme="bounze" android:host="jam" />
+                <data android:scheme="bounze" android:host="beam" />
+                <data android:scheme="bounze" android:host="track" />
+                <data android:scheme="bounze" android:host="album" />
+                <data android:scheme="bounze" android:host="playlist" />
+                <data android:scheme="bounze" android:host="pulse" />
+                <data android:scheme="bounze" android:host="open" />
             </intent-filter>
 
             <!-- Import shared .bounzepack (Track + Synced LRC Bundle) directly in BOUNZE! -->

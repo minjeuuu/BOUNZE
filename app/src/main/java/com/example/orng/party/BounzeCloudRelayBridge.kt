@@ -24,7 +24,7 @@ object BounzeCloudRelayBridge {
 
     private const val RELAY_BASE = "https://ntfy.sh"
     private const val FILE_DROP_BASE = "https://transfer.sh"
-    private const val PUBLIC_WEB_BASE = "https://bounze.app"
+    private const val PUBLIC_WEB_BASE = "https://minjeuuu.github.io/BOUNZE/share.html"
     private val codeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     private val rng = SecureRandom()
 
@@ -40,7 +40,7 @@ object BounzeCloudRelayBridge {
 
     fun buildPublicPartyInviteUrl(roomCode: String): String {
         val clean = roomCode.uppercase().filter { it.isLetterOrDigit() }.take(8)
-        return "$PUBLIC_WEB_BASE/party/$clean"
+        return "$PUBLIC_WEB_BASE?type=jam&room=$clean&title=Live%20BOUNZE!%20JAM"
     }
 
     fun buildCleanPartyShareText(roomCode: String, trackTitle: String? = null): String {
@@ -108,7 +108,7 @@ object BounzeCloudRelayBridge {
 
             CloudRelayDropResult(
                 code = dropCode,
-                shareUrl = "$PUBLIC_WEB_BASE/drop/$dropCode",
+                shareUrl = "$PUBLIC_WEB_BASE?type=beam&room=$dropCode&title=${android.net.Uri.encode(file.name)}",
                 fileName = file.name,
                 byteSize = file.length()
             )

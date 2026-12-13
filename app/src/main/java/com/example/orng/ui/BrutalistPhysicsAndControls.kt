@@ -700,7 +700,7 @@ fun AnalogVuNeedleMeter(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        listOf("CH-L \u00B7 VU" to smoothL, "CH-R \u00B7 VU" to smoothR).forEach { (chLabel, lvl) ->
+        listOf("CH-L | VU" to smoothL, "CH-R | VU" to smoothR).forEach { (chLabel, lvl) ->
             Column(
                 modifier = Modifier
                     .weight(1f)

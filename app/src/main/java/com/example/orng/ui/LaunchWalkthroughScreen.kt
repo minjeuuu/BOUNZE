@@ -803,7 +803,7 @@ private fun WalkthroughThemeAndBackdropStep(
                     softWrap = true
                 )
                 Text(
-                    text = "LIVE PREVIEW \u00B7 ${settings.paperBackdropStyle.replace('_', ' ')}",
+                    text = "LIVE PREVIEW | ${settings.paperBackdropStyle.replace('_', ' ')}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted,
                     softWrap = true

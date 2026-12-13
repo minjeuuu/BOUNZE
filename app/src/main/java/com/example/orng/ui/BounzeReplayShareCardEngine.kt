@@ -134,7 +134,7 @@ object BounzeReplayShareCardEngine {
 
         pText.color = inkCard
         pText.textSize = 33f
-        drawWrappedText(canvas, "“${persona.wittyMascotQuote}”", textLeft, heroRect.top + 144f, heroRect.right - 30f - textLeft, 44f, 3, pText)
+        drawWrappedText(canvas, "\"${persona.wittyMascotQuote}\"", textLeft, heroRect.top + 144f, heroRect.right - 30f - textLeft, 44f, 3, pText)
 
         val statTop = 710f
         val statBottom = 895f
@@ -442,8 +442,8 @@ object BounzeReplayShareCardEngine {
     private fun truncateText(text: String, maxW: Float, paint: Paint): String {
         if (paint.measureText(text) <= maxW) return text
         var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + "…") > maxW) end--
-        return text.substring(0, end) + "…"
+        while (end > 1 && paint.measureText(text.substring(0, end) + "...") > maxW) end--
+        return text.substring(0, end) + "..."
     }
 
     private fun toArgbInt(c: androidx.compose.ui.graphics.Color): Int {

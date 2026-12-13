@@ -388,7 +388,10 @@ private fun Modifier.contextualPinchZoom(
     }
 }
 
-private fun sortAlbumTracks(tracks: List<TrackEntity>): List<TrackEntity> {
+private fun sortAlbumTracks(
+    tracks: List<TrackEntity>,
+    sortOption: AlbumTrackSortOption = AlbumTrackSortOption.TRACK_NUMBER
+): List<TrackEntity> {
     val leadingDigitsRegex = Regex("^\\s*(?:\\d{1,2}[-.])?(\\d{1,3})[\\s._\\-)]")
     fun resolveTrackOrder(t: TrackEntity): Int {
         if (t.trackNumber > 0) return t.trackNumber
@@ -400,13 +403,21 @@ private fun sortAlbumTracks(tracks: List<TrackEntity>): List<TrackEntity> {
         return Int.MAX_VALUE
     }
 
-    return tracks.sortedWith(
+    val byTrackNum = tracks.sortedWith(
         compareBy<TrackEntity>(
             { it.discNumber.substringBefore('/').filter { ch -> ch.isDigit() }.toIntOrNull() ?: 1 },
             { resolveTrackOrder(it) },
             { it.title.lowercase(Locale.US) }
         )
     )
+    return when (sortOption) {
+        AlbumTrackSortOption.TRACK_NUMBER -> byTrackNum
+        AlbumTrackSortOption.TITLE_AZ -> tracks.sortedBy { it.title.lowercase(Locale.US) }
+        AlbumTrackSortOption.DURATION -> tracks.sortedByDescending { it.durationMs }
+        AlbumTrackSortOption.MOST_PLAYED -> tracks.sortedByDescending { it.playCount }
+        AlbumTrackSortOption.DATE_ADDED -> tracks.sortedByDescending { it.addedAt }
+        AlbumTrackSortOption.REVERSE -> byTrackNum.reversed()
+    }
 }
 
 private fun sortGroupMapAlphabetically(
@@ -665,6 +676,7 @@ fun LibraryAndShelvesScreen(
 
     val lyricsByTrack = remember(lyrics) { lyrics.associateBy { it.trackId } }
     val effectiveReverse = sortDescending xor librarySortReversed
+    var albumTrackSort by remember { mutableStateOf(AlbumTrackSortOption.TRACK_NUMBER) }
 
     val filteredTracks = remember(cleanTracks, query, lyricsByTrack, effectiveReverse, librarySortOrder) {
         val base = if (query.isBlank()) cleanTracks else {
@@ -1354,14 +1366,14 @@ fun LibraryAndShelvesScreen(
                         LibraryFilterTab.FOLDERS, LibraryFilterTab.FOLDERS_HIERARCHY ->
                             if (selectedGroupKey != null) sortAlbumTracks(filteredTracks.filter { it.folderLabel == selectedGroupKey }) else filteredTracks
                         LibraryFilterTab.ALBUMS ->
-                            if (selectedGroupKey != null) sortAlbumTracks(filteredTracks.filter { it.album == selectedGroupKey }) else filteredTracks
+                            if (selectedGroupKey != null) sortAlbumTracks(filteredTracks.filter { it.album == selectedGroupKey }, albumTrackSort) else filteredTracks
                         LibraryFilterTab.ARTISTS, LibraryFilterTab.ALBUM_ARTISTS, LibraryFilterTab.ALBUMS_BY_ARTIST, LibraryFilterTab.COMPOSERS ->
                             if (selectedGroupKey != null) {
                                 val matching = filteredTracks.filter { artistFamilyKeyFor(it) == selectedGroupKey }
                                 if (selectedArtistAlbumKey != null) {
-                                    sortAlbumTracks(matching.filter { it.album == selectedArtistAlbumKey })
+                                    sortAlbumTracks(matching.filter { it.album == selectedArtistAlbumKey }, albumTrackSort)
                                 } else {
-                                    sortAlbumTracks(matching)
+                                    sortAlbumTracks(matching, albumTrackSort)
                                 }
                             } else filteredTracks
                         LibraryFilterTab.GENRES ->
@@ -1493,11 +1505,11 @@ fun LibraryAndShelvesScreen(
                                             )
                                         } else {
                                             OrngPillBadge(
-                                                text = "TRACK #",
+                                                text = albumTrackSort.label.uppercase(Locale.US),
                                                 useMono = true,
                                                 bgColor = Color(0xFFFFD84D),
                                                 contentColor = Color(0xFF111111),
-                                                modifier = Modifier.bouncyClick { showListOptionsDialog = true }
+                                                modifier = Modifier.bouncyClick { albumTrackSort = albumTrackSort.next() }
                                             )
                                         }
                                         OrngPillBadge(
@@ -1884,7 +1896,7 @@ fun LibraryAndShelvesScreen(
 
                             cat == LibraryFilterTab.ALBUMS -> {
                                 val grouped = sortGroupMapAlphabetically(
-                                    filteredTracks.groupBy { it.album }.mapValues { (_, list) -> sortAlbumTracks(list) },
+                                    filteredTracks.groupBy { it.album }.mapValues { (_, list) -> sortAlbumTracks(list, albumTrackSort) },
                                     descending = effectiveReverse
                                 )
                                 PastelGroupOrDrilldown(
@@ -1925,7 +1937,8 @@ fun LibraryAndShelvesScreen(
 
                                 if (selectedGroupKey != null && selectedArtistAlbumKey != null) {
                                     val albumTracks = sortAlbumTracks(
-                                        groupedByArtist[selectedGroupKey].orEmpty().filter { it.album == selectedArtistAlbumKey }
+                                        groupedByArtist[selectedGroupKey].orEmpty().filter { it.album == selectedArtistAlbumKey },
+                                        albumTrackSort
                                     )
                                     RenderTracksByViewMode(
                                         tracks = albumTracks,

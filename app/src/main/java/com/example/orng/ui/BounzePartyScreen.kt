@@ -542,7 +542,9 @@ fun BounzePartyScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 RealQrCodeMatrix(
-                                    payload = partyState.inviteDeepLink.ifBlank { partyState.hostEndpoint },
+                                    payload = partyState.inviteDeepLink.ifBlank {
+                                        "https://minjeuuu.github.io/BOUNZE/share.html?type=jam&room=${partyState.roomCode}"
+                                    },
                                     modifier = Modifier.size(88.dp),
                                     darkColor = Color(0xFF111111),
                                     lightColor = Color.White,
@@ -570,8 +572,8 @@ fun BounzePartyScreen(
                                                 .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                                                 .clickable {
                                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                    cm?.setPrimaryClip(ClipData.newPlainText("BOUNZE Party Code", partyState.roomCode))
-                                                    onShowToast("Copied Party Code ${partyState.roomCode}!")
+                                                    cm?.setPrimaryClip(ClipData.newPlainText("BOUNZE! JAM Code", partyState.roomCode))
+                                                    onShowToast("Copied JAM Code ${partyState.roomCode}!")
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                                         ) {

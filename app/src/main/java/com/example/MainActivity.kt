@@ -78,6 +78,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -109,6 +110,7 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -309,9 +311,36 @@ class MainActivity : ComponentActivity() {
         val uri = incoming.data ?: return
         val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
 
-        if (scheme == "bounze" && uri.host.equals("party", ignoreCase = true)) {
-            pendingPartyInviteState.value = System.nanoTime() to uri.toString()
-            return
+        if (scheme == "bounze") {
+            val hostLow = uri.host?.lowercase(Locale.US).orEmpty()
+            if (hostLow == "party" || hostLow == "jam") {
+                pendingPartyInviteState.value = System.nanoTime() to uri.toString()
+                return
+            }
+            if (hostLow == "beam") {
+                val beamCode = uri.getQueryParameter("code") ?: uri.lastPathSegment.orEmpty()
+                if (beamCode.isNotBlank()) {
+                    pendingPartyInviteState.value = System.nanoTime() to uri.toString()
+                    return
+                }
+            }
+            if (hostLow == "track" || hostLow == "album" || hostLow == "playlist") {
+                val vid = uri.getQueryParameter("v") ?: uri.getQueryParameter("id") ?: uri.lastPathSegment.orEmpty()
+                val titleQ = uri.getQueryParameter("title").orEmpty()
+                val artistQ = uri.getQueryParameter("artist").orEmpty()
+                if (vid.isNotBlank() && vid.length in 8..16) {
+                    runCatching {
+                        viewModel.playYouTubeUrl("https://www.youtube.com/watch?v=$vid", openVideo = false) { _ ->
+                            viewModel.showToast("Loaded shared track!")
+                        }
+                    }
+                    return
+                } else if (titleQ.isNotBlank()) {
+                    runCatching {
+                        viewModel.showToast("Opening $titleQ${if (artistQ.isNotBlank()) " by $artistQ" else ""}")
+                    }
+                }
+            }
         }
 
         if (scheme == "bounze" || scheme == "com.anmnso.bounze") {
@@ -689,6 +718,12 @@ private fun RetroMuseRootApp(
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var hubPrimaryTab by remember { mutableStateOf("HUB_HOME") }
+    val hubCloudRepo = remember(context) { com.example.orng.auth.YouTubeCloudRepository(context) }
+    val hubCloudSaved by remember(account.uid, account.isSignedIn) {
+        hubCloudRepo.observeSavedTracks(if (account.isSignedIn) account.uid else "")
+    }.collectAsState(initial = emptyList())
+    val hubScope = rememberCoroutineScope()
     var exploreRequestedDestination by remember { mutableStateOf<ExploreDestination?>(null) }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
     var nowPlayingInitialMode by remember { mutableStateOf("DECK") }
@@ -894,7 +929,7 @@ private fun RetroMuseRootApp(
             }
             BounzeShortcutAction.OpenSearch -> {
                 isNowPlayingOpen = false
-                selectedTab = 2
+                selectedTab = 3
                 isNavBarVisible = true
             }
             BounzeShortcutAction.OpenKaraoke -> {
@@ -918,7 +953,7 @@ private fun RetroMuseRootApp(
             BounzeShortcutAction.OpenLiveRadio -> {
                 isNowPlayingOpen = false
                 exploreRequestedDestination = ExploreDestination.RADIO
-                selectedTab = 3
+                selectedTab = 4
                 isNavBarVisible = true
             }
             is BounzeShortcutAction.PlayTrackById -> {
@@ -1114,6 +1149,7 @@ private fun RetroMuseRootApp(
     val destinations = remember {
         listOf(
             NavDest("Library", RetroMuseIcons.NavLibraryGrid, "nav_library"),
+            NavDest("Hub", Icons.Rounded.OndemandVideo, "nav_hub"),
             NavDest("Equalizer", RetroMuseIcons.NavEqualizerBars, "nav_dsp"),
             NavDest("Search", RetroMuseIcons.NavSearchLens, "nav_search"),
             NavDest("Menu", RetroMuseIcons.NavMenuBars, "nav_explore")
@@ -1201,7 +1237,7 @@ private fun RetroMuseRootApp(
         showSplash = false
         isNowPlayingOpen = false
         exploreRequestedDestination = ExploreDestination.BOUNZE_PARTY
-        selectedTab = 3
+        selectedTab = 4
         com.example.orng.party.BounzePartyEngine.joinPartyGuest(
             rawInviteOrEndpoint = inviteLink,
             guestName = account.displayName.ifBlank { "Party Guest" },
@@ -1317,6 +1353,7 @@ private fun RetroMuseRootApp(
                             // SLEEK ICON-only NEO-BRUTALIST TABLET LEFT DOCK RAIL (Matches phone capsule dock cleanly, zero text clutter!)
                             val railColors = listOf(
                                 Color(0xFFCCFF00),
+                                Color(0xFF8CFF9B),
                                 Color(0xFF7CD4FF),
                                 Color(0xFFFF9DE2),
                                 Color(0xFFFFD84D)
@@ -1700,7 +1737,7 @@ private fun RetroMuseRootApp(
                                                 onUnlockDecor = { decor -> vm.unlockOrToggleDecor(decor) },
                                                 onCreatePlaylist = { name, ids, isSmart, rules -> vm.createPlaylist(name, ids, isSmart, rules) },
                                                 onAddTracksToPlaylist = { pid, ids -> ids.forEach { tid -> vm.addTrackToPlaylist(pid, tid) } },
-                                                onOpenSearchTab = { switchTab(2) },
+                                                onOpenSearchTab = { switchTab(3) },
                                                 companionBuddyId = companion.selectedBuddy,
                                                 equippedAccessories = equippedAccessories,
                                                 companionSnapshot = companionSnapshot,
@@ -1709,13 +1746,13 @@ private fun RetroMuseRootApp(
                                                 onBatchTagMood = { folderLabel, moodTag -> vm.batchTagFolderMood(folderLabel, moodTag) },
                                                 onOpenYouTubeMusic = {
                                                     playClickFeedback()
-                                                    exploreRequestedDestination = ExploreDestination.YOUTUBE_MUSIC
-                                                    switchTab(3)
+                                                    hubPrimaryTab = "HUB_HOME"
+                                                    switchTab(1)
                                                 },
                                                 onOpenAnalytics = {
                                                     playClickFeedback()
                                                     exploreRequestedDestination = ExploreDestination.ANALYTICS
-                                                    switchTab(3)
+                                                    switchTab(4)
                                                 },
                                                 currentTrack = playback.currentTrack,
                                                 isPlaying = playback.isPlaying,
@@ -1749,7 +1786,76 @@ private fun RetroMuseRootApp(
                                                 }
                                             )
 
-                                            1 -> DspAndToolsScreen(
+                                            1 -> com.example.orng.ui.YouTubeMusicHubScreen(
+                                                googleAccount = account,
+                                                cloudSaved = hubCloudSaved,
+                                                offlineDownloads = offlineDownloads,
+                                                activeDownloads = activeDownloadTasks,
+                                                onSignInGoogle = {
+                                                    playClickFeedback()
+                                                    showAuthDialog = true
+                                                },
+                                                onPlayAudio = { yt ->
+                                                    playClickFeedback()
+                                                    vm.playYouTubeMusicItem(yt, openVideo = false) { _ ->
+                                                        nowPlayingInitialMode = "DECK"
+                                                        isNowPlayingOpen = true
+                                                    }
+                                                },
+                                                onWatchVideo = { yt ->
+                                                    playClickFeedback()
+                                                    vm.playYouTubeMusicItem(yt.copy(isVideo = true), openVideo = true)
+                                                },
+                                                onSaveToLibrary = { yt ->
+                                                    if (!account.isSignedIn) {
+                                                        showAuthDialog = true
+                                                    } else {
+                                                        hubScope.launch {
+                                                            val res = hubCloudRepo.saveTrack(yt)
+                                                            if (res.isFailure) {
+                                                                vm.showToast("Could not save track to cloud")
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                onRemoveCloudSaved = { videoId ->
+                                                    hubScope.launch {
+                                                        hubCloudRepo.removeTrack(videoId)
+                                                        vm.showToast("Removed from saved vault")
+                                                    }
+                                                },
+                                                onDownloadMedia = { yt, isVid -> vm.downloadYouTubeMedia(yt, isVid) },
+                                                onPlayOfflineDownload = { dl ->
+                                                    playClickFeedback()
+                                                    vm.playOfflineDownload(dl) { isVid ->
+                                                        if (isVid) {
+                                                            vm.openNativeStreamTheater(videoMode = true)
+                                                        } else {
+                                                            nowPlayingInitialMode = "DECK"
+                                                            isNowPlayingOpen = true
+                                                        }
+                                                    }
+                                                },
+                                                onDeleteOfflineDownload = { dl -> vm.deleteOfflineDownload(dl) },
+                                                onShowToast = { vm.showToast(it) },
+                                                externalPrimaryTab = hubPrimaryTab,
+                                                onExternalPrimaryTabChange = { hubPrimaryTab = it },
+                                                onExitHubToLocal = { switchTab(0) },
+                                                onOpenNowPlaying = {
+                                                    playClickFeedback()
+                                                    nowPlayingInitialMode = "DECK"
+                                                    isNowPlayingOpen = true
+                                                },
+                                                localRecentTracks = tracks.sortedByDescending { it.lastPlayedAt }.take(8),
+                                                onPlayLocalTrack = { t ->
+                                                    playClickFeedback()
+                                                    vm.playTrack(t, tracks)
+                                                    nowPlayingInitialMode = "DECK"
+                                                    isNowPlayingOpen = true
+                                                }
+                                            )
+
+                                            2 -> DspAndToolsScreen(
                                                 settings = settings,
                                                 playback = playback,
                                                 telemetry = telemetry,
@@ -1788,7 +1894,7 @@ private fun RetroMuseRootApp(
                                                 onShowToast = { vm.showToast(it) }
                                             )
 
-                                            2 -> SearchTabScreen(
+                                            3 -> SearchTabScreen(
                                                 tracks = tracks,
                                                 lyrics = allLyrics,
                                                 playlists = playlists,
@@ -1833,10 +1939,15 @@ private fun RetroMuseRootApp(
                                                 onOpenSongDetector = {
                                                     playClickFeedback()
                                                     showGlobalSongDetector = true
+                                                },
+                                                onOpenNowPlaying = {
+                                                    playClickFeedback()
+                                                    nowPlayingInitialMode = "DECK"
+                                                    isNowPlayingOpen = true
                                                 }
                                             )
 
-                                            3 -> ExploreStudioHub(
+                                            4 -> ExploreStudioHub(
                                                 settings = settings,
                                                 paletteName = palette.name,
                                                 playback = playback,
@@ -1881,7 +1992,7 @@ private fun RetroMuseRootApp(
                                                 onRecordArcadeScore = { gid, tid, sc, acc, grade, coinsWon ->
                                                     vm.recordArcadeResult(gid, tid, sc, acc, grade, coinsWon)
                                                 },
-                                                onOpenEqualizer = { switchTab(1) },
+                                                onOpenEqualizer = { switchTab(2) },
                                                 onOpenQuickJump = {
                                                     playClickFeedback()
                                                     showQuickJump = true
@@ -2071,7 +2182,7 @@ private fun RetroMuseRootApp(
                             onOpenParty = {
                                 playClickFeedback()
                                 exploreRequestedDestination = ExploreDestination.BOUNZE_PARTY
-                                switchTab(3)
+                                switchTab(4)
                             },
                             isPartyActive = partyState.role != com.example.orng.party.BounzePartyRole.IDLE,
                             onOpenLyrics = {
@@ -2109,22 +2220,42 @@ private fun RetroMuseRootApp(
                         exit = slideOutVertically(tween(190)) { it + 48 } + fadeOut(tween(150))
                     ) {
                         Box(modifier = Modifier.coachAnchor("coach_bottom_dock")) {
-                        RetroMuseCapsuleDock(
-                            destinations = destinations,
-                            selectedTab = selectedTab,
-                            onSelectTab = { idx -> switchTab(idx) },
-                            onOpenCommandPalette = {
-                                playClickFeedback()
-                                showCommandPalette = true
-                            },
-                            onDiceRoll = {
-                                playClickFeedback()
-                                val rolled = vm.playRandomDiceTrack()
-                                if (rolled != null) {
-                                    triggerSlapStamp("DICE DROP!", Color(0xFFFFD84D))
+                            AnimatedContent(
+                                targetState = selectedTab == 1,
+                                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                                label = "local_vs_rechord_hub_dock"
+                            ) { inHubMode ->
+                                if (inHubMode) {
+                                    ReChordHubFloatingDock(
+                                        activeHubTab = hubPrimaryTab,
+                                        onSelectHubTab = { tab ->
+                                            playClickFeedback()
+                                            hubPrimaryTab = tab
+                                        },
+                                        onOpenCommandPalette = {
+                                            playClickFeedback()
+                                            showCommandPalette = true
+                                        }
+                                    )
+                                } else {
+                                    RetroMuseCapsuleDock(
+                                        destinations = destinations,
+                                        selectedTab = selectedTab,
+                                        onSelectTab = { idx -> switchTab(idx) },
+                                        onOpenCommandPalette = {
+                                            playClickFeedback()
+                                            showCommandPalette = true
+                                        },
+                                        onDiceRoll = {
+                                            playClickFeedback()
+                                            val rolled = vm.playRandomDiceTrack()
+                                            if (rolled != null) {
+                                                triggerSlapStamp("DICE DROP!", Color(0xFFFFD84D))
+                                            }
+                                        }
+                                    )
                                 }
                             }
-                        )
                         }
                     }
                 }
@@ -2272,7 +2403,7 @@ private fun RetroMuseRootApp(
                                 onOpenTimer = {
                                     playClickFeedback()
                                     isNowPlayingOpen = false
-                                    selectedTab = 1
+                                    selectedTab = 2
                                 },
                                 lyricsFetchStatus = lyricsFetchStatus,
                                 onSelectLyricsProviderAndFetch = { provider, customTitle, customArtist ->
@@ -2300,7 +2431,7 @@ private fun RetroMuseRootApp(
                                 onOpenFullDsp = {
                                     playClickFeedback()
                                     isNowPlayingOpen = false
-                                    selectedTab = 1
+                                    selectedTab = 2
                                 },
                                 onStartTrackRadio = { trk ->
                                     playClickFeedback()
@@ -2341,7 +2472,7 @@ private fun RetroMuseRootApp(
                                     playClickFeedback()
                                     isNowPlayingOpen = false
                                     exploreRequestedDestination = ExploreDestination.BOUNZE_PARTY
-                                    switchTab(3)
+                                    switchTab(4)
                                 },
                                 onSetAppWideVisualizer = { on ->
                                     vm.updateSettings { it.copy(appWideVisualizerBg = on) }
@@ -2579,8 +2710,9 @@ private fun RetroMuseRootApp(
                     isNowPlayingOpen && !isVideoTheaterVisible -> "none"
                     selectedTab == 0 && tracks.isEmpty() -> "library_empty"
                     selectedTab == 0 -> "library"
-                    selectedTab == 1 -> "dsp"
-                    selectedTab == 2 -> "search"
+                    selectedTab == 1 -> "hub"
+                    selectedTab == 2 -> "dsp"
+                    selectedTab == 3 -> "search"
                     else -> "explore"
                 }
                 val coachSteps = when (coachScreenId) {
@@ -2643,6 +2775,10 @@ private fun RetroMuseRootApp(
                         vm.playTrack(trk, tracks)
                         isNowPlayingOpen = true
                     },
+                    onCreatePlaylist = { name, trackIds ->
+                        vm.createPlaylist(name, trackIds, isSmart = false, rulesJson = "")
+                        triggerSlapStamp("PLAYLIST SAVED!", Color(0xFFCCFF00))
+                    },
                     onDismiss = { autoPopupReplay = null }
                 )
             }
@@ -2685,7 +2821,7 @@ private fun RetroMuseRootApp(
                     onDismiss = { showQuickJump = false },
                     onPlayTrack = { vm.playTrack(it) },
                     onNavigateTab = {
-                        selectedTab = it.coerceIn(0, 3)
+                        selectedTab = it.coerceIn(0, 4)
                         isNavBarVisible = true
                     },
                     onSelectTheme = { vm.selectTheme(it) },
@@ -3411,7 +3547,7 @@ private fun RetroMuseCapsuleDock(
         Box(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .widthIn(max = 300.dp)
+                .widthIn(max = 336.dp)
                 .padding(end = shadowDp, bottom = shadowDp)
                 .pointerInput(Unit) {
                     var dragY = 0f
@@ -3539,6 +3675,165 @@ private fun RetroMuseCapsuleDock(
                     modifier = Modifier
                         .size(24.dp)
                         .graphicsLayer { rotationZ = diceRotation }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ReChordHubFloatingDock(
+    activeHubTab: String,
+    onSelectHubTab: (String) -> Unit,
+    onOpenCommandPalette: () -> Unit = {}
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+    val dockShape = RoundedCornerShape(28.dp)
+    val shadowDp = 4.dp
+    val dockBg = if (tokens.palette.isDark) Color(0xFF15161B) else Color(0xFF121216)
+    val dockBorder = if (tokens.palette.isDark) tokens.palette.borderColor else Color(0xFF0A0A0D)
+
+    val hubTabs = listOf(
+        Triple("HUB_HOME", "Home", Icons.Rounded.Home),
+        Triple("HUB_EXPLORE", "Explore", Icons.Rounded.Explore),
+        Triple("HUB_LIBRARY", "Library", Icons.Rounded.LibraryMusic)
+    )
+    val searchSelected = activeHubTab == "HUB_SEARCH"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Floating ReChord / Apple Music Capsule Pill: Home | Explore | Library
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .widthIn(max = 286.dp)
+                .padding(end = shadowDp, bottom = shadowDp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = shadowDp, y = shadowDp)
+                    .background(
+                        if (tokens.palette.isDark) tokens.palette.accent.copy(alpha = 0.72f) else Color(0xFF000000),
+                        dockShape
+                    )
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(dockShape)
+                    .background(dockBg, dockShape)
+                    .border(2.4.dp, dockBorder, dockShape)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                hubTabs.forEachIndexed { idx, (tabId, label, icon) ->
+                    val selected = activeHubTab == tabId
+                    val pillScale by animateFloatAsState(
+                        targetValue = if (selected) 1.04f else 0.96f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
+                        label = "hub_dock_scale_$idx"
+                    )
+                    val activeFill = when (tabId) {
+                        "HUB_HOME" -> Color(0xFFCCFF00)
+                        "HUB_EXPLORE" -> Color(0xFF7CD4FF)
+                        else -> Color(0xFF8CFF9B)
+                    }
+                    val itemShape = RoundedCornerShape(22.dp)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                            .graphicsLayer {
+                                scaleX = pillScale
+                                scaleY = pillScale
+                            }
+                            .clip(itemShape)
+                            .background(if (selected) activeFill else Color.Transparent, itemShape)
+                            .then(
+                                if (selected) {
+                                    Modifier.border(2.dp, Color(0xFFFFFFFF).copy(alpha = 0.85f), itemShape)
+                                } else Modifier
+                            )
+                            .combinedClickable(
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    onSelectHubTab(tabId)
+                                },
+                                onLongClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                    onOpenCommandPalette()
+                                }
+                            )
+                            .testTag("rechord_dock_${tabId.lowercase(Locale.US)}"),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = if (selected) Color(0xFF111111) else Color(0xFFC2C6D4),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        if (selected) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 9.5.sp
+                                ),
+                                color = Color(0xFF111111),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Detached Circular Search Button on the Right (Signature Apple Music / ReChord Neo-Brutal Form!)
+        Box(modifier = Modifier.padding(end = shadowDp, bottom = shadowDp)) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .offset(x = shadowDp, y = shadowDp)
+                    .background(Color(0xFF000000), CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(if (searchSelected) Color(0xFFC7B8FF) else Color(0xFF121216), CircleShape)
+                    .border(2.4.dp, if (searchSelected) Color(0xFF111111) else Color(0xFFCCFF00), CircleShape)
+                    .combinedClickable(
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            onSelectHubTab("HUB_SEARCH")
+                        },
+                        onLongClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            onOpenCommandPalette()
+                        }
+                    )
+                    .testTag("rechord_dock_hub_search"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Search Hub",
+                    tint = if (searchSelected) Color(0xFF111111) else Color(0xFFCCFF00),
+                    modifier = Modifier.size(23.dp)
                 )
             }
         }

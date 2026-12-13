@@ -84,7 +84,7 @@ object BounzeFastThrowEngine {
     private const val DROP_NSD_TYPE = "_bounzedrop._tcp."
     private const val MAGIC = 0x424E5A44 // "BNZD"
     private const val CLOUD_RELAY_BASE = "https://ntfy.sh"
-    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/"
+    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/share.html"
 
     private fun generateCloudDropCode(): String {
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -712,7 +712,7 @@ object BounzeFastThrowEngine {
                 title = track.title,
                 artist = track.artist,
                 sizeBytes = bundleFile.length(),
-                shareLink = "$SHARE_SITE_BASE?drop=$code"
+                shareLink = "$SHARE_SITE_BASE?type=beam&room=$code&title=${android.net.Uri.encode(track.title)}&artist=${android.net.Uri.encode(track.artist)}"
             )
             _state.value = _state.value.copy(
                 isTransferring = false,

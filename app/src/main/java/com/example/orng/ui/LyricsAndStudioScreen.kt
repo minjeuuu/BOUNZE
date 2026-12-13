@@ -131,7 +131,7 @@ fun LyricsAndStudioScreen(
     val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     var mode by remember { mutableStateOf("VIEW") } // VIEW, STUDIO, CARD
-    var showTranslation by remember { mutableStateOf(true) }
+    var showTranslation by remember { mutableStateOf(false) }
     var voiceSyncEnabled by remember { mutableStateOf(true) }
     var syncGranularity by remember { mutableStateOf(VoiceSyncGranularity.SYLLABLE) }
     var showManualSearch by remember { mutableStateOf(false) }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -287,10 +288,8 @@ fun BounzeReplayGrandFinaleSlide(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 20.dp),
+                .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
@@ -369,11 +368,10 @@ fun BounzeReplayGrandFinaleSlide(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     ReplayPosterEdition.entries.forEachIndexed { idx, style ->
                         val active = idx == selectedStyleIdx
@@ -578,7 +576,7 @@ private fun ReplayFullBleedPosterPreview(
                         fontSize = 10.sp
                     )
                     Text(
-                        text = "“${persona.wittyMascotQuote}”",
+                        text = "\"${persona.wittyMascotQuote}\"",
                         color = surfaceInk,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -148,7 +149,13 @@ fun YouTubeMusicHubScreen(
     onPlayOfflineDownload: (OfflineDownloadItem) -> Unit = {},
     onDeleteOfflineDownload: (OfflineDownloadItem) -> Unit = {},
     onRemoveCloudSaved: (String) -> Unit = {},
-    onShowToast: (String) -> Unit
+    onShowToast: (String) -> Unit,
+    externalPrimaryTab: String? = null,
+    onExternalPrimaryTabChange: ((String) -> Unit)? = null,
+    onExitHubToLocal: (() -> Unit)? = null,
+    onOpenNowPlaying: () -> Unit = {},
+    localRecentTracks: List<com.example.orng.data.TrackEntity> = emptyList(),
+    onPlayLocalTrack: ((com.example.orng.data.TrackEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val tokens = LocalOrngTokens.current
@@ -492,77 +499,34 @@ fun YouTubeMusicHubScreen(
         }
     }
 
-    // True Full-Screen Edge-to-Edge Album / Artist Detail Modals
-    activeHubAlbum?.let { alb ->
-        BounzeFullBleedDialog(
-            onDismissRequest = {
+    LaunchedEffect(externalPrimaryTab) {
+        when (externalPrimaryTab) {
+            "HUB_HOME" -> {
+                if (section != "YT_HOME" && section != "FOR_YOU") section = "YT_HOME"
                 activeHubAlbum = null
-                albumReturnArtist?.let { ret ->
-                    activeHubArtist = ret
-                    albumReturnArtist = null
-                }
-            }
-        ) {
-            androidx.activity.compose.BackHandler(enabled = true) {
-                activeHubAlbum = null
-                albumReturnArtist?.let { ret ->
-                    activeHubArtist = ret
-                    albumReturnArtist = null
-                }
-            }
-            StreamAlbumDetailScreen(
-                album = alb,
-                onBack = {
-                    activeHubAlbum = null
-                    albumReturnArtist?.let { ret ->
-                        activeHubArtist = ret
-                        albumReturnArtist = null
-                    }
-                },
-                onOpenNowPlaying = {
-                    activeHubAlbum = null
-                    albumReturnArtist = null
-                    activeHubArtist = null
-                },
-                onPlayTrack = { track, _ -> onPlayAudio(track) },
-                onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
-                onOpenArtist = { art ->
-                    activeHubAlbum = null
-                    albumReturnArtist = null
-                    activeHubArtist = art
-                },
-                onLongPressTrack = { trk ->
-                    onSaveToLibrary(trk)
-                    onShowToast("Saved \"${trk.title}\" to Library")
-                }
-            )
-        }
-    }
-
-    activeHubArtist?.let { art ->
-        BounzeFullBleedDialog(
-            onDismissRequest = { activeHubArtist = null },
-            lightStatusBarIcons = false
-        ) {
-            androidx.activity.compose.BackHandler(enabled = true) {
                 activeHubArtist = null
+                albumReturnArtist = null
             }
-            StreamArtistDetailScreen(
-                artist = art,
-                onBack = { activeHubArtist = null },
-                onPlayTrack = { track, _ -> onPlayAudio(track) },
-                onOpenAlbum = { alb ->
-                    albumReturnArtist = art
-                    activeHubArtist = null
-                    activeHubAlbum = alb
-                },
-                onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
-                onLongPressTrack = { trk ->
-                    onSaveToLibrary(trk)
-                    onShowToast("Saved \"${trk.title}\" to Library")
-                },
-                onOpenRelatedArtist = { rel -> activeHubArtist = rel }
-            )
+            "HUB_EXPLORE" -> {
+                if (section !in setOf("CHARTS", "ALBUMS", "ARTISTS", "PLAYLISTS", "TRENDING", "CURATED", "RADIO", "HOME")) {
+                    section = "CHARTS"
+                }
+                activeHubAlbum = null
+                activeHubArtist = null
+                albumReturnArtist = null
+            }
+            "HUB_LIBRARY" -> {
+                if (section != "MY_YT" && section != "VAULT") section = "MY_YT"
+                activeHubAlbum = null
+                activeHubArtist = null
+                albumReturnArtist = null
+            }
+            "HUB_SEARCH" -> {
+                section = "SEARCH"
+                activeHubAlbum = null
+                activeHubArtist = null
+                albumReturnArtist = null
+            }
         }
     }
 
@@ -637,139 +601,94 @@ fun YouTubeMusicHubScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. stream studio console header
+        // 1. Zero-Collision ReChord / Apple Music Editorial Hub Top Header
         item {
-            Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 4.dp, y = 4.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(tokens.palette.ink)
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(tokens.palette.surface)
-                        .border(2.6.dp, tokens.palette.ink, RoundedCornerShape(20.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            val primaryHubTab = when (section) {
+                "YT_HOME", "FOR_YOU" -> "HUB_HOME"
+                "CHARTS", "ALBUMS", "ARTISTS", "PLAYLISTS", "TRENDING", "CURATED", "RADIO", "HOME" -> "HUB_EXPLORE"
+                "MY_YT", "VAULT" -> "HUB_LIBRARY"
+                else -> "HUB_SEARCH"
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Row 1: Status pills on left + Vault & Refresh controls on right
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f).padding(end = 8.dp)
-                        ) {
-                            OrngPillBadge(
-                                text = when {
-                                    personalLib.connected -> "YT MUSIC SYNCED"
-                                    googleAccount.isSignedIn -> "GOOGLE SIGNED IN"
-                                    else -> "HD STREAM"
-                                },
-                                bgColor = Color(0xFFCCFF00),
-                                contentColor = Color(0xFF111111),
-                                useMono = true
-                            )
-                            if (offlineDownloads.isNotEmpty()) {
-                                OrngPillBadge(
-                                    text = "${offlineDownloads.size} SAVED",
-                                    bgColor = Color(0xFFFF9DE2),
-                                    contentColor = Color(0xFF111111),
-                                    useMono = true
+                        if (onExitHubToLocal != null) {
+                            Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(x = 2.dp, y = 2.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(Color(0xFF111111))
                                 )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(Color(0xFFFFD84D))
+                                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
+                                        .bouncyClick { onExitHubToLocal() }
+                                        .padding(horizontal = 9.dp, vertical = 7.dp)
+                                        .testTag("hub_exit_to_local_btn"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Album,
+                                        contentDescription = "Local Player",
+                                        tint = Color(0xFF111111),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "LOCAL",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 9.5.sp
+                                        ),
+                                        color = Color(0xFF111111),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             }
                         }
-
-                        Row(
-                            modifier = Modifier.coachAnchor("coach_yt_vault_actions"),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .coachAnchor("coach_yt_vault")
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(if (section == "VAULT") Color(0xFFFF9DE2) else tokens.palette.surface2)
-                                    .border(2.2.dp, tokens.palette.ink, RoundedCornerShape(11.dp))
-                                    .bouncyClick { section = if (section == "VAULT") "MY_YT" else "VAULT" }
-                                    .testTag("yt_tab_vault"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Rounded.OfflinePin,
-                                    contentDescription = "Offline Vault",
-                                    tint = if (section == "VAULT") Color(0xFF111111) else tokens.palette.ink,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-
-                            NeoBrutalCircleButton(
-                                onClick = {
-                                    when (section) {
-                                        "MY_YT" -> syncPersonalLibrary(showFeedback = true)
-                                        "FOR_YOU" -> algorithmRemixSeed++
-                                        else -> loadFeed()
-                                    }
-                                },
-                                bgColor = Color(0xFFFFD84D),
-                                size = 40.dp
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Refresh,
-                                    contentDescription = "Refresh feed",
-                                    tint = Color(0xFF111111),
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Row 2: Unobstructed full-width editorial title + Bounzy buddy cleanly perched on far right
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f).padding(end = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = when (section) {
-                                    "YT_HOME" -> "YT MUSIC HOME"
-                                    "ALBUMS" -> "FEATURED ALBUMS"
-                                    "ARTISTS" -> "ARTIST SHOWCASE"
-                                    "PLAYLISTS" -> "PLAYLISTS & MIXES"
-                                    "MY_YT" -> "MY YT LIBRARY"
-                                    "FOR_YOU" -> if (googleAccount.isSignedIn) "FOR ${googleAccount.displayName.uppercase(Locale.US)}" else "FOR YOU MIX"
-                                    "CHARTS" -> "TOP CHARTS"
-                                    "CURATED" -> "CURATED LAB"
-                                    "TRENDING" -> "OFFICIAL VIDEOS"
-                                    "RADIO" -> "RADIO MIXES"
-                                    "SEARCH" -> "STREAM SEARCH"
-                                    "VAULT" -> "OFFLINE VAULT"
-                                    else -> "MOOD MIXES"
+                                text = when (primaryHubTab) {
+                                    "HUB_HOME" -> "Home"
+                                    "HUB_EXPLORE" -> "Explore"
+                                    "HUB_LIBRARY" -> "Library"
+                                    else -> "Search"
                                 },
-                                style = MaterialTheme.typography.titleLarge.copy(
+                                style = MaterialTheme.typography.headlineMedium.copy(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black,
-                                    letterSpacing = 0.8.sp
+                                    letterSpacing = (-0.4).sp
                                 ),
                                 color = tokens.palette.ink,
                                 maxLines = 1,
-                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "OFFICIAL AUDIO | MUSIC VIDEOS | DISCOGRAPHIES",
+                                text = when {
+                                    personalLib.connected -> "BOUNZE! HUB | YT MUSIC SYNCED"
+                                    googleAccount.isSignedIn -> "BOUNZE! HUB | ${googleAccount.displayName.uppercase(Locale.US)}"
+                                    else -> "BOUNZE! HUB | STREAM & DISCOVER"
+                                },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Bold,
@@ -777,35 +696,87 @@ fun YouTubeMusicHubScreen(
                                 ),
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
-                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        BounzeMascotCanvas(
-                            mood = when (section) {
-                                "YT_HOME" -> BounzyMood.HAPPY_BOUNCE
-                                "ALBUMS" -> BounzyMood.VINYL_CRATE
-                                "ARTISTS" -> BounzyMood.STAR_GAZER
-                                "PLAYLISTS" -> BounzyMood.CASSETTE_BOOGIE
-                                "TRENDING" -> BounzyMood.ROCK_HYPE
-                                "SEARCH" -> BounzyMood.SEARCH_DETECTIVE
-                                "CHARTS" -> BounzyMood.CELEBRATE
-                                else -> BounzyMood.DJ_SCRATCH
-                            },
-                            accentColor = Color(0xFFCCFF00),
-                            secondaryColor = Color(0xFFFF4D9E),
-                            forceLightRim = tokens.palette.isDark,
-                            modifier = Modifier.size(44.dp)
-                        )
                     }
 
-                    // Clean 4-Tab Apple Music / ReChord Hub Architecture: HOME | EXPLORE | LIBRARY | SEARCH
-                    val primaryHubTab = when (section) {
-                        "YT_HOME", "FOR_YOU" -> "HUB_HOME"
-                        "CHARTS", "ALBUMS", "ARTISTS", "PLAYLISTS", "TRENDING", "CURATED", "RADIO" -> "HUB_EXPLORE"
-                        "MY_YT", "VAULT" -> "HUB_LIBRARY"
-                        else -> "HUB_SEARCH"
+                    Row(
+                        modifier = Modifier.coachAnchor("coach_yt_vault_actions"),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .coachAnchor("coach_yt_vault")
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (section == "VAULT") Color(0xFFFF9DE2) else tokens.palette.surface)
+                                .border(2.2.dp, tokens.palette.ink, RoundedCornerShape(11.dp))
+                                .bouncyClick {
+                                    section = if (section == "VAULT") "MY_YT" else "VAULT"
+                                    onExternalPrimaryTabChange?.invoke("HUB_LIBRARY")
+                                }
+                                .testTag("yt_tab_vault"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.OfflinePin,
+                                contentDescription = "Offline Vault",
+                                tint = if (section == "VAULT") Color(0xFF111111) else tokens.palette.ink,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        NeoBrutalCircleButton(
+                            onClick = {
+                                when (section) {
+                                    "MY_YT" -> syncPersonalLibrary(showFeedback = true)
+                                    "FOR_YOU" -> algorithmRemixSeed++
+                                    else -> loadFeed()
+                                }
+                            },
+                            bgColor = Color(0xFFCCFF00),
+                            size = 38.dp
+                        ) {
+                            Icon(
+                                Icons.Rounded.Refresh,
+                                contentDescription = "Refresh feed",
+                                tint = Color(0xFF111111),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(if (googleAccount.isSignedIn) Color(0xFF7CD4FF) else tokens.palette.surface)
+                                .border(2.2.dp, tokens.palette.ink, CircleShape)
+                                .bouncyClick { onSignInGoogle() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!googleAccount.photoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = googleAccount.photoUrl,
+                                    contentDescription = "Account",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Rounded.Person,
+                                    contentDescription = "Account",
+                                    tint = if (googleAccount.isSignedIn) Color(0xFF111111) else tokens.palette.ink,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
                     }
+                }
+
+                // On Tablet/DeX (or embedded fallback when no external ReChord bottom dock is attached), show crisp 4-Tab Bar
+                if (externalPrimaryTab == null || ytIsTablet) {
                     val primaryTabs = listOf(
                         Quad("HUB_HOME", Icons.Rounded.Home, "HOME", Color(0xFFCCFF00)),
                         Quad("HUB_EXPLORE", Icons.Rounded.Explore, "EXPLORE", Color(0xFF7CD4FF)),
@@ -830,13 +801,14 @@ fun YouTubeMusicHubScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (active) tab.fourth else tokens.palette.surface2)
+                                        .background(if (active) tab.fourth else tokens.palette.surface)
                                         .border(
                                             width = if (active) 2.4.dp else 1.8.dp,
                                             color = Color(0xFF111111),
                                             shape = RoundedCornerShape(10.dp)
                                         )
                                         .bouncyClick {
+                                            onExternalPrimaryTabChange?.invoke(tab.first)
                                             section = when (tab.first) {
                                                 "HUB_HOME" -> "YT_HOME"
                                                 "HUB_EXPLORE" -> "CHARTS"
@@ -871,40 +843,40 @@ fun YouTubeMusicHubScreen(
                             }
                         }
                     }
+                }
 
-                    // Contextual Sub-Sections inside HOME / EXPLORE / LIBRARY (clean wrapping FlowRow, zero horizontal scroll)
-                    val subTabs = when (primaryHubTab) {
-                        "HUB_HOME" -> listOf(
-                            Triple("YT_HOME", "HOME FEED", Color(0xFFCCFF00)),
-                            Triple("FOR_YOU", "FOR YOU MIX", Color(0xFFFF9F68))
-                        )
-                        "HUB_EXPLORE" -> listOf(
-                            Triple("CHARTS", "CHARTS", Color(0xFFFDA4AF)),
-                            Triple("ALBUMS", "ALBUMS", Color(0xFFFFD84D)),
-                            Triple("ARTISTS", "ARTISTS", Color(0xFFFF9DE2)),
-                            Triple("PLAYLISTS", "PLAYLISTS", Color(0xFF7CD4FF)),
-                            Triple("TRENDING", "VIDEOS", Color(0xFFA8F5D4))
-                        )
-                        "HUB_LIBRARY" -> listOf(
-                            Triple("MY_YT", "YT LIBRARY", Color(0xFF8CFF9B)),
-                            Triple("VAULT", "OFFLINE VAULT (${offlineDownloads.size})", Color(0xFFFF9DE2))
-                        )
-                        else -> emptyList()
-                    }
-                    if (subTabs.isNotEmpty()) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            subTabs.forEach { (subId, subLbl, subCol) ->
-                                NeoBrutalOptionPill(
-                                    label = subLbl,
-                                    selected = section == subId,
-                                    selectedColor = subCol,
-                                    onClick = { section = subId }
-                                )
-                            }
+                // Contextual Sub-Pills (Clean wrapping FlowRow, zero horizontal scroll)
+                val subTabs = when (primaryHubTab) {
+                    "HUB_HOME" -> listOf(
+                        Triple("YT_HOME", "HOME FEED", Color(0xFFCCFF00)),
+                        Triple("FOR_YOU", "FOR YOU MIX", Color(0xFFFF9F68))
+                    )
+                    "HUB_EXPLORE" -> listOf(
+                        Triple("CHARTS", "CHARTS", Color(0xFFFDA4AF)),
+                        Triple("ALBUMS", "ALBUMS", Color(0xFFFFD84D)),
+                        Triple("ARTISTS", "ARTISTS", Color(0xFFFF9DE2)),
+                        Triple("PLAYLISTS", "PLAYLISTS", Color(0xFF7CD4FF)),
+                        Triple("TRENDING", "VIDEOS", Color(0xFFA8F5D4))
+                    )
+                    "HUB_LIBRARY" -> listOf(
+                        Triple("MY_YT", "YT LIBRARY", Color(0xFF8CFF9B)),
+                        Triple("VAULT", "OFFLINE VAULT (${offlineDownloads.size})", Color(0xFFFF9DE2))
+                    )
+                    else -> emptyList()
+                }
+                if (subTabs.isNotEmpty()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        subTabs.forEach { (subId, subLbl, subCol) ->
+                            NeoBrutalOptionPill(
+                                label = subLbl,
+                                selected = section == subId,
+                                selectedColor = subCol,
+                                onClick = { section = subId }
+                            )
                         }
                     }
                 }
@@ -1059,7 +1031,7 @@ fun YouTubeMusicHubScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "ALGORITHM ENGINE \u00B7 ${selectedForYouMode.replace('_', ' ')}",
+                                        text = "ALGORITHM ENGINE | ${selectedForYouMode.replace('_', ' ')}",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = tokens.monoFont,
                                             fontWeight = FontWeight.Black,
@@ -1555,7 +1527,7 @@ fun YouTubeMusicHubScreen(
             if (isLoading && catalogAlbums.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                        BounzeMascotLoader(label = "DIGGING ALBUM CRATES…", subLabel = selectedAlbumCategory)
+                        BounzeMascotLoader(label = "DIGGING ALBUM CRATES...", subLabel = selectedAlbumCategory)
                     }
                 }
             } else if (catalogAlbums.isNotEmpty()) {
@@ -1597,7 +1569,7 @@ fun YouTubeMusicHubScreen(
             if (isLoading && catalogArtists.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                        BounzeMascotLoader(label = "LOADING ARTISTS…", subLabel = selectedArtistCategory)
+                        BounzeMascotLoader(label = "LOADING ARTISTS...", subLabel = selectedArtistCategory)
                     }
                 }
             } else if (catalogArtists.isNotEmpty()) {
@@ -2600,7 +2572,7 @@ fun YouTubeMusicHubScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         BounzeMascotLoader(
-                            label = "TUNING STREAM FEED…",
+                            label = "TUNING STREAM FEED...",
                             subLabel = "Loading curated tracks"
                         )
                     }
@@ -2708,6 +2680,65 @@ fun YouTubeMusicHubScreen(
             }
         }
     }
+
+        // Inline Full-Screen Artist & Album Detail Views (keeps Persistent Floating Mini-Player & ReChord Dock 100% live!)
+        activeHubArtist?.let { art ->
+            androidx.activity.compose.BackHandler(enabled = activeHubAlbum == null) {
+                activeHubArtist = null
+            }
+            OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+                StreamArtistDetailScreen(
+                    artist = art,
+                    onBack = { activeHubArtist = null },
+                    onPlayTrack = { track, _ -> onPlayAudio(track) },
+                    onOpenAlbum = { alb ->
+                        albumReturnArtist = art
+                        activeHubArtist = null
+                        activeHubAlbum = alb
+                    },
+                    onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
+                    onLongPressTrack = { trk ->
+                        onSaveToLibrary(trk)
+                        onShowToast("Saved \"${trk.title}\" to Library")
+                    },
+                    onOpenRelatedArtist = { rel -> activeHubArtist = rel }
+                )
+            }
+        }
+
+        activeHubAlbum?.let { alb ->
+            androidx.activity.compose.BackHandler(enabled = true) {
+                activeHubAlbum = null
+                albumReturnArtist?.let { ret ->
+                    activeHubArtist = ret
+                    albumReturnArtist = null
+                }
+            }
+            OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+                StreamAlbumDetailScreen(
+                    album = alb,
+                    onBack = {
+                        activeHubAlbum = null
+                        albumReturnArtist?.let { ret ->
+                            activeHubArtist = ret
+                            albumReturnArtist = null
+                        }
+                    },
+                    onOpenNowPlaying = onOpenNowPlaying,
+                    onPlayTrack = { track, _ -> onPlayAudio(track) },
+                    onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
+                    onOpenArtist = { art ->
+                        activeHubAlbum = null
+                        albumReturnArtist = null
+                        activeHubArtist = art
+                    },
+                    onLongPressTrack = { trk ->
+                        onSaveToLibrary(trk)
+                        onShowToast("Saved \"${trk.title}\" to Library")
+                    }
+                )
+            }
+        }
     }
 }
 

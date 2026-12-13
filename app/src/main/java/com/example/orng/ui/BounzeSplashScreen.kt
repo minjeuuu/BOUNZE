@@ -158,7 +158,7 @@ fun BounzeSplashScreen(
     val letterDrops = remember { List(letters.size) { Animatable(-48f) } }
     val letterTapJumps = remember { List(letters.size) { Animatable(0f) } }
     val statusTags = remember {
-        listOf("SIDE A \u00B7 24-BIT", "SPINNING DECK", "LIVE LYRICS READY", "DROP THE BEAT")
+        listOf("SIDE A | 24-BIT", "SPINNING DECK", "LIVE LYRICS READY", "DROP THE BEAT")
     }
 
     val inf = rememberInfiniteTransition(label = "splash_kinetic_inf")

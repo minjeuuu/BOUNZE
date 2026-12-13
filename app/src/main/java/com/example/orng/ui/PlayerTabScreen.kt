@@ -1315,7 +1315,11 @@ fun PlayerTabScreen(
                                     TopRightVideoIconButton(
                                         isVideoActive = true,
                                         isPlaying = playback.isPlaying,
-                                        onClick = { mode = "DECK" }
+                                        onClick = {
+                                            videoSessionActive = false
+                                            mode = "DECK"
+                                            onSwitchToOfficialAudio(videoLivePosMs)
+                                        }
                                     )
                                 }
 
@@ -1360,60 +1364,15 @@ fun PlayerTabScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    // Apple Music / ReChord Neo-Brutalist Segmented SONG | VIDEO Hot-Swap Pill
-                                    Row(
-                                        modifier = Modifier
-                                            .coachAnchor("coach_player_video_btn")
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFF111111))
-                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                            .padding(3.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(if (mode != "VIDEO") Color(0xFFCCFF00) else Color.Transparent)
-                                                .clickable {
-                                                    if (mode == "VIDEO") {
-                                                        videoSessionActive = false
-                                                        mode = "DECK"
-                                                        onSwitchToOfficialAudio(videoLivePosMs)
-                                                    }
-                                                }
-                                                .padding(horizontal = 8.dp, vertical = 5.dp)
-                                        ) {
-                                            Text(
-                                                text = "SONG",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = tokens.monoFont,
-                                                    fontWeight = FontWeight.Black,
-                                                    fontSize = 8.5.sp
-                                                ),
-                                                color = if (mode != "VIDEO") Color(0xFF111111) else Color.White
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(if (mode == "VIDEO") Color(0xFFFF9DE2) else Color.Transparent)
-                                                .clickable {
-                                                    if (track != null) mode = "VIDEO"
-                                                    else onShowToast("Play a track to open video")
-                                                }
-                                                .padding(horizontal = 8.dp, vertical = 5.dp)
-                                        ) {
-                                            Text(
-                                                text = "VIDEO",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = tokens.monoFont,
-                                                    fontWeight = FontWeight.Black,
-                                                    fontSize = 8.5.sp
-                                                ),
-                                                color = if (mode == "VIDEO") Color(0xFF111111) else Color.White
-                                            )
-                                        }
+                                    Box(modifier = Modifier.coachAnchor("coach_player_video_btn")) {
+                                        TopRightVideoIconButton(
+                                            isVideoActive = false,
+                                            isPlaying = playback.isPlaying,
+                                            onClick = {
+                                                if (track != null) mode = "VIDEO"
+                                                else onShowToast("Play a track to open video")
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -1612,6 +1571,8 @@ fun PlayerTabScreen(
                                     offsetMs = offsetMs,
                                     autoVocalOffsetMs = playerAutoVocalOffsetMs,
                                     showVideoLyricsPanel = showVideoLyricsPanel,
+                                    showPronunciation = showPronunciation,
+                                    showTranslation = showTranslation,
                                     onOpenFullLyrics = {
                                         if (triLineBundle.items.isEmpty() && track != null) {
                                             onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
@@ -1674,6 +1635,7 @@ fun PlayerTabScreen(
                                         else onShowToast("Play a track to open video")
                                     },
                                     onOpenLyricsSource = { showLyricsSourceDialog = true },
+                                    onOpenLyricStory = { showLyricStoryStudio = true },
                                     onToggleTranslation = {
                                         val next = !showTranslation
                                         showTranslation = next
@@ -2210,7 +2172,23 @@ fun PlayerTabScreen(
             onOpenSignalPath = { showSignalPathDialog = true },
             onOpenProLab = { showProAudioLabDialog = true },
             onOpenLyricStory = { showLyricStoryStudio = true },
-            onOpenLyricsStudio = { showLyricsTimingDialog = true }
+            onOpenLyricsStudio = { showLyricsTimingDialog = true },
+            onOpenSleepTimer = onOpenTimer,
+            sleepTimerRemainingSec = sleepTimerRemainingSec,
+            onCopyDiagnosticLog = {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                val logText = buildString {
+                    appendLine("BOUNZE! Playback Diagnostics")
+                    appendLine("Track: ${track.title} - ${track.artist}")
+                    appendLine("Album: ${track.album}")
+                    appendLine("Format: ${track.codec} | ${track.sampleRateHz}Hz | ${track.bitDepth}-bit | ${track.bitrateKbps}kbps")
+                    appendLine("Position: ${playback.positionMs}ms / ${playback.durationMs}ms | Speed: ${settings.playbackSpeed}x")
+                    appendLine("Karaoke: ${(settings.karaokeStrength * 100).toInt()}% | EQ: ${if (settings.eqEnabled) settings.eqPresetName else "OFF"} | Offset: ${offsetMs}ms")
+                    appendLine("Lyrics Provider: ${lyricsFetchStatus.message.ifBlank { settings.preferredLyricsProviderId }}")
+                }
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("BOUNZE! Diagnostic Log", logText))
+                onShowToast("Copied diagnostic playback log!")
+            }
         )
     }
 
@@ -3028,6 +3006,7 @@ private fun PlayerLyricsModePanel(
     onTogglePlay: () -> Unit,
     onOpenVideo: () -> Unit,
     onOpenLyricsSource: () -> Unit,
+    onOpenLyricStory: () -> Unit = {},
     onToggleTranslation: () -> Unit,
     onTogglePronunciationClick: () -> Unit,
     onToggleKaraokeBar: () -> Unit,
@@ -3042,6 +3021,7 @@ private fun PlayerLyricsModePanel(
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
     val lyricsListState = rememberLazyListState()
+    var readerMode by remember { mutableStateOf(false) }
     LaunchedEffect(activeLyricIdx) {
         if (activeLyricIdx >= 0 && activeLyricIdx < triLineBundle.items.size) {
             runCatching {
@@ -3063,7 +3043,7 @@ private fun PlayerLyricsModePanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
-                        onClick = onReturnFromLyrics,
+                        onClick = { if (readerMode) readerMode = false else onReturnFromLyrics() },
                         onLongClick = onOpenTrackMenu
                     ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3082,61 +3062,87 @@ private fun PlayerLyricsModePanel(
                             .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
                     )
                     Text(
-                        text = "${track?.artist ?: "Tap Library"} | Tap to return",
+                        text = if (readerMode) "${track?.artist ?: ""} | Reader Mode (Tap to restore)" else "${track?.artist ?: "Tap Library"} | Tap to return",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = stageMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFCCFF00))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                        .bouncyClick { onTogglePlay() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = "Play or Pause",
-                        tint = Color(0xFF111111),
-                        modifier = Modifier.size(21.dp)
+                if (readerMode) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFFF9DE2))
+                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                            .bouncyClick { onOpenLyricStory() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share Lyrics",
+                            tint = Color(0xFF111111),
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFCCFF00))
+                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                            .bouncyClick { onTogglePlay() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = "Play or Pause",
+                            tint = Color(0xFF111111),
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    TopRightVideoIconButton(
+                        isVideoActive = videoSessionActive,
+                        isPlaying = playback.isPlaying || videoIsLivePlaying,
+                        onClick = onOpenVideo
                     )
                 }
-                TopRightVideoIconButton(
-                    isVideoActive = videoSessionActive,
-                    isPlaying = playback.isPlaying || videoIsLivePlaying,
-                    onClick = onOpenVideo
-                )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF7CD4FF)).border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)).bouncyClick { onOpenLyricsSource() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.CloudDownload, contentDescription = "Lyrics Source", tint = Color(0xFF111111), modifier = Modifier.size(19.dp)) }
-                Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showTranslation) Color(0xFFFFD84D) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleTranslation() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
-                Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showPronunciation) Color(0xFFC7B8FF) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onTogglePronunciationClick() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = "Pronunciation", tint = if (showPronunciation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
-                Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFFFF9DE2) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleKaraokeBar() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.MicOff, contentDescription = "Karaoke Vocal Removal", tint = if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
-                Box(
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showLyricsSyncBar || offsetMs != 0L) Color(0xFFCCFF00) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleSyncBar() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Sync, contentDescription = "Lyrics Sync Timing", tint = if (showLyricsSyncBar || offsetMs != 0L) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+            AnimatedVisibility(visible = !readerMode, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF7CD4FF)).border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)).bouncyClick { onOpenLyricsSource() },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.CloudDownload, contentDescription = "Lyrics Source", tint = Color(0xFF111111), modifier = Modifier.size(19.dp)) }
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showTranslation) Color(0xFFFFD84D) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleTranslation() },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showPronunciation) Color(0xFFC7B8FF) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onTogglePronunciationClick() },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = "Pronunciation", tint = if (showPronunciation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFFFF9DE2) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleKaraokeBar() },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.MicOff, contentDescription = "Karaoke Vocal Removal", tint = if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showLyricsSyncBar || offsetMs != 0L) Color(0xFFCCFF00) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleSyncBar() },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.Sync, contentDescription = "Lyrics Sync Timing", tint = if (showLyricsSyncBar || offsetMs != 0L) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(tokens.palette.surface2).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { readerMode = true },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.Fullscreen, contentDescription = "Reader Mode", tint = tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                }
             }
 
             AnimatedVisibility(visible = showLyricsSyncBar, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -3521,9 +3527,9 @@ private fun PlayerLyricsModePanel(
                                     color = primaryInk
                                 )
                             }
-                            val showLine2 = line2Secondary.isNotBlank() &&
-                                !line2Secondary.equals(line1Primary, ignoreCase = true) &&
-                                (showPronunciation || lyricRule == LyricDisplayRule.ROMANIZED_NON_LATIN_TRILINE || lyricRule == LyricDisplayRule.FILIPINO_BAYBAYIN_TRILINE)
+                            val showLine2 = showPronunciation &&
+                                line2Secondary.isNotBlank() &&
+                                !line2Secondary.equals(line1Primary, ignoreCase = true)
                             if (showLine2) {
                                 Box(
                                     modifier = Modifier
@@ -3561,6 +3567,8 @@ private fun PlayerVideoModePanel(
     offsetMs: Long,
     autoVocalOffsetMs: Long = 0L,
     showVideoLyricsPanel: Boolean,
+    showPronunciation: Boolean = false,
+    showTranslation: Boolean = false,
     onOpenFullLyrics: () -> Unit,
     onFireReaction: (ImageVector, Color) -> Unit,
     onPrev: () -> Unit,
@@ -3721,11 +3729,11 @@ private fun PlayerVideoModePanel(
                                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = tokens.displayFont, fontWeight = if (activeLine) FontWeight.Black else FontWeight.SemiBold),
                                         color = if (activeLine) Color(0xFF111111) else Color.White.copy(alpha = 0.72f)
                                     )
-                                    if (lItem.line2Secondary.isNotBlank()) {
+                                    if (showPronunciation && lItem.line2Secondary.isNotBlank()) {
                                         Text(text = lItem.line2Secondary, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (activeLine) Color(0xFF282B36) else Color(0xFF7CD4FF))
                                     }
                                     val l3 = lItem.line3Translation.ifBlank { healedTranslations[li].orEmpty() }
-                                    if (l3.isNotBlank()) {
+                                    if (showTranslation && l3.isNotBlank()) {
                                         Text(text = l3, style = MaterialTheme.typography.labelSmall, color = if (activeLine) Color(0xFF1B1E28) else Color(0xFFFF9DE2))
                                     }
                                 }
@@ -4023,7 +4031,10 @@ private fun PlayerTrackMenuBottomSheet(
     onOpenSignalPath: () -> Unit = {},
     onOpenProLab: () -> Unit = {},
     onOpenLyricStory: () -> Unit = {},
-    onOpenLyricsStudio: () -> Unit = {}
+    onOpenLyricsStudio: () -> Unit = {},
+    onOpenSleepTimer: () -> Unit = {},
+    sleepTimerRemainingSec: Int = 0,
+    onCopyDiagnosticLog: () -> Unit = {}
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
@@ -4117,7 +4128,14 @@ private fun PlayerTrackMenuBottomSheet(
                         )
                         add(
                             Triple(Icons.Rounded.PhotoCamera, "Lyric Story") { onDismiss(); onOpenLyricStory() } to
-                                Triple(Icons.Rounded.Translate, "Sync & Vocab") { onDismiss(); onOpenLyricsStudio() }
+                                Triple(Icons.Rounded.Sync, "Lyrics Offset") { onDismiss(); onOpenLyricsStudio() }
+                        )
+                        add(
+                            Triple(
+                                Icons.Rounded.Bedtime,
+                                if (sleepTimerRemainingSec > 0) "Sleep (${sleepTimerRemainingSec / 60}m)" else "Sleep Timer"
+                            ) { onDismiss(); onOpenSleepTimer() } to
+                                Triple(Icons.Rounded.BugReport, "Copy Log") { onDismiss(); onCopyDiagnosticLog() }
                         )
                     }
                     rows.forEach { (left, right) ->

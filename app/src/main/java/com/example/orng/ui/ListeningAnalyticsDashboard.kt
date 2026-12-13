@@ -213,14 +213,7 @@ fun ListeningAnalyticsDashboard(
         }
     }
 
-    var showReplayStory by remember { mutableStateOf(false) }
-    val scheduledReplayToday = remember { BounzeReplayAutoPopupScheduler.resolveScheduledReplayForToday() }
-    val replayCardBg = when (scheduledReplayToday.period) {
-        ReplayPeriod.WEEKLY -> Color(0xFFCCFF00)
-        ReplayPeriod.MONTHLY -> Color(0xFFFF8A3D)
-        ReplayPeriod.QUARTERLY -> Color(0xFF5C9BFF)
-        ReplayPeriod.YEARLY, ReplayPeriod.ALL_TIME -> Color(0xFFFFD23F)
-    }
+    var showPulseArchive by remember { mutableStateOf(false) }
 
     val analyticsIsTablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 640
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -238,7 +231,7 @@ fun ListeningAnalyticsDashboard(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (false) {
+        // Non-Animated PULSE ARCHIVE Launcher (Weekly, Monthly, Quarterly, Yearly, All-Time Archive)
         item {
             Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
                 Box(
@@ -252,27 +245,22 @@ fun ListeningAnalyticsDashboard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(replayCardBg)
+                        .background(Color(0xFFCCFF00))
                         .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(18.dp))
-                        .bouncyClick { showReplayStory = true }
+                        .bouncyClick { showPulseArchive = true }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     BounzeMascotCanvas(
-                        mood = when (scheduledReplayToday.period) {
-                            ReplayPeriod.WEEKLY -> BounzyMood.UPBEAT_PARTY_JUMP
-                            ReplayPeriod.MONTHLY -> BounzyMood.DJ_SCRATCH
-                            ReplayPeriod.QUARTERLY -> BounzyMood.STAR_GAZER
-                            ReplayPeriod.YEARLY, ReplayPeriod.ALL_TIME -> BounzyMood.CROWN_CHAMPION
-                        },
+                        mood = BounzyMood.VINYL_CRATE,
                         accentColor = Color(0xFFFFFBF0),
                         secondaryColor = Color(0xFFFF9DE2),
-                        modifier = Modifier.size(54.dp)
+                        modifier = Modifier.size(50.dp)
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "YOUR ${scheduledReplayToday.period.label} REPLAY",
+                            text = "PULSE ARCHIVE",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
@@ -280,9 +268,11 @@ fun ListeningAnalyticsDashboard(
                             color = Color(0xFF111111)
                         )
                         Text(
-                            text = "8 animated story slides | Top Songs, Artists, Audio DNA & Poster",
+                            text = "Weekly, Monthly, Yearly & All-Time Top Songs, Artists, Albums & Patterns",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF1E293B)
+                            color = Color(0xFF1E293B),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Box(
@@ -291,30 +281,17 @@ fun ListeningAnalyticsDashboard(
                             .background(Color(0xFF111111))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "PLAY",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black
-                                ),
-                                color = Color(0xFFCCFF00)
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = Color(0xFFCCFF00),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        Text(
+                            text = "OPEN",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = Color(0xFFCCFF00)
+                        )
                     }
                 }
             }
-        }
-
         }
 
         // 1. Hero Sound DNA & Range Switcher
@@ -859,7 +836,7 @@ fun ListeningAnalyticsDashboard(
                             ) {
                                 codecCounts.forEach { (codec, cnt) ->
                                     OrngPillBadge(
-                                        text = "$codec ×$cnt",
+                                        text = "$codec x$cnt",
                                         bgColor = Color(0xFF111111),
                                         contentColor = Color(0xFFCCFF00),
                                         useMono = true
@@ -873,13 +850,12 @@ fun ListeningAnalyticsDashboard(
         }
     }
 
-    if (showReplayStory) {
-        BounzeReplayStoryOverlay(
+    if (showPulseArchive) {
+        BounzePulseArchiveDialog(
             tracks = tracks,
-            history = listeningEvents,
-            initialPeriod = scheduledReplayToday.period,
-            initialYear = scheduledReplayToday.year,
-            onDismiss = { showReplayStory = false }
+            events = listeningEvents,
+            onPlayTrack = {},
+            onDismiss = { showPulseArchive = false }
         )
     }
     }

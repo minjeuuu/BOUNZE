@@ -94,13 +94,51 @@ fun BounzePulseArchiveDialog(
     val cfg = LocalConfiguration.current
     val isLandscapeTablet = cfg.screenWidthDp >= 720 && cfg.screenWidthDp > cfg.screenHeightDp
 
-    val periods = listOf("WEEKLY" to 7L, "MONTHLY" to 30L, "QUARTERLY" to 90L, "YEARLY" to 365L, "ALL-TIME" to 36500L)
+    val periods = listOf("WEEK" to 7L, "MONTH" to 30L, "90D" to 90L, "YEAR" to 365L, "ALL" to 36500L)
     var selectedPeriodIdx by remember { mutableIntStateOf(1) }
 
     val now = System.currentTimeMillis()
     val cutoff = now - periods[selectedPeriodIdx].second * 86_400_000L
     val filteredEvents = remember(events, selectedPeriodIdx) {
         events.filter { it.timestamp >= cutoff }
+    }
+    val realSessionCount = remember(filteredEvents, tracks) {
+        var sessions = 0
+        var prevId: String? = null
+        var prevTs = 0L
+        filteredEvents.sortedBy { it.timestamp }.forEach { ev ->
+            if (ev.trackId != prevId || ev.timestamp - prevTs > 90_000L) sessions++
+            prevId = ev.trackId
+            prevTs = ev.timestamp
+        }
+        sessions.takeIf { it > 0 } ?: tracks.sumOf { it.playCount }
+    }
+    val listeningBuckets = remember(filteredEvents) {
+        val b = IntArray(4) // 0=Morning(5-11), 1=Afternoon(12-17), 2=Evening(18-21), 3=LateNight(22-4)
+        val cal = java.util.Calendar.getInstance()
+        filteredEvents.forEach { ev ->
+            cal.timeInMillis = ev.timestamp
+            val h = cal.get(java.util.Calendar.HOUR_OF_DAY)
+            when {
+                h in 5..11 -> b[0]++
+                h in 12..17 -> b[1]++
+                h in 18..21 -> b[2]++
+                else -> b[3]++
+            }
+        }
+        listOf(
+            "MORNING" to b[0],
+            "AFTERNOON" to b[1],
+            "EVENING" to b[2],
+            "LATE NIGHT" to b[3]
+        )
+    }
+    val activeDaysCount = remember(filteredEvents) {
+        filteredEvents.map { it.dayKey }.distinct().size
+    }
+    val peakBucketLabel = remember(listeningBuckets) {
+        val max = listeningBuckets.maxByOrNull { it.second }
+        if (max != null && max.second > 0) max.first else "BALANCED"
     }
     val trackMap = remember(tracks) { tracks.associateBy { it.id } }
 
@@ -182,7 +220,7 @@ fun BounzePulseArchiveDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = label.take(5),
+                            text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -205,7 +243,7 @@ fun BounzePulseArchiveDialog(
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ArchiveStatBox("MINUTES", "$totalMinutes", Color(0xFFCCFF00), Modifier.weight(1f))
-                        ArchiveStatBox("PLAYS", "${filteredEvents.size}", Color(0xFF7CD4FF), Modifier.weight(1f))
+                        ArchiveStatBox("PLAYS", "$realSessionCount", Color(0xFF7CD4FF), Modifier.weight(1f))
                         ArchiveStatBox("ARTISTS", "${topArtists.size}", Color(0xFFFF9DE2), Modifier.weight(1f))
                     }
                 }
@@ -297,6 +335,68 @@ fun BounzePulseArchiveDialog(
                     ) {
                         Text(alb, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(tokens.palette.surface)
+                            .border(2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "LISTENING PATTERN",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black
+                                ),
+                                color = tokens.palette.ink
+                            )
+                            Text(
+                                text = "$peakBucketLabel | $activeDaysCount DAYS",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 9.sp
+                                ),
+                                color = tokens.palette.inkMuted
+                            )
+                        }
+                        val maxBucket = listeningBuckets.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+                        val bucketCols = listOf(Color(0xFFFFD84D), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFCCFF00))
+                        listeningBuckets.forEachIndexed { idx, (slot, count) ->
+                            val frac = (count.toFloat() / maxBucket.toFloat()).coerceIn(0.06f, 1f)
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(slot, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = tokens.palette.ink)
+                                    Text("$count", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.sp), color = tokens.palette.inkMuted)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(10.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(1.4.dp, tokens.palette.ink, RoundedCornerShape(4.dp))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(frac)
+                                            .height(10.dp)
+                                            .background(bucketCols[idx % bucketCols.size])
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

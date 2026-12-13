@@ -663,7 +663,7 @@ fun BounzeDropModalScreen(
                                 }
                             } else {
                                 Text(
-                                    text = "Play or pick any local track from your Library to BOUNZE it with full tags, cover art & synced LRC!",
+                                    text = "Play or pick any local track from your Library to BOUNZE! BEAM it with full tags, cover art & synced LRC!",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color(0xFF334155),
                                     textAlign = TextAlign.Center
