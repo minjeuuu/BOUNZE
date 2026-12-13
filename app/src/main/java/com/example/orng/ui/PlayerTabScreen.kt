@@ -1137,7 +1137,7 @@ fun PlayerTabScreen(
     )
     val isDominantHeroStage = mode == "DECK" && (
         isDominantIpodMode ||
-            settings.nowPlayingStageMode in setOf("HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT") ||
+            settings.nowPlayingStageMode in setOf("HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT", "PICTURE_VINYL") ||
             (settings.nowPlayingStageMode == "SKIN" && activeSkin in setOf(
                 NowPlayingSkin.VINYL_TURNTABLE,
                 NowPlayingSkin.CD_DISCMAN,
@@ -1435,6 +1435,7 @@ fun PlayerTabScreen(
                         "HANDHELD_DMG" -> "HANDHELD LCD"
                         "VU_CONSOLE" -> "VU CONSOLE"
                         "CLEAR_WALKMAN" -> "WALKMAN"
+                        "PICTURE_VINYL" -> "PICTURE DISC LP"
                         "SWISS_POSTER" -> "SWISS POSTER"
                         "BAUHAUS_GRID" -> "BAUHAUS GRID"
                         "RISO_PRINT" -> "RISO HALFTONE"
@@ -4539,6 +4540,7 @@ private fun PlayerStageGridDialog(
         listOf(
             "CORE & EDITORIAL" to listOf(
                 PlayerStageGridItem("cover", "Brutal Cover", "SQUARE ART", "COVER", null, Color(0xFFCCFF00)),
+                PlayerStageGridItem("picture_vinyl", "Picture Disc LP", "135% FULL VINYL", "PICTURE_VINYL", null, Color(0xFFCCFF00)),
                 PlayerStageGridItem("swiss_poster", "Swiss Poster", "TYPE + DISC", "SWISS_POSTER", null, Color(0xFFCCFF00)),
                 PlayerStageGridItem("bauhaus_grid", "Bauhaus Grid", "CONSTRUCTIVIST", "BAUHAUS_GRID", null, Color(0xFF2563EB)),
                 PlayerStageGridItem("riso_print", "Riso Halftone", "2-INK ZINE", "RISO_PRINT", null, Color(0xFFFF48B0)),
@@ -6098,6 +6100,20 @@ private fun PlayerDeckModePanel(
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            settings.nowPlayingStageMode == "PICTURE_VINYL" -> {
+                val progFrac = if (playback.durationMs > 0L) {
+                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                OversizedPictureDiscVinylStage(
+                    track = track,
+                    telemetry = telemetry,
+                    isPlaying = playback.isPlaying,
+                    progressFraction = progFrac,
+                    onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
             }
