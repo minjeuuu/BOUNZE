@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -938,13 +939,15 @@ fun GenerativeAlbumCover(
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
-    val shape = RoundedCornerShape(cornerRadius)
+    val isCircular = cornerRadius >= size * 0.48f
+    val shape = if (isCircular) CircleShape else RoundedCornerShape(cornerRadius)
     val seed = AlbumArtPastelExtractor.hexToColor(track?.artSeedColorHex ?: "#D7C5F9", tokens.palette.accent2)
     val accent = AlbumArtPastelExtractor.hexToColor(track?.artAccentColorHex ?: "#8C72CB", tokens.palette.accent)
 
     Box(
         modifier = modifier
             .size(size)
+            .aspectRatio(1f)
             .clip(shape)
             .background(Brush.linearGradient(listOf(seed, accent.copy(alpha = 0.72f))))
             .then(if (showBorder) Modifier.border(1.6.dp, tokens.palette.borderColor, shape) else Modifier),

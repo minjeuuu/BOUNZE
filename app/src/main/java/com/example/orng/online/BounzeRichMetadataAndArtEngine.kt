@@ -247,52 +247,155 @@ object BounzeRichMetadataAndArtEngine {
             ?: matches.firstOrNull().orEmpty()
     }
 
-    private fun fetchAppleMusicArtistMotionCanvas(artist: String, topAlbumTitle: String = ""): String {
-        if (artist.isBlank()) return ""
-        // 1. Official Apple Music Artist Page animated portrait canvas (.m3u8)
-        val artistSearch = httpGetJson(
-            "https://itunes.apple.com/search?term=${enc(artist)}&entity=musicArtist&limit=3",
-            2800
-        )
-        val artistResults = artistSearch?.optJSONArray("results")
-        if (artistResults != null) {
-            for (i in 0 until artistResults.length()) {
-                val r = artistResults.optJSONObject(i) ?: continue
-                val foundName = r.optString("artistName")
-                val link = r.optString("artistLinkUrl")
-                if (link.startsWith("http") &&
-                    (foundName.equals(artist, ignoreCase = true) ||
-                        foundName.contains(artist, ignoreCase = true) ||
-                        artist.contains(foundName, ignoreCase = true))
-                ) {
-                    val m3u8 = fetchAppleMusicMotionUrlFromPage(link)
-                    if (m3u8.isNotBlank()) return m3u8
-                    break
-                }
-            }
-        }
-        // 2. Fallback to Apple Music Album Page animated motion cover (.m3u8) for the artist's top/latest release
-        val albumQuery = listOf(artist, topAlbumTitle).filter { it.isNotBlank() }.joinToString(" ")
-        val albSearch = httpGetJson(
-            "https://itunes.apple.com/search?term=${enc(albumQuery)}&entity=album&limit=4",
-            2800
-        )
-        val albResults = albSearch?.optJSONArray("results")
-        if (albResults != null) {
-            for (i in 0 until minOf(albResults.length(), 3)) {
-                val r = albResults.optJSONObject(i) ?: continue
-                val foundArtist = r.optString("artistName")
-                val link = r.optString("collectionViewUrl")
-                if (link.startsWith("http") &&
-                    (foundArtist.contains(artist, ignoreCase = true) || artist.contains(foundArtist, ignoreCase = true))
-                ) {
-                    val m3u8 = fetchAppleMusicMotionUrlFromPage(link)
-                    if (m3u8.isNotBlank()) return m3u8
-                }
-            }
-        }
-        return ""
+    private data class AppleMusicArtistAssets(
+        val artistLogoUrl: String = "",
+        val motionCanvasUrl: String = ""
+    )
+
+    private fun normalizeArtistKey(raw: String): String = raw
+        .lowercase(Locale.US)
+        .replace(Regex("""[\p{Punct}\s]+"""), " ")
+        .trim()
+
+    private fun extractAppleMusicArtistLogoFromHtml(html: String): String {
+        val cleanHtml = html.replace("\\/", "/")
+        val logoBlock = Regex(
+            "\"(?:artistLogo|clearLogo|logoArtwork|titleLogo)\"\\s*:\\s*\\{.{0,700}?\\}",
+            setOf(RegexOption.DOT_MATCHES_ALL)
+        ).find(cleanHtml)?.value ?: return ""
+        val rawTemplate = Regex("\"url\"\\s*:\\s*\"(https://[^\"]+)\"").find(logoBlock)?.groupValues?.getOrNull(1)
+            ?: return ""
+        val wRaw = Regex("\"width\"\\s*:\\s*(\\d+)").find(logoBlock)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 1200
+        val hRaw = Regex("\"height\"\\s*:\\s*(\\d+)").find(logoBlock)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 480
+        val crop = Regex("\"cropStyle\"\\s*:\\s*\"([a-zA-Z0-9]+)\"").find(logoBlock)?.groupValues?.getOrNull(1)
+            ?.ifBlank { "bb" } ?: "bb"
+        val targetW = 1200
+        val targetH = ((targetW.toDouble() * hRaw.coerceAtLeast(1)) / wRaw.coerceAtLeast(1))
+            .toInt()
+            .coerceIn(180, 1200)
+        return rawTemplate
+            .replace("{w}", targetW.toString())
+            .replace("{h}", targetH.toString())
+            .replace("{c}", crop)
+            .replace("{f}", "png")
     }
+
+    private fun fetchAppleMusicArtistAssets(
+        artist: String,
+        topAlbumTitle: String = "",
+        seedReleaseTitles: Set<String> = emptySet()
+    ): AppleMusicArtistAssets {
+        if (artist.isBlank()) return AppleMusicArtistAssets()
+        val normArtist = normalizeArtistKey(artist)
+        val normSeeds = (seedReleaseTitles + listOfNotNull(topAlbumTitle.takeIf { it.isNotBlank() }))
+            .map { normalizeArtistKey(it) }
+            .filter { it.length >= 2 }
+            .toSet()
+
+        // Search official Apple Music / iTunes artist records across US + regional fallback
+        val candidateLinks = linkedMapOf<Long, Pair<String, String>>() // artistId -> (name, link)
+        val storefronts = listOf("us", "gb")
+        for (cc in storefronts) {
+            val artistSearch = httpGetJson(
+                "https://itunes.apple.com/search?term=${enc(artist)}&country=$cc&entity=musicArtist&limit=6",
+                2800
+            )
+            val arr = artistSearch?.optJSONArray("results") ?: continue
+            for (i in 0 until arr.length()) {
+                val r = arr.optJSONObject(i) ?: continue
+                val aid = r.optLong("artistId", 0L)
+                val foundName = r.optString("artistName").trim()
+                val link = r.optString("artistLinkUrl").trim()
+                if (aid > 0L && link.startsWith("http") && normalizeArtistKey(foundName) == normArtist) {
+                    candidateLinks.putIfAbsent(aid, foundName to link)
+                }
+            }
+            if (candidateLinks.isNotEmpty()) break
+        }
+
+        // Disambiguate namesake artists using release overlap when > 1 exact-name artist exists
+        val chosenLink: String? = when {
+            candidateLinks.isEmpty() -> null
+            candidateLinks.size == 1 || normSeeds.isEmpty() -> candidateLinks.values.first().second
+            else -> {
+                var bestLink: String? = null
+                var bestScore = -1
+                for ((aid, pair) in candidateLinks.entries.take(4)) {
+                    val lookup = httpGetJson("https://itunes.apple.com/lookup?id=$aid&entity=album&limit=12", 2400)
+                    val res = lookup?.optJSONArray("results")
+                    var overlap = 0
+                    if (res != null) {
+                        for (k in 0 until res.length()) {
+                            val o = res.optJSONObject(k) ?: continue
+                            if (o.optString("wrapperType") != "collection") continue
+                            val cn = normalizeArtistKey(
+                                o.optString("collectionName").replace(Regex("""\s*-\s*(Single|EP)$""", RegexOption.IGNORE_CASE), "")
+                            )
+                            if (cn.isNotBlank() && normSeeds.any { s -> s == cn || (s.length >= 4 && cn.contains(s)) || (cn.length >= 4 && s.contains(cn)) }) {
+                                overlap++
+                            }
+                        }
+                    }
+                    if (overlap > bestScore) {
+                        bestScore = overlap
+                        bestLink = pair.second
+                    }
+                    if (overlap >= 2) break
+                }
+                if (bestScore >= 1) bestLink else null
+            }
+        }
+
+        var officialLogo = ""
+        var motionUrl = ""
+        if (!chosenLink.isNullOrBlank()) {
+            val html = httpGetText(chosenLink, 4500, customUa = BROWSER_UA)
+            if (!html.isNullOrBlank()) {
+                officialLogo = extractAppleMusicArtistLogoFromHtml(html)
+                val cleaned = html.replace("\\/", "/")
+                val m3u8Matches = Regex("""https://mvod\.itunes\.apple\.com/[^"'\\<>\s]+?\.m3u8""")
+                    .findAll(cleaned)
+                    .map { it.value }
+                    .distinct()
+                    .toList()
+                motionUrl = m3u8Matches.firstOrNull {
+                    it.contains("HLSMusic", ignoreCase = true) || it.contains("HLSVideo", ignoreCase = true)
+                } ?: m3u8Matches.firstOrNull().orEmpty()
+            }
+        }
+
+        // Fallback to Apple Music Album Page animated motion cover (.m3u8) for the artist's verified top album
+        if (motionUrl.isBlank() && topAlbumTitle.isNotBlank()) {
+            val albumQuery = "$artist $topAlbumTitle".trim()
+            val albSearch = httpGetJson(
+                "https://itunes.apple.com/search?term=${enc(albumQuery)}&entity=album&limit=4",
+                2600
+            )
+            val albResults = albSearch?.optJSONArray("results")
+            if (albResults != null) {
+                for (i in 0 until minOf(albResults.length(), 3)) {
+                    val r = albResults.optJSONObject(i) ?: continue
+                    val foundArtist = r.optString("artistName")
+                    val link = r.optString("collectionViewUrl")
+                    if (link.startsWith("http") && normalizeArtistKey(foundArtist) == normArtist) {
+                        val m3u8 = fetchAppleMusicMotionUrlFromPage(link)
+                        if (m3u8.isNotBlank()) {
+                            motionUrl = m3u8
+                            break
+                        }
+                    }
+                }
+            }
+        }
+
+        return AppleMusicArtistAssets(
+            artistLogoUrl = officialLogo,
+            motionCanvasUrl = motionUrl
+        )
+    }
+
+    private fun fetchAppleMusicArtistMotionCanvas(artist: String, topAlbumTitle: String = ""): String =
+        fetchAppleMusicArtistAssets(artist, topAlbumTitle).motionCanvasUrl
 
     private fun fetchAnimatedMotionCover(artist: String, albumOrTitle: String): String {
         val q = enc("$artist $albumOrTitle")
@@ -862,24 +965,30 @@ object BounzeRichMetadataAndArtEngine {
 
     suspend fun fetchArtistVisualIdentity(
         artistName: String,
-        topAlbumTitle: String = ""
+        topAlbumTitle: String = "",
+        seedReleaseTitles: Set<String> = emptySet()
     ): ArtistVisualIdentity = withContext(Dispatchers.IO) {
         if (artistName.isBlank()) return@withContext ArtistVisualIdentity()
+        val normTarget = normalizeArtistKey(artistName)
         coroutineScope {
+            val appleJob = async {
+                runCatching {
+                    fetchAppleMusicArtistAssets(
+                        artist = artistName,
+                        topAlbumTitle = topAlbumTitle,
+                        seedReleaseTitles = seedReleaseTitles
+                    )
+                }.getOrDefault(AppleMusicArtistAssets())
+            }
             val adbJob = async {
                 httpGetJson("https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(artistName)}", 3200)
             }
             val wikiLogoJob = async {
                 runCatching { fetchWikipediaArtistLogoAndSignature(artistName) }.getOrDefault("" to "")
             }
-            val motionJob = async {
-                val appleMotion = runCatching { fetchAppleMusicArtistMotionCanvas(artistName, topAlbumTitle) }.getOrDefault("")
-                appleMotion.ifBlank {
-                    fetchAnimatedMotionCover(artistName, topAlbumTitle.ifBlank { artistName })
-                }
-            }
 
-            var clearLogo = ""
+            val appleAssets = appleJob.await()
+            var clearLogo = appleAssets.artistLogoUrl
             var clearLogoIsWiki = false
             var banner = ""
             var formed = ""
@@ -889,14 +998,25 @@ object BounzeRichMetadataAndArtEngine {
             val adbJson = adbJob.await()
             val arr = adbJson?.optJSONArray("artists")
             if (arr != null && arr.length() > 0) {
-                val a = arr.optJSONObject(0)
-                if (a != null) {
-                    clearLogo = a.optString("strArtistLogo").takeIf { it.startsWith("http") }.orEmpty()
-                    banner = a.optString("strArtistFanart").takeIf { it.startsWith("http") }
-                        ?: a.optString("strArtistWideThumb").takeIf { it.startsWith("http") }.orEmpty()
-                    formed = a.optString("intFormedYear").takeIf { it.length == 4 && it != "0" }.orEmpty()
-                    label = a.optString("strLabel").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
-                    country = a.optString("strCountry").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                // Strictly verify exact normalized artist name match so namesake artists never hijack banners/logos
+                var matchedObj: JSONObject? = null
+                for (i in 0 until arr.length()) {
+                    val cand = arr.optJSONObject(i) ?: continue
+                    val candName = normalizeArtistKey(cand.optString("strArtist"))
+                    if (candName == normTarget) {
+                        matchedObj = cand
+                        break
+                    }
+                }
+                if (matchedObj != null) {
+                    if (clearLogo.isBlank()) {
+                        clearLogo = matchedObj.optString("strArtistLogo").takeIf { it.startsWith("http") }.orEmpty()
+                    }
+                    banner = matchedObj.optString("strArtistFanart").takeIf { it.startsWith("http") }
+                        ?: matchedObj.optString("strArtistWideThumb").takeIf { it.startsWith("http") }.orEmpty()
+                    formed = matchedObj.optString("intFormedYear").takeIf { it.length == 4 && it != "0" }.orEmpty()
+                    label = matchedObj.optString("strLabel").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                    country = matchedObj.optString("strCountry").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
                 }
             }
             val (wikiLogo, wikiSignature) = wikiLogoJob.await()
@@ -905,7 +1025,9 @@ object BounzeRichMetadataAndArtEngine {
                 clearLogoIsWiki = wikiLogo.contains("wikimedia.org", ignoreCase = true) &&
                     wikiLogo.contains(".svg", ignoreCase = true)
             }
-            val motionUrl = motionJob.await()
+            val motionUrl = appleAssets.motionCanvasUrl.ifBlank {
+                if (topAlbumTitle.isNotBlank()) fetchAnimatedMotionCover(artistName, topAlbumTitle) else ""
+            }
             ArtistVisualIdentity(
                 clearLogoUrl = clearLogo,
                 signatureUrl = wikiSignature,

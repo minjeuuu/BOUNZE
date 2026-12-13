@@ -925,87 +925,66 @@ fun SearchTabScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. redesigned editorial neo-brutal search hero header with animated bounzy detective
+            // 1. Clean Apple-Music / ReChord-Style Compact Editorial Search Header
             item {
-                Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .offset(x = 4.dp, y = 4.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(tokens.shadowColor)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Search",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontFamily = tokens.displayFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 30.sp,
+                            letterSpacing = (-0.6).sp
+                        ),
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        softWrap = false
                     )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(if (tokens.palette.isDark) Color(0xFF141724) else tokens.palette.surface)
-                            .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFCCFF00))
+                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                .bouncyClick { onOpenSongDetector() }
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                                .testTag("search_header_detect_btn"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f).padding(end = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "UNIVERSAL AUDIO | VIDEO | CATALOG",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.5.sp,
-                                        letterSpacing = 0.7.sp
-                                    ),
-                                    color = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.inkMuted,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Text(
-                                    text = "SEARCH",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        letterSpacing = 1.4.sp
-                                    ),
-                                    color = tokens.palette.ink,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                            BounzeMascotCanvas(
-                                mood = if (onlineLoading || isVoiceListening) BounzyMood.RUNNING else BounzyMood.SEARCH_DETECTIVE,
-                                accentColor = Color(0xFF7CD4FF),
-                                secondaryColor = Color(0xFFFF9DE2),
-                                forceLightRim = tokens.palette.isDark,
-                                stableBodyColor = true,
-                                modifier = Modifier.size(48.dp)
+                            Icon(Icons.Rounded.GraphicEq, contentDescription = "Detect Song", tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "DETECT",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 9.5.sp
+                                ),
+                                color = Color(0xFF111111)
                             )
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (googleAccount.isSignedIn) Color(0xFFFFD84D) else Color(0xFF7CD4FF))
+                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                .bouncyClick { onSignInGoogle() }
+                                .testTag("search_header_signin_btn"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            NeoBrutalOptionPill(
-                                label = "DETECT SONG",
-                                selected = true,
-                                selectedColor = Color(0xFFCCFF00),
-                                leadingIcon = Icons.Rounded.GraphicEq,
-                                onClick = onOpenSongDetector,
-                                modifier = Modifier.testTag("search_header_detect_btn")
-                            )
-                            NeoBrutalOptionPill(
-                                label = if (googleAccount.isSignedIn) "GOOGLE SYNCED" else "SIGN IN",
-                                selected = true,
-                                selectedColor = if (googleAccount.isSignedIn) Color(0xFFFFD84D) else Color(0xFF7CD4FF),
-                                leadingIcon = if (googleAccount.isSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.AccountCircle,
-                                onClick = onSignInGoogle,
-                                modifier = Modifier.testTag("search_header_signin_btn")
+                            Icon(
+                                imageVector = if (googleAccount.isSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.AccountCircle,
+                                contentDescription = if (googleAccount.isSignedIn) "Account Synced" else "Sign In",
+                                tint = Color(0xFF111111),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -1145,133 +1124,117 @@ fun SearchTabScreen(
                 }
             }
 
-            // 2. search bar with voice search & clipboard paste
+            // 2. Clean High-Contrast Search Input Bar with Paste, Clear & Voice Mic
             item {
-                Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .offset(x = 4.dp, y = 4.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(tokens.shadowColor)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .coachAnchor("coach_search_bar")
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(tokens.palette.surface)
-                            .border(2.4.dp, tokens.palette.ink, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(Color(0xFFCCFF00))
-                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(9.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (detectedDirectVideoId != null || detectedPlaylistId != null) {
-                                    Icons.Rounded.Link
-                                } else {
-                                    Icons.Rounded.Search
-                                },
-                                contentDescription = "Search",
-                                tint = Color(0xFF111111),
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = "Tracks, albums, artists, lyrics, or URL...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = tokens.palette.inkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            BasicTextField(
-                                value = query,
-                                onValueChange = { query = it },
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = tokens.palette.ink,
-                                    fontWeight = FontWeight.Black
-                                ),
-                                cursorBrush = SolidColor(tokens.palette.accent),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(
-                                    onSearch = {
-                                        recordRecent(query)
-                                        runOnlineSearch(query)
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("library_search_input")
-                            )
-                        }
-
-                        if (query.isEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    val pasted = clipboard.getText()?.text?.trim().orEmpty()
-                                    if (pasted.isNotBlank()) {
-                                        query = pasted
-                                        recordRecent(pasted)
-                                        runOnlineSearch(pasted)
-                                        statusBanner = "PASTED FROM CLIPBOARD"
-                                    } else {
-                                        statusBanner = "CLIPBOARD IS EMPTY"
-                                    }
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentPaste,
-                                    contentDescription = "Paste query or URL",
-                                    tint = tokens.palette.inkMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                val searchBg = if (tokens.palette.isDark) Color(0xFF171A26) else tokens.palette.surface
+                val searchBorder = if (tokens.palette.isDark) Color(0xFF343A50) else tokens.palette.ink
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .coachAnchor("coach_search_bar")
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(searchBg)
+                        .border(2.2.dp, searchBorder, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (detectedDirectVideoId != null || detectedPlaylistId != null) {
+                            Icons.Rounded.Link
                         } else {
-                            IconButton(
-                                onClick = { query = "" },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Clear,
-                                    contentDescription = "Clear search",
-                                    tint = tokens.palette.ink,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icons.Rounded.Search
+                        },
+                        contentDescription = "Search",
+                        tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = "Songs, artists, albums, lyrics, or URL...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = tokens.palette.inkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-
-                        Box(
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = tokens.palette.ink,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            cursorBrush = SolidColor(tokens.palette.accent),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    recordRecent(query)
+                                    runOnlineSearch(query)
+                                }
+                            ),
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (isVoiceListening) Color(0xFFFF6B6B) else tokens.palette.surface2)
-                                .border(1.8.dp, tokens.palette.ink, RoundedCornerShape(9.dp))
-                                .bouncyClick { toggleVoiceSearch() },
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .testTag("library_search_input")
+                        )
+                    }
+
+                    if (query.isEmpty()) {
+                        IconButton(
+                            onClick = {
+                                val pasted = clipboard.getText()?.text?.trim().orEmpty()
+                                if (pasted.isNotBlank()) {
+                                    query = pasted
+                                    recordRecent(pasted)
+                                    runOnlineSearch(pasted)
+                                    statusBanner = "PASTED FROM CLIPBOARD"
+                                } else {
+                                    statusBanner = "CLIPBOARD IS EMPTY"
+                                }
+                            },
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
-                                imageVector = if (isVoiceListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                                contentDescription = if (isVoiceListening) "Stop voice search" else "Voice search",
-                                tint = if (isVoiceListening) Color(0xFF111111) else tokens.palette.ink,
+                                imageVector = Icons.Rounded.ContentPaste,
+                                contentDescription = "Paste query or URL",
+                                tint = tokens.palette.inkMuted,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
+                    } else {
+                        IconButton(
+                            onClick = { query = "" },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Clear,
+                                contentDescription = "Clear search",
+                                tint = tokens.palette.ink,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isVoiceListening) Color(0xFFFF6B6B) else tokens.palette.surface2)
+                            .border(1.6.dp, searchBorder, RoundedCornerShape(10.dp))
+                            .bouncyClick { toggleVoiceSearch() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isVoiceListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                            contentDescription = if (isVoiceListening) "Stop voice search" else "Voice search",
+                            tint = if (isVoiceListening) Color(0xFF111111) else tokens.palette.ink,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -1413,14 +1376,13 @@ fun SearchTabScreen(
                 }
             }
 
-            // 3. SCOPE PILLS
+            // 3. Sleek Single-Row Horizontally Scrollable Scope Filter Rail
             item {
-                FlowRow(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth().coachAnchor("coach_search_filters"),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SearchScope.entries.forEach { sc ->
+                    items(SearchScope.entries, key = { "scope_${it.name}" }) { sc ->
                         NeoBrutalOptionPill(
                             label = sc.label,
                             selected = activeScope == sc,
@@ -1435,146 +1397,110 @@ fun SearchTabScreen(
                 }
             }
 
-            // 3A. live result count telemetry ticker + quick refiners when searching
+            // 3A. Compact Quick Refiners Row when searching
             if (q.length >= 2 && !onlineLoading && hasAnyResults) {
                 item {
-                    NeoBrutalTickerBar(
-                        items = buildList {
-                            if (onlineTracks.isNotEmpty()) add("${onlineTracks.size} ONLINE TRACKS")
-                            if (onlineAlbums.isNotEmpty()) add("${onlineAlbums.size} ALBUMS")
-                            if (onlineArtists.isNotEmpty()) add("${onlineArtists.size} ARTISTS")
-                            if (onlineVideos.isNotEmpty()) add("${onlineVideos.size} VIDEOS")
-                            if (matchingSongs.isNotEmpty()) add("${matchingSongs.size} LOCAL SONGS")
-                            if (matchingLyricTracks.isNotEmpty()) add("${matchingLyricTracks.size} LYRIC HITS")
-                        }
-                    )
-                }
-                item {
-                    FlowRow(
+                    LazyRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf("official audio", "acoustic", "live", "remix").forEach { modifierTag ->
-                            if (!q.contains(modifierTag)) {
-                                OrngPillBadge(
-                                    text = "+ ${modifierTag.uppercase(Locale.US)}",
-                                    bgColor = tokens.palette.surface2,
-                                    contentColor = tokens.palette.ink,
-                                    useMono = true,
-                                    modifier = Modifier.bouncyClick {
-                                        val refined = "${query.trim()} $modifierTag"
-                                        query = refined
-                                        recordRecent(refined)
-                                        runOnlineSearch(refined)
-                                    }
-                                )
-                            }
+                        items(listOf("official audio", "acoustic", "live", "remix").filterNot { q.contains(it) }) { modifierTag ->
+                            OrngPillBadge(
+                                text = "+ ${modifierTag.uppercase(Locale.US)}",
+                                bgColor = tokens.palette.surface2,
+                                contentColor = tokens.palette.ink,
+                                useMono = true,
+                                modifier = Modifier.bouncyClick {
+                                    val refined = "${query.trim()} $modifierTag"
+                                    query = refined
+                                    recordRecent(refined)
+                                    runOnlineSearch(refined)
+                                }
+                            )
                         }
                     }
                 }
             }
 
-            // 3B. SIGN-IN PROMPT STRIP (when signed out)
-            if (!googleAccount.isSignedIn && (activeScope == SearchScope.ONLINE || activeScope == SearchScope.VIDEOS)) {
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .offset(x = 3.dp, y = 3.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFF111111))
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFF141620))
-                                .border(2.2.dp, Color(0xFF7CD4FF), RoundedCornerShape(14.dp))
-                                .bouncyClick(onSignInGoogle)
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                                .testTag("search_online_signin_strip"),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f).padding(end = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AccountCircle,
-                                    contentDescription = null,
-                                    tint = Color(0xFF7CD4FF),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "SIGN IN TO SYNC ONLINE STREAMS",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.5.sp
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.fillMaxWidth().searchMarquee()
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(Color(0xFFCCFF00))
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "SIGN IN",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.sp
-                                    ),
-                                    color = Color(0xFF111111),
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. discovery, top played local gems, offline vault & recent searches when query is empty
+            // 4. Apple-Music-Style Visual Browse Moods Grid, Top Local Genres & Offline Vault when query is empty
             if (q.isEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val moodCols = if (isTablet) 4 else 2
+                    val moodCards = YouTubeMusicService.moodPresets.take(8)
+                    val moodAccents = listOf(
+                        Color(0xFFCCFF00), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFFFD84D),
+                        Color(0xFFC7B8FF), Color(0xFFFF9F68), Color(0xFF8CFF9B), Color(0xFFFF6B9D)
+                    )
+                    val moodIcons = listOf(
+                        Icons.Rounded.Bolt, Icons.Rounded.Nightlight, Icons.Rounded.Headphones, Icons.Rounded.AutoAwesome,
+                        Icons.Rounded.Album, Icons.Rounded.MusicNote, Icons.Rounded.GraphicEq, Icons.Rounded.Whatshot
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "INSTANT MOOD MIXES",
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            text = "BROWSE MOODS & VIBES",
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
+                                letterSpacing = 1.2.sp,
+                                fontSize = 10.sp
                             ),
                             color = tokens.palette.inkMuted
                         )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            YouTubeMusicService.moodPresets.take(8).forEachIndexed { idx, (moodLabel, moodQuery) ->
-                                val pillTint = tokens.folderPastels[idx % tokens.folderPastels.size]
-                                NeoBrutalOptionPill(
-                                    label = moodLabel,
-                                    selected = true,
-                                    selectedColor = pillTint,
-                                    onClick = {
-                                        query = moodQuery
-                                        recordRecent(moodLabel)
-                                        runOnlineSearch(moodQuery)
+                        moodCards.chunked(moodCols).forEachIndexed { rIdx, rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                rowItems.forEachIndexed { cIdx, (moodLabel, moodQuery) ->
+                                    val idx = rIdx * moodCols + cIdx
+                                    val accent = moodAccents[idx % moodAccents.size]
+                                    val icon = moodIcons[idx % moodIcons.size]
+                                    val tileBg = if (tokens.palette.isDark) Color(0xFF171A26) else tokens.palette.surface
+                                    val tileBorder = if (tokens.palette.isDark) accent.copy(alpha = 0.55f) else Color(0xFF111111)
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(78.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(tileBg)
+                                            .border(2.dp, tileBorder, RoundedCornerShape(16.dp))
+                                            .bouncyClick {
+                                                query = moodQuery
+                                                recordRecent(moodLabel)
+                                                runOnlineSearch(moodQuery)
+                                            }
+                                            .padding(12.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(30.dp)
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(accent)
+                                                .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(9.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                        }
+                                        Text(
+                                            text = moodLabel,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 15.sp
+                                            ),
+                                            color = tokens.palette.ink,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomStart)
+                                                .padding(end = 36.dp)
+                                        )
                                     }
-                                )
+                                }
+                                if (rowItems.size < moodCols) {
+                                    repeat(moodCols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
                     }

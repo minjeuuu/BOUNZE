@@ -1241,18 +1241,22 @@ class OrngPlaybackService : MediaSessionService() {
             var frozenTicks = 0
             while (isActive && ::player.isInitialized) {
                 delay(HEARTBEAT_INTERVAL_MS)
-                if (!player.playWhenReady) {
+                if (!player.playWhenReady || player.isPlaying) {
                     frozenTicks = 0
+                    lastPos = player.currentPosition
                     continue
                 }
                 val curPos = player.currentPosition
                 val isLive = player.isCurrentMediaItemLive
-                if (!isLive && curPos == lastPos && player.playbackState != Player.STATE_ENDED) {
+                if (!isLive &&
+                    player.playbackState == Player.STATE_BUFFERING &&
+                    curPos == lastPos
+                ) {
                     frozenTicks++
-                    if (frozenTicks >= 2 && streamRetryCount < MAX_STREAM_RETRIES) {
+                    if (frozenTicks >= 4 && streamRetryCount < MAX_STREAM_RETRIES) {
                         frozenTicks = 0
                         streamRetryCount++
-                        player.seekTo(curPos.coerceAtLeast(0L))
+                        if (curPos > 0L) player.seekTo(curPos)
                         player.prepare()
                         player.playWhenReady = true
                     }

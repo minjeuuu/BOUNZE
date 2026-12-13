@@ -152,6 +152,23 @@ object BounzeArchivalDiscographyEngine {
     // 1. ARTIST COMPLETE ARCHIVAL, REGIONAL, CHINESE, EUROVISION/JESC & UNRELEASED DISCOGRAPHY
     // ---------------------------------------------------------------------------------------------
 
+    fun isCpopOrRegionalArchivalArtist(artistName: String): Boolean =
+        looksLikeCpopOrSurvival(artistName) || looksLikeEurovisionOrContest(artistName)
+
+    private fun hasSeedOverlap(candidateTitles: Collection<String>, seedReleaseTitles: Set<String>): Boolean {
+        if (seedReleaseTitles.isEmpty()) return true
+        val normSeeds = seedReleaseTitles.map { normalize(it) }.filter { it.length >= 2 }
+        if (normSeeds.isEmpty()) return true
+        return candidateTitles.any { raw ->
+            val clean = normalize(
+                raw.replace(Regex("""\s*-\s*(Single|EP)$""", RegexOption.IGNORE_CASE), "")
+            )
+            clean.length >= 2 && normSeeds.any { seed ->
+                seed == clean || (seed.length >= 4 && clean.contains(seed)) || (clean.length >= 4 && seed.contains(clean))
+            }
+        }
+    }
+
     suspend fun fetchArtistCompleteArchivalDiscography(
         artistName: String,
         seedReleaseTitles: Set<String> = emptySet()
@@ -159,16 +176,16 @@ object BounzeArchivalDiscographyEngine {
         val cleanArtist = artistName.trim()
         if (cleanArtist.length < 2) return@withContext ArchivalDiscographyBundle()
 
-        val cacheKey = normalize(cleanArtist)
+        val cacheKey = "${normalize(cleanArtist)}|${seedReleaseTitles.take(4).sorted().joinToString(",")}"
         artistArchiveCache[cacheKey]?.let { (ts, cached) ->
             if (System.currentTimeMillis() - ts < CACHE_TTL_MS) return@withContext cached
         }
 
         val bundle = coroutineScope {
-            val mbDef = async { fetchMusicBrainzArtistDiscography(cleanArtist) }
-            val netEaseDef = async { fetchNetEaseArtistDiscography(cleanArtist) }
+            val mbDef = async { fetchMusicBrainzArtistDiscography(cleanArtist, seedReleaseTitles) }
+            val netEaseDef = async { fetchNetEaseArtistDiscography(cleanArtist, seedReleaseTitles) }
             val regionalItunesDef = async { fetchRegionalItunesArtistDiscography(cleanArtist, seedReleaseTitles) }
-            val wikiDef = async { fetchWikiDiscographyAndUnreleased(cleanArtist) }
+            val wikiDef = async { fetchWikiDiscographyAndUnreleased(cleanArtist, seedReleaseTitles) }
 
             val (mbAlbums, mbSingles, mbArchival, mbAliases) = mbDef.await()
             val (neAlbums, neSingles, neTracks) = netEaseDef.await()
@@ -368,15 +385,17 @@ object BounzeArchivalDiscographyEngine {
     )
 
     private fun fetchNetEaseArtistDiscography(
-        artistName: String
+        artistName: String,
+        seedReleaseTitles: Set<String> = emptySet()
     ): Triple<List<YtAlbumItem>, List<YtAlbumItem>, List<YtMusicItem>> {
-        val searchUrl = "https://music.163.com/api/search/get?s=${enc(artistName)}&type=100&limit=6"
+        val searchUrl = "https://music.163.com/api/search/get?s=${enc(artistName)}&type=100&limit=8"
         val searchJson = httpGetJson(searchUrl, 4500, netEaseHeaders) ?: return Triple(emptyList(), emptyList(), emptyList())
         val artists = searchJson.optJSONObject("result")?.optJSONArray("artists") ?: return Triple(emptyList(), emptyList(), emptyList())
         val normTarget = normalize(artistName)
+        val isCpopSpecial = looksLikeCpopOrSurvival(artistName)
 
-        var matchedId = 0L
-        var matchedName = artistName
+        // Collect all exact-name NetEase artist candidates (sorted by album/music size so real artist wins over impersonator)
+        val exactCandidates = mutableListOf<Triple<Long, String, Int>>()
         for (i in 0 until artists.length()) {
             val a = artists.optJSONObject(i) ?: continue
             val name = a.optString("name").trim()
@@ -389,15 +408,17 @@ object BounzeArchivalDiscographyEngine {
             }
             val trans = a.optString("trans").trim()
             if (trans.isNotBlank()) aliases.add(trans)
-
-            val exactHit = aliases.any { normalize(it) == normTarget }
-            if (exactHit) {
-                matchedId = a.optLong("id", 0L)
-                matchedName = name.ifBlank { artistName }
-                break
+            if (aliases.any { normalize(it) == normTarget }) {
+                val aid = a.optLong("id", 0L)
+                val sizeScore = a.optInt("albumSize", 0) * 10 + a.optInt("musicSize", 0)
+                if (aid > 0L) exactCandidates.add(Triple(aid, name.ifBlank { artistName }, sizeScore))
             }
         }
-        if (matchedId <= 0L) return Triple(emptyList(), emptyList(), emptyList())
+        if (exactCandidates.isEmpty()) return Triple(emptyList(), emptyList(), emptyList())
+
+        val chosen = exactCandidates.sortedByDescending { it.third }.first()
+        val matchedId = chosen.first
+        val matchedName = chosen.second
 
         val albumsOut = mutableListOf<YtAlbumItem>()
         val singlesOut = mutableListOf<YtAlbumItem>()
@@ -544,6 +565,13 @@ object BounzeArchivalDiscographyEngine {
             }
         }
 
+        // Cross-verify against seedReleaseTitles for non-C-Pop artists so a Chinese namesake never contaminates a Western artist
+        if (!isCpopSpecial && seedReleaseTitles.isNotEmpty()) {
+            val neTitles = (albumsOut + singlesOut).map { it.title } + tracksOut.map { it.title }
+            if (!hasSeedOverlap(neTitles, seedReleaseTitles)) {
+                return Triple(emptyList(), emptyList(), emptyList())
+            }
+        }
         return Triple(albumsOut, singlesOut, tracksOut)
     }
 
@@ -671,14 +699,19 @@ object BounzeArchivalDiscographyEngine {
         val aliases: Set<String>
     )
 
-    private fun fetchMusicBrainzArtistDiscography(artistName: String): MbArtistResult {
-        val searchUrl = "https://musicbrainz.org/ws/2/artist/?query=artist:${enc("\"$artistName\"")}&limit=5&fmt=json"
+    private fun fetchMusicBrainzArtistDiscography(
+        artistName: String,
+        seedReleaseTitles: Set<String> = emptySet()
+    ): MbArtistResult {
+        val quotedName = "\"$artistName\""
+        val searchUrl = "https://musicbrainz.org/ws/2/artist/?query=artist:${enc(quotedName)}&limit=6&fmt=json"
         val j = musicBrainzGetJson(searchUrl, 4800) ?: return MbArtistResult(emptyList(), emptyList(), emptyList(), emptySet())
         val artists = j.optJSONArray("artists") ?: return MbArtistResult(emptyList(), emptyList(), emptyList(), emptySet())
         val normTarget = normalize(artistName)
+        val isArchivalSpecial = isCpopOrRegionalArchivalArtist(artistName)
 
-        var bestArtist: JSONObject? = null
-        val aliases = mutableSetOf<String>()
+        // Gather ALL exact normalized name candidates so namesake artists are properly disambiguated by release overlap!
+        val exactCandidates = mutableListOf<Pair<JSONObject, Set<String>>>()
         for (i in 0 until artists.length()) {
             val a = artists.optJSONObject(i) ?: continue
             val n = a.optString("name").trim()
@@ -689,74 +722,95 @@ object BounzeArchivalDiscographyEngine {
                     candAliases.add(arr.optJSONObject(k)?.optString("name").orEmpty())
                 }
             }
-            if (candAliases.any { normalize(it) == normTarget } || (i == 0 && a.optInt("score", 0) >= 95)) {
-                bestArtist = a
-                candAliases.filter { it.isNotBlank() }.forEach { aliases.add(normalize(it)) }
-                break
+            if (candAliases.any { normalize(it) == normTarget }) {
+                val aliasSet = candAliases.map { normalize(it) }.filter { it.isNotBlank() }.toSet()
+                exactCandidates.add(a to aliasSet)
             }
         }
-        val mbid = bestArtist?.optString("id").orEmpty()
-        if (mbid.isBlank()) return MbArtistResult(emptyList(), emptyList(), emptyList(), aliases)
-        val canonicalArtist = bestArtist?.optString("name").orEmpty().ifBlank { artistName }
+        if (exactCandidates.isEmpty()) return MbArtistResult(emptyList(), emptyList(), emptyList(), emptySet())
 
-        val rgJson = musicBrainzGetJson(
-            "https://musicbrainz.org/ws/2/release-group?artist=$mbid&limit=100&fmt=json",
-            5500
-        ) ?: return MbArtistResult(emptyList(), emptyList(), emptyList(), aliases)
-        val groups = rgJson.optJSONArray("release-groups") ?: return MbArtistResult(emptyList(), emptyList(), emptyList(), aliases)
+        // Evaluate candidates (up to 3) and ONLY pick the one whose release-groups actually match this artist's verified seeds!
+        var bestResult: MbArtistResult? = null
+        var bestOverlapCount = -1
+        for ((candArtist, candAliasSet) in exactCandidates.take(3)) {
+            val mbid = candArtist.optString("id").trim()
+            if (mbid.isBlank()) continue
+            val canonicalArtist = candArtist.optString("name").orEmpty().ifBlank { artistName }
+            val rgJson = musicBrainzGetJson(
+                "https://musicbrainz.org/ws/2/release-group?artist=$mbid&limit=100&fmt=json",
+                5200
+            ) ?: continue
+            val groups = rgJson.optJSONArray("release-groups") ?: continue
 
-        val albums = mutableListOf<YtAlbumItem>()
-        val singles = mutableListOf<YtAlbumItem>()
-        val archival = mutableListOf<YtAlbumItem>()
+            val albums = mutableListOf<YtAlbumItem>()
+            val singles = mutableListOf<YtAlbumItem>()
+            val archival = mutableListOf<YtAlbumItem>()
+            val titles = mutableListOf<String>()
 
-        for (i in 0 until groups.length()) {
-            val rg = groups.optJSONObject(i) ?: continue
-            val rgId = rg.optString("id").trim()
-            val title = rg.optString("title").trim()
-            if (rgId.isBlank() || title.isBlank()) continue
-            val primary = rg.optString("primary-type").trim()
-            val secArr = rg.optJSONArray("secondary-types")
-            val secondaryTypes = buildList {
-                if (secArr != null) {
-                    for (k in 0 until secArr.length()) add(secArr.optString(k).lowercase(Locale.US))
+            for (i in 0 until groups.length()) {
+                val rg = groups.optJSONObject(i) ?: continue
+                val rgId = rg.optString("id").trim()
+                val title = rg.optString("title").trim()
+                if (rgId.isBlank() || title.isBlank()) continue
+                titles.add(title)
+                val primary = rg.optString("primary-type").trim()
+                val secArr = rg.optJSONArray("secondary-types")
+                val secondaryTypes = buildList {
+                    if (secArr != null) {
+                        for (k in 0 until secArr.length()) add(secArr.optString(k).lowercase(Locale.US))
+                    }
+                }
+                val dateIso = rg.optString("first-release-date").trim()
+                val year = dateIso.take(4)
+                val coverUrl = "https://coverartarchive.org/release-group/$rgId/front-500"
+
+                val isArchival = secondaryTypes.any {
+                    it in setOf("compilation", "soundtrack", "live", "demo", "mixtape/street", "broadcast", "remix")
+                } || primary.equals("Broadcast", ignoreCase = true) || primary.equals("Other", ignoreCase = true)
+
+                val relType = when {
+                    secondaryTypes.contains("demo") -> "Demo"
+                    secondaryTypes.contains("live") -> "Live"
+                    secondaryTypes.contains("soundtrack") -> "OST"
+                    secondaryTypes.contains("compilation") -> "Compilation"
+                    primary.equals("Album", ignoreCase = true) -> "Album"
+                    primary.equals("EP", ignoreCase = true) -> "EP"
+                    primary.equals("Single", ignoreCase = true) -> "Single"
+                    else -> "Archive"
+                }
+
+                val item = YtAlbumItem(
+                    browseId = "mb_rg_$rgId",
+                    title = title,
+                    artist = canonicalArtist,
+                    year = year,
+                    thumbnailUrl = coverUrl,
+                    trackCountHint = if (relType == "Album") 10 else if (relType == "EP") 5 else 1,
+                    releaseType = relType,
+                    releaseDateIso = dateIso
+                )
+                when {
+                    isArchival -> archival.add(item)
+                    relType == "Album" -> albums.add(item)
+                    else -> singles.add(item)
                 }
             }
-            val dateIso = rg.optString("first-release-date").trim()
-            val year = dateIso.take(4)
-            val coverUrl = "https://coverartarchive.org/release-group/$rgId/front-500"
 
-            val isArchival = secondaryTypes.any {
-                it in setOf("compilation", "soundtrack", "live", "demo", "mixtape/street", "broadcast", "remix")
-            } || primary.equals("Broadcast", ignoreCase = true) || primary.equals("Other", ignoreCase = true)
-
-            val relType = when {
-                secondaryTypes.contains("demo") -> "Demo"
-                secondaryTypes.contains("live") -> "Live"
-                secondaryTypes.contains("soundtrack") -> "OST"
-                secondaryTypes.contains("compilation") -> "Compilation"
-                primary.equals("Album", ignoreCase = true) -> "Album"
-                primary.equals("EP", ignoreCase = true) -> "EP"
-                primary.equals("Single", ignoreCase = true) -> "Single"
-                else -> "Archive"
+            val overlapCount = if (seedReleaseTitles.isEmpty()) {
+                titles.size.coerceAtLeast(1)
+            } else {
+                titles.count { t -> hasSeedOverlap(listOf(t), seedReleaseTitles) }
             }
-
-            val item = YtAlbumItem(
-                browseId = "mb_rg_$rgId",
-                title = title,
-                artist = canonicalArtist,
-                year = year,
-                thumbnailUrl = coverUrl,
-                trackCountHint = if (relType == "Album") 10 else if (relType == "EP") 5 else 1,
-                releaseType = relType,
-                releaseDateIso = dateIso
-            )
-            when {
-                isArchival -> archival.add(item)
-                relType == "Album" -> albums.add(item)
-                else -> singles.add(item)
+            if (seedReleaseTitles.isNotEmpty() && overlapCount == 0 && !(isArchivalSpecial && exactCandidates.size == 1)) {
+                continue
+            }
+            if (overlapCount > bestOverlapCount) {
+                bestOverlapCount = overlapCount
+                bestResult = MbArtistResult(albums, singles, archival, candAliasSet)
+                if (overlapCount >= 2) break
             }
         }
-        return MbArtistResult(albums, singles, archival, aliases)
+        return bestResult ?: MbArtistResult(emptyList(), emptyList(), emptyList(), emptySet())
     }
 
     private fun searchMusicBrainzReleaseGroups(query: String, limit: Int = 10): List<YtAlbumItem> {
@@ -896,7 +950,7 @@ object BounzeArchivalDiscographyEngine {
                 val j = httpGetJson(url, 3800) ?: return@async (albums to singles)
                 val results = j.optJSONArray("results") ?: return@async (albums to singles)
 
-                // Group by iTunes artistId to prevent namesake pollution
+                // Group strictly by exact normalized artist name + numeric iTunes artistId to prevent namesake pollution!
                 val byArtistId = linkedMapOf<Long, MutableList<JSONObject>>()
                 for (i in 0 until results.length()) {
                     val obj = results.optJSONObject(i) ?: continue
@@ -904,19 +958,29 @@ object BounzeArchivalDiscographyEngine {
                     val aid = obj.optLong("artistId", 0L)
                     if (aid <= 0L) continue
                     val normAn = normalize(an)
-                    if (normAn == normTarget || normAn.contains(normTarget) && an.length <= artistName.length + 14) {
+                    if (normAn == normTarget) {
                         byArtistId.getOrPut(aid) { mutableListOf() }.add(obj)
                     }
                 }
 
-                // Prefer artistId overlapping seedReleaseTitles, else highest release count exact match
-                val bestBucket = byArtistId.values.maxByOrNull { list ->
+                // STRICT entity-lock: when seedReleaseTitles exist, ONLY accept an iTunes artistId whose catalog overlaps!
+                val isCpopCn = looksLikeCpopOrSurvival(artistName) && cc in setOf("cn", "tw", "hk")
+                val scoredBuckets = byArtistId.values.map { list ->
                     val overlap = if (seedReleaseTitles.isEmpty()) 0 else list.count { o ->
-                        val k = normalize(o.optString("collectionName"))
-                        seedReleaseTitles.any { st -> st == k || (st.length >= 4 && k.contains(st)) }
+                        val k = normalize(
+                            o.optString("collectionName").replace(Regex("""\s*-\s*(Single|EP)$""", RegexOption.IGNORE_CASE), "")
+                        )
+                        k.length >= 2 && seedReleaseTitles.any { st ->
+                            st == k || (st.length >= 4 && k.contains(st)) || (k.length >= 4 && st.contains(k))
+                        }
                     }
-                    overlap * 100 + list.size
-                }.orEmpty()
+                    list to overlap
+                }
+                val bestBucket = scoredBuckets
+                    .filter { (_, overlap) -> seedReleaseTitles.isEmpty() || overlap >= 1 || isCpopCn }
+                    .maxByOrNull { (list, overlap) -> overlap * 1000 + list.size }
+                    ?.first
+                    .orEmpty()
 
                 for (obj in bestBucket) {
                     val cid = obj.optLong("collectionId", 0L)
@@ -1068,13 +1132,16 @@ object BounzeArchivalDiscographyEngine {
         else "https://$host/api.php"
 
     private suspend fun fetchWikiDiscographyAndUnreleased(
-        artistName: String
+        artistName: String,
+        seedReleaseTitles: Set<String> = emptySet()
     ): Triple<List<YtAlbumItem>, List<YtAlbumItem>, List<YtMusicItem>> = coroutineScope {
         val albums = mutableListOf<YtAlbumItem>()
         val singles = mutableListOf<YtAlbumItem>()
         val unreleased = mutableListOf<YtMusicItem>()
+        val normA = normalize(artistName)
+        val isCpopOrContest = isCpopOrRegionalArchivalArtist(artistName)
 
-        // 1. Wikipedia "List of unreleased songs recorded by <Artist>" + "<Artist> discography"
+        // 1. Wikipedia "List of unreleased songs recorded by <Artist>"
         val wpUnreleasedDef = async(Dispatchers.IO) {
             val tracks = mutableListOf<YtMusicItem>()
             val q = "List of unreleased songs recorded by $artistName"
@@ -1085,8 +1152,10 @@ object BounzeArchivalDiscographyEngine {
             val hits = search?.optJSONObject("query")?.optJSONArray("search")
             if (hits != null && hits.length() > 0) {
                 val pageTitle = hits.optJSONObject(0)?.optString("title").orEmpty()
-                val normA = normalize(artistName)
-                if (pageTitle.contains("unreleased", ignoreCase = true) && normalize(pageTitle).contains(normA)) {
+                val normPage = normalize(pageTitle)
+                if (pageTitle.contains("unreleased", ignoreCase = true) &&
+                    (normPage.endsWith("by $normA") || normPage.contains("by $normA "))
+                ) {
                     val rawWiki = fetchWikiRawWikitext("en.wikipedia.org", pageTitle)
                     if (rawWiki.isNotBlank()) {
                         extractQuotedSongTitlesFromWikitext(rawWiki, maxItems = 45).forEachIndexed { idx, songTitle ->
@@ -1109,10 +1178,14 @@ object BounzeArchivalDiscographyEngine {
         }
 
         // 2. Fandom C-Pop / K-Pop / JESC / Eurovision discography, promotional singles, OSTs & unreleased pages
+        // Strictly verify exact wiki page title match + catalog overlap so unrelated namesake wiki pages never leak in!
         val fandomDef = async(Dispatchers.IO) {
             val foundAlbums = mutableListOf<YtAlbumItem>()
             val foundSingles = mutableListOf<YtAlbumItem>()
             val foundTracks = mutableListOf<YtMusicItem>()
+            if (!isCpopOrContest && seedReleaseTitles.isNotEmpty()) {
+                return@async Triple(foundAlbums, foundSingles, foundTracks)
+            }
             val wikis = selectWikisForQuery(artistName).filterNot { it == "en.wikipedia.org" }.take(2)
             for (host in wikis) {
                 val api = wikiApiBase(host)
@@ -1122,14 +1195,22 @@ object BounzeArchivalDiscographyEngine {
                 for (i in 0 until hits.length()) {
                     val pTitle = hits.optJSONObject(i)?.optString("title").orEmpty()
                     if (pTitle.isBlank()) continue
-                    if (!normalize(pTitle).contains(normalize(artistName))) continue
+                    val normTitle = normalize(pTitle)
+                    val exactPageMatch = normTitle == normA ||
+                        normTitle == "$normA discography" ||
+                        pTitle.startsWith("$artistName (", ignoreCase = true)
+                    if (!exactPageMatch) continue
                     val raw = fetchWikiRawWikitext(host, pTitle)
                     if (raw.isBlank()) continue
                     val img = fetchWikiPageThumbnail(host, pTitle)
                     val (parsedAlbums, parsedSingles) = extractWikiAlbumAndSingleEntries(raw, artistName, host, pTitle, img)
+                    val parsedTracks = extractQuotedSongTitlesFromWikitext(raw, maxItems = 30)
+                    val candTitles = (parsedAlbums + parsedSingles).map { it.title } + parsedTracks
+                    if (!isCpopOrContest && seedReleaseTitles.isNotEmpty() && !hasSeedOverlap(candTitles, seedReleaseTitles)) {
+                        continue
+                    }
                     foundAlbums.addAll(parsedAlbums)
                     foundSingles.addAll(parsedSingles)
-                    val parsedTracks = extractQuotedSongTitlesFromWikitext(raw, maxItems = 30)
                     parsedTracks.forEachIndexed { idx, tName ->
                         foundTracks.add(
                             YtMusicItem(

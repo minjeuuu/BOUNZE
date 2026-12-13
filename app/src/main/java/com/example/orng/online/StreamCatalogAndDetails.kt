@@ -1009,12 +1009,15 @@ object YouTubeCatalogService {
                     fetchAllSongsFromBrowseEndpoint(ep, defaultArtist = officialName, maxSongs = 5000)
                 } else emptyList()
 
-                if (fromBrowse.size >= 40) {
+                // Strictly stay locked to this artist's verified YouTube Music UC channel songs!
+                // Never run a global artist-name search when the channel already returned tracks,
+                // because global search combines unrelated namesake artists sharing the same name!
+                if (fromBrowse.isNotEmpty() || baseDetails?.topTracks.orEmpty().isNotEmpty()) {
                     fromBrowse
                 } else {
-                    val extraSearch = searchOfficialSongs(officialName, maxItems = 80)
+                    searchOfficialSongs(officialName, maxItems = 40)
                         .filter { matchesArtistStrictly(it) }
-                    (fromBrowse + extraSearch).distinctBy { it.videoId }
+                        .distinctBy { it.videoId }
                 }
             }
 
@@ -1143,18 +1146,24 @@ object YouTubeCatalogService {
                 return item.copy(year = yr, trackCountHint = tc, releaseDateIso = iso)
             }
 
-            // Entity-locked discography:
-            // Strictly trust only the artist's verified YouTube Music UC channel discography (`ytAlbums` + `ytSingles`)
-            // so namesake artists with identical names never contaminate this artist's catalog
-            // Only fall back to Deezer releases if YT returned zero releases AND Deezer overlapped with a known seed track.
+            // Strict Entity-Locked Discography Verification:
+            // Require verified catalog overlap before merging Deezer/iTunes releases so namesake artists
+            // with the same display name NEVER get mixed into this artist's discography!
             val ytHasVerifiedDiscog = ytAlbums.isNotEmpty() || ytSingles.isNotEmpty()
-            val ytKeys = (ytAlbums + ytSingles).mapTo(mutableSetOf()) { baseReleaseKey(it.title) }
-            val dzCrossVerified = !ytHasVerifiedDiscog &&
-                seedReleaseTitles.isNotEmpty() &&
-                (dzAlbums + dzSingles).any { rel ->
-                    val k = baseReleaseKey(rel.title)
-                    k.length >= 3 && seedReleaseTitles.any { st -> st == k }
+            val verifiedLocalKeys = buildSet {
+                ytAlbums.forEach { add(baseReleaseKey(it.title)) }
+                ytSingles.forEach { add(baseReleaseKey(it.title)) }
+                baseDetails?.topTracks.orEmpty().forEach { add(baseReleaseKey(it.title)) }
+                expandedSongs.forEach { add(baseReleaseKey(it.title)) }
+                seedReleaseTitles.forEach { add(it) }
+            }.filter { it.length >= 2 }.toSet()
+            val dzOverlapsVerifiedArtist = (dzAlbums + dzSingles).any { rel ->
+                val k = baseReleaseKey(rel.title)
+                k.length >= 2 && verifiedLocalKeys.any { vk ->
+                    vk == k || (vk.length >= 4 && k.contains(vk)) || (k.length >= 4 && vk.contains(k))
                 }
+            }
+            val dzCrossVerified = if (verifiedLocalKeys.isNotEmpty()) dzOverlapsVerifiedArtist else !ytHasVerifiedDiscog
 
             val combinedAlbumsAndEps = mutableListOf<YtAlbumItem>()
             val combinedSinglesList = mutableListOf<YtAlbumItem>()
@@ -1207,12 +1216,12 @@ object YouTubeCatalogService {
             // Merge entity-locked Chinese/NetEase, Regional iTunes, MusicBrainz, and Wiki Promotional Singles/OSTs
             archivalBundle.albums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
             archivalBundle.singlesAndEps.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
-            // Also include Deezer singles (including album lead singles!) when artist matches verified discography
-            if (dzSingles.isNotEmpty() && (dzCrossVerified || ytHasVerifiedDiscog)) {
-                dzSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
-            }
+            // Only merge Deezer singles & albums when Deezer's artist entity is verified to overlap THIS artist!
             if (dzCrossVerified) {
-                dzAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+                dzSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+                if (!ytHasVerifiedDiscog) {
+                    dzAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+                }
             }
             val combinedReleases = combinedAlbumsAndEps + combinedSinglesList
             val combinedKeys = (seenAlbumKeys + seenSingleKeys).toMutableSet()
@@ -3820,8 +3829,17 @@ fun StreamArtistDetailScreen(
         val topAlb = details?.albums?.firstOrNull()?.title
             ?: details?.singles?.firstOrNull()?.title
             ?: ""
+        val seeds = buildSet {
+            details?.albums.orEmpty().forEach { add(it.title) }
+            details?.singles.orEmpty().forEach { add(it.title) }
+            details?.topTracks.orEmpty().take(12).forEach { add(it.title) }
+        }
         visualIdentity = runCatching {
-            BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(currentArtist.name, topAlbumTitle = topAlb)
+            BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(
+                artistName = currentArtist.name,
+                topAlbumTitle = topAlb,
+                seedReleaseTitles = seeds
+            )
         }.getOrDefault(BounzeRichMetadataAndArtEngine.ArtistVisualIdentity())
         setlists = runCatching {
             BounzeRichMetadataAndArtEngine.fetchArtistConcertSetlists(
@@ -4199,34 +4217,6 @@ fun StreamArtistDetailScreen(
                                             .height(if (artistIsTablet) 52.dp else 40.dp)
                                             .widthIn(max = 170.dp)
                                     )
-                                } else {
-                                    val monogram = remember(resolvedArtist.name) {
-                                        resolvedArtist.name.trim()
-                                            .split(Regex("""\s+"""))
-                                            .filter { it.isNotBlank() }
-                                            .take(2)
-                                            .joinToString("") { it.take(1).uppercase(Locale.US) }
-                                            .ifBlank { resolvedArtist.name.take(2).uppercase(Locale.US) }
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFFCCFF00))
-                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                                            .padding(horizontal = 9.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = monogram,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black,
-                                                fontStyle = FontStyle.Italic,
-                                                letterSpacing = 1.2.sp
-                                            ),
-                                            color = Color(0xFF111111),
-                                            maxLines = 1
-                                        )
-                                    }
                                 }
                             }
                         }

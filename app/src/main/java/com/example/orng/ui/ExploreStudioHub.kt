@@ -577,336 +577,295 @@ fun ExploreStudioHub(
             }
         } else {
             val openBounzeDrop = LocalOpenBounzeDrop.current
-            val socialFeaturedTiles = listOf(
-                StudioTile(ExploreDestination.BOUNZE_PARTY, "Open Aux", "Global listening room & synced speaker array", "OPEN AUX", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
-                StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Cross-network P2P albums, tracks & LRC", "P2P BEAM", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
+            val broadcastTiles = listOf(
+                StudioTile(ExploreDestination.RADIO, "World Radio", "3D globe FM with live synced lyrics", "LIVE FM", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
+                StudioTile(ExploreDestination.LIVE_TV, "Live TV & FAST", "Worldwide music & broadcast channels", "LIVE TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D))
             )
-            val tiles = listOf(
-                StudioTile(ExploreDestination.YOUTUBE_MUSIC, "Music & Video", "Stream audio, MVs, artists & albums", "STREAM", Icons.Rounded.OndemandVideo, "tile_ytmusic", Color(0xFF7CD4FF)),
-                StudioTile(ExploreDestination.LIVE_TV, "Live TV", "Watch worldwide music & live channels", "LIVE TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D)),
-                StudioTile(ExploreDestination.RADIO, "World Radio", "Global FM stations with live lyrics", "LIVE FM", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
-                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists, streaks & Bounceback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
-                StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & custom color studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
-                StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive home decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
-                StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Lyric Blank, Block Blast & rhythm games", "12 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
-                StudioTile(ExploreDestination.SETTINGS, "System Settings", "Audio DSP, wearables, scan & backups", "SETTINGS", Icons.Rounded.Tune, "tile_settings", Color(0xFF8CFF9B))
+            val socialFeaturedTiles = listOf(
+                StudioTile(ExploreDestination.BOUNZE_PARTY, "Open Aux", "Synced rooms & multi-speaker array", "LIVE ROOM", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
+                StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Offline P2P albums, audio & LRC beam", "P2P BEAM", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
+            )
+            val studioTiles = listOf(
+                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists & Bounceback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
+                StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & palette studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
+                StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive Glance decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
+                StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Lyric Blank, Block Blast & rhythm", "12 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
+                StudioTile(ExploreDestination.SETTINGS, "System Settings", "Audio DSP, packs, scan & backups", "SETTINGS", Icons.Rounded.Tune, "tile_settings", Color(0xFF8CFF9B))
             )
 
             val exploreScreenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-            val tileCols = if (exploreScreenWidthDp >= 780) 4 else 2
-
+            val tileCols = if (exploreScreenWidthDp >= 780) 3 else 2
             val exploreIsTablet = exploreScreenWidthDp >= 640
+            val cardSurface = if (tokens.palette.isDark) Color(0xFF171923) else tokens.palette.surface
+            val subtleBorder = if (tokens.palette.isDark) Color(0xFF2D3142) else tokens.palette.borderColor
+
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier
-                    .widthIn(max = 1480.dp)
-                    .fillMaxSize()
-                    .brutalElasticOverscroll(),
-                contentPadding = PaddingValues(
-                    start = if (exploreIsTablet) 24.dp else 14.dp,
-                    end = if (exploreIsTablet) 24.dp else 14.dp,
-                    top = statusBarTop + 10.dp,
-                    bottom = navBarBottom + if (exploreIsTablet) 112.dp else 200.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    val headerBtnSize = if (exploreIsTablet) 42.dp else 38.dp
-                    val headerGap = if (exploreIsTablet) 8.dp else 6.dp
-                    Row(
-                        modifier = Modifier.fillMaxWidth().coachAnchor("coach_explore_header"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f).padding(end = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = "Explore",
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = (-0.4).sp
-                                ),
-                                color = tokens.palette.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "BOUNZE! STUDIO | STREAM, BROADCAST & LAB",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
-                                ),
-                                color = tokens.palette.inkMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(headerGap), verticalAlignment = Alignment.CenterVertically) {
-                            NeoBrutalCircleButton(
-                                onClick = onToggleDarkMode,
-                                bgColor = if (isDarkTheme) Color(0xFFFFD84D) else Color(0xFF18181D),
-                                size = headerBtnSize,
-                                modifier = Modifier.testTag("menu_dark_mode_btn")
-                            ) {
-                                Icon(
-                                    imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                    contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
-                                    tint = if (isDarkTheme) Color(0xFF111111) else Color(0xFFCCFF00),
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            NeoBrutalCircleButton(
-                                onClick = onOpenQuickJump,
-                                bgColor = if (isDarkTheme) Color(0xFF7CD4FF) else tokens.palette.cardHighlight,
-                                size = headerBtnSize,
-                                modifier = Modifier.coachAnchor("coach_explore_quickjump")
-                            ) {
-                                val searchBg = if (isDarkTheme) Color(0xFF7CD4FF) else tokens.palette.cardHighlight
-                                val searchTint = com.example.ui.theme.AlbumArtPastelExtractor.ensureReadableInk(Color(0xFF111111), searchBg)
-                                Icon(Icons.Rounded.TravelExplore, contentDescription = "Quick Jump", tint = searchTint, modifier = Modifier.size(19.dp))
-                            }
-                            NeoBrutalCircleButton(
-                                onClick = onOpenSettings,
-                                bgColor = tokens.palette.accent,
-                                size = headerBtnSize,
-                                modifier = Modifier.coachAnchor("coach_explore_settings")
-                            ) {
-                                Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.palette.onAccent, modifier = Modifier.size(19.dp))
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .coachAnchor("coach_explore_account")
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF14151D))
-                            .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                            .clickable(onClick = onOpenAccount)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 1480.dp)
+                        .fillMaxSize()
+                        .brutalElasticOverscroll(),
+                    contentPadding = PaddingValues(
+                        start = if (exploreIsTablet) 24.dp else 16.dp,
+                        end = if (exploreIsTablet) 24.dp else 16.dp,
+                        top = statusBarTop + 12.dp,
+                        bottom = navBarBottom + if (exploreIsTablet) 112.dp else 200.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // 1. Clean Editorial Top Header (Zero Clutter, Zero Collision)
+                    item {
+                        val headerBtnSize = if (exploreIsTablet) 42.dp else 38.dp
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f).padding(end = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (account.isSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.AccountCircle,
-                                contentDescription = null,
-                                tint = if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFF7CD4FF),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (account.isSignedIn) {
-                                    "${account.displayName.uppercase(Locale.US)} | ${tracks.size} TRACKS | ${lyrics.size} LRC"
-                                } else {
-                                    "${tracks.size} TRACKS | ${lyrics.size} LRC | TAP TO SIGN IN"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 9.5.sp
-                                ),
-                                color = Color.White,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth().bounzeMarquee()
-                            )
-                        }
-                        OrngPillBadge(
-                            text = if (account.isSignedIn) "SYNCED" else "CLOUD",
-                            bgColor = if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFF7CD4FF),
-                            contentColor = Color(0xFF111111),
-                            useMono = true
-                        )
-                    }
-                }
-
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .offset(x = 4.dp, y = 4.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF111111))
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .coachAnchor("coach_explore_creative_banner")
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFCCFF00))
-                                .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(16.dp))
-                                .bouncyClick { onOpenCreativeStudio("RECEIPT") }
-                                .padding(14.dp)
-                                .testTag("menu_creative_studio_banner"),
+                            modifier = Modifier.fillMaxWidth().coachAnchor("coach_explore_header"),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF111111))
-                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = "Creative Studio",
-                                    tint = Color(0xFFCCFF00),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "CREATIVE EXPORT LAB",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black
-                                ),
-                                color = Color(0xFF111111),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(end = 10.dp)
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF111111))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            Column(
+                                modifier = Modifier.weight(1f).padding(end = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "OPEN",
+                                    text = "Explore",
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontFamily = tokens.displayFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 30.sp,
+                                        letterSpacing = (-0.6).sp
+                                    ),
+                                    color = tokens.palette.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${tracks.size} LOCAL | ${lyrics.size} SYNCED LRC | ${playback.queue.size} IN QUEUE",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 0.6.sp
                                     ),
-                                    color = Color(0xFFCCFF00),
+                                    color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    softWrap = false
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color(0xFFCCFF00),
-                                    modifier = Modifier.size(14.dp)
-                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                NeoBrutalCircleButton(
+                                    onClick = onToggleDarkMode,
+                                    bgColor = if (isDarkTheme) Color(0xFFFFD84D) else Color(0xFF18181D),
+                                    size = headerBtnSize,
+                                    modifier = Modifier.testTag("menu_dark_mode_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                                        tint = if (isDarkTheme) Color(0xFF111111) else Color(0xFFCCFF00),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                NeoBrutalCircleButton(
+                                    onClick = onOpenQuickJump,
+                                    bgColor = cardSurface,
+                                    size = headerBtnSize,
+                                    modifier = Modifier.coachAnchor("coach_explore_quickjump")
+                                ) {
+                                    Icon(Icons.Rounded.TravelExplore, contentDescription = "Quick Jump", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
+                                }
+                                NeoBrutalCircleButton(
+                                    onClick = onOpenSettings,
+                                    bgColor = tokens.palette.accent,
+                                    size = headerBtnSize,
+                                    modifier = Modifier.coachAnchor("coach_explore_settings")
+                                ) {
+                                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.palette.onAccent, modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }
-                }
 
-                item {
-                    NeoBrutalTickerBar(
-                        items = listOf(
-                            "BOUNZE AUDIO ENGINE",
-                            "OUTPUT: ${settings.audioOutputPlugin}",
-                            "QUEUE: ${playback.queue.size} TRACKS",
-                            "${settings.bitDepth}-BIT DSP",
-                            "THEME: $paletteName"
-                        )
-                    )
-                }
-
-                item {
-                    NeoBrutal3DCard(
-                        faceColor = tokens.palette.surface,
-                        extrudeColor = tokens.palette.accent2,
-                        modifier = Modifier.coachAnchor("coach_explore_quickpills")
-                    ) {
-                        FlowRow(
+                    // 2. Unified Account & Quick Studio Actions Strip
+                    item {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .coachAnchor("coach_explore_account")
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(cardSurface)
+                                .border(2.dp, subtleBorder, RoundedCornerShape(16.dp))
+                                .clickable(onClick = onOpenAccount)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            NeoBrutalOptionPill(label = "All 14 Settings", selected = true, onClick = onOpenSettings)
-                            NeoBrutalOptionPill(label = "Live TV", selected = false, onClick = { activeDestination = ExploreDestination.LIVE_TV })
-                            NeoBrutalOptionPill(label = "World Radio", selected = false, onClick = { activeDestination = ExploreDestination.RADIO })
-                            NeoBrutalOptionPill(label = "Video & Stream", selected = false, onClick = { activeDestination = ExploreDestination.YOUTUBE_MUSIC })
-                            NeoBrutalOptionPill(label = "Audio Info", selected = false, onClick = onOpenAudioInfo)
-                            NeoBrutalOptionPill(label = "Queue (${playback.queue.size})", selected = false, onClick = onOpenQueue)
-                            NeoBrutalOptionPill(label = "Audio Engine", selected = false, onClick = { onOpenSettingsCategory("AUDIO") })
-                            NeoBrutalOptionPill(label = "List Options", selected = false, onClick = { onOpenSettingsCategory("LISTS") })
-                            NeoBrutalOptionPill(label = "Gestures", selected = false, onClick = { onOpenSettingsCategory("GESTURES") })
-                            NeoBrutalOptionPill(label = "Headset / BT", selected = false, onClick = { onOpenSettingsCategory("HEADSET") })
-                            NeoBrutalOptionPill(label = "Lyrics Sources", selected = false, onClick = { onOpenSettingsCategory("LYRICS") })
-                            NeoBrutalOptionPill(label = "Replay Setup", selected = false, onClick = onReplayWalkthrough)
-                        }
-                    }
-                }
-
-                // Featured Social Row: BOUNZE! JAM & BOUNZE! BEAM side-by-side on both phones and tablets
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        socialFeaturedTiles.forEach { tile ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 4.dp, bottom = 4.dp)
-                                    .bouncyClick {
-                                        if (tile.dest == ExploreDestination.BOUNZE_IT) {
-                                            openBounzeDrop?.invoke(playback.currentTrack)
-                                        } else {
-                                            activeDestination = tile.dest
-                                        }
-                                    }
-                                    .testTag(tile.testTag)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .matchParentSize()
-                                        .offset(x = 4.dp, y = 4.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.shadowColor)
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.surface)
-                                        .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFF7CD4FF))
+                                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Row(
+                                    Icon(
+                                        imageVector = if (account.isSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.AccountCircle,
+                                        contentDescription = null,
+                                        tint = Color(0xFF111111),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = if (account.isSignedIn) account.displayName else "Connect Cloud Account",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = tokens.displayFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = tokens.palette.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (account.isSignedIn) "Cloud Sync & YouTube Hub Active" else "Tap to sync playlists, stats & vault",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = tokens.palette.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFF7CD4FF))
+                                    .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (account.isSignedIn) "SYNCED" else "SIGN IN",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 9.5.sp
+                                    ),
+                                    color = Color(0xFF111111)
+                                )
+                            }
+                        }
+                    }
+
+                    // 3. Featured Hero Card: Music & Video Streaming Catalog + Creative Export Lab
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "STREAM & BROADCAST",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = tokens.palette.inkMuted
+                            )
+                            // Full-width sleek Stream Hub Hero Card
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xFF121520))
+                                    .border(2.2.dp, Color(0xFF7CD4FF), RoundedCornerShape(18.dp))
+                                    .bouncyClick { activeDestination = ExploreDestination.YOUTUBE_MUSIC }
+                                    .padding(16.dp)
+                                    .testTag("tile_ytmusic"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f).padding(end = 10.dp)
+                                ) {
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(tile.accent)
-                                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .size(46.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xFF7CD4FF))
+                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(13.dp)),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(9.dp))
-                                                .background(Color(0xFF111111)),
-                                            contentAlignment = Alignment.Center
+                                        Icon(Icons.Rounded.OndemandVideo, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(24.dp))
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Music & Video Hub",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Official studio audio, MVs, complete discographies & vault",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFFCBD5E1),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF7CD4FF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                                }
+                            }
+
+                            // Broadcast Duo: World Radio (3D Globe) + Live TV & FAST
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                broadcastTiles.forEach { tile ->
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(cardSurface)
+                                            .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                            .bouncyClick { activeDestination = tile.dest }
+                                            .padding(14.dp)
+                                            .testTag(tile.testTag),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(tile.icon, contentDescription = null, tint = tile.accent, modifier = Modifier.size(19.dp))
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(Color(0xFF111111))
-                                                .padding(horizontal = 7.dp, vertical = 3.dp)
-                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(tile.accent)
+                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(12.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(tile.icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(21.dp))
+                                            }
                                             Text(
                                                 text = tile.badge,
                                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -914,17 +873,232 @@ fun ExploreStudioHub(
                                                     fontWeight = FontWeight.Black,
                                                     fontSize = 8.5.sp
                                                 ),
-                                                color = Color.White,
+                                                color = tile.accent
+                                            )
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = tile.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black
+                                                ),
+                                                color = tokens.palette.ink,
                                                 maxLines = 1,
-                                                softWrap = false
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = tile.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = tokens.palette.inkMuted,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
-                                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(tokens.palette.borderColor))
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Social & Offline Transfer Section: Open Aux + Ricochet + Creative Export Lab
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "SOCIAL, BEAM & CREATE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = tokens.palette.inkMuted
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                socialFeaturedTiles.forEach { tile ->
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(cardSurface)
+                                            .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                            .bouncyClick {
+                                                if (tile.dest == ExploreDestination.BOUNZE_IT) {
+                                                    openBounzeDrop?.invoke(playback.currentTrack)
+                                                } else {
+                                                    activeDestination = tile.dest
+                                                }
+                                            }
+                                            .padding(14.dp)
+                                            .testTag(tile.testTag),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(tile.accent)
+                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(12.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(tile.icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(21.dp))
+                                            }
+                                            Text(
+                                                text = tile.badge,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 8.5.sp
+                                                ),
+                                                color = if (tokens.palette.isDark) tile.accent else tokens.palette.inkMuted
+                                            )
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = tile.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black
+                                                ),
+                                                color = tokens.palette.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = tile.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = tokens.palette.inkMuted,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Sleek Creative Export Lab Action Row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .coachAnchor("coach_explore_creative_banner")
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color(0xFFCCFF00))
+                                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(16.dp))
+                                    .bouncyClick { onOpenCreativeStudio("RECEIPT") }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .testTag("menu_creative_studio_banner"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF111111)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(19.dp))
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "Creative Export Lab",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black
+                                            ),
+                                            color = Color(0xFF111111),
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "Receiptify, Cassette Posters, Vinyl Cards & Lyric Art",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFF222222),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+
+                    // 5. Studio Tools & Customization Grid
+                    item {
+                        Text(
+                            text = "STUDIO & CUSTOMIZE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.2.sp,
+                                fontSize = 10.sp
+                            ),
+                            color = tokens.palette.inkMuted
+                        )
+                    }
+
+                    val rows = studioTiles.chunked(tileCols)
+                    items(rows.size) { rowIdx ->
+                        val pair = rows[rowIdx]
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            pair.forEach { tile ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(cardSurface)
+                                        .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                        .bouncyClick {
+                                            if (tile.dest == ExploreDestination.SETTINGS) onOpenSettings()
+                                            else activeDestination = tile.dest
+                                        }
+                                        .padding(14.dp)
+                                        .testTag(tile.testTag),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(RoundedCornerShape(11.dp))
+                                                .background(tile.accent)
+                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(tile.icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                        }
+                                        Text(
+                                            text = tile.badge,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 8.5.sp
+                                            ),
+                                            color = if (tokens.palette.isDark) tile.accent else tokens.palette.inkMuted,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = tile.title,
                                             style = MaterialTheme.typography.titleSmall.copy(
@@ -945,147 +1119,51 @@ fun ExploreStudioHub(
                                     }
                                 }
                             }
+                            if (pair.size < tileCols) {
+                                repeat(tileCols - pair.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
-                }
 
-                // Quick Neo-Brutal Strip: PULSE Archive (Non-Animated), Social & Scrobble, Collector Vault & About
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            Triple("LISTENING STATS", Color(0xFFCCFF00)) { showPulseArchiveDialog = true },
-                            Triple("SOCIAL & LAB", Color(0xFF7CD4FF)) { showSocialScrobbleDialog = true },
-                            Triple("VAULT & ABOUT", Color(0xFFFFD84D)) { showCollectorAboutDialog = true }
-                        ).forEach { (lbl, bg, onTap) ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(bg)
-                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                                    .bouncyClick { onTap() }
-                                    .padding(horizontal = 6.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center
+                    // 6. Clean Utility & Shortcuts Footer Strip (Pulse Archive, Social & Scrobble, Collector Vault, Audio Info, Queue, Replay Setup)
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .coachAnchor("coach_explore_quickpills")
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(cardSurface)
+                                .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "QUICK UTILITIES",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.sp,
+                                    fontSize = 9.5.sp
+                                ),
+                                color = tokens.palette.inkMuted
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = lbl,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.5.sp
-                                    ),
-                                    color = Color(0xFF111111),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                NeoBrutalOptionPill(label = "Stats Archive", selected = false, onClick = { showPulseArchiveDialog = true })
+                                NeoBrutalOptionPill(label = "Social & Scrobble", selected = false, onClick = { showSocialScrobbleDialog = true })
+                                NeoBrutalOptionPill(label = "Vault & About", selected = false, onClick = { showCollectorAboutDialog = true })
+                                NeoBrutalOptionPill(label = "Audio Signal Path", selected = false, onClick = onOpenAudioInfo)
+                                NeoBrutalOptionPill(label = "Queue (${playback.queue.size})", selected = false, onClick = onOpenQueue)
+                                NeoBrutalOptionPill(label = "Audio Engine", selected = false, onClick = { onOpenSettingsCategory("AUDIO") })
+                                NeoBrutalOptionPill(label = "Lyrics Sources", selected = false, onClick = { onOpenSettingsCategory("LYRICS") })
+                                NeoBrutalOptionPill(label = "Replay Setup", selected = false, onClick = onReplayWalkthrough)
                             }
                         }
                     }
                 }
-
-                val rows = tiles.chunked(tileCols)
-                items(rows.size) { rowIdx ->
-                    val pair = rows[rowIdx]
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        pair.forEach { tile ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 4.dp, bottom = 4.dp)
-                                    .bouncyClick {
-                                        if (tile.dest == ExploreDestination.SETTINGS) onOpenSettings()
-                                        else activeDestination = tile.dest
-                                    }
-                                    .testTag(tile.testTag)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .offset(x = 4.dp, y = 4.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.shadowColor)
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.surface)
-                                        .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(tile.accent)
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(Color(0xFF111111)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(tile.icon, contentDescription = null, tint = tile.accent, modifier = Modifier.size(18.dp))
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(Color(0xFF111111))
-                                                .padding(horizontal = 7.dp, vertical = 3.dp)
-                                        ) {
-                                            Text(
-                                                text = tile.badge,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = tokens.monoFont,
-                                                    fontWeight = FontWeight.Black,
-                                                    fontSize = 8.5.sp
-                                                ),
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
-                                    }
-                                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(tokens.palette.borderColor))
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text(
-                                            text = tile.title,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black
-                                            ),
-                                            color = tokens.palette.ink,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = tile.subtitle,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = tokens.palette.inkMuted,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (pair.size < tileCols) {
-                            repeat(tileCols - pair.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                }
-            }
             }
         }
     }

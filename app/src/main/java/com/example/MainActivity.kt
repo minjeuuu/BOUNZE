@@ -1532,7 +1532,9 @@ private fun RetroMuseRootApp(
                                                     )
                                                     .bouncyClick {
                                                         isNowPlayingOpen = false
-                                                        vm.closeNativeStreamTheater()
+                                                        if (isVideoTheaterVisible) {
+                                                            vm.closeNativeStreamTheater()
+                                                        }
                                                         switchTab(idx)
                                                     }
                                                     .testTag(dest.testTag),

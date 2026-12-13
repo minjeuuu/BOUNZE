@@ -108,6 +108,7 @@ import androidx.compose.material.icons.rounded.ViewStream
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MicOff
@@ -1385,6 +1386,24 @@ fun PlayerTabScreen(
                                             )
                                         }
                                     }
+                                    // 1-Tap Stage Style & Skin Chooser button (always visible right in Now Playing top bar!)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(tokens.palette.accent)
+                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                            .bouncyClick { showStageGridSheet = true }
+                                            .testTag("np_stage_style_btn"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.AutoAwesomeMosaic,
+                                            contentDescription = "Stage Styles & Skins",
+                                            tint = tokens.palette.onAccent,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
@@ -2113,7 +2132,7 @@ fun PlayerTabScreen(
             onOpenQueueManage = { showQueueManageOverlay = true },
             onOpenBookmark = { showBookmarkDialog = true },
             onOpenTrimmer = { showTrimmerDialog = true },
-            onOpenSkinPicker = { showSkinPickerSheet = true },
+            onOpenSkinPicker = { showStageGridSheet = true },
             onOpenCreativeStudio = onOpenCreativeStudio,
             onCollapse = onCollapse,
             onOpenFullDsp = onOpenFullDsp,

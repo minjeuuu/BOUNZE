@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -1347,7 +1349,8 @@ private fun CoverflowVinylSkin(
                             if (isCenter) {
                                 Box(
                                     modifier = Modifier
-                                        .size(144.dp)
+                                        .requiredSize(144.dp)
+                                        .aspectRatio(1f)
                                         .offset(x = vinylPeekOffset.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1365,13 +1368,14 @@ private fun CoverflowVinylSkin(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .size(50.dp)
+                                            .requiredSize(50.dp)
+                                            .aspectRatio(1f)
                                             .graphicsLayer { rotationZ = discSpin }
                                             .clip(CircleShape)
                                             .border(1.8.dp, Color(0xFFFAF3EA), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        GenerativeAlbumCover(track = item, size = 50.dp, cornerRadius = 50.dp, showBorder = false, modifier = Modifier.fillMaxSize())
+                                        GenerativeAlbumCover(track = item, size = 50.dp, cornerRadius = 50.dp, showBorder = false, modifier = Modifier.requiredSize(50.dp).aspectRatio(1f))
                                         Box(
                                             modifier = Modifier
                                                 .size(10.dp)
@@ -2118,203 +2122,159 @@ private fun VinylTurntableSkin(
             }
 
             if (oversizedMode) {
-                // Full-Bleed Oversized Off-Center Picture-Disc Stage (Monochromatic Album Wash + Cropped 134% Disc + Right-Edge Tonearm)
+                // Centered True 1:1 Circular Picture-Disc LP Turntable (ZERO oval/rectangle squishing!)
                 val washBg = androidx.compose.ui.graphics.lerp(
                     if (tokens.palette.isDark) Color(0xFF0E1017) else Color(0xFFF3EFE4),
                     albumVinylColor,
-                    if (tokens.palette.isDark) 0.30f else 0.24f
+                    if (tokens.palette.isDark) 0.24f else 0.18f
                 )
-                val washInk = AlbumArtPastelExtractor.ensureReadableInk(Color(0xFF111111), washBg)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(344.dp)
+                        .height(316.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(washBg)
-                        .border(2.8.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                        .bouncyClick { onTogglePlay() }
+                        .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                        .bouncyClick { onTogglePlay() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    val giantDisc = minOf(maxWidth, maxHeight).coerceAtLeast(220.dp) * 1.24f
-                    val discOffsetX = -giantDisc * 0.22f
-                    val discOffsetY = -giantDisc * 0.13f
+                    val discSize = (minOf(maxWidth, maxHeight) - 24.dp).coerceAtLeast(190.dp)
 
-                    // Massive off-center spinning picture-disc bleeding cleanly past top & left edges
+                    // Soft circular turntable platter shadow
                     Box(
                         modifier = Modifier
-                            .size(giantDisc)
-                            .offset(x = discOffsetX, y = discOffsetY),
+                            .requiredSize(discSize + 10.dp)
+                            .aspectRatio(1f)
+                            .offset(x = 4.dp, y = 6.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x48000000))
+                    )
+
+                    // Brushed aluminum outer platter rim
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(discSize + 6.dp)
+                            .aspectRatio(1f)
+                            .clip(CircleShape)
+                            .background(if (tokens.palette.isDark) Color(0xFF20232E) else Color(0xFFDAD5C8))
+                            .border(2.dp, Color(0xFF111111), CircleShape)
+                    )
+
+                    // True 1:1 Circular Spinning Picture-Disc LP
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(discSize)
+                            .aspectRatio(1f)
+                            .graphicsLayer { rotationZ = activeSpin }
+                            .clip(CircleShape)
+                            .border(3.dp, Color(0xFF111111), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Outer pressed-disc shadow
+                        GenerativeAlbumCover(
+                            track = track,
+                            size = discSize,
+                            cornerRadius = discSize,
+                            showBorder = false,
+                            modifier = Modifier.requiredSize(discSize).aspectRatio(1f)
+                        )
+                        // Procedural concentric micro-grooves + radial light-catch specular sheen
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val r = size.minDimension * 0.495f
+                            val r = size.minDimension * 0.5f
                             val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                            drawCircle(Color(0x52000000), radius = r, center = Offset(c.x + 8.dp.toPx(), c.y + 8.dp.toPx()))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { rotationZ = activeSpin }
-                                .clip(CircleShape)
-                                .border(3.2.dp, Color(0xFF111111), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            GenerativeAlbumCover(
-                                track = track,
-                                size = giantDisc,
-                                cornerRadius = 600.dp,
-                                showBorder = false,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            // Procedural concentric micro-grooves + radial light-catch specular sheen
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val r = size.minDimension * 0.5f
-                                val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                                for (step in 12..34) {
-                                    val frac = step / 35f
-                                    drawCircle(
-                                        color = Color.Black.copy(alpha = if (step % 4 == 0) 0.24f else 0.09f),
-                                        radius = r * frac,
-                                        center = c,
-                                        style = Stroke(width = if (step % 4 == 0) 1.2.dp.toPx() else 0.7.dp.toPx())
-                                    )
-                                }
+                            drawCircle(Color(0xD40A0B10), radius = r - 4f, center = c, style = Stroke(width = 8.5f))
+                            for (step in 11..34) {
+                                val frac = step / 35f
                                 drawCircle(
-                                    color = Color.White.copy(alpha = 0.20f),
-                                    radius = r * 0.34f,
+                                    color = Color.Black.copy(alpha = if (step % 4 == 0) 0.24f else 0.09f),
+                                    radius = r * frac,
                                     center = c,
-                                    style = Stroke(width = 1.6.dp.toPx())
-                                )
-                                drawCircle(
-                                    brush = Brush.sweepGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.Transparent,
-                                            Color.Black.copy(alpha = 0.16f),
-                                            Color.White.copy(alpha = 0.20f),
-                                            Color.Transparent
-                                        ),
-                                        center = c
-                                    ),
-                                    radius = r,
-                                    center = c
+                                    style = Stroke(width = if (step % 4 == 0) 1.15.dp.toPx() else 0.65.dp.toPx())
                                 )
                             }
-                            // Minimalist machined metallic center spindle
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.20f),
+                                radius = r * 0.32f,
+                                center = c,
+                                style = Stroke(width = 1.5.dp.toPx())
+                            )
+                            drawCircle(
+                                brush = Brush.sweepGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.26f),
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.14f),
+                                        Color.White.copy(alpha = 0.20f),
+                                        Color.Transparent
+                                    ),
+                                    center = c
+                                ),
+                                radius = r,
+                                center = c
+                            )
+                        }
+                        // Minimalist machined metallic center spindle
+                        Box(
+                            modifier = Modifier
+                                .requiredSize(48.dp)
+                                .aspectRatio(1f)
+                                .clip(CircleShape)
+                                .background(Color(0xD9111111))
+                                .border(2.2.dp, Color(0xFFFFFBF0), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(54.dp)
+                                    .requiredSize(16.dp)
+                                    .aspectRatio(1f)
                                     .clip(CircleShape)
-                                    .background(Color(0xD9111111))
-                                    .border(2.4.dp, Color(0xFFFFFBF0), CircleShape),
+                                    .background(Color(0xFFEAE5DA))
+                                    .border(1.8.dp, Color(0xFF111111), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFEAE5DA))
-                                        .border(2.dp, Color(0xFF111111), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF111111)))
-                                }
+                                Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF111111)))
                             }
                         }
                     }
 
                     // Articulated Right-Edge Metallic Tonearm mounted cleanly in the top-right corner
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val pivot = Offset(size.width * 0.87f, size.height * 0.15f)
-                        val armLen = size.minDimension * 0.64f
+                        val pivot = Offset(size.width * 0.87f, size.height * 0.16f)
+                        val armLen = size.minDimension * 0.56f
                         // Machined circular gimbal base
-                        drawCircle(Color(0x45000000), radius = 24.dp.toPx(), center = Offset(pivot.x + 3.dp.toPx(), pivot.y + 4.dp.toPx()))
-                        drawCircle(Color(0xFF111111), radius = 23.dp.toPx(), center = pivot)
-                        drawCircle(Color(0xFFDAD5C9), radius = 18.dp.toPx(), center = pivot)
-                        drawCircle(Color(0xFF8B8E9B), radius = 12.dp.toPx(), center = pivot)
-                        drawCircle(Color(0xFF111111), radius = 6.dp.toPx(), center = pivot)
-                        val oversizedAngle = if (isPlaying) 19f + playFrac * 16f else -4f
+                        drawCircle(Color(0x45000000), radius = 20.dp.toPx(), center = Offset(pivot.x + 2.5.dp.toPx(), pivot.y + 3.dp.toPx()))
+                        drawCircle(Color(0xFF111111), radius = 19.dp.toPx(), center = pivot)
+                        drawCircle(Color(0xFFDAD5C9), radius = 15.dp.toPx(), center = pivot)
+                        drawCircle(Color(0xFF8B8E9B), radius = 10.dp.toPx(), center = pivot)
+                        drawCircle(Color(0xFF111111), radius = 5.dp.toPx(), center = pivot)
+                        val oversizedAngle = if (isPlaying) 17f + playFrac * 15f else -5f
                         rotate(oversizedAngle, pivot = pivot) {
-                            val counterTop = Offset(pivot.x + armLen * 0.04f, pivot.y - armLen * 0.19f)
-                            val elbow = Offset(pivot.x - armLen * 0.09f, pivot.y + armLen * 0.58f)
-                            val tip = Offset(pivot.x - armLen * 0.34f, pivot.y + armLen * 0.94f)
+                            val counterTop = Offset(pivot.x + armLen * 0.04f, pivot.y - armLen * 0.18f)
+                            val elbow = Offset(pivot.x - armLen * 0.08f, pivot.y + armLen * 0.56f)
+                            val tip = Offset(pivot.x - armLen * 0.28f, pivot.y + armLen * 0.90f)
                             // Counterweight housing
-                            drawLine(Color(0xFF1D1E24), counterTop, pivot, strokeWidth = 14.dp.toPx(), cap = StrokeCap.Round)
-                            drawLine(Color(0xFFD6C28F), Offset(pivot.x + armLen * 0.02f, pivot.y - armLen * 0.10f), pivot, strokeWidth = 13.dp.toPx(), cap = StrokeCap.Butt)
+                            drawLine(Color(0xFF1D1E24), counterTop, pivot, strokeWidth = 12.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFFD6C28F), Offset(pivot.x + armLen * 0.02f, pivot.y - armLen * 0.09f), pivot, strokeWidth = 11.dp.toPx(), cap = StrokeCap.Butt)
                             // Brushed aluminum S-arm with shadow + highlight
-                            drawLine(Color(0xFF111111), pivot, elbow, strokeWidth = 9.5.dp.toPx(), cap = StrokeCap.Round)
-                            drawLine(Color(0xFFF3EFE3), pivot, elbow, strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
-                            drawLine(Color(0xFF111111), elbow, tip, strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round)
-                            drawLine(Color(0xFFF3EFE3), elbow, tip, strokeWidth = 4.6.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFF111111), pivot, elbow, strokeWidth = 8.5.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFFF3EFE3), pivot, elbow, strokeWidth = 5.2.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFF111111), elbow, tip, strokeWidth = 7.2.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFFF3EFE3), elbow, tip, strokeWidth = 4.2.dp.toPx(), cap = StrokeCap.Round)
                             // Finger lift + angled cartridge headshell
-                            drawLine(Color(0xFFDAD5C9), Offset(tip.x + 5.dp.toPx(), tip.y - 2.dp.toPx()), Offset(tip.x + 18.dp.toPx(), tip.y - 9.dp.toPx()), strokeWidth = 2.8.dp.toPx(), cap = StrokeCap.Round)
+                            drawLine(Color(0xFFDAD5C9), Offset(tip.x + 4.dp.toPx(), tip.y - 2.dp.toPx()), Offset(tip.x + 15.dp.toPx(), tip.y - 8.dp.toPx()), strokeWidth = 2.4.dp.toPx(), cap = StrokeCap.Round)
                             drawRoundRect(
                                 color = Color(0xFF111111),
-                                topLeft = Offset(tip.x - 13.dp.toPx(), tip.y - 8.dp.toPx()),
-                                size = Size(26.dp.toPx(), 17.dp.toPx()),
+                                topLeft = Offset(tip.x - 11.dp.toPx(), tip.y - 7.dp.toPx()),
+                                size = Size(22.dp.toPx(), 15.dp.toPx()),
                                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                             )
                             drawRoundRect(
                                 color = if (isPlaying) Color(0xFFCCFF00) else Color(0xFFFF6B57),
-                                topLeft = Offset(tip.x - 10.dp.toPx(), tip.y - 5.dp.toPx()),
-                                size = Size(20.dp.toPx(), 11.dp.toPx()),
+                                topLeft = Offset(tip.x - 8.5.dp.toPx(), tip.y - 4.5.dp.toPx()),
+                                size = Size(17.dp.toPx(), 10.dp.toPx()),
                                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                             )
                         }
-                    }
-
-                    // Bottom-right editorial pressing telemetry stamp
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(12.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xD9111111))
-                            .border(2.dp, albumVinylColor, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        Text(
-                            text = if (isPlaying) "NOW SPINNING" else "NEEDLE LIFTED",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 8.5.sp
-                            ),
-                            color = Color(0xFFCCFF00),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "${String.format(Locale.US, "%.2fx", playbackSpeed)} RPM",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp
-                            ),
-                            color = Color(0xFFFFFBF0),
-                            maxLines = 1
-                        )
-                    }
-                    // Subtle top-right contrast indicator dot
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(12.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(washBg.copy(alpha = 0.88f))
-                            .border(1.8.dp, washInk, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "PICTURE DISC LP",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 8.5.sp
-                            ),
-                            color = washInk
-                        )
                     }
                 }
             } else {
@@ -2358,7 +2318,8 @@ private fun VinylTurntableSkin(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .size(discSize),
+                                .requiredSize(discSize)
+                                .aspectRatio(1f),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -2376,7 +2337,8 @@ private fun VinylTurntableSkin(
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(discSize * 0.37f)
+                                    .requiredSize(discSize * 0.37f)
+                                    .aspectRatio(1f)
                                     .graphicsLayer { rotationZ = activeSpin }
                                     .clip(CircleShape)
                                     .border(2.2.dp, Color(0xFFFAF3EA), CircleShape),
@@ -2385,9 +2347,9 @@ private fun VinylTurntableSkin(
                                 GenerativeAlbumCover(
                                     track = track,
                                     size = discSize * 0.37f,
-                                    cornerRadius = 100.dp,
+                                    cornerRadius = discSize * 0.37f,
                                     showBorder = false,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.requiredSize(discSize * 0.37f).aspectRatio(1f)
                                 )
                                 Box(
                                     modifier = Modifier

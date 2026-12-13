@@ -867,14 +867,22 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         resumePositionMs: Long = -1L,
         onlyIfPlaying: Boolean = false
     ) {
+        val curSession = _nativeStreamSession.value
+        val videoWasActive = curSession.isTheaterOpen ||
+            curSession.isVideoMode ||
+            StreamPlaybackModeController.isVideoTheaterActive ||
+            ActiveNativePlayerCoordinator.isVideoActivelyPlaying()
         val handover = ActiveNativePlayerCoordinator.captureAndStopActiveVideoPlayer()
+        // Never interrupt or restart a normal audio stream when no video theater was open!
+        if (!videoWasActive && handover == null) return
         if (onlyIfPlaying && handover?.wasPlaying != true) return
         val curTrack = _playback.value.currentTrack
-        val curSession = _nativeStreamSession.value
+        val liveMcPos = mediaController?.currentPosition?.takeIf { it > 0L } ?: 0L
         val exactPos = when {
             resumePositionMs > 0L -> resumePositionMs
             handover != null && handover.positionMs > 0L -> handover.positionMs
-            else -> 0L
+            liveMcPos > 0L -> liveMcPos
+            else -> _playback.value.positionMs.coerceAtLeast(0L)
         }
 
         StreamPlaybackModeController.lockAudioOnly(mediaController)
@@ -884,6 +892,17 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             isFullscreenRequested = false
         )
         if (curTrack == null) return
+
+        // If the exact same audio track is already actively playing in MediaController, never reload/restart it!
+        val activeMc = mediaController
+        if (handover == null &&
+            activeMc != null &&
+            activeMc.mediaItemCount > 0 &&
+            activeMc.currentMediaItem?.mediaId == curTrack.id &&
+            (activeMc.isPlaying || activeMc.currentPosition > 1_000L)
+        ) {
+            return
+        }
 
         // Direct handoff URL from active video player, cached resolved streams, or local video URI
         val directAudioUrl = handover?.audioUrl?.takeIf { it.isNotBlank() }
@@ -964,6 +983,12 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeNativeStreamTheater() {
+        val curSession = _nativeStreamSession.value
+        val videoActive = curSession.isTheaterOpen ||
+            curSession.isVideoMode ||
+            StreamPlaybackModeController.isVideoTheaterActive ||
+            ActiveNativePlayerCoordinator.isVideoActivelyPlaying()
+        if (!videoActive) return
         continueVideoAudioInBackground(resumePositionMs = -1L, onlyIfPlaying = false)
     }
 
@@ -1333,6 +1358,8 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         val cur = _playback.value.currentTrack ?: return
                         if (!cur.id.startsWith("yt_") || cur.isLocalFile) return
                         if (tracks.groups.isEmpty()) return
+                        // Never trigger recovery while audio is actively playing or still buffering
+                        if (controller.isPlaying || controller.playbackState != Player.STATE_READY) return
                         val hasAudio = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
                         if (!hasAudio) {
                             val vid = cur.id.removePrefix("yt_")
@@ -1340,6 +1367,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                             if (tries < 3) {
                                 silentTrackRecoveryIds[vid] = tries + 1
                                 streamResolutionCache.remove(vid)
+                                val resumePos = controller.currentPosition.coerceAtLeast(_playback.value.positionMs).coerceAtLeast(0L)
                                 val myToken = playbackRequestToken.get()
                                 viewModelScope.launch(safeCoroutineHandler) {
                                     val fresh = withTimeoutOrNull(8500L) {
@@ -1353,7 +1381,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                                         cacheResolvedStreams(fresh)
                                         val refreshedTrack = cur.copy(uriString = fallbackUrl)
                                         _playback.value = _playback.value.copy(currentTrack = refreshedTrack)
-                                        syncControllerQueue(listOf(refreshedTrack), 0, autoPlay = true, startPositionMs = _playback.value.positionMs)
+                                        syncControllerQueue(
+                                            listOf(refreshedTrack),
+                                            0,
+                                            autoPlay = true,
+                                            startPositionMs = resumePos,
+                                            forceReload = true
+                                        )
                                     }
                                 }
                             }
@@ -1391,7 +1425,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                                         cacheResolvedStreams(fresh)
                                         val refreshedTrack = cur.copy(uriString = freshUrl)
                                         _playback.value = _playback.value.copy(currentTrack = refreshedTrack)
-                                        syncControllerQueue(listOf(refreshedTrack), 0, autoPlay = true, startPositionMs = resumePos)
+                                        syncControllerQueue(listOf(refreshedTrack), 0, autoPlay = true, startPositionMs = resumePos, forceReload = true)
                                     } else if (StreamPlaybackModeController.isVideoTheaterActive) {
                                         stopBackgroundPlaybackForVideo()
                                         _youtubeFallbackEvent.value = System.nanoTime() to vid
@@ -1423,13 +1457,27 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         queue: List<TrackEntity>,
         startIndex: Int,
         autoPlay: Boolean,
-        startPositionMs: Long = 0L
+        startPositionMs: Long = 0L,
+        forceReload: Boolean = false
     ) {
         val mc = mediaController ?: return
-        val items = queue
-            .filter { it.uriString.isNotBlank() }
-            .map { t -> buildSmartTrackMediaItem(t) }
+        val validTracks = queue.filter { it.uriString.isNotBlank() }
+        val items = validTracks.map { t -> buildSmartTrackMediaItem(t) }
         if (items.isEmpty()) return
+
+        val clampedIdx = startIndex.coerceIn(0, items.lastIndex)
+        val targetItem = items[clampedIdx]
+        val currentItem = mc.currentMediaItem
+        val sameMediaAlreadyLoaded = !forceReload &&
+            currentItem != null &&
+            currentItem.mediaId == targetItem.mediaId &&
+            currentItem.localConfiguration?.uri == targetItem.localConfiguration?.uri &&
+            mc.mediaItemCount == items.size &&
+            (mc.isPlaying || mc.currentPosition > 1_200L)
+        if (sameMediaAlreadyLoaded && startPositionMs <= 0L) {
+            if (autoPlay && !mc.isPlaying) mc.play()
+            return
+        }
 
         if (autoPlay) {
             ActiveNativePlayerCoordinator.stopActiveVideoPlayer()
@@ -1441,7 +1489,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         mc.playWhenReady = false
         mc.stop()
         mc.clearMediaItems()
-        mc.setMediaItems(items, startIndex.coerceIn(0, items.lastIndex), startPositionMs.coerceAtLeast(0L))
+        mc.setMediaItems(items, clampedIdx, startPositionMs.coerceAtLeast(0L))
         mc.prepare()
         applyRepeatAndShuffle(mc)
         applySpeedAndPitch(mc)
