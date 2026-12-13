@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <rect width="108" height="108" rx="24" fill="#52CCFF"/>
-  <path d="M31,26 Q54,20 77,26" fill="none" stroke="#FFFFFF" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"/>
-  <path d="M18,52 C18,22 33,15 54,15 C75,15 90,22 90,52" fill="none" stroke="#111111" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M21,50 C21,24.5 35,18.2 54,18.2 C73,18.2 87,24.5 87,50" fill="none" stroke="#CCFF00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18.0,40.5 H18.5 A5.5,5.5 0 0,1 24.0,46.0 V62.0 A5.5,5.5 0 0,1 18.5,67.5 H18.0 A5.5,5.5 0 0,1 12.5,62.0 V46.0 A5.5,5.5 0 0,1 18.0,40.5 Z" fill="#CCFF00" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M89.5,40.5 H90.0 A5.5,5.5 0 0,1 95.5,46.0 V62.0 A5.5,5.5 0 0,1 90.0,67.5 H89.5 A5.5,5.5 0 0,1 84.0,62.0 V46.0 A5.5,5.5 0 0,1 89.5,40.5 Z" fill="#FF55B8" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M31.5,40.5 H47.0 A6.0,6.0 0 0,1 53.0,46.5 V55.0 A6.0,6.0 0 0,1 47.0,61.0 H31.5 A6.0,6.0 0 0,1 25.5,55.0 V46.5 A6.0,6.0 0 0,1 31.5,40.5 Z" fill="#111111"/>
-  <path d="M65.0,40.5 H80.5 A6.0,6.0 0 0,1 86.5,46.5 V55.0 A6.0,6.0 0 0,1 80.5,61.0 H65.0 A6.0,6.0 0 0,1 59.0,55.0 V46.5 A6.0,6.0 0 0,1 65.0,40.5 Z" fill="#111111"/>
-  <path d="M49.5,45.5 H58.5" fill="none" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M29.5,38.0 H45.0 A6.0,6.0 0 0,1 51.0,44.0 V52.5 A6.0,6.0 0 0,1 45.0,58.5 H29.5 A6.0,6.0 0 0,1 23.5,52.5 V44.0 A6.0,6.0 0 0,1 29.5,38.0 Z" fill="#111111" stroke="#CCFF00" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M63.0,38.0 H78.5 A6.0,6.0 0 0,1 84.5,44.0 V52.5 A6.0,6.0 0 0,1 78.5,58.5 H63.0 A6.0,6.0 0 0,1 57.0,52.5 V44.0 A6.0,6.0 0 0,1 63.0,38.0 Z" fill="#111111" stroke="#CCFF00" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M28.5,53.5 L37.5,42.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M37.5,54.0 L43.5,46.5" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M62.0,53.5 L71.0,42.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M71.0,54.0 L77.0,46.5" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M42.0,68.5 Q55.0,77.5 67.5,66.0" fill="none" stroke="#111111" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="clip_cyan_wave">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip_cyan_wave)">
+    <rect x="18" y="18" width="72" height="72" fill="#52CCFF" />
+    <path d="M33.5,40.5 H48.0 A5.0,5.0 0 0,1 53.0,45.5 V52.0 A5.0,5.0 0 0,1 48.0,57.0 H33.5 A5.0,5.0 0 0,1 28.5,52.0 V45.5 A5.0,5.0 0 0,1 33.5,40.5 Z" fill="#0B2233" />
+    <path d="M63.0,40.5 H77.5 A5.0,5.0 0 0,1 82.5,45.5 V52.0 A5.0,5.0 0 0,1 77.5,57.0 H63.0 A5.0,5.0 0 0,1 58.0,52.0 V45.5 A5.0,5.0 0 0,1 63.0,40.5 Z" fill="#0B2233" />
+    <path d="M28,44.5 H80" fill="none" stroke="#111111" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M32.0,39.0 H46.0 A5.0,5.0 0 0,1 51.0,44.0 V50.5 A5.0,5.0 0 0,1 46.0,55.5 H32.0 A5.0,5.0 0 0,1 27.0,50.5 V44.0 A5.0,5.0 0 0,1 32.0,39.0 Z" fill="#111111" />
+    <path d="M62.0,39.0 H76.0 A5.0,5.0 0 0,1 81.0,44.0 V50.5 A5.0,5.0 0 0,1 76.0,55.5 H62.0 A5.0,5.0 0 0,1 57.0,50.5 V44.0 A5.0,5.0 0 0,1 62.0,39.0 Z" fill="#111111" />
+    <path d="M32.5,51.0 L41.5,42.5" fill="none" stroke="#CCFF00" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M62.5,51.0 L71.5,42.5" fill="none" stroke="#CCFF00" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M41.5,67.5 Q55.0,74.5 68.0,63.5" fill="none" stroke="#111111" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
 </svg>

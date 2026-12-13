@@ -1033,24 +1033,37 @@ a {
 }
 
 .ticker-b {
-  background: var(--pink);
+  background: #FAF8F0;
   color: #111111;
   transform: rotate(0.9deg);
 }
 
 .ticker-track {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 20px;
+  gap: 0;
   width: max-content;
+  will-change: transform;
   font-family: 'Archivo Black', sans-serif;
   font-size: 0.88rem;
   letter-spacing: 0.06em;
-  animation: tickerScroll 26s linear infinite;
+  animation: tickerScroll 28s linear infinite;
+}
+
+.ticker-group {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 100vw;
+  justify-content: space-around;
+  gap: 24px;
+  padding-right: 24px;
+  white-space: nowrap;
 }
 
 .ticker-reverse {
-  animation: tickerReverse 30s linear infinite;
+  animation: tickerReverse 32s linear infinite;
 }
 
 .ticker-band:hover .ticker-track {
@@ -1063,13 +1076,13 @@ a {
 }
 
 @keyframes tickerScroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes tickerReverse {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 /* Sections & Feature Bento Grid */
@@ -2476,8 +2489,11 @@ a {
 }
 .marquee-track {
   display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
   width: max-content;
   white-space: nowrap;
+  will-change: transform;
   font-family: 'Space Mono', 'JetBrains Mono', monospace;
   font-weight: 800;
   font-size: 0.78rem;
@@ -2488,20 +2504,20 @@ a {
   background: var(--lime);
   color: #111111;
   border-bottom: 2.5px solid #111111;
-  animation: bounzeMarqueeLeft 26s linear infinite;
+  animation: bounzeMarqueeLeft 28s linear infinite;
 }
 .marquee-track.track-b {
-  background: var(--pink);
-  color: #111111;
-  animation: bounzeMarqueeRight 29s linear infinite;
+  background: #111111;
+  color: #FAF8F0;
+  animation: bounzeMarqueeRight 31s linear infinite;
 }
 @keyframes bounzeMarqueeLeft {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 @keyframes bounzeMarqueeRight {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0); }
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .brutal-deck,
@@ -3121,7 +3137,7 @@ a {
 }
 
 /* ==========================================================================
-   BOUNZE! v1.2.0 Flagship Engines Showcase + 3 Interactive Pro Labs
+   BOUNZE! Flagship Engines Showcase + Interactive Pro Labs
    ========================================================================== */
 .v4-grid {
   display: grid;
@@ -3527,13 +3543,13 @@ a {
   }
 }
 
-.mq-diamond {
+.mq-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: currentColor;
-  transform: rotate(45deg);
-  margin: 0 6px;
+  opacity: 0.85;
   vertical-align: middle;
   flex-shrink: 0;
 }

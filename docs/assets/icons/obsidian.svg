@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <rect width="108" height="108" rx="24" fill="#0E1017"/>
-  <path d="M21,29 V21 H29" fill="none" stroke="#CCFF00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
-  <path d="M87,79 V87 H79" fill="none" stroke="#FF4D9E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
-  <path d="M33.5,29.5 L65.5,29.5 C75.5,29.5 83.5,32.5 87.5,37.5 C82.5,40.5 80.5,44.5 79.5,48.5 C78.5,52.5 74.5,55.5 69.5,56.5 C79.5,58.5 85.5,65.5 84.5,74.5 C83.5,83.5 73.5,89.5 58.5,89.5 L39.5,89.5 C35.5,89.5 33.5,86.5 33.5,82.5 L33.5,29.5 Z" fill="#FF4D9E"/>
-  <path d="M29.0,25.0 L61.0,25.0 C71.0,25.0 79.0,28.0 83.0,33.0 C78.0,36.0 76.0,40.0 75.0,44.0 C74.0,48.0 70.0,51.0 65.0,52.0 C75.0,54.0 81.0,61.0 80.0,70.0 C79.0,79.0 69.0,85.0 54.0,85.0 L35.0,85.0 C31.0,85.0 29.0,82.0 29.0,78.0 L29.0,25.0 Z" fill="#CCFF00" stroke="#0E1017" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M43.0,33.0 L61.0,40.5 L43.0,48.0 Z" fill="#0E1017" stroke="#0E1017" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M44.0,68.5 A10.5,7.8 0 1,0 65.0,68.5 A10.5,7.8 0 1,0 44.0,68.5 Z" fill="#0E1017" stroke="#0E1017" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M51.3,68.5 A3.2,3.2 0 1,0 57.7,68.5 A3.2,3.2 0 1,0 51.3,68.5 Z" fill="#7CD4FF"/>
-  <path d="M66.0,29.5 Q73.0,30.5 77.0,33.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="clip_obsidian">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip_obsidian)">
+    <rect x="18" y="18" width="72" height="72" fill="#0E1017" />
+    <path d="M37.5,32.5 H61.5 C72.5,32.5 77.5,38.5 77.5,46.5 C77.5,52.0 74.0,56.0 69.0,57.5 C75.5,59.0 79.5,64.0 79.5,70.5 C79.5,79.0 73.0,83.5 61.5,83.5 H37.5 Z" fill="#52CCFF" />
+    <path d="M34,29 H58 C69,29 74,35 74,43 C74,48.5 70.5,52.5 65.5,54 C72,55.5 76,60.5 76,67 C76,75.5 69.5,80 58,80 H34 Z" fill="#CCFF00" stroke="#0E1017" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M46,38.5 H56.5 C60.5,38.5 62.5,40.5 62.5,43.5 C62.5,46.5 60.5,48.5 56.5,48.5 H46 Z" fill="#0E1017" />
+    <path d="M46,58.5 H58 C62.5,58.5 64.5,61 64.5,64.5 C64.5,68 62.5,70.5 58,70.5 H46 Z" fill="#0E1017" />
+    <path d="M49.9,64.5 A4.6,4.6 0 1,0 59.1,64.5 A4.6,4.6 0 1,0 49.9,64.5 Z" fill="#FF4D9E" />
+  </g>
 </svg>

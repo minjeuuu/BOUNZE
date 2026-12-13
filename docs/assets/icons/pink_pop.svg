@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <rect width="108" height="108" rx="24" fill="#FF85D0"/>
-  <path d="M31,26 Q54,20 77,26" fill="none" stroke="#FFFFFF" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"/>
-  <path d="M18,52 C18,22 33,15 54,15 C75,15 90,22 90,52" fill="none" stroke="#111111" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M21,50 C21,24.5 35,18.2 54,18.2 C73,18.2 87,24.5 87,50" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18.0,40.5 H18.5 A5.5,5.5 0 0,1 24.0,46.0 V62.0 A5.5,5.5 0 0,1 18.5,67.5 H18.0 A5.5,5.5 0 0,1 12.5,62.0 V46.0 A5.5,5.5 0 0,1 18.0,40.5 Z" fill="#CCFF00" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M89.5,40.5 H90.0 A5.5,5.5 0 0,1 95.5,46.0 V62.0 A5.5,5.5 0 0,1 90.0,67.5 H89.5 A5.5,5.5 0 0,1 84.0,62.0 V46.0 A5.5,5.5 0 0,1 89.5,40.5 Z" fill="#FFD84D" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M23.7,63.0 A5.8,3.3 0 1,0 35.3,63.0 A5.8,3.3 0 1,0 23.7,63.0 Z" fill="#FFFFFF" opacity="0.55"/>
-  <path d="M72.7,63.0 A5.8,3.3 0 1,0 84.3,63.0 A5.8,3.3 0 1,0 72.7,63.0 Z" fill="#FFFFFF" opacity="0.55"/>
-  <path d="M39.0,36.8 L43.6,44.4 L51.2,49.0 L43.6,53.6 L39.0,61.2 L34.4,53.6 L26.8,49.0 L34.4,44.4 Z" fill="#CCFF00" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M69.0,36.8 L73.6,44.4 L81.2,49.0 L73.6,53.6 L69.0,61.2 L64.4,53.6 L56.8,49.0 L64.4,44.4 Z" fill="#FFD84D" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40.5,65.5 Q47.2,74.5 54.0,66.0 Q60.8,74.5 67.5,65.5" fill="none" stroke="#111111" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="clip_pink_pop">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip_pink_pop)">
+    <rect x="18" y="18" width="72" height="72" fill="#FF85D0" />
+    <path d="M56.5,27.5 L68.0,45.0 L85.5,56.5 L68.0,68.0 L56.5,85.5 L45.0,68.0 L27.5,56.5 L45.0,45.0 Z" fill="#111111" />
+    <path d="M53.0,24.0 L64.5,41.5 L82.0,53.0 L64.5,64.5 L53.0,82.0 L41.5,64.5 L24.0,53.0 L41.5,41.5 Z" fill="#FFFBF0" stroke="#111111" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M55.5,40.5 V58.0" fill="none" stroke="#111111" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M55.5,40.5 L65.5,44.0" fill="none" stroke="#111111" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M45.0,59.0 A5.5,5.5 0 1,0 56.0,59.0 A5.5,5.5 0 1,0 45.0,59.0 Z" fill="#111111" />
+  </g>
 </svg>

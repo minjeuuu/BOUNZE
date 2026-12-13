@@ -71,7 +71,7 @@
     {
       id: 'club',
       label: 'DJ CLUB',
-      title: 'BOUNZE! JAM Drop',
+      title: 'Open Aux Drop',
       sub: 'SPEAKER ARRAY',
       bpm: 132,
       mood: 'DJ_SCRATCH',
@@ -96,7 +96,7 @@
 
   const REPLAY_PERIODS = {
     weekly: {
-      badge: 'WEEKLY PULSE',
+      badge: 'WEEKLY BOUNCEBACK',
       hours: '18.4 HRS',
       plays: '142 PLAYS | 24-BIT LOSSLESS',
       track: 'Starlight Overdrive',
@@ -104,7 +104,7 @@
       bg: '#CCFF00'
     },
     monthly: {
-      badge: 'MONTHLY PULSE',
+      badge: 'MONTHLY BOUNCEBACK',
       hours: '74.2 HRS',
       plays: '598 PLAYS | 14 KARAOKE SESSIONS',
       track: 'Velvet Tape Memories',
@@ -112,7 +112,7 @@
       bg: '#FF9DE2'
     },
     quarterly: {
-      badge: 'QUARTERLY PULSE',
+      badge: 'QUARTERLY BOUNCEBACK',
       hours: '219.8 HRS',
       plays: '1,820 PLAYS | 48 ARTISTS',
       track: 'Electric Skyline',
@@ -120,7 +120,7 @@
       bg: '#7CD4FF'
     },
     yearly: {
-      badge: 'YEARLY PULSE',
+      badge: 'YEARLY BOUNCEBACK',
       hours: '864.5 HRS',
       plays: '7,412 PLAYS | TOP 1% AUDIOPHILE',
       track: 'Midnight Encore (Live)',
@@ -142,14 +142,14 @@
     { id: 'SHADES_COOL', label: 'Shades Cool', bg: '#B7F0B1' },
     { id: 'HEART_EYES_LOVE', label: 'Heart Eyes', bg: '#FF9DE2' },
     { id: 'SLEEPY_ZZZ', label: 'Lo-Fi Sleep', bg: '#C7B8FF' },
-    { id: 'PARTY_JAM_HOST', label: 'JAM Host', bg: '#CCFF00' },
-    { id: 'BEAM_THROW_SEND', label: 'BOUNZE BEAM', bg: '#7CD4FF' },
+    { id: 'PARTY_JAM_HOST', label: 'Open Aux', bg: '#CCFF00' },
+    { id: 'BEAM_THROW_SEND', label: 'Ricochet', bg: '#7CD4FF' },
     { id: 'EUROVISION_STAGE_DIVA', label: 'Stage Diva', bg: '#FFD84D' },
     { id: 'KPOP_LIGHTSTICK_WAVE', label: 'Lightstick', bg: '#FF9DE2' },
     { id: 'MIDNIGHT_CITY_POP', label: 'City Pop', bg: '#C7B8FF' },
     { id: 'SYNTHWAVE_CRUISE', label: 'Synthwave', bg: '#FF785A' },
     { id: 'LOFI_CAT_NAP', label: 'Lo-Fi Nap', bg: '#B7F0B1' },
-    { id: 'REPLAY_HYPE_REVEAL', label: 'PULSE Drop', bg: '#CCFF00' }
+    { id: 'REPLAY_HYPE_REVEAL', label: 'Bounceback', bg: '#CCFF00' }
   ];
 
   const SHELF_BOOKS = [
@@ -163,22 +163,22 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid Face', desc: 'Full-face acid lime Bounzy wink filling the adaptive icon with dual pink & cyan studio pads' },
-    { id: 'pink_pop', name: 'Star Pop', desc: 'Full-face bubblegum pink Bounzy with oversized lime & gold star eyes' },
-    { id: 'cyan_wave', name: 'Cyan Shades', desc: 'Full-face electric cyan Bounzy rocking bold Neo-Brutal studio sunglasses' },
-    { id: 'obsidian', name: 'Obsidian B', desc: 'Signature B-Note music monogram in acid lime with electric pink offset shadow on deep obsidian' },
-    { id: 'poster_gold', name: 'Gold B-Note', desc: 'Jet-ink B-Note monogram with Play counter & coral shadow on Swiss poster gold' },
-    { id: 'matcha', name: 'Matcha Zen', desc: 'Full-face peaceful closed-eye matcha Bounzy with leaf sprout for lo-fi sessions' },
-    { id: 'lavender', name: 'Star Dream', desc: 'Full-face dreamy lavender Bounzy with twinkling starlight eyes & humming grin' },
-    { id: 'coral', name: 'Coral Hype', desc: 'Full-face singing coral Bounzy with fierce brows & lightning cheek stamp' },
-    { id: 'vinyl', name: 'Vinyl Press', desc: 'Oversized grooved LP platter with acid lime center label & brushed tonearm' },
-    { id: 'cyber', name: 'Cyber Visor', desc: 'Full-face dark carbon Bounzy with glowing acid LED visor & neon EQ smile' },
-    { id: 'chrome', name: 'Chrome B', desc: 'Glossy metallic white B-Note monogram with hazard orange Play counter on studio chrome' },
-    { id: 'cherry', name: 'Sonic Heart', desc: 'Neo-Brutalist framed white heart pulsing with a hot-pink live audio waveform' },
-    { id: 'studio', name: 'Studio Cans', desc: 'Pro over-ear audiophile headphones framing a 5-bar live acid & pink spectrum' },
-    { id: 'radio', name: 'Retro FM', desc: 'Industrial pocket FM broadcast receiver with yellow tuner dial & telescoping antenna' },
-    { id: 'volt', name: 'Volt B-Note', desc: 'High-voltage acid lime B-Note monogram with cyan shadow & spark on pitch black' },
-    { id: 'note', name: 'Cobalt B', desc: 'International cobalt B-Note music monogram with acid lime shadow on risograph cream' }
+    { id: 'acid_wink', name: 'Acid Face', desc: 'Bold Playdate-style winking face centered cleanly on acid lime' },
+    { id: 'pink_pop', name: 'Star Pop', desc: 'Minimal Neo-Brutalist star-eyed face on bubblegum pink' },
+    { id: 'cyan_wave', name: 'Cyan Shades', desc: 'Crisp sunglasses face emblem centered on electric cyan' },
+    { id: 'obsidian', name: 'Obsidian B', desc: 'Signature B-Note music monogram in acid lime on deep obsidian' },
+    { id: 'poster_gold', name: 'Gold B-Note', desc: 'Jet-ink B-Note monogram with Play counter on Swiss poster gold' },
+    { id: 'matcha', name: 'Matcha Zen', desc: 'Peaceful closed-eye face with crisp leaf sprout on matcha green' },
+    { id: 'lavender', name: 'Star Dream', desc: 'Dreamy sparkle-eyed face with humming grin on soft lavender' },
+    { id: 'coral', name: 'Coral Hype', desc: 'Expressive brows and lightning cheek stamp on punchy coral' },
+    { id: 'vinyl', name: 'Vinyl Press', desc: 'Grooved LP platter with acid lime center label & tonearm' },
+    { id: 'cyber', name: 'Cyber Visor', desc: 'Dark carbon cyber face with glowing acid LED visor & EQ bar' },
+    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast metallic B-Note monogram on studio chrome' },
+    { id: 'cherry', name: 'Sonic Heart', desc: 'Bold white heart pulsing with a hot-pink audio waveform' },
+    { id: 'studio', name: 'Studio Cans', desc: 'Over-ear studio headphones framing a 5-bar acid spectrum' },
+    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with yellow tuner dial & antenna' },
+    { id: 'volt', name: 'Volt B-Note', desc: 'High-voltage acid lime B-Note monogram on pitch black' },
+    { id: 'note', name: 'Cobalt B', desc: 'International cobalt B-Note monogram on risograph cream' }
   ];
 
   let activeSkinIdx = 0;
@@ -637,7 +637,7 @@
     });
     if (throwBurstBtn) {
       throwBurstBtn.addEventListener('click', (e) => {
-        triggerBurst('BOUNZE! BEAM bundle thrown: lossless audio + full tags + HD cover art + synced .lrc delivered.');
+        triggerBurst('Ricochet package sent: lossless audio + full tags + HD cover art + synced .lrc delivered.');
         burstSparks(e.clientX, e.clientY);
       });
     }
@@ -794,7 +794,7 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      const tag = data.tag_name || 'v1.2.0';
+      const tag = data.tag_name || 'v1.1.0';
       const apkAsset = (data.assets || []).find((a) => (a.name || '').toLowerCase().endsWith('.apk'));
       const downloadUrl = apkAsset ? apkAsset.browser_download_url : (data.html_url || FALLBACK_URL);
       const sizeMb = apkAsset && apkAsset.size ? `${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB APK` : 'SIGNED APK';
@@ -1104,11 +1104,11 @@
     const fadeEl = document.getElementById('heroFadingPhrase');
     const phrases = [
       '4-Stem Studio Karaoke & Audiophile Signal Path',
-      '30+ Lyrics Sources with Kanji & zh-TW Dictionary',
-      'Interactive 3D World Broadcast Globe & Radio DVR',
-      'BOUNZE! JAM Speaker Array & BOUNZE! BEAM Transfers',
-      'BOUNZE! PULSE Stories, PULSE Archive & 36 Live Widgets',
-      '16 Brand-New Bespoke Neo-Brutalist App Icons'
+      '38+ Lyrics Sources with Kanji & zh-TW Dictionary',
+      'Edge-to-Edge 3D World Broadcast Globe & Radio DVR',
+      'Open Aux Speaker Array & Ricochet P2P Transfers',
+      'Bounceback Stories, Listening Stats & 36 Live Widgets',
+      '16 Redesigned Neo-Brutalist Android App Icons'
     ];
     let pIdx = 0;
     if (fadeEl) {
@@ -1181,7 +1181,7 @@
   })();
 
 
-  // v1.2.0 Interactive Pro Labs: 3D Broadcast Globe, Signal Path + 4-Stem, Lyrics + Dictionary
+  // Interactive Pro Labs: 3D Broadcast Globe, Signal Path + 4-Stem, Lyrics + Dictionary
   (function initProLabsV12() {
     // 1. 3D Neo-Brutalist World Broadcast Globe + Pure-SVG Vector Flags
     const globeCanvas = document.getElementById('globeCanvas');

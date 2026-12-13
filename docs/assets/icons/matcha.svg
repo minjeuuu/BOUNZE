@@ -1,14 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <rect width="108" height="108" rx="24" fill="#A8E89E"/>
-  <path d="M31,26 Q54,20 77,26" fill="none" stroke="#FFFFFF" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"/>
-  <path d="M18,52 C18,22 33,15 54,15 C75,15 90,22 90,52" fill="none" stroke="#1E2D1F" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M21,50 C21,24.5 35,18.2 54,18.2 C73,18.2 87,24.5 87,50" fill="none" stroke="#FFFBF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18.0,40.5 H18.5 A5.5,5.5 0 0,1 24.0,46.0 V62.0 A5.5,5.5 0 0,1 18.5,67.5 H18.0 A5.5,5.5 0 0,1 12.5,62.0 V46.0 A5.5,5.5 0 0,1 18.0,40.5 Z" fill="#2C3E2D" stroke="#1E2D1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M89.5,40.5 H90.0 A5.5,5.5 0 0,1 95.5,46.0 V62.0 A5.5,5.5 0 0,1 90.0,67.5 H89.5 A5.5,5.5 0 0,1 84.0,62.0 V46.0 A5.5,5.5 0 0,1 89.5,40.5 Z" fill="#2C3E2D" stroke="#1E2D1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M23.5,60.5 A6.5,3.6 0 1,0 36.5,60.5 A6.5,3.6 0 1,0 23.5,60.5 Z" fill="#FF9E8A"/>
-  <path d="M71.5,60.5 A6.5,3.6 0 1,0 84.5,60.5 A6.5,3.6 0 1,0 71.5,60.5 Z" fill="#FF9E8A"/>
-  <path d="M31.0,51.0 Q39.0,40.5 47.0,51.0" fill="none" stroke="#1E2D1F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M61.0,51.0 Q69.0,40.5 77.0,51.0" fill="none" stroke="#1E2D1F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M46.0,64.0 Q54.0,72.0 62.0,64.0" fill="none" stroke="#1E2D1F" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M54,28 C54,21 61,18 66,22 C63,27 57,28 54,28 Z" fill="#4D8B55" stroke="#1E2D1F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="clip_matcha">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip_matcha)">
+    <rect x="18" y="18" width="72" height="72" fill="#A8E89E" />
+    <path d="M31.0,50.5 Q39.0,41.0 47.0,50.5" fill="none" stroke="#111111" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M61.0,50.5 Q69.0,41.0 77.0,50.5" fill="none" stroke="#111111" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M41.5,63.5 Q54.0,73.5 66.5,63.5" fill="none" stroke="#111111" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M71.5,29.5 V39.0" fill="none" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M71.5,29.5 L78.5,32.0" fill="none" stroke="#111111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M64.6,39.5 A3.6,3.6 0 1,0 71.8,39.5 A3.6,3.6 0 1,0 64.6,39.5 Z" fill="#111111" />
+  </g>
 </svg>
