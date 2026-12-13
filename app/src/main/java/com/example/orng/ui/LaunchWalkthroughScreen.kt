@@ -214,7 +214,7 @@ fun LaunchWalkthroughScreen(
                             2 -> BounzyMood.DANCING_GROOVE
                             3 -> BounzyMood.DJ_SCRATCH
                             4 -> BounzyMood.SINGING_KARAOKE
-                            5 -> BounzyMood.HYPE_FIRE
+                            5 -> BounzyMood.HAPPY_BOUNCE
                             else -> BounzyMood.CELEBRATE
                         },
                         accentColor = if (step == 0) Color(0xFFFFFBF0) else Color(0xFFCCFF00),
@@ -1166,12 +1166,13 @@ private fun WalkthroughAiPacksStep() {
     val context = LocalContext.current
     val view = LocalView.current
     val packStates by BounzeAiPackManager.packStates.collectAsState()
+    val stateById = remember(packStates) { packStates.associateBy { it.descriptor.id } }
     LaunchedEffect(Unit) {
         BounzeAiPackManager.refreshStates(context)
     }
 
-    val installedCount = BounzeAiPackManager.catalog.count {
-        packStates[it.id]?.status == AiPackInstallStatus.INSTALLED
+    val installedCount = packStates.count {
+        it.status == AiPackInstallStatus.INSTALLED
     }
 
     OrngCard(containerColor = Color(0xFFFFD84D)) {
@@ -1207,7 +1208,7 @@ private fun WalkthroughAiPacksStep() {
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     BounzeAiPackManager.catalog.take(3).forEach { pack ->
-                        val st = packStates[pack.id]?.status ?: AiPackInstallStatus.NOT_INSTALLED
+                        val st = stateById[pack.id]?.status ?: AiPackInstallStatus.NOT_INSTALLED
                         if (st == AiPackInstallStatus.NOT_INSTALLED || st == AiPackInstallStatus.ERROR) {
                             BounzeAiPackManager.startDownload(context, pack.id)
                         }
@@ -1231,7 +1232,7 @@ private fun WalkthroughAiPacksStep() {
     }
 
     BounzeAiPackManager.catalog.forEach { pack ->
-        val st = packStates[pack.id] ?: com.example.orng.audio.AiPackRuntimeState(pack.id)
+        val st = stateById[pack.id] ?: com.example.orng.audio.BounzeAiPackLiveState(pack)
         val isReady = st.status == AiPackInstallStatus.INSTALLED
         val isBusy = st.status == AiPackInstallStatus.DOWNLOADING || st.status == AiPackInstallStatus.VERIFYING
         val pct = (st.progress * 100f).toInt().coerceIn(0, 100)
@@ -1266,7 +1267,7 @@ private fun WalkthroughAiPacksStep() {
                 }
                 if (isBusy) {
                     val dlMb = String.format(Locale.US, "%.1f", st.downloadedBytes / (1024f * 1024f))
-                    val totMb = if (st.totalBytes > 0L) String.format(Locale.US, "%.1f", st.totalBytes / (1024f * 1024f)) else "${pack.approxSizeMb}.0"
+                    val totMb = "${pack.approxSizeMb}.0"
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = if (st.status == AiPackInstallStatus.VERIFYING) "VERIFYING INTEGRITY..." else "DOWNLOADING $pct% ($dlMb / $totMb MB)",
@@ -1294,9 +1295,9 @@ private fun WalkthroughAiPacksStep() {
                         }
                     }
                 }
-                if (st.status == AiPackInstallStatus.ERROR && st.errorMessage.isNotBlank()) {
+                if (st.status == AiPackInstallStatus.ERROR && st.errorText.isNotBlank()) {
                     Text(
-                        text = st.errorMessage,
+                        text = st.errorText,
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = Color(0xFFEF4444)
                     )
@@ -1352,7 +1353,7 @@ private fun WalkthroughReadyStep(
 ) {
     val tokens = LocalOrngTokens.current
     val packStates by BounzeAiPackManager.packStates.collectAsState()
-    val installedPacks = BounzeAiPackManager.catalog.count { packStates[it.id]?.status == AiPackInstallStatus.INSTALLED }
+    val installedPacks = packStates.count { it.status == AiPackInstallStatus.INSTALLED }
     val seekbarLabel = SeekbarStyle.entries.firstOrNull { it.id == settings.seekbarStyleId }?.label ?: "Hi-Res Waveform"
 
     Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {

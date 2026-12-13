@@ -4250,12 +4250,13 @@ private fun AiPacksSettingsPage() {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val packStates by com.example.orng.audio.BounzeAiPackManager.packStates.collectAsState()
+    val stateById = remember(packStates) { packStates.associateBy { it.descriptor.id } }
     LaunchedEffect(Unit) {
         com.example.orng.audio.BounzeAiPackManager.refreshStates(context)
     }
 
-    val installedCount = com.example.orng.audio.BounzeAiPackManager.catalog.count {
-        packStates[it.id]?.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
+    val installedCount = packStates.count {
+        it.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
     }
 
     SettingsGroupCard("On-Demand AI & DSP Model Packs", Color(0xFFCCFF00)) {
@@ -4270,7 +4271,7 @@ private fun AiPacksSettingsPage() {
             selectedColor = Color(0xFFCCFF00),
             onClick = {
                 com.example.orng.audio.BounzeAiPackManager.catalog.take(3).forEach { pack ->
-                    val st = packStates[pack.id]?.status ?: com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED
+                    val st = stateById[pack.id]?.status ?: com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED
                     if (st == com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED ||
                         st == com.example.orng.audio.AiPackInstallStatus.ERROR
                     ) {
@@ -4283,7 +4284,7 @@ private fun AiPacksSettingsPage() {
     }
 
     com.example.orng.audio.BounzeAiPackManager.catalog.forEach { pack ->
-        val st = packStates[pack.id] ?: com.example.orng.audio.AiPackRuntimeState(pack.id)
+        val st = stateById[pack.id] ?: com.example.orng.audio.BounzeAiPackLiveState(pack)
         val isReady = st.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
         val isBusy = st.status == com.example.orng.audio.AiPackInstallStatus.DOWNLOADING ||
             st.status == com.example.orng.audio.AiPackInstallStatus.VERIFYING
@@ -4296,7 +4297,7 @@ private fun AiPacksSettingsPage() {
             )
             if (isBusy) {
                 val dlMb = String.format(Locale.US, "%.1f", st.downloadedBytes / (1024f * 1024f))
-                val totMb = if (st.totalBytes > 0L) String.format(Locale.US, "%.1f", st.totalBytes / (1024f * 1024f)) else "${pack.approxSizeMb}.0"
+                val totMb = "${pack.approxSizeMb}.0"
                 Text(
                     text = if (st.status == com.example.orng.audio.AiPackInstallStatus.VERIFYING) "VERIFYING INTEGRITY..." else "DOWNLOADING $pct% ($dlMb / $totMb MB)",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
@@ -4318,9 +4319,9 @@ private fun AiPacksSettingsPage() {
                     )
                 }
             }
-            if (st.status == com.example.orng.audio.AiPackInstallStatus.ERROR && st.errorMessage.isNotBlank()) {
+            if (st.status == com.example.orng.audio.AiPackInstallStatus.ERROR && st.errorText.isNotBlank()) {
                 Text(
-                    text = st.errorMessage,
+                    text = st.errorText,
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = Color(0xFFEF4444)
                 )
