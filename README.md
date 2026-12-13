@@ -8,12 +8,12 @@
 
 Created and designed by **Matthew Corpuz**
 
-[![Latest Release](https://img.shields.io/github/v/release/minjeuuu/Bounze?style=for-the-badge&color=CCFF00&labelColor=0B0B0F&logo=android&logoColor=CCFF00)](https://github.com/minjeuuu/Bounze/releases/latest)
-[![Android](https://img.shields.io/badge/ANDROID-8.0%2B%20PHONES%20%26%20TABLETS-FF5C93?style=for-the-badge&labelColor=0B0B0F&logo=android&logoColor=FF5C93)](https://github.com/minjeuuu/Bounze/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/minjeuuu/BOUNZE?style=for-the-badge&color=CCFF00&labelColor=0B0B0F&logo=android&logoColor=CCFF00)](https://github.com/minjeuuu/BOUNZE/releases/latest)
+[![Android](https://img.shields.io/badge/ANDROID-8.0%2B%20PHONES%20%26%20TABLETS-FF5C93?style=for-the-badge&labelColor=0B0B0F&logo=android&logoColor=FF5C93)](https://github.com/minjeuuu/BOUNZE/releases/latest)
 [![Ko-fi](https://img.shields.io/badge/SUPPORT%20ON-KO--FI-FFD447?style=for-the-badge&labelColor=0B0B0F&logo=kofi&logoColor=FFD447)](https://ko-fi.com/minjeuuu)
-[![Downloads](https://img.shields.io/github/downloads/minjeuuu/Bounze/total?style=for-the-badge&color=7CD4FF&labelColor=0B0B0F)](https://github.com/minjeuuu/Bounze/releases)
+[![Downloads](https://img.shields.io/github/downloads/minjeuuu/BOUNZE/total?style=for-the-badge&color=7CD4FF&labelColor=0B0B0F)](https://github.com/minjeuuu/BOUNZE/releases)
 
-[Official Website](https://minjeuuu.github.io/BOUNZE/) | [Download Latest APK](https://github.com/minjeuuu/Bounze/releases/latest) | [Wiki Guide](https://github.com/minjeuuu/Bounze/wiki) | [Support on Ko-fi](https://ko-fi.com/minjeuuu) | [Issues & Feedback](https://github.com/minjeuuu/Bounze/issues)
+[Official Website](https://minjeuuu.github.io/BOUNZE/) | [Download Latest APK](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Wiki Guide](https://github.com/minjeuuu/BOUNZE/wiki) | [Support on Ko-fi](https://ko-fi.com/minjeuuu) | [Issues & Feedback](https://github.com/minjeuuu/BOUNZE/issues)
 
 </div>
 
@@ -30,13 +30,13 @@ Every screen lives inside a sharp, responsive Neo-Brutalist interface crafted fo
 ## Install & Automatic Updates
 
 ### Direct Signed APK
-1. Open the [Latest Release](https://github.com/minjeuuu/Bounze/releases/latest) page.
+1. Open the [Latest Release](https://github.com/minjeuuu/BOUNZE/releases/latest) page.
 2. Download the signed `BOUNZE-release.apk` (verify checksums anytime with the included `SHA256SUMS.txt`).
 3. Tap to install and grant media permissions to scan your local collection, or stream right away with zero account required.
 
 ### Obtainium (Automatic Background Updates)
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your Android device.
-2. Tap **Add App** and paste `https://github.com/minjeuuu/Bounze` (or tap **Add to Obtainium** on the [official BOUNZE! website](https://minjeuuu.github.io/BOUNZE/)).
+2. Tap **Add App** and paste `https://github.com/minjeuuu/BOUNZE` (or tap **Add to Obtainium** on the [official BOUNZE! website](https://minjeuuu.github.io/BOUNZE/)).
 3. BOUNZE! also includes a built-in **Direct GitHub Updater** inside **Vault & About**.
 
 ---
@@ -97,4 +97,4 @@ Every screen lives inside a sharp, responsive Neo-Brutalist interface crafted fo
 - **Official Website:** [minjeuuu.github.io/BOUNZE](https://minjeuuu.github.io/BOUNZE/)
 - **Support Development on Ko-fi:** [ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
 - **Creator:** Matthew Corpuz | [GitHub](https://github.com/minjeuuu) | [Facebook](https://www.facebook.com/anmnso) | [Instagram](https://www.instagram.com/an_mnso)
-- **Documentation & Guides:** [BOUNZE! GitHub Wiki](https://github.com/minjeuuu/Bounze/wiki)
+- **Documentation & Guides:** [BOUNZE! GitHub Wiki](https://github.com/minjeuuu/BOUNZE/wiki)

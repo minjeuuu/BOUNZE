@@ -336,7 +336,7 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("Family Safe Mode", "Filter explicit titles and lyrics safely", "LISTS", "Lists", Color(0xFFFFC98B), "family safe clean explicit filter"),
     DirectSettingIndexEntry("Smart Shuffle & Interruption Rewind", "Anti-repeat, album shuffle & auto-rewind on resume", "LISTS", "Lists", Color(0xFFFFC98B), "smart shuffle random anti repeat least played album rewind interruption"),
     DirectSettingIndexEntry("About, Updates & Obtainium", "Matthew Corpuz, GitHub release check & Ko-fi", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "about update github release obtainium kofi matthew corpuz version"),
-    DirectSettingIndexEntry("Licenses, Diagnostics & Permissions", "Open-source licenses, reports & Android permissions", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "licenses open source report diagnostic acra permissions feedback help")
+    DirectSettingIndexEntry("Licenses, Diagnostics & Permissions", "Open-source licenses, reports & Android permissions", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "licenses open source report diagnostic acra permissions feedback help"),
     DirectSettingIndexEntry("Audio Output Engine", "AAudio, Hi-Res Direct, OpenSL, AudioTrack", "AUDIO", "Audio", Color(0xFFFF785A), "aaudio opensl audiotrack hi-res output"),
     DirectSettingIndexEntry("Target Sample Rate", "Native or upsampled 44.1 - 192 kHz", "AUDIO", "Audio", Color(0xFFFF785A), "sample rate 44.1 48 96 192 khz"),
     DirectSettingIndexEntry("Float DSP Bit Depth", "16-bit, 24-bit Hi-Res, or 32-bit Float", "AUDIO", "Audio", Color(0xFFFF785A), "bit depth 16 24 32 float"),
