@@ -537,13 +537,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             tracks.collect { list ->
                 val cur = _playback.value
-                val isPlayingOnlineStream = cur.currentTrack?.let {
-                    it.id.startsWith("yt_") || it.id.startsWith("stream_")
-                } == true
-                if (isPlayingOnlineStream) return@collect
+                val mcActive = mediaController?.let { mc -> mc.isPlaying || mc.mediaItemCount > 0 } == true
+                val isPlayingNonLocalOrActive = cur.isPlaying ||
+                    (cur.currentTrack != null && (!cur.currentTrack.isLocalFile || cur.currentTrack.id.startsWith("yt_") || cur.currentTrack.id.startsWith("stream_")))
+                if (isPlayingNonLocalOrActive) return@collect
 
                 if (list.isEmpty()) {
-                    if (cur.currentTrack != null || cur.queue.isNotEmpty()) {
+                    if ((cur.currentTrack != null || cur.queue.isNotEmpty()) && !mcActive) {
                         mediaController?.stop()
                         mediaController?.clearMediaItems()
                         _playback.value = PlaybackUiState(
@@ -560,7 +560,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val currentStillExists = cur.currentTrack?.let { ct -> list.any { it.id == ct.id } } ?: false
-                if (cur.queue.isEmpty() || !currentStillExists) {
+                if ((cur.queue.isEmpty() || !currentStillExists) && !mcActive) {
                     val st = settings.value
                     val savedId = st.activeTrackId
                     val savedPosMs = st.activePositionMs.coerceAtLeast(0L)
@@ -900,15 +900,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 durationMs = handover?.durationMs?.takeIf { it > 0L } ?: curTrack.durationMs,
                 codec = if (curTrack.id.startsWith("yt_")) "VIDEO AUDIO" else curTrack.codec
             )
-            playTrackInternal(bgTrack, listOf(bgTrack), expectedToken = myToken)
-            if (exactPos > 1_200L) {
-                viewModelScope.launch {
-                    delay(260L)
-                    if (myToken == playbackRequestToken.get()) {
-                        seekTo(exactPos)
-                    }
-                }
-            }
+            playTrackInternal(bgTrack, listOf(bgTrack), expectedToken = myToken, startPositionMs = exactPos.coerceAtLeast(0L))
             return
         }
 
@@ -1420,8 +1412,8 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 })
 
                 val q = _playback.value.queue
-                if (q.isNotEmpty() && controller.mediaItemCount == 0 && !_nativeStreamSession.value.isTheaterOpen) {
-                    syncControllerQueue(q, _playback.value.queueIndex, autoPlay = false)
+                if (q.isNotEmpty() && controller.mediaItemCount == 0 && !controller.isPlaying && !_nativeStreamSession.value.isTheaterOpen) {
+                    syncControllerQueue(q, _playback.value.queueIndex, autoPlay = false, startPositionMs = _playback.value.positionMs.coerceAtLeast(0L))
                 }
             }
         }, MoreExecutors.directExecutor())
@@ -1458,6 +1450,20 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playTrack(track: TrackEntity, newQueue: List<TrackEntity>? = null) {
+        // Prevent restarting the currently playing track from 0:00 if re-selected during navigation
+        val activeMc = mediaController
+        if (_playback.value.currentTrack?.id == track.id &&
+            newQueue == null &&
+            activeMc != null &&
+            activeMc.mediaItemCount > 0 &&
+            !_nativeStreamSession.value.isTheaterOpen
+        ) {
+            if (!activeMc.isPlaying) {
+                activeMc.play()
+            }
+            return
+        }
+
         ytPlayJob?.cancel()
         val myToken = playbackRequestToken.incrementAndGet()
         ActiveNativePlayerCoordinator.nextGeneration()
@@ -1476,7 +1482,8 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     private fun playTrackInternal(
         track: TrackEntity,
         newQueue: List<TrackEntity>?,
-        expectedToken: Long
+        expectedToken: Long,
+        startPositionMs: Long = 0L
     ) {
         if (expectedToken != playbackRequestToken.get()) return
         val q = newQueue ?: if (_playback.value.queue.any { it.id == track.id }) {
@@ -1490,7 +1497,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             currentTrack = track,
             queue = q,
             queueIndex = idx,
-            positionMs = 0L,
+            positionMs = startPositionMs.coerceAtLeast(0L),
             durationMs = track.durationMs,
             abLoopStartMs = null,
             abLoopEndMs = null,
@@ -1507,7 +1514,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             prefs.update { it.copy(activeTrackId = track.id) }
             track.eqPresetId?.let { applyNamedEqPreset(it) }
         }
-        syncControllerQueue(q, idx, autoPlay = true)
+        syncControllerQueue(q, idx, autoPlay = true, startPositionMs = startPositionMs.coerceAtLeast(0L))
     }
 
     fun playDetectedSongFromRadar(detected: DetectedSongResult) {
@@ -1610,8 +1617,9 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val active = _playback.value.currentTrack
         val rest = curQ.filter { it.id != active?.id }.shuffled()
         val nextQ = if (active != null) listOf(active) + rest else curQ.shuffled()
+        val keepPosMs = _playback.value.positionMs.coerceAtLeast(0L)
         _playback.value = _playback.value.copy(queue = nextQ, queueIndex = 0)
-        syncControllerQueue(nextQ, 0, autoPlay = _playback.value.isPlaying)
+        syncControllerQueue(nextQ, 0, autoPlay = _playback.value.isPlaying, startPositionMs = keepPosMs)
         showToast("Shuffled ${nextQ.size} tracks in queue")
     }
 
@@ -2257,6 +2265,20 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         openVideo: Boolean = false,
         onReadyOpenPlayer: (videoMode: Boolean) -> Unit = {}
     ) {
+        // Never stop/restart if tapping the same already-active stream during navigation
+        val activeMc = mediaController
+        val sameStreamActive = !openVideo &&
+            item.videoId.isNotBlank() &&
+            !item.videoId.startsWith("search_") &&
+            _playback.value.currentTrack?.id == "yt_${item.videoId}" &&
+            activeMc != null &&
+            activeMc.mediaItemCount > 0
+        if (sameStreamActive) {
+            if (!activeMc!!.isPlaying) activeMc.play()
+            onReadyOpenPlayer(false)
+            return
+        }
+
         ytPlayJob?.cancel()
         val myToken = playbackRequestToken.incrementAndGet()
         ActiveNativePlayerCoordinator.nextGeneration()

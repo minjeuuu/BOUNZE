@@ -5672,9 +5672,14 @@ internal fun CatalogAnimatedCanvasVideoLayer(
     )
     val exoPlayer = remember(streamUrl) {
         ExoPlayer.Builder(context)
+            .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, false)
             .build()
             .apply {
                 volume = 0f
+                trackSelectionParameters = trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                    .build()
                 repeatMode = Player.REPEAT_MODE_ALL
                 playWhenReady = true
                 setMediaItem(MediaItem.fromUri(streamUrl))

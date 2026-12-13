@@ -123,9 +123,10 @@ fun NeoBrutalVectorMusicNote(
 }
 
 /**
- * Editorial Neo-Brutalist Kinetic Splash:
- * Fast (< 950 ms), tactile Swiss color-block wipe, peeking spinning LP sleeve with the
- * signature Acid B-Note emblem, and monumental baseline-clipped BOUNZE! wordmark.
+ * Kinetic Neo-Brutalist Mascot Splash Screen:
+ * Fast (~1.05s), high-energy Swiss color-block shutter wipe, live spinning LP disc,
+ * animated squash-and-stretch Bounzy mascot (bounce -> DJ groove -> cheeky wink!) with
+ * orbiting Neo-Brutalist vector music notes & starbursts, and snapping BOUNZE! wordmark.
  */
 @Composable
 fun BounzeSplashScreen(
@@ -134,22 +135,34 @@ fun BounzeSplashScreen(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    val scope = rememberCoroutineScope()
 
     val shutterReveal = remember { Animatable(0f) }
-    val sleeveScale = remember { Animatable(0.76f) }
+    val mascotScale = remember { Animatable(0.45f) }
+    val mascotDropY = remember { Animatable(-80f) }
     val discSlide = remember { Animatable(0f) }
     val titleRise = remember { Animatable(1f) }
     val barFill = remember { Animatable(0f) }
-    val winkProgress = remember { Animatable(0f) }
+    var splashMood by remember { mutableStateOf(BounzyMood.HAPPY_BOUNCE) }
     var finishedOnce by remember { mutableStateOf(false) }
 
     val inf = rememberInfiniteTransition(label = "bounze_splash_lp")
     val discSpin by inf.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Restart),
         label = "bounze_splash_disc_spin"
+    )
+    val mascotBeat by inf.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "bounze_splash_beat"
+    )
+    val noteFloat by inf.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "bounze_splash_note_float"
     )
 
     fun completeSplash() {
@@ -162,30 +175,34 @@ fun BounzeSplashScreen(
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
         finishedOnce = false
+        splashMood = BounzyMood.HAPPY_BOUNCE
         launch { shutterReveal.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
-        launch { sleeveScale.animateTo(1f, spring(dampingRatio = 0.54f, stiffness = Spring.StiffnessMedium)) }
+        launch { mascotDropY.animateTo(0f, spring(dampingRatio = 0.46f, stiffness = 340f)) }
+        launch { mascotScale.animateTo(1f, spring(dampingRatio = 0.44f, stiffness = 320f)) }
         launch {
-            delay(90L)
-            discSlide.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 280f))
+            delay(80L)
+            discSlide.animateTo(1f, spring(dampingRatio = 0.56f, stiffness = 260f))
         }
         launch {
-            delay(130L)
-            titleRise.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 360f))
+            delay(140L)
+            titleRise.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 350f))
         }
         launch {
-            delay(220L)
-            winkProgress.animateTo(1f, tween(140, easing = FastOutSlowInEasing))
+            delay(280L)
+            splashMood = BounzyMood.DJ_SCRATCH
+            delay(300L)
+            splashMood = BounzyMood.WINK_GUIDE
         }
         launch {
-            barFill.animateTo(1f, tween(780, easing = FastOutSlowInEasing))
+            barFill.animateTo(1f, tween(920, easing = FastOutSlowInEasing))
         }
-        delay(920L)
+        delay(1080L)
         completeSplash()
     }
 
     val screenW = LocalConfiguration.current.screenWidthDp
     val isTablet = screenW >= 700
-    val sleeveSize = if (isTablet) 168.dp else 138.dp
+    val stageCardSize = if (isTablet) 186.dp else 154.dp
 
     AnimatedVisibility(
         visible = visible,
@@ -204,26 +221,35 @@ fun BounzeSplashScreen(
                     completeSplash()
                 }
         ) {
-            // Swiss editorial dot-grid + bold Acid-Lime architectural color-block shutter
+            // Swiss editorial dot-grid + Acid-Lime shutter + concentric beat pulse waves
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 val reveal = shutterReveal.value
 
-                // Top color-block band sweeping smoothly from left
                 drawRect(
                     color = Color(0xFFCCFF00),
                     topLeft = Offset(0f, 0f),
                     size = Size(w * reveal, h * 0.56f)
                 )
-                // Crisp structural divider seam
                 drawLine(
                     color = Color(0xFF111111),
                     start = Offset(0f, h * 0.56f),
                     end = Offset(w * reveal, h * 0.56f),
                     strokeWidth = 3.5.dp.toPx()
                 )
-                // Subtle tactile architectural grid dots
+                // Concentric beat-wave rings behind mascot centerpiece
+                val centerPt = Offset(w * 0.5f, h * 0.44f)
+                val baseR = minOf(w, h) * 0.24f
+                for (ring in 0..2) {
+                    val pulseR = baseR * (1.0f + ring * 0.28f + mascotBeat * 0.08f) * reveal
+                    drawCircle(
+                        color = if (ring == 0) Color(0x28111111) else Color(0x16FFFFFF),
+                        radius = pulseR,
+                        center = centerPt,
+                        style = Stroke(width = 2.2.dp.toPx())
+                    )
+                }
                 val step = 26.dp.toPx()
                 var y = step
                 while (y < h) {
@@ -231,7 +257,7 @@ fun BounzeSplashScreen(
                     while (x < w) {
                         val onLime = y < h * 0.56f
                         drawCircle(
-                            color = if (onLime) Color(0x16111111) else Color(0x12FFFFFF),
+                            color = if (onLime) Color(0x18111111) else Color(0x12FFFFFF),
                             radius = 1.6.dp.toPx(),
                             center = Offset(x, y)
                         )
@@ -241,7 +267,7 @@ fun BounzeSplashScreen(
                 }
             }
 
-            // Top editorial edition metadata bar
+            // Top editorial metadata bar
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -280,7 +306,7 @@ fun BounzeSplashScreen(
                 )
             }
 
-            // Centerpiece: Tactile Vinyl Sleeve with Peeking Spinning LP + Minimal Acid Face Mark
+            // Centerpiece: Spinning Vinyl LP + Live Animated Bounzy Mascot + Orbiting Notes
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -289,21 +315,22 @@ fun BounzeSplashScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(sleeveSize + (if (isTablet) 70.dp else 56.dp))
-                        .height(sleeveSize + 10.dp)
+                        .width(stageCardSize + (if (isTablet) 78.dp else 64.dp))
+                        .height(stageCardSize + 24.dp)
                         .graphicsLayer {
-                            scaleX = sleeveScale.value
-                            scaleY = sleeveScale.value
+                            translationY = mascotDropY.value
+                            scaleX = mascotScale.value
+                            scaleY = mascotScale.value
                         },
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    // Spinning matte black LP disc peeking cleanly from the right of the sleeve
+                    // Spinning matte black LP disc peeking cleanly from the right
                     Canvas(
                         modifier = Modifier
-                            .size(sleeveSize - 8.dp)
+                            .size(stageCardSize - 10.dp)
                             .align(Alignment.CenterStart)
                             .graphicsLayer {
-                                translationX = (if (isTablet) 66.dp else 52.dp).toPx() * discSlide.value
+                                translationX = (if (isTablet) 70.dp else 56.dp).toPx() * discSlide.value
                             }
                     ) {
                         val r = size.minDimension * 0.5f
@@ -311,50 +338,84 @@ fun BounzeSplashScreen(
                         rotate(discSpin, pivot = c) {
                             drawCircle(Color(0xFF111111), r, c)
                             drawCircle(Color(0xFF1D202C), r * 0.94f, c)
-                            drawCircle(Color(0x28FFFFFF), r * 0.78f, c, style = Stroke(1.2.dp.toPx()))
-                            drawCircle(Color(0x20FFFFFF), r * 0.60f, c, style = Stroke(1.2.dp.toPx()))
+                            drawCircle(Color(0x28FFFFFF), r * 0.78f, c, style = Stroke(1.3.dp.toPx()))
+                            drawCircle(Color(0x20FFFFFF), r * 0.60f, c, style = Stroke(1.3.dp.toPx()))
                             drawCircle(Color(0xFFFF4D9E), r * 0.36f, c)
                             drawCircle(Color(0xFF111111), r * 0.36f, c, style = Stroke(2.4.dp.toPx()))
                             drawCircle(Color(0xFF0E1016), r * 0.11f, c)
                         }
                     }
 
-                    // Hard offset shadow behind record sleeve
+                    // Hard offset shadow behind mascot stage sleeve
                     Box(
                         modifier = Modifier
-                            .size(sleeveSize)
+                            .size(stageCardSize)
                             .offset(x = 7.dp, y = 7.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(Color(0xFF111111))
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFF090A0F))
                     )
 
-                    // Crisp Square Vinyl Sleeve featuring the signature Acid B-Note emblem
+                    // Tactile Neo-Brutalist Sleeve showcasing Live Animated Bounzy Mascot
                     Box(
                         modifier = Modifier
-                            .size(sleeveSize)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(Color(0xFFCCFF00))
-                            .border(3.2.dp, Color(0xFF111111), RoundedCornerShape(22.dp)),
+                            .size(stageCardSize)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFF161822))
+                            .border(3.2.dp, Color(0xFF111111), RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        val markScale = 1.24f + 0.08f * winkProgress.value
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_bounze_fg_acid_wink),
-                            contentDescription = "BOUNZE! Acid B-Note",
-                            contentScale = ContentScale.Fit,
+                        BounzeMascotCanvas(
+                            mood = splashMood,
+                            accentColor = Color(0xFFCCFF00),
+                            secondaryColor = Color(0xFFFF4D9E),
+                            forceLightRim = true,
+                            stableBodyColor = true,
+                            beatPulse = mascotBeat,
                             modifier = Modifier
-                                .fillMaxSize()
+                                .size(stageCardSize * 0.84f)
                                 .graphicsLayer {
-                                    scaleX = markScale
-                                    scaleY = markScale
+                                    translationY = -mascotBeat * 6f
+                                    rotationZ = if (splashMood == BounzyMood.DJ_SCRATCH) -5f else if (splashMood == BounzyMood.WINK_GUIDE) 4f else 0f
                                 }
+                        )
+                    }
+
+                    // Floating Neo-Brutalist vector music note + starburst stickers around Bounzy
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-10).dp, y = (-6).dp)
+                            .graphicsLayer {
+                                translationY = noteFloat
+                                rotationZ = 10f
+                            }
+                    ) {
+                        NeoBrutalVectorMusicNote(
+                            size = 34.dp,
+                            fillColor = Color(0xFFFFD84D),
+                            inkColor = Color(0xFF111111)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-14).dp, y = 4.dp)
+                            .graphicsLayer {
+                                translationY = -noteFloat * 0.7f
+                            }
+                    ) {
+                        NeoBrutalCartoonSticker(
+                            kind = BrutalStickerKind.STARBURST,
+                            size = 36.dp,
+                            primaryColor = Color(0xFF7CD4FF),
+                            rotationDeg = -14f
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(34.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
-                // Monumental baseline-clipped BOUNZE editorial wordmark
+                // Monumental baseline-clipped BOUNZE! wordmark
                 Box(modifier = Modifier.clipToBounds()) {
                     Text(
                         text = "BOUNZE!",
