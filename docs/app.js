@@ -163,17 +163,17 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid B-Note', desc: 'Signature sculpted B-Note mark with play triangle and vinyl notehead on acid lime' },
+    { id: 'acid_wink', name: 'Acid B-Note', desc: 'Signature B monogram sculpted from an eighth music note on acid lime' },
     { id: 'pink_pop', name: 'Star Pop', desc: 'Bold four-point starburst framing an eighth note on bubblegum pink' },
     { id: 'cyan_wave', name: 'Cyan Wave', desc: 'Neo-Brutalist audio scope tracing an acid acoustic crest on electric cyan' },
-    { id: 'obsidian', name: 'Obsidian B', desc: 'Acid-lime B monogram with hot-pink center dot and cyan shadow on obsidian' },
-    { id: 'poster_gold', name: 'Gold B', desc: 'Jet-ink Swiss B monogram with hot-pink offset shadow on poster gold' },
+    { id: 'obsidian', name: 'Obsidian B', desc: 'Acid-lime B-Note monogram with electric cyan offset shadow on obsidian' },
+    { id: 'poster_gold', name: 'Gold B', desc: 'Jet-ink B-Note monogram with hot-pink offset shadow on poster gold' },
     { id: 'matcha', name: 'Matcha Synth', desc: 'Pocket hardware synthesizer deck with OLED wave, rotary knobs, and keys' },
     { id: 'lavender', name: 'Lavender Disc', desc: 'Prismatic compact disc with lime, cyan, and pink optical reflections' },
     { id: 'coral', name: 'Coral Bars', desc: 'Five-band tactile equalizer tower with crisp ink shadows on punchy coral' },
     { id: 'vinyl', name: 'Vinyl Press', desc: 'Grooved LP platter with acid lime center label and articulated tonearm' },
     { id: 'cyber', name: 'Cyber Tape', desc: 'Twin-reel carbon cassette tape with acid label and neon pink-cyan hubs' },
-    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast ink B monogram with cyan offset shadow on studio chrome' },
+    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast ink B-Note monogram with cyan offset shadow on studio chrome' },
     { id: 'cherry', name: 'Sonic Heart', desc: 'Bold warm-paper heart pulsing with a three-bar audio waveform on cherry red' },
     { id: 'studio', name: 'Studio Cans', desc: 'Over-ear studio headphones framing a tri-color acid spectrum' },
     { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with acid tuner dial and telescoping antenna' },

@@ -326,7 +326,10 @@ data class YtArtistDetails(
     val bannerUrl: String = "",
     val description: String = "",
     val monthlyListenersText: String = "",
-    val allSongs: List<YtMusicItem> = topTracks
+    val allSongs: List<YtMusicItem> = topTracks,
+    val archivalAndUnreleased: List<YtAlbumItem> = emptyList(),
+    val unreleasedTracks: List<YtMusicItem> = emptyList(),
+    val archiveSourceBadges: List<String> = emptyList()
 )
 
 data class StreamSearchBundle(
@@ -493,10 +496,37 @@ object YouTubeCatalogService {
                 async { searchOfficialVideos(clean) }
             } else null
 
+            val archivalDeferred = if (
+                filter == StreamSearchFilter.ALL ||
+                filter == StreamSearchFilter.ALBUMS ||
+                filter == StreamSearchFilter.TRACKS
+            ) {
+                async {
+                    runCatching { BounzeArchivalDiscographyEngine.searchArchivalAlbumsAndTracks(clean) }
+                        .getOrDefault(BounzeArchivalDiscographyEngine.ArchivalSearchResult())
+                }
+            } else null
+
+            val ytTracks = tracksDeferred?.await().orEmpty()
+            val ytAlbums = albumsDeferred?.await().orEmpty()
+            val archival = archivalDeferred?.await() ?: BounzeArchivalDiscographyEngine.ArchivalSearchResult()
+
+            val seenAlbumKeys = ytAlbums.mapTo(mutableSetOf()) { "${normalizeText(it.title)}|${normalizeText(it.artist).take(14)}" }
+            val mergedAlbums = ytAlbums + archival.albums.filter { alb ->
+                val k = "${normalizeText(alb.title)}|${normalizeText(alb.artist).take(14)}"
+                alb.title.isNotBlank() && seenAlbumKeys.add(k)
+            }
+
+            val seenTrackKeys = ytTracks.mapTo(mutableSetOf()) { "${normalizeText(it.title)}|${normalizeText(it.artist).take(14)}" }
+            val mergedTracks = ytTracks + archival.tracks.filter { tr ->
+                val k = "${normalizeText(tr.title)}|${normalizeText(tr.artist).take(14)}"
+                tr.title.isNotBlank() && seenTrackKeys.add(k)
+            }
+
             StreamSearchBundle(
                 query = clean,
-                tracks = tracksDeferred?.await().orEmpty(),
-                albums = albumsDeferred?.await().orEmpty(),
+                tracks = mergedTracks,
+                albums = mergedAlbums,
                 artists = artistsDeferred?.await().orEmpty(),
                 videos = videosDeferred?.await().orEmpty()
             )
@@ -650,7 +680,7 @@ object YouTubeCatalogService {
             emptyList()
         }
 
-        val finalArtists = if (parsed.isNotEmpty()) {
+        val baseArtists = if (parsed.isNotEmpty()) {
             parsed
         } else {
             val hits = searchOfficialSongs(clean)
@@ -667,6 +697,16 @@ object YouTubeCatalogService {
                         thumbnailUrl = upgradeArtworkUrl(thumb, 720, portraitFocus = true)
                     )
                 }
+        }
+
+        val hasExactArtist = baseArtists.any { normalizeText(it.name) == normalizeText(clean) }
+        val archivalArtists = if (!hasExactArtist || baseArtists.size < 3) {
+            runCatching { BounzeArchivalDiscographyEngine.searchArchivalArtists(clean) }.getOrDefault(emptyList())
+        } else emptyList()
+
+        val seenArt = baseArtists.mapTo(mutableSetOf()) { normalizeText(it.name) }
+        val finalArtists = baseArtists + archivalArtists.filter { art ->
+            art.name.isNotBlank() && seenArt.add(normalizeText(art.name))
         }
 
         if (finalArtists.isNotEmpty()) {
@@ -758,6 +798,21 @@ object YouTubeCatalogService {
 
         val normTargetAlbum = normalizeText(album.title)
         val normTargetArtist = normalizeText(album.artist)
+
+        // Direct handler for NetEase Chinese, Regional iTunes, MusicBrainz, Fandom/Wikipedia (JESC/Eurovision/Unreleased), and Wayback archival albums
+        if (BounzeArchivalDiscographyEngine.isArchivalBrowseId(album.browseId)) {
+            val archivalDetails = runCatching {
+                BounzeArchivalDiscographyEngine.fetchArchivalAlbumDetails(album)
+            }.getOrNull()
+            if (archivalDetails != null && archivalDetails.tracks.isNotEmpty()) {
+                val archVideos = runCatching {
+                    searchOfficialVideos("${archivalDetails.album.artist} ${archivalDetails.album.title}", maxItems = 10)
+                }.getOrDefault(emptyList())
+                val resolvedArch = archivalDetails.copy(musicVideos = archVideos)
+                albumDetailCache[cacheKey] = System.currentTimeMillis() to resolvedArch
+                return@withContext resolvedArch
+            }
+        }
 
         coroutineScope {
             val browseDef = async {
@@ -953,6 +1008,14 @@ object YouTubeCatalogService {
             val deezerDiscogDef = async {
                 fetchDeezerArtistCompleteDiscography(officialName, seedReleaseTitles)
             }
+            val archivalDiscogDef = async {
+                runCatching {
+                    BounzeArchivalDiscographyEngine.fetchArtistCompleteArchivalDiscography(
+                        artistName = officialName,
+                        seedReleaseTitles = seedReleaseTitles
+                    )
+                }.getOrDefault(BounzeArchivalDiscographyEngine.ArchivalDiscographyBundle())
+            }
 
             // 3. Expand ALL ALBUMS via official "See All Albums" MPAD browse endpoint + unlimited continuations
             val fullAlbumsDef = async {
@@ -1018,6 +1081,7 @@ object YouTubeCatalogService {
 
             val expandedSongs = fullSongsDef.await()
             val (dzAlbums, dzSingles) = deezerDiscogDef.await()
+            val archivalBundle = archivalDiscogDef.await()
             val ytAlbums = fullAlbumsDef.await()
             val ytSingles = fullSinglesDef.await()
             fun baseReleaseKey(title: String): String = normalizeText(
@@ -1107,11 +1171,21 @@ object YouTubeCatalogService {
                 }
                 ytAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
                 ytSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+                // Merge entity-locked Chinese/NetEase, Regional iTunes, and MusicBrainz releases missing from Western YouTube Music
+                archivalBundle.albums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+                archivalBundle.singlesAndEps.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
                 if (dzCrossVerified) {
                     dzAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
                     dzSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
                 }
             }
+            val combinedKeys = combinedReleases.mapTo(mutableSetOf()) { baseReleaseKey(it.title) }
+            val archivalAndUnreleasedReleases = archivalBundle.archivalAndCompilations
+                .filter { rel ->
+                    val k = baseReleaseKey(rel.title)
+                    k.isNotBlank() && combinedKeys.add(k)
+                }
+                .sortedByDescending { it.releaseDateIso.ifBlank { "${it.year.padStart(4, '0')}-00-00" } }
             val newestFirstComparator = compareByDescending<YtAlbumItem> { it.releaseDateIso.ifBlank { "${it.year.padStart(4, '0')}-00-00" } }
                 .thenByDescending { it.year.toIntOrNull() ?: 0 }
                 .thenByDescending { it.trackCountHint }
@@ -1142,6 +1216,12 @@ object YouTubeCatalogService {
                     seenTitleKeys.add(tk) || track.videoId in primaryIds
                 }
                 .take(5000)
+
+            val mergedSongNormTitles = mergedAllSongs.mapTo(mutableSetOf()) { normalizeText(it.title) }
+            val extraUnreleasedTracks = archivalBundle.unreleasedTracks.filter { tr ->
+                val nt = normalizeText(tr.title)
+                nt.length >= 2 && mergedSongNormTitles.add(nt)
+            }.take(120)
 
             // Prefer official YouTube Music portrait (1080px face-centered) or Deezer 1000x1000 portrait
             val ytPortraitRaw = baseDetails?.artist?.thumbnailUrl?.takeIf {
@@ -1176,11 +1256,17 @@ object YouTubeCatalogService {
                 relatedArtists = baseDetails?.relatedArtists.orEmpty(),
                 bannerUrl = bestBanner,
                 description = enrichedBio,
-                monthlyListenersText = baseDetails?.monthlyListenersText.orEmpty()
+                monthlyListenersText = baseDetails?.monthlyListenersText.orEmpty(),
+                archivalAndUnreleased = archivalAndUnreleasedReleases,
+                unreleasedTracks = extraUnreleasedTracks,
+                archiveSourceBadges = archivalBundle.sourceBadges
             )
         }
 
-        if (finalDetails.allSongs.isNotEmpty() || finalDetails.albums.isNotEmpty() || finalDetails.singles.isNotEmpty()) {
+        if (finalDetails.allSongs.isNotEmpty() || finalDetails.albums.isNotEmpty() ||
+            finalDetails.singles.isNotEmpty() || finalDetails.archivalAndUnreleased.isNotEmpty() ||
+            finalDetails.unreleasedTracks.isNotEmpty()
+        ) {
             artistDetailCache[cacheKey] = System.currentTimeMillis() to finalDetails
         }
         finalDetails
@@ -3696,11 +3782,18 @@ fun StreamArtistDetailScreen(
         val data = details
         val resolvedArtist = data?.artist ?: currentArtist
         val topTracks = data?.topTracks.orEmpty()
-        val allSongs = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
+        val archivalReleases = data?.archivalAndUnreleased.orEmpty()
+        val unreleasedTracks = data?.unreleasedTracks.orEmpty()
+        val allSongs = remember(data?.allSongs, topTracks, unreleasedTracks) {
+            val base = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
+            (base + unreleasedTracks).distinctBy { it.videoId }
+        }
         val albums = data?.albums.orEmpty()
         val singles = data?.singles.orEmpty()
-        val allReleases = remember(albums, singles) {
-            (albums + singles).distinctBy { it.browseId }.sortedByDescending { it.year.toIntOrNull() ?: 0 }
+        val allReleases = remember(albums, singles, archivalReleases) {
+            (albums + singles + archivalReleases)
+                .distinctBy { it.browseId }
+                .sortedByDescending { it.year.toIntOrNull() ?: 0 }
         }
         val videos = remember(data?.musicVideos, resolvedArtist.name) {
             val official = OfficialVideoFilter.filterOfficialVideos(
@@ -3974,7 +4067,11 @@ fun StreamArtistDetailScreen(
                                 "${allSongs.size} SONGS" to Color(0xFFCCFF00),
                                 "${albums.size} ALBUMS" to Color(0xFFFFD84D),
                                 if (epCount > 0) "$epCount EPs" to Color(0xFFC7B8FF) else "$pureSingleCount SINGLES" to Color(0xFF7CD4FF),
-                                if (videos.isNotEmpty()) "${videos.size} VIDEOS" to Color(0xFFFF9DE2) else null
+                                if (archivalReleases.isNotEmpty() || unreleasedTracks.isNotEmpty()) {
+                                    "${archivalReleases.size + unreleasedTracks.size} VAULT" to Color(0xFFFF785A)
+                                } else if (videos.isNotEmpty()) {
+                                    "${videos.size} VIDEOS" to Color(0xFFFF9DE2)
+                                } else null
                             ).filterNotNull().forEach { (statLbl, chipCol) ->
                                 Box(
                                     modifier = Modifier
@@ -4557,6 +4654,81 @@ fun StreamArtistDetailScreen(
                                 itemsIndexed(pureSingles, key = { idx, it -> "art_sng_${idx}_${it.browseId}_${it.title}_${it.year}" }) { _, single ->
                                     CatalogAlbumCard(album = single, onClick = { onOpenAlbum(single) })
                                 }
+                            }
+                        }
+                    }
+
+                    if (archivalReleases.isNotEmpty()) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = hPad),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ARCHIVE, REGIONAL & UNRELEASED (${archivalReleases.size})",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black
+                                    ),
+                                    color = tokens.palette.ink
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFFFF785A))
+                                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                        .clickable { activeTab = ArtistProfileTab.DISCOGRAPHY }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "SEE ALL",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = Color(0xFF111111)
+                                    )
+                                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                        item {
+                            LazyRow(contentPadding = PaddingValues(horizontal = hPad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                itemsIndexed(archivalReleases, key = { idx, it -> "art_arch_${idx}_${it.browseId}_${it.title}" }) { _, rel ->
+                                    CatalogAlbumCard(album = rel, onClick = { onOpenAlbum(rel) })
+                                }
+                            }
+                        }
+                    }
+
+                    if (unreleasedTracks.isNotEmpty()) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = hPad),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "UNRELEASED, DEMOS & REGIONAL TRACKS (${unreleasedTracks.size})",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black
+                                    ),
+                                    color = tokens.palette.ink
+                                )
+                            }
+                        }
+                        itemsIndexed(unreleasedTracks.take(10), key = { idx, t -> "art_unrel_${idx}_${t.videoId}" }) { idx, tr ->
+                            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = hPad)) {
+                                ArtistTrackListRow(
+                                    index = idx + 1,
+                                    track = tr,
+                                    onClick = { onPlayTrack(tr, unreleasedTracks) },
+                                    onLongClick = { onLongPressTrack(tr) }
+                                )
                             }
                         }
                     }
