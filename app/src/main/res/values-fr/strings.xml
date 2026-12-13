@@ -6,7 +6,7 @@
     <string name="nav_search">Rechercher</string>
     <string name="nav_menu">Menu</string>
     <string name="nav_now_playing">En lecture</string>
-    <string name="nav_queue">File d'attente</string>
+    <string name="nav_queue">File d\'attente</string>
     <string name="nav_settings">Parametres</string>
     <string name="nav_creative_studio">Studio Creatif</string>
     <string name="playback_play">Lire</string>
