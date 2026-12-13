@@ -1,5 +1,7 @@
 <div align="center">
 
+<a href="docs/assets/wide-01-bounze-banner.png"><img src="docs/assets/wide-01-bounze-banner.png" width="100%" alt="BOUNZE! Neo-Brutalist Hi-Res Android Music Studio Flagship Hero Banner" /></a>
+
 # BOUNZE!
 
 **High-craft Neo-Brutalist Hi-Res Audio Player, Global Streaming Hub, Live TV/Radio Globe & Lyrics Studio for Android.**
@@ -16,65 +18,78 @@
 
 ---
 
-## Portrait Visual Tour (12 Ultra-HD Screens)
+## Visual Showcase (14 Studio Plates & Play Store Posters)
 
-Click any portrait card below to inspect the full `1080x1935` supersampled showcase view.
+Click any wide plate (`1920x1080`) or portrait Play Store poster (`1080x1920`) below to view full resolution.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-01-bounze-hero.png"><img src="docs/assets/shot-01-bounze-hero.png" width="420" alt="BOUNZE! Flagship Hero Poster with Dual Phones and Bounzy Mascots" /></a><br/>
+      <strong>01. BOUNZE! Studio Overview &amp; Flagship Decks</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-02-now-playing.png"><img src="docs/assets/shot-02-now-playing.png" width="420" alt="Unified Now Playing with 135% Picture-Disc Vinyl and Edge-to-Edge Brutal Cover" /></a><br/>
+      <strong>02. Unified Audio + Video &amp; 26+ Tactile Stages</strong>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/wide-02-audio-karaoke.png"><img src="docs/assets/wide-02-audio-karaoke.png" width="100%" alt="64-Bit DSP Live Signal Path, 38+ Kinetic Lyrics and 4-Stem BS-RoFormer Karaoke Console" /></a>
+</p>
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-01-now-playing.png"><img src="docs/assets/shot-01-now-playing.png" width="290" alt="Unified Now Playing and Oversized Picture-Disc Vinyl Stage" /></a><br/>
-      <strong>01. Unified Now Playing &amp; LP Stage</strong>
+      <a href="docs/assets/shot-03-synced-lyrics.png"><img src="docs/assets/shot-03-synced-lyrics.png" width="290" alt="38+ Early-Exit Word-Preserving Syllable Lyrics and 4-Stem Karaoke Studio" /></a><br/>
+      <strong>03. Syllable Sync &amp; 4-Stem Karaoke</strong>
     </td>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-02-synced-lyrics.png"><img src="docs/assets/shot-02-synced-lyrics.png" width="290" alt="Curved-Arc Word-Preserving Syllable Synced Lyrics and Phonetics" /></a><br/>
-      <strong>02. Syllable Sync &amp; CJK Phonetics</strong>
+      <a href="docs/assets/shot-04-artist-catalog.png"><img src="docs/assets/shot-04-artist-catalog.png" width="290" alt="Artist Studio Hero with Animated HLS Canvas, ClearLOGO and Full Archival Discography" /></a><br/>
+      <strong>04. Artist Studio &amp; Full Archives</strong>
     </td>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-03-artist-catalog.png"><img src="docs/assets/shot-03-artist-catalog.png" width="290" alt="Artist Studio Profile with Animated Canvas, ClearLOGO and Full Archival Discography" /></a><br/>
-      <strong>03. Artist Studio &amp; Archival Catalog</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-04-broadcast-globe.png"><img src="docs/assets/shot-04-broadcast-globe.png" width="290" alt="Edge-to-Edge 3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" /></a><br/>
-      <strong>04. 3D Broadcast Globe &amp; Live TV</strong>
-    </td>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-05-audiophile-lab.png"><img src="docs/assets/shot-05-audiophile-lab.png" width="290" alt="Audiophile Pro Lab with 100-Point Live Signal Path, FFT Spectrum and Global EQ" /></a><br/>
-      <strong>05. Audiophile Lab &amp; Global EQ</strong>
-    </td>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-06-bounceback-ecosystem.png"><img src="docs/assets/shot-06-bounceback-ecosystem.png" width="290" alt="Bounceback 16 Archetypes, Open Aux Rooms, Ricochet P2P, 16 Icons and 36 Widgets" /></a><br/>
-      <strong>06. Bounceback, Open Aux &amp; Widgets</strong>
+      <a href="docs/assets/shot-05-broadcast-globe.png"><img src="docs/assets/shot-05-broadcast-globe.png" width="290" alt="Edge-to-Edge 3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" /></a><br/>
+      <strong>05. 3D World TV &amp; Radio Globe</strong>
     </td>
   </tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/wide-03-globe-artists.png"><img src="docs/assets/wide-03-globe-artists.png" width="100%" alt="3D World Broadcast Globe, Animated Artist Hero, Open Aux Rooms and Ricochet P2P" /></a>
+</p>
+
+<table>
   <tr>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-07-home-shelves.png"><img src="docs/assets/shot-07-home-shelves.png" width="290" alt="Editorial Home Hub, Continue Listening Carousel and Physics Record Shelves" /></a><br/>
-      <strong>07. Editorial Home &amp; Physics Shelves</strong>
+      <a href="docs/assets/shot-06-audiophile-lab.png"><img src="docs/assets/shot-06-audiophile-lab.png" width="290" alt="Studio 64-Bit Audio Lab with 100-Point Live Signal Path and Standalone Global Equalizer" /></a><br/>
+      <strong>06. Audiophile Lab &amp; Global EQ</strong>
     </td>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-08-karaoke-stems.png"><img src="docs/assets/shot-08-karaoke-stems.png" width="290" alt="BS-RoFormer 4-Stem Real-Time Karaoke Mixer and Vocal Pitch Guide" /></a><br/>
-      <strong>08. 4-Stem Studio Karaoke Mixer</strong>
+      <a href="docs/assets/shot-07-home-shelves.png"><img src="docs/assets/shot-07-home-shelves.png" width="290" alt="Editorial Home Hub with Physical Record Shelves and Harmonic Mixed DJ Playlists" /></a><br/>
+      <strong>07. Physics Shelves &amp; Mixed Playlists</strong>
     </td>
     <td align="center" width="33%">
-      <a href="docs/assets/shot-09-walkthrough-packs.png"><img src="docs/assets/shot-09-walkthrough-packs.png" width="290" alt="7-Step Calibration Walkthrough with Downloadable Verified AI Packs" /></a><br/>
-      <strong>09. Calibration &amp; On-Demand AI Packs</strong>
+      <a href="docs/assets/shot-08-bounceback-stats.png"><img src="docs/assets/shot-08-bounceback-stats.png" width="290" alt="Bounceback 16 Music Archetypes Story Export and Offline Listening Stats Dashboard" /></a><br/>
+      <strong>08. Bounceback &amp; Listening Stats</strong>
     </td>
   </tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/wide-04-widgets-icons.png"><img src="docs/assets/wide-04-widgets-icons.png" width="100%" alt="36 Live Audio-Reactive Glance Home Widgets, 16 Pure-Vector App Icons and Bounceback" /></a>
+</p>
+
+<table>
   <tr>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-10-mixed-playlists.png"><img src="docs/assets/shot-10-mixed-playlists.png" width="290" alt="Mixed DJ-Transition Playlists with Harmonic BPM Crossfades and Smart Queue" /></a><br/>
-      <strong>10. Mixed Playlists &amp; Smart Queue</strong>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-09-openaux-packs.png"><img src="docs/assets/shot-09-openaux-packs.png" width="420" alt="Open Aux Global Listening Rooms, Ricochet Encrypted P2P and Downloadable AI Packs" /></a><br/>
+      <strong>09. Open Aux, Ricochet P2P &amp; AI Packs</strong>
     </td>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-11-listening-stats.png"><img src="docs/assets/shot-11-listening-stats.png" width="290" alt="Offline Listening Stats Dashboard, 24-Hour Clock Heatmap and Collector Milestones" /></a><br/>
-      <strong>11. Listening Stats &amp; Clock Heatmap</strong>
-    </td>
-    <td align="center" width="33%">
-      <a href="docs/assets/shot-12-settings-themes.png"><img src="docs/assets/shot-12-settings-themes.png" width="290" alt="Neo-Editorial Settings Studio with Curated Palettes and WCAG Contrast Guard" /></a><br/>
-      <strong>12. Settings &amp; Theme Studio</strong>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-10-widgets-icons.png"><img src="docs/assets/shot-10-widgets-icons.png" width="420" alt="36 Live Glance Home Widgets, 16 Adaptive B-Note Launcher Icons and Settings Theme Studio" /></a><br/>
+      <strong>10. 36 Live Widgets, 16 Icons &amp; Themes</strong>
     </td>
   </tr>
 </table>

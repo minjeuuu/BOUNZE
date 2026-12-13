@@ -79,7 +79,7 @@
           </div>
           <div class="hero-actions">
             <a href="#gallery" class="nb-btn nb-btn-lime">
-              <span>Explore 12 Screens</span>
+              <span>Explore Visual Showcase</span>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 5l7 7-7 7"/>
               </svg>
@@ -404,17 +404,18 @@
       </div>
     </section>
 
-    <!-- Ultra-HD 12-Screen Portrait Gallery with Category Filter & Interactive Lightbox -->
+    <!-- Mixed-Ratio Visual Showcase Gallery (4 Wide 16:9 Studio Plates + 10 Play Store Portrait Posters) -->
     <section id="gallery" class="section gallery-sec">
       <div class="wrap">
         <div class="section-head reveal">
-          <span class="sticker sticker-pink">12 ULTRA-HD PORTRAIT SCREENS</span>
-          <h2>Every flagship surface, rendered in 2x supersampled portrait.</h2>
-          <p>Tap any screen to open the full 1080x1935 showcase lightbox with keyboard and arrow navigation.</p>
+          <span class="sticker sticker-pink">14 STUDIO PLATES &amp; PLAY STORE POSTERS</span>
+          <h2>Wide feature plates &amp; dual-phone showcase posters.</h2>
+          <p>Mixed-ratio editorial spreads featuring live app decks, real Glance widgets, 16 vector icons, and Bounzy mascots. Tap any visual to zoom full HD.</p>
         </div>
 
-        <div class="gallery-filters reveal" id="galleryFilters" role="tablist" aria-label="Filter app screenshots">
-          <button type="button" class="gal-filter active" data-gcat="all">ALL 12</button>
+        <div class="gallery-filters reveal" id="galleryFilters" role="tablist" aria-label="Filter showcase visuals">
+          <button type="button" class="gal-filter active" data-gcat="all">ALL 14</button>
+          <button type="button" class="gal-filter" data-gcat="wide">WIDE PLATES</button>
           <button type="button" class="gal-filter" data-gcat="playback">PLAYBACK &amp; LYRICS</button>
           <button type="button" class="gal-filter" data-gcat="audio">AUDIO &amp; KARAOKE</button>
           <button type="button" class="gal-filter" data-gcat="discovery">CATALOG &amp; GLOBE</button>
@@ -422,147 +423,171 @@
         </div>
 
         <div class="portrait-gallery-grid" id="portraitGalleryGrid">
-          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="0" style="--shot-accent:#CCFF00">
-            <div class="shot-frame">
-              <img src="assets/shot-01-now-playing.png" alt="Unified Now Playing with Oversized Picture-Disc Vinyl Stage and Live Synced Lyric Strip" loading="lazy" />
-              <span class="shot-zoom-tag">ZOOM HD</span>
+          <button type="button" class="shot-card shot-card-wide reveal" data-gcat="wide" data-shot="0" style="--shot-accent:#CCFF00">
+            <div class="shot-frame shot-frame-wide">
+              <img src="assets/wide-01-bounze-banner.png" alt="BOUNZE! Neo-Brutalist Hi-Res Android Music Studio Flagship Feature Banner" loading="lazy" />
+              <span class="shot-zoom-tag">1920x1080 HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">01 / STAGE</span>
-              <h3>Unified Now Playing &amp; Picture-Disc LP</h3>
-              <p>Oversized 135% cropped LP, articulated tonearm, unified audio+video toggle, and non-overlapping live lyric strip.</p>
+              <span class="shot-num">FEATURE BANNER</span>
+              <h3>BOUNZE! Neo-Brutalist Hi-Res Android Music Studio</h3>
+              <p>Oversized spinning picture-disc vinyl, unified Now Playing &amp; Lyrics decks, real B-Note app icons, and Bounzy mascots.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="1" style="--shot-accent:#FF9DE2; --reveal-delay:45ms">
+          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="1" style="--shot-accent:#CCFF00; --reveal-delay:45ms">
             <div class="shot-frame">
-              <img src="assets/shot-02-synced-lyrics.png" alt="Curved-Arc Word-Preserving Syllable Lyrics with CJK Phonetics and Translation" loading="lazy" />
+              <img src="assets/shot-01-bounze-hero.png" alt="BOUNZE! Flagship Hero Poster with Dual Angled Phones and Bounzy Mascots" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">02 / LYRICS</span>
-              <h3>Syllable Sync &amp; CJK Phonetics</h3>
-              <p>38+ early-exit provider race, word-preserving syllable glow, Kanji/zh-TW/Hangul separation, and 9:16 story export.</p>
+              <span class="shot-num">01 / HERO</span>
+              <h3>BOUNZE! Flagship Overview</h3>
+              <p>Dual angled flagship decks showcasing Picture-Disc Vinyl Now Playing, Editorial Home Shelves, and dancing Bounzy companions.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="discovery" data-shot="2" style="--shot-accent:#7CD4FF; --reveal-delay:90ms">
+          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="2" style="--shot-accent:#FF9DE2; --reveal-delay:90ms">
             <div class="shot-frame">
-              <img src="assets/shot-03-artist-catalog.png" alt="Artist Studio Profile with Animated HLS Motion Canvas, ClearLOGO, Signature and Full Discography" loading="lazy" />
+              <img src="assets/shot-02-now-playing.png" alt="Unified Audio and Video Player with 26+ Tactile Stage Decks and DJ Bounzy" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">03 / CATALOG</span>
-              <h3>Artist Studio &amp; Archival Vault</h3>
-              <p>Apple Music HLS motion canvases, official ClearLOGO + signature, ATV stream lock, and complete archival singles/OSTs.</p>
+              <span class="shot-num">02 / STAGES</span>
+              <h3>Spin Every Record Live</h3>
+              <p>135% off-center Picture-Disc LP with metallic tonearm, clean edge-to-edge Brutal Cover, and unified ATV/OMV switching.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="discovery" data-shot="3" style="--shot-accent:#FFD84D; --reveal-delay:135ms">
-            <div class="shot-frame">
-              <img src="assets/shot-04-broadcast-globe.png" alt="Edge-to-Edge 3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" loading="lazy" />
-              <span class="shot-zoom-tag">ZOOM HD</span>
+          <button type="button" class="shot-card shot-card-wide reveal" data-gcat="wide" data-shot="3" style="--shot-accent:#7CD4FF">
+            <div class="shot-frame shot-frame-wide">
+              <img src="assets/wide-02-audio-karaoke.png" alt="64-Bit DSP Live Signal Path, 38+ Kinetic Lyrics and 4-Stem BS-RoFormer Karaoke Console" loading="lazy" />
+              <span class="shot-zoom-tag">1920x1080 HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">04 / GLOBE</span>
-              <h3>3D Broadcast Globe &amp; Live TV</h3>
-              <p>247 clickable countries, pure-vector flags, IPTV-org/FAST channels with 5-stage recovery, and track-splitting Radio DVR.</p>
+              <span class="shot-num">WIDE PLATE 02</span>
+              <h3>64-Bit DSP, Kinetic Lyrics &amp; 4-Stem Karaoke Console</h3>
+              <p>100/100 Bit-Perfect Fidelity gauge with FFT analyzer, word-preserving CJK syllable sync, and zero-bleed 4-stem faders.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="audio" data-shot="4" style="--shot-accent:#C7B8FF">
+          <button type="button" class="shot-card reveal" data-gcat="audio" data-shot="4" style="--shot-accent:#FF4D9E; --reveal-delay:45ms">
             <div class="shot-frame">
-              <img src="assets/shot-05-audiophile-lab.png" alt="Audiophile Pro Studio Lab with 100-Point Live Signal Path, FFT Spectrum and Global Equalizer" loading="lazy" />
+              <img src="assets/shot-03-synced-lyrics.png" alt="38+ Early-Exit Word-Preserving Syllable Lyrics and 4-Stem Karaoke Studio" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">05 / DSP LAB</span>
-              <h3>Audiophile Lab &amp; Global EQ</h3>
-              <p>100-point Live Signal Path gauge, bit-perfect USB DAC routing, Standalone Global Equalizer, Bauer Crossfeed, and ABX Lab.</p>
+              <span class="shot-num">03 / LYRICS</span>
+              <h3>Sing Every Syllable</h3>
+              <p>Curved-arc lyrics with Kanji/zh-TW separation paired side-by-side with BS-RoFormer 4-Stem Karaoke and pitch guide.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="5" style="--shot-accent:#FF785A; --reveal-delay:45ms">
+          <button type="button" class="shot-card reveal" data-gcat="discovery" data-shot="5" style="--shot-accent:#7CD4FF; --reveal-delay:90ms">
             <div class="shot-frame">
-              <img src="assets/shot-06-bounceback-ecosystem.png" alt="Bounceback 16 Music Archetypes, Open Aux Rooms, Ricochet P2P, 16 App Icons and 36 Widgets" loading="lazy" />
+              <img src="assets/shot-04-artist-catalog.png" alt="Artist Studio Hero with HLS Motion Canvas, ClearLOGO and Full Archival Discography" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">06 / ECOSYSTEM</span>
-              <h3>Bounceback, Icons &amp; 36 Widgets</h3>
-              <p>16 dynamic Bounceback archetypes, Open Aux rooms, Ricochet P2P album beams, 16 B-Note icons, and 36 Glance widgets.</p>
+              <span class="shot-num">04 / CATALOG</span>
+              <h3>Complete Discographies</h3>
+              <p>Animated Apple HLS artist canvases, verified ClearLOGO &amp; signatures, 3000px master art, and separate singles &amp; OST vaults.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="6" style="--shot-accent:#62F5B4; --reveal-delay:90ms">
+          <button type="button" class="shot-card reveal" data-gcat="discovery" data-shot="6" style="--shot-accent:#FFD84D">
             <div class="shot-frame">
-              <img src="assets/shot-07-home-shelves.png" alt="Editorial Home Hub with Continue Listening Carousel, Physical Record Shelves and Floating Dock" loading="lazy" />
+              <img src="assets/shot-05-broadcast-globe.png" alt="3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">07 / HOME</span>
-              <h3>Editorial Home &amp; Physics Shelves</h3>
-              <p>Zero-collision header, Continue Listening hero resume cards, tactile tilt-physics record shelves, and floating Mini-Player.</p>
+              <span class="shot-num">05 / GLOBE</span>
+              <h3>3D World TV &amp; Radio</h3>
+              <p>247 clickable countries, pure-vector flags, IPTV-org/FAST live TV with 5-stage recovery, and auto song-splitting Radio DVR.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="audio" data-shot="7" style="--shot-accent:#FF4D9E; --reveal-delay:135ms">
+          <button type="button" class="shot-card reveal" data-gcat="audio" data-shot="7" style="--shot-accent:#C7B8FF; --reveal-delay:45ms">
             <div class="shot-frame">
-              <img src="assets/shot-08-karaoke-stems.png" alt="BS-RoFormer 4-Stem Real-Time Karaoke Mixer with Live Vocal Pitch Guide and Key Transpose" loading="lazy" />
+              <img src="assets/shot-06-audiophile-lab.png" alt="Studio 64-Bit Audio Lab with 100-Point Live Signal Path and Standalone Global Equalizer" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">08 / KARAOKE</span>
-              <h3>4-Stem Studio Karaoke Mixer</h3>
-              <p>Independent Vocals, Drums, Bass, and Other faders, real-time pitch guide, key/tempo shift, and 48 kHz vocal recording.</p>
+              <span class="shot-num">06 / DSP LAB</span>
+              <h3>Studio 64-Bit Audio Lab</h3>
+              <p>Direct USB DAC Bit-Perfect Signal Path, Poweramp-style Standalone Global Equalizer, Bauer Crossfeed, AutoEQ, and ABX Lab.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="audio" data-shot="8" style="--shot-accent:#7CD4FF">
-            <div class="shot-frame">
-              <img src="assets/shot-09-walkthrough-packs.png" alt="7-Step Calibration Walkthrough with Downloadable Verified On-Demand AI Packs" loading="lazy" />
-              <span class="shot-zoom-tag">ZOOM HD</span>
+          <button type="button" class="shot-card shot-card-wide reveal" data-gcat="wide" data-shot="8" style="--shot-accent:#FFD84D">
+            <div class="shot-frame shot-frame-wide">
+              <img src="assets/wide-03-globe-artists.png" alt="3D World Broadcast Globe, Animated Artist Hero, Open Aux Rooms and Ricochet P2P" loading="lazy" />
+              <span class="shot-zoom-tag">1920x1080 HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">09 / PACKS</span>
-              <h3>Walkthrough &amp; Studio AI Packs</h3>
-              <p>7-step interactive calibration with SHA-256 verified UVR-MDX karaoke, Silero VAD, Whisper aligner, and AutoEQ downloads.</p>
+              <span class="shot-num">WIDE PLATE 03</span>
+              <h3>3D World Globe, Archival Catalogs &amp; Open Aux</h3>
+              <p>Global live TV and radio streams, verified archival artist profiles, sub-2ms Speaker Array rooms, and Ricochet FLAC beaming.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="9" style="--shot-accent:#FFD84D; --reveal-delay:45ms">
+          <button type="button" class="shot-card reveal" data-gcat="playback" data-shot="9" style="--shot-accent:#62F5B4">
             <div class="shot-frame">
-              <img src="assets/shot-10-mixed-playlists.png" alt="Mixed DJ-Transition Playlists with Harmonic BPM Crossfades and Smart Queue Switcher" loading="lazy" />
+              <img src="assets/shot-07-home-shelves.png" alt="Tactile Home Hub with Physical Record Shelves and Harmonic Mixed DJ Playlists" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">10 / MIXED</span>
-              <h3>Mixed Playlists &amp; Smart Queue</h3>
-              <p>Harmonic BPM/Camelot beat-matched crossfade curves, linked album suites, Familiar/Discovery queue, and .bounze bundles.</p>
+              <span class="shot-num">07 / SHELVES</span>
+              <h3>Tactile Home &amp; DJ Playlists</h3>
+              <p>Tilted physical record shelves paired with harmonic BPM/Camelot S-Curve crossfades and Familiar/Discovery smart queues.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="10" style="--shot-accent:#CCFF00; --reveal-delay:90ms">
+          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="10" style="--shot-accent:#FF785A; --reveal-delay:45ms">
             <div class="shot-frame">
-              <img src="assets/shot-11-listening-stats.png" alt="Offline Listening Stats Dashboard with 24-Hour Clock Heatmap and Collector Milestones" loading="lazy" />
+              <img src="assets/shot-08-bounceback-stats.png" alt="Bounceback 16 Music Archetypes Story Export and Offline Listening Stats Dashboard" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">11 / STATS</span>
-              <h3>Listening Stats &amp; Clock Heatmap</h3>
-              <p>100% private offline analytics across Week, Month, Quarter, and All-Time with 24-hour rhythm charts and collector badges.</p>
+              <span class="shot-num">08 / RECAP</span>
+              <h3>Bounceback &amp; Stats Lab</h3>
+              <p>16 dynamic Music Archetypes with 1080p MP4 story exports alongside 100% private offline 24-hour listening analytics.</p>
             </div>
           </button>
 
-          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="11" style="--shot-accent:#C7B8FF; --reveal-delay:135ms">
+          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="11" style="--shot-accent:#7CD4FF; --reveal-delay:90ms">
             <div class="shot-frame">
-              <img src="assets/shot-12-settings-themes.png" alt="Neo-Editorial Settings Studio with Curated Palettes, WCAG Contrast Guard and Safe Mode" loading="lazy" />
+              <img src="assets/shot-09-openaux-packs.png" alt="Open Aux Global Listening Rooms, Ricochet P2P Radar and Downloadable AI Packs" loading="lazy" />
               <span class="shot-zoom-tag">ZOOM HD</span>
             </div>
             <div class="shot-meta">
-              <span class="shot-num">12 / SETTINGS</span>
-              <h3>Settings &amp; Theme Studio</h3>
-              <p>Curated Neo-Brutalist themes with WCAG 4.5:1 guard, squircle category hubs, Air-Gap mode, Safe Mode, and encrypted backup.</p>
+              <span class="shot-num">09 / MODULAR</span>
+              <h3>Listen Global &amp; Stay Modular</h3>
+              <p>Zero-IP Open Aux room codes, Ricochet encrypted FLAC sharing, and SHA-256 verified downloadable offline AI studio packs.</p>
+            </div>
+          </button>
+
+          <button type="button" class="shot-card reveal" data-gcat="ecosystem" data-shot="12" style="--shot-accent:#CCFF00; --reveal-delay:135ms">
+            <div class="shot-frame">
+              <img src="assets/shot-10-widgets-icons.png" alt="36 Live Glance Home Widgets, 16 Adaptive B-Note Icons and Settings Theme Studio" loading="lazy" />
+              <span class="shot-zoom-tag">ZOOM HD</span>
+            </div>
+            <div class="shot-meta">
+              <span class="shot-num">10 / STUDIO UI</span>
+              <h3>Make Android Your Studio</h3>
+              <p>Real composited Glance widgets (Cassette, Vinyl, iPod, CD Jewel, Bounzy Deck), 16 adaptive icons, and WCAG-guarded themes.</p>
+            </div>
+          </button>
+
+          <button type="button" class="shot-card shot-card-wide reveal" data-gcat="wide" data-shot="13" style="--shot-accent:#FF9DE2">
+            <div class="shot-frame shot-frame-wide">
+              <img src="assets/wide-04-widgets-icons.png" alt="36 Live Audio-Reactive Glance Home Widgets, All 16 Pure-Vector App Icons and Bounceback" loading="lazy" />
+              <span class="shot-zoom-tag">1920x1080 HD</span>
+            </div>
+            <div class="shot-meta">
+              <span class="shot-num">WIDE PLATE 04</span>
+              <h3>36 Live Widgets, All 16 Icons &amp; Bounceback Stories</h3>
+              <p>Fanned studio spread of supersampled home widgets, the complete 16-icon vector sticker rack, and Bounceback collector cards.</p>
             </div>
           </button>
         </div>
@@ -575,21 +600,21 @@
       <div class="lightbox-shell">
         <div class="lightbox-top">
           <div class="lightbox-title-group">
-            <span class="mono-pill" id="lightboxCounter">01 / 12</span>
-            <strong id="lightboxTitle">Unified Now Playing &amp; Picture-Disc LP</strong>
+            <span class="mono-pill" id="lightboxCounter">01 / 14</span>
+            <strong id="lightboxTitle">BOUNZE! Neo-Brutalist Hi-Res Android Music Studio</strong>
           </div>
           <div class="lightbox-actions">
-            <a id="lightboxFullLink" href="assets/shot-01-now-playing.png" target="_blank" rel="noopener" class="nb-btn nb-btn-paper nb-btn-xs">OPEN FULL HD</a>
+            <a id="lightboxFullLink" href="assets/wide-01-bounze-banner.png" target="_blank" rel="noopener" class="nb-btn nb-btn-paper nb-btn-xs">OPEN FULL HD</a>
             <button type="button" id="lightboxCloseBtn" class="nb-btn nb-btn-pink nb-btn-xs" aria-label="Close gallery preview">CLOSE</button>
           </div>
         </div>
         <div class="lightbox-stage">
-          <button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn" aria-label="Previous screen">PREV</button>
+          <button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn" aria-label="Previous visual">PREV</button>
           <figure class="lightbox-figure">
-            <img id="lightboxImg" src="assets/shot-01-now-playing.png" alt="BOUNZE! full-resolution portrait screenshot" />
+            <img id="lightboxImg" src="assets/wide-01-bounze-banner.png" alt="BOUNZE! full-resolution studio showcase visual" />
             <figcaption id="lightboxCaption"></figcaption>
           </figure>
-          <button type="button" id="lightboxNextBtn" class="lightbox-nav-btn" aria-label="Next screen">NEXT</button>
+          <button type="button" id="lightboxNextBtn" class="lightbox-nav-btn" aria-label="Next visual">NEXT</button>
         </div>
       </div>
     </div>
