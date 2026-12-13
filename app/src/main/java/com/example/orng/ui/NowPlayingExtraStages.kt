@@ -159,6 +159,30 @@ private val brutalPrintPalettes = listOf(
         spotC = Color(0xFF00E5FF), // Oscilloscope Cyan
         spotD = Color(0xFFFF85D0), // Signal Magenta
         spotE = Color(0xFFA78BFA)  // Patch Lilac
+    ),
+    BrutalPrintPalette(
+        name = "ACID",
+        paperLight = Color(0xFFF7FBE8),
+        paperDark = Color(0xFF0B0C10),
+        ink = Color(0xFF0E0E12),
+        paperWhite = Color(0xFFFCFFF2),
+        spotA = Color(0xFFCCFF00), // Acid Volt
+        spotB = Color(0xFFFF2E88), // Hot Pop Pink
+        spotC = Color(0xFF00D4FF), // Electric Sky
+        spotD = Color(0xFFFFD84D), // Highlight Yellow
+        spotE = Color(0xFF9B5DE5)  // Acid Violet
+    ),
+    BrutalPrintPalette(
+        name = "CHROME",
+        paperLight = Color(0xFFE5E9F0),
+        paperDark = Color(0xFF101218),
+        ink = Color(0xFF111318),
+        paperWhite = Color(0xFFF3F6FA),
+        spotA = Color(0xFFFF4D00), // Hazard Orange
+        spotB = Color(0xFF2563EB), // Cobalt Ink
+        spotC = Color(0xFFCCFF00), // Lime Signal
+        spotD = Color(0xFF94A3B8), // Brushed Steel
+        spotE = Color(0xFF06B6D4)  // Industrial Cyan
     )
 )
 
@@ -346,7 +370,8 @@ fun NeoBrutalArtStudioStage(
             "Vinyl Pressing", "Tape Loop Reel", "Prism Split", "Sawtooth Strips",
             "Brutalist Tower", "Print Proof 2x2",
             "Comic Halftone Pop", "Brutalist Blueprint", "Neo-Memphis Totem",
-            "Risograph Sunburst", "Kinetic Tape Grid", "Brutal Glitch Checker"
+            "Risograph Sunburst", "Kinetic Tape Grid", "Brutal Glitch Checker",
+            "Acid B-Monogram", "Brutal Turntable", "Risograph Tape Tower", "Swiss Sonic Wave"
         )
     }
     var showGridPicker by remember { mutableStateOf(false) }
@@ -428,7 +453,8 @@ fun NeoBrutalArtStudioStage(
     val treble = (sTreble + tapImpulse * 0.70f).coerceIn(0f, 1f)
     val beat = (sBeat + tapImpulse * 0.85f).coerceIn(0f, 1f)
     val stereoPan = (sRight - sLeft).coerceIn(-1f, 1f)
-    val isDarkBoard = safeIdx in setOf(3, 5, 11, 15, 17, 21, 22, 26, 28)
+    val isDarkBoard = safeIdx in setOf(3, 5, 11, 15, 17, 21, 22, 26, 28, 36, 39)
+    var artSwipeAccum by remember { mutableFloatStateOf(0f) }
 
     Box(modifier = modifier.padding(end = 5.dp, bottom = 5.dp)) {
         Box(
@@ -530,6 +556,22 @@ fun NeoBrutalArtStudioStage(
                         .fillMaxSize()
                         .clipToBounds()
                         .background(if (!isDarkBoard) pal.paperLight else pal.paperDark)
+                        .pointerInput(safeIdx, boards.size) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { artSwipeAccum = 0f },
+                                onHorizontalDrag = { _, drag -> artSwipeAccum += drag },
+                                onDragEnd = {
+                                    if (artSwipeAccum > 68f) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onSelectBoard((safeIdx - 1 + boards.size) % boards.size)
+                                    } else if (artSwipeAccum < -68f) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onSelectBoard((safeIdx + 1) % boards.size)
+                                    }
+                                    artSwipeAccum = 0f
+                                }
+                            )
+                        }
                         .clickable {
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             tapImpulse = 1f
@@ -1711,7 +1753,7 @@ fun NeoBrutalArtStudioStage(
                                 }
                             }
                             // 36. BRUTAL GLITCH CHECKER | Skewed kinetic checkerboard with hard offset slices
-                            else -> {
+                            35 -> {
                                 drawRect(paper)
                                 val cols = 8
                                 val rows = 6
@@ -1731,6 +1773,114 @@ fun NeoBrutalArtStudioStage(
                                     }
                                 }
                                 drawHardShadowRect(Offset(cx - 64f, cy - 34f), Size(128f, 68f), spotD, ink, 5f, 7f)
+                            }
+                            // 37. ACID B-MONOGRAM | Oversized kinetic BOUNZE! B-Note poster emblem pulsing to bass
+                            36 -> {
+                                val pulse = 1f + beat * 0.12f
+                                val cardW = minD * 0.62f * pulse
+                                val cardH = minD * 0.68f * pulse
+                                // Radiating beat echoes
+                                for (r in 3 downTo 1) {
+                                    val er = minD * (0.24f + r * 0.11f + bass * 0.05f)
+                                    drawCircle(
+                                        color = if (r % 2 == 0) spotA.copy(alpha = 0.25f) else spotC.copy(alpha = 0.22f),
+                                        radius = er,
+                                        center = Offset(cx, cy),
+                                        style = Stroke(3.5f)
+                                    )
+                                }
+                                // Hard-offset poster frame + bold B-Note geometric mark
+                                val tl = Offset(cx - cardW * 0.5f, cy - cardH * 0.5f)
+                                drawHardShadowRect(tl, Size(cardW, cardH), spotA, ink, 5.5f, 9f, spotB)
+                                val pad = cardW * 0.18f
+                                val stemW = cardW * 0.16f
+                                val leftX = tl.x + pad
+                                val topY = tl.y + pad
+                                val bodyH = cardH - pad * 2f
+                                // Vertical musical stem
+                                drawRect(ink, Offset(leftX, topY), Size(stemW, bodyH))
+                                // Upper B-bowl with crisp Play-triangle cutout
+                                val upperH = bodyH * 0.47f
+                                drawRoundRect(ink, Offset(leftX + stemW * 0.4f, topY), Size(cardW - pad * 2f - stemW * 0.4f, upperH), CornerRadius(upperH * 0.48f, upperH * 0.48f))
+                                drawRoundRect(spotD, Offset(leftX + stemW + 8f, topY + 10f), Size((cardW - pad * 2f - stemW - 22f).coerceAtLeast(10f), (upperH - 20f).coerceAtLeast(8f)), CornerRadius(upperH * 0.3f, upperH * 0.3f))
+                                // Lower larger B-bowl with eighth-note vinyl hole
+                                val lowerTop = topY + upperH + 4f
+                                val lowerH = bodyH - upperH - 4f
+                                drawRoundRect(ink, Offset(leftX + stemW * 0.4f, lowerTop), Size(cardW - pad * 2f - stemW * 0.2f, lowerH), CornerRadius(lowerH * 0.48f, lowerH * 0.48f))
+                                drawCircle(spotB, lowerH * 0.25f, Offset(cx + cardW * 0.10f, lowerTop + lowerH * 0.5f))
+                                drawCircle(ink, lowerH * 0.09f, Offset(cx + cardW * 0.10f, lowerTop + lowerH * 0.5f))
+                            }
+                            // 38. BRUTAL TURNTABLE | Overhead Swiss turntable with spinning picture disc & swinging tonearm
+                            37 -> {
+                                val deckW = minD * 0.84f
+                                val deckH = minD * 0.72f
+                                val dTl = Offset(cx - deckW * 0.5f, cy - deckH * 0.5f)
+                                drawHardShadowRect(dTl, Size(deckW, deckH), paper, ink, 5f, 8f)
+                                val discCenter = Offset(dTl.x + deckW * 0.43f, cy)
+                                val discR = deckH * 0.42f * (1f + bass * 0.04f)
+                                drawCircle(ink, discR, discCenter + Offset(5f, 5f))
+                                drawCircle(Color(0xFF171820), discR, discCenter)
+                                drawCircle(ink, discR, discCenter, style = Stroke(4.5f))
+                                for (g in 1..4) {
+                                    drawCircle(paper.copy(alpha = 0.20f), discR * (0.42f + g * 0.13f), discCenter, style = Stroke(2f))
+                                }
+                                rotate(degrees = spinDeg, pivot = discCenter) {
+                                    drawCircle(spotA, discR * 0.36f, discCenter)
+                                    drawCircle(ink, discR * 0.36f, discCenter, style = Stroke(3.5f))
+                                    drawRect(spotB, Offset(discCenter.x - discR * 0.22f, discCenter.y - 5f), Size(discR * 0.44f, 10f))
+                                    drawCircle(paper, discR * 0.08f, discCenter)
+                                }
+                                // Tonearm pivot & articulated arm
+                                val pivot = Offset(dTl.x + deckW * 0.85f, dTl.y + deckH * 0.22f)
+                                drawCircle(spotD, 14f, pivot)
+                                drawCircle(ink, 14f, pivot, style = Stroke(3.5f))
+                                val armAngle = if (isPlaying) 2.18f + sin(phase * 0.4f) * 0.05f else 1.72f
+                                val headPos = Offset(pivot.x + cos(armAngle) * deckH * 0.54f, pivot.y + sin(armAngle) * deckH * 0.54f)
+                                drawLine(ink, pivot, headPos, strokeWidth = 7f, cap = StrokeCap.Round)
+                                drawLine(spotE, pivot, headPos, strokeWidth = 3f, cap = StrokeCap.Round)
+                                drawHardShadowRect(headPos - Offset(10f, 6f), Size(20f, 12f), spotB, ink, 3f, 3f)
+                            }
+                            // 39. RISOGRAPH TAPE TOWER | Stacked Neo-Brutal audio cassettes vibrating with FFT ribs
+                            38 -> {
+                                val count = 4
+                                val cassW = minD * 0.74f
+                                val cassH = (minD * 0.17f).coerceAtLeast(30f)
+                                val gap = 10f
+                                val startY = cy - (count * cassH + (count - 1) * gap) * 0.5f
+                                val cols = listOf(spotA, spotB, spotC, spotD)
+                                for (k in 0 until count) {
+                                    val shift = (if (k % 2 == 0) 1f else -1f) * (bins[k * 4 % bins.size] * 18f)
+                                    val tl = Offset(cx - cassW * 0.5f + shift, startY + k * (cassH + gap))
+                                    drawHardShadowRect(tl, Size(cassW, cassH), cols[k], ink, 4f, 6f)
+                                    val winW = cassW * 0.54f
+                                    val winH = cassH * 0.50f
+                                    val wTl = Offset(tl.x + (cassW - winW) * 0.5f, tl.y + (cassH - winH) * 0.5f)
+                                    drawRect(paper, wTl, Size(winW, winH))
+                                    drawRect(ink, wTl, Size(winW, winH), style = Stroke(2.5f))
+                                    val r1 = Offset(wTl.x + winW * 0.26f, wTl.y + winH * 0.5f)
+                                    val r2 = Offset(wTl.x + winW * 0.74f, wTl.y + winH * 0.5f)
+                                    drawCircle(ink, winH * 0.32f, r1)
+                                    drawCircle(ink, winH * 0.32f, r2)
+                                    drawCircle(spotE, winH * 0.13f, r1)
+                                    drawCircle(spotE, winH * 0.13f, r2)
+                                }
+                            }
+                            // 40. SWISS SONIC WAVE | Layered editorial frequency ribbons + bold stereo horizon
+                            else -> {
+                                val layers = 5
+                                val cols = listOf(spotA, spotB, spotC, spotD, spotE)
+                                for (l in 0 until layers) {
+                                    val baseY = h * (0.20f + l * 0.15f)
+                                    val path = Path()
+                                    for (i in 0..24) {
+                                        val x = (i / 24f) * w
+                                        val b = bins[(i + l * 3) % bins.size]
+                                        val y = baseY + sin(phase * 1.4f + i * 0.45f + l) * (10f + b * 36f * (0.6f + bass * 0.8f))
+                                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                    }
+                                    drawPath(path, ink, style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                    drawPath(path, cols[l], style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                }
                             }
                         }
 
@@ -1804,11 +1954,24 @@ fun NeoBrutalCanvasVisualizerStage(
             "Riso Dots", "Shockwave", "Glitch Grid", "Dual Ribbon",
             "Mirror EQ", "Circular EQ", "DNA Helix", "Matrix Rain",
             "Lissajous", "Horizon Grid", "LED VU Stack", "Poly Morph",
-            "Mountain Wave", "Laser Fan", "EKG Pulse", "Checker Warp"
+            "Mountain Wave", "Laser Fan", "EKG Pulse", "Checker Warp",
+            "Twin Analog VU", "Prism Tunnel", "Synth Key Pulse", "Sonic Radar"
         )
     }
+    val fxPalettes = remember {
+        listOf(
+            "ACID" to listOf(Color(0xFFCCFF00), Color(0xFFFF9DE2), Color(0xFF7CD4FF), Color(0xFFFFD84D), Color(0xFFC7B8FF)),
+            "CYBER" to listOf(Color(0xFFFF2E63), Color(0xFF00E5FF), Color(0xFFCCFF00), Color(0xFFFFB800), Color(0xFFA855F7)),
+            "RISO" to listOf(Color(0xFFFF4D8D), Color(0xFF00B8D9), Color(0xFFFFD84D), Color(0xFF6D28D9), Color(0xFFCCFF00)),
+            "CHROME" to listOf(Color(0xFFE5E9F0), Color(0xFFFF4D00), Color(0xFF3B82F6), Color(0xFFCCFF00), Color(0xFF06B6D4))
+        )
+    }
+    val view = LocalView.current
     var showGridPicker by remember { mutableStateOf(false) }
+    var fxPaletteIdx by remember { mutableIntStateOf(0) }
+    var fxSwipeAccum by remember { mutableFloatStateOf(0f) }
     val safeIdx = selectedStyleIdx.coerceIn(0, styles.lastIndex)
+    val activeFxPal = fxPalettes[fxPaletteIdx % fxPalettes.size]
     val latestTelemetry by rememberUpdatedState(telemetry)
 
     var sBass by remember { mutableFloatStateOf(0f) }
@@ -1892,7 +2055,7 @@ fun NeoBrutalCanvasVisualizerStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "FX ${String.format(Locale.US, "%02d", safeIdx + 1)}/24 | ${styles[safeIdx].uppercase(Locale.US)}",
+                    text = "FX ${String.format(Locale.US, "%02d", safeIdx + 1)}/${styles.size} | ${styles[safeIdx].uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
                     maxLines = 1,
@@ -1900,6 +2063,23 @@ fun NeoBrutalCanvasVisualizerStage(
                     modifier = Modifier.weight(1f)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(activeFxPal.second.first())
+                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                            .bouncyClick {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                fxPaletteIdx = (fxPaletteIdx + 1) % fxPalettes.size
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            activeFxPal.first,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                            color = Color(0xFF111111)
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .size(26.dp)
@@ -1951,11 +2131,27 @@ fun NeoBrutalCanvasVisualizerStage(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
+                        .pointerInput(safeIdx, styles.size) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { fxSwipeAccum = 0f },
+                                onHorizontalDrag = { _, drag -> fxSwipeAccum += drag },
+                                onDragEnd = {
+                                    if (fxSwipeAccum > 68f) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onSelectStyle((safeIdx - 1 + styles.size) % styles.size)
+                                    } else if (fxSwipeAccum < -68f) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onSelectStyle((safeIdx + 1) % styles.size)
+                                    }
+                                    fxSwipeAccum = 0f
+                                }
+                            )
+                        }
                         .clickable { onSelectStyle((safeIdx + 1) % styles.size) }
                 ) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val palette = listOf(Color(0xFFCCFF00), Color(0xFFFF9DE2), Color(0xFF7CD4FF), Color(0xFFFFD84D), Color(0xFFC7B8FF))
+                    val palette = activeFxPal.second
 
                     when (safeIdx) {
                         0 -> {
@@ -2187,7 +2383,7 @@ fun NeoBrutalCanvasVisualizerStage(
                             }
                             drawPath(path, Color(0xFFFF4D8D), style = Stroke(width = 6f, cap = StrokeCap.Round))
                         }
-                        else -> {
+                        23 -> {
                             val cols = 8; val rows = 5
                             val cw = size.width / cols; val ch = size.height / rows
                             for (c in 0 until cols) for (r in 0 until rows) {
@@ -2199,17 +2395,130 @@ fun NeoBrutalCanvasVisualizerStage(
                                 }
                             }
                         }
+                        // 25. TWIN ANALOG VU
+                        24 -> {
+                            val gap = 14f
+                            val padX = size.width * 0.06f
+                            val mw = ((size.width - padX * 2f - gap) * 0.5f).coerceAtLeast(40f)
+                            val mh = min(size.height * 0.68f, mw * 0.90f)
+                            val ty = (size.height - mh) * 0.5f
+                            listOf(
+                                (telemetry.leftVu * 0.7f + bass * 0.45f).coerceIn(0.05f, 1f),
+                                (telemetry.rightVu * 0.7f + mid * 0.45f).coerceIn(0.05f, 1f)
+                            ).forEachIndexed { idx, lvl ->
+                                val mx = padX + idx * (mw + gap)
+                                drawRoundRect(palette[idx % palette.size], Offset(mx, ty), Size(mw, mh), CornerRadius(12f, 12f))
+                                drawRoundRect(Color(0xFFFFFDF7), Offset(mx + 7f, ty + 7f), Size(mw - 14f, mh - 14f), CornerRadius(8f, 8f))
+                                val piv = Offset(mx + mw * 0.5f, ty + mh * 0.86f)
+                                val r = min(mw * 0.42f, mh * 0.68f)
+                                val deg = -142f + lvl * 104f
+                                val rad = deg * (PI.toFloat() / 180f)
+                                drawLine(if (lvl > 0.78f) Color(0xFFFF2E55) else Color(0xFF111111), piv, Offset(piv.x + cos(rad) * r, piv.y + sin(rad) * r), strokeWidth = 4f, cap = StrokeCap.Round)
+                                drawCircle(Color(0xFF111111), 7f, piv)
+                            }
+                        }
+                        // 26. PRISM TUNNEL
+                        25 -> {
+                            for (k in 8 downTo 1) {
+                                val z = ((k + (audioAngle / 45f) % 1f) / 8f).coerceIn(0.1f, 1f)
+                                val rw = size.minDimension * (0.14f + z * z * 0.76f)
+                                val rh = rw * 0.72f
+                                rotate(degrees = audioAngle * 0.6f + k * 14f, pivot = Offset(cx, cy)) {
+                                    drawRoundRect(palette[k % palette.size], Offset(cx - rw * 0.5f, cy - rh * 0.5f), Size(rw, rh), CornerRadius(10f, 10f), style = Stroke(3.5f + z * 4.5f))
+                                }
+                            }
+                        }
+                        // 27. SYNTH KEY PULSE
+                        26 -> {
+                            val keys = 12
+                            val padX = size.width * 0.06f
+                            val kw = (size.width - padX * 2f) / keys
+                            val kbTop = size.height * 0.58f
+                            val kh = size.height * 0.34f
+                            for (i in 0 until keys) {
+                                val b = bandAt(i, keys)
+                                val colH = b * (kbTop - size.height * 0.12f)
+                                val x = padX + i * kw + 2f
+                                drawRoundRect(palette[i % palette.size], Offset(x, kbTop - 8f - colH), Size((kw - 4f).coerceAtLeast(4f), colH), CornerRadius(4f, 4f))
+                                drawRoundRect(if (b > 0.42f) palette[i % palette.size] else Color(0xFFFFFDF7), Offset(x, kbTop), Size((kw - 3f).coerceAtLeast(4f), kh), CornerRadius(5f, 5f))
+                            }
+                        }
+                        // 28. SONIC RADAR
+                        else -> {
+                            val rad = size.minDimension * 0.41f
+                            for (ring in 1..4) {
+                                drawCircle(palette[0].copy(alpha = 0.25f), rad * (ring / 4f), Offset(cx, cy), style = Stroke(2f))
+                            }
+                            val sweep = audioAngle * (PI.toFloat() / 180f)
+                            drawLine(palette[0], Offset(cx, cy), Offset(cx + cos(sweep) * rad, cy + sin(sweep) * rad), strokeWidth = 4.5f, cap = StrokeCap.Round)
+                            for (i in 0 until 14) {
+                                val b = bandAt(i, 14)
+                                val a = (i / 14f) * 2f * PI.toFloat()
+                                val d = rad * (0.20f + b * 0.75f)
+                                drawCircle(palette[i % palette.size], 4f + b * 7f, Offset(cx + cos(a) * d, cy + sin(a) * d))
+                            }
+                        }
                     }
                 }
 
                 InStageBrutalGridPicker(
                     visible = showGridPicker,
-                    title = "SELECT VISUALIZER FX (24)",
+                    title = "SELECT VISUALIZER FX (${styles.size})",
                     items = styles,
                     selectedIdx = safeIdx,
                     accentColor = Color(0xFFCCFF00),
                     onSelect = onSelectStyle,
                     onDismiss = { showGridPicker = false }
+                )
+            }
+
+            // Bottom live telemetry strip (BASS / MID / HIGH meters + BPM)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF171822))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    listOf(
+                        "BASS" to (bass to activeFxPal.second[0]),
+                        "MID" to (mid to activeFxPal.second[1]),
+                        "HIGH" to (treble to activeFxPal.second[2])
+                    ).forEach { (lbl, pair) ->
+                        val (lvl, col) = pair
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                lbl,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                color = Color.White.copy(alpha = 0.72f)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(26.dp)
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color(0xFF2B2D3C))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(lvl.coerceIn(0.08f, 1f))
+                                        .fillMaxHeight()
+                                        .background(col)
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = if (isPlaying) "$bpm BPM" else "IDLE",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                    color = Color(0xFFCCFF00)
                 )
             }
         }

@@ -2140,12 +2140,14 @@ private fun RetroMuseRootApp(
                     ) { it } + fadeIn(tween(220)),
                     exit = slideOutVertically(tween(240)) { it } + fadeOut(tween(180))
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(tokens.palette.bg),
-                        contentAlignment = Alignment.TopCenter
+                    OrngBackdrop(
+                        modifier = Modifier.fillMaxSize()
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
                         Box(
                             modifier = Modifier
                                 .widthIn(max = if (isCompact) 740.dp else 1440.dp)
@@ -2353,6 +2355,7 @@ private fun RetroMuseRootApp(
                                 }
                             )
                         }
+                        }
                     }
                 }
 
@@ -2367,13 +2370,15 @@ private fun RetroMuseRootApp(
                     ) { it } + fadeIn(tween(200)),
                     exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160))
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(tokens.palette.bg)
-                            .then(if (isInPipMode) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()),
-                        contentAlignment = Alignment.TopCenter
+                    OrngBackdrop(
+                        modifier = Modifier.fillMaxSize()
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(if (isInPipMode) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
                         Box(
                             modifier = Modifier
                                 .widthIn(max = if (widthSizeClass == WindowWidthSizeClass.Expanded) 1360.dp else 1120.dp)
@@ -2407,6 +2412,7 @@ private fun RetroMuseRootApp(
                                 },
                                 isInPipMode = isInPipMode
                             )
+                        }
                         }
                     }
                 }

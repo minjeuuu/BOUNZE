@@ -57,8 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.orng.audio.AudioTelemetry
 import com.example.orng.data.TrackEntity
 import com.example.orng.data.VisualizerPresetEntity
@@ -169,7 +167,7 @@ fun VisualizerTunerSheetContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "${VisualizerRegistry.totalCombinations} live combos | 26 Brutal Engines",
+                                "${VisualizerRegistry.totalCombinations} live combos | ${VisualizerRegistry.geometries.size} Brutal Engines",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
@@ -420,7 +418,8 @@ fun VisualizerTunerSheetContent(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         favorites.forEach { fav ->
-                            FilterChip(
+                            BrutalVisChip(
+                                label = "FAV | ${fav.name}",
                                 selected = config.geometryId == fav.geometryId && config.motionId == fav.motionId,
                                 onClick = {
                                     onUpdateConfig {
@@ -437,8 +436,7 @@ fun VisualizerTunerSheetContent(
                                             reactivityGain = fav.gain
                                         )
                                     }
-                                },
-                                label = { Text("FAV | ${fav.name}") }
+                                }
                             )
                         }
                     }
@@ -587,15 +585,15 @@ fun VisualizerTunerSheetContent(
                 ),
                 BounzeCoachStep(
                     title = "Instant Random Remix",
-                    description = "Hit SURPRISE ME to roll a new combo from 78,000+ geometries, motions, and brutal palettes!",
+                    description = "Hit SURPRISE ME to roll a new combo from ${VisualizerRegistry.totalCombinations}+ geometries, motions, and brutal palettes!",
                     arrowDirection = CoachArrowDirection.UP_CENTER,
                     badge = "REMIX",
                     anchorId = "coach_vis_surprise",
                     mascotMood = BounzyMood.DISCO_FEVER
                 ),
                 BounzeCoachStep(
-                    title = "26 Neo-Brutalist Engines",
-                    description = "Pick Boombox Sub-Woofer, Brutal Block Stack, Comic Shockwaves, Cassette Deck, Zine Halftone & more!",
+                    title = "${VisualizerRegistry.geometries.size} Neo-Brutalist Engines",
+                    description = "Pick Twin Analog VU, Synth Keys, Prism Tunnel, Boombox Woofer, Comic Shockwaves, Cassette Deck & more!",
                     arrowDirection = CoachArrowDirection.UP_CENTER,
                     badge = "GEOMETRY",
                     anchorId = "coach_vis_geometry",

@@ -55,22 +55,22 @@ data class BounzeAppIconSpec(
 object AppIconSyncBridge {
 
     val all16Icons: List<BounzeAppIconSpec> = listOf(
-        BounzeAppIconSpec("acid_wink", "Acid Mascot", "com.example.MainActivityDefault", "ic_launcher_acid_wink", Color(0xFFFAF4E6)),
-        BounzeAppIconSpec("pink_pop", "Pink Pop", "com.example.MainActivityPinkPop", "ic_launcher_pink_pop", Color(0xFFFF9DE2)),
-        BounzeAppIconSpec("cyan_wave", "Cyan Wave", "com.example.MainActivityCyanWave", "ic_launcher_cyan_wave", Color(0xFF7CD4FF)),
-        BounzeAppIconSpec("obsidian", "Obsidian", "com.example.MainActivityObsidian", "ic_launcher_obsidian", Color(0xFF222430)),
-        BounzeAppIconSpec("poster_gold", "Poster Gold", "com.example.MainActivityPosterGold", "ic_launcher_poster_gold", Color(0xFFFFD84D)),
-        BounzeAppIconSpec("matcha", "Matcha", "com.example.MainActivityMatcha", "ic_launcher_matcha", Color(0xFF8CFF9B)),
-        BounzeAppIconSpec("lavender", "Lavender", "com.example.MainActivityLavender", "ic_launcher_lavender", Color(0xFFC7B8FF)),
-        BounzeAppIconSpec("coral", "Coral", "com.example.MainActivityCoral", "ic_launcher_coral", Color(0xFFFF7A6B)),
-        BounzeAppIconSpec("vinyl", "Vinyl", "com.example.MainActivityVinyl", "ic_launcher_vinyl", Color(0xFF1A1B24)),
-        BounzeAppIconSpec("cyber", "Cyber", "com.example.MainActivityCyber", "ic_launcher_cyber", Color(0xFF00E5FF)),
-        BounzeAppIconSpec("chrome", "Chrome", "com.example.MainActivityChrome", "ic_launcher_chrome", Color(0xFFE5E7EB)),
-        BounzeAppIconSpec("cherry", "Cherry", "com.example.MainActivityCherry", "ic_launcher_cherry", Color(0xFFFF4D6D)),
-        BounzeAppIconSpec("studio", "Studio", "com.example.MainActivityStudio", "ic_launcher_studio", Color(0xFFFFB547)),
-        BounzeAppIconSpec("radio", "Radio", "com.example.MainActivityRadio", "ic_launcher_radio", Color(0xFFFF9F68)),
-        BounzeAppIconSpec("volt", "Volt", "com.example.MainActivityVolt", "ic_launcher_volt", Color(0xFFD6FF33)),
-        BounzeAppIconSpec("note", "Note", "com.example.MainActivityNote", "ic_launcher_note", Color(0xFFA8F5D4))
+        BounzeAppIconSpec("acid_wink", "Acid Face", "com.example.MainActivityDefault", "ic_launcher_acid_wink", Color(0xFFCCFF00)),
+        BounzeAppIconSpec("pink_pop", "Star Pop", "com.example.MainActivityPinkPop", "ic_launcher_pink_pop", Color(0xFFFF85D0)),
+        BounzeAppIconSpec("cyan_wave", "Cyan Shades", "com.example.MainActivityCyanWave", "ic_launcher_cyan_wave", Color(0xFF52CCFF)),
+        BounzeAppIconSpec("obsidian", "Obsidian B", "com.example.MainActivityObsidian", "ic_launcher_obsidian", Color(0xFF0E1017)),
+        BounzeAppIconSpec("poster_gold", "Gold B-Note", "com.example.MainActivityPosterGold", "ic_launcher_poster_gold", Color(0xFFFFD84D)),
+        BounzeAppIconSpec("matcha", "Matcha Zen", "com.example.MainActivityMatcha", "ic_launcher_matcha", Color(0xFFA8E89E)),
+        BounzeAppIconSpec("lavender", "Star Dream", "com.example.MainActivityLavender", "ic_launcher_lavender", Color(0xFFC4A8FF)),
+        BounzeAppIconSpec("coral", "Coral Hype", "com.example.MainActivityCoral", "ic_launcher_coral", Color(0xFFFF6B4A)),
+        BounzeAppIconSpec("vinyl", "Vinyl Press", "com.example.MainActivityVinyl", "ic_launcher_vinyl", Color(0xFF12141E)),
+        BounzeAppIconSpec("cyber", "Cyber Visor", "com.example.MainActivityCyber", "ic_launcher_cyber", Color(0xFF0B1214)),
+        BounzeAppIconSpec("chrome", "Chrome B", "com.example.MainActivityChrome", "ic_launcher_chrome", Color(0xFFE6ECF5)),
+        BounzeAppIconSpec("cherry", "Sonic Heart", "com.example.MainActivityCherry", "ic_launcher_cherry", Color(0xFFFF3366)),
+        BounzeAppIconSpec("studio", "Studio Cans", "com.example.MainActivityStudio", "ic_launcher_studio", Color(0xFF1A1F2E)),
+        BounzeAppIconSpec("radio", "Retro FM", "com.example.MainActivityRadio", "ic_launcher_radio", Color(0xFFFF8C42)),
+        BounzeAppIconSpec("volt", "Volt B-Note", "com.example.MainActivityVolt", "ic_launcher_volt", Color(0xFF111111)),
+        BounzeAppIconSpec("note", "Cobalt B", "com.example.MainActivityNote", "ic_launcher_note", Color(0xFFFAF4E6))
     )
 
     private val bitmapCache = ConcurrentHashMap<String, ImageBitmap>()

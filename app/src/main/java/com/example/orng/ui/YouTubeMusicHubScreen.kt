@@ -2116,7 +2116,304 @@ fun YouTubeMusicHubScreen(
                 }
             }
 
+            // ReChord 2-Column Split Activity Grid inside Explore (Charts)
+            if (section == "CHARTS") {
+                item {
+                    val splitActivities = remember {
+                        listOf(
+                            Quad("CHILL", Icons.Rounded.Spa, "chill vibes indie rnb", Color(0xFF7CD4FF)),
+                            Quad("COMMUTE", Icons.Rounded.Train, "commute indie pop playlist", Color(0xFFFFD84D)),
+                            Quad("ENERGIZE", Icons.Rounded.Bolt, "energize dance pop hits", Color(0xFFCCFF00)),
+                            Quad("FEEL GOOD", Icons.Rounded.AutoAwesome, "feel good happy pop songs", Color(0xFFFF9DE2)),
+                            Quad("PARTY", Icons.Rounded.Celebration, "party club dance anthems", Color(0xFFFF6B4A)),
+                            Quad("ROMANCE", Icons.Rounded.Favorite, "romantic ballad love songs", Color(0xFFC7B8FF))
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "MOODS & ACTIVITIES",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                            color = tokens.palette.ink
+                        )
+                        splitActivities.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                pair.forEach { act ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 3.dp, bottom = 3.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .matchParentSize()
+                                                .offset(x = 3.dp, y = 3.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color(0xFF111111))
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(tokens.palette.surface)
+                                                .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                                .bouncyClick {
+                                                    searchQuery = act.third
+                                                    section = "SEARCH"
+                                                    loadFeed()
+                                                },
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(42.dp)
+                                                    .height(48.dp)
+                                                    .background(act.fourth),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = act.second,
+                                                    contentDescription = act.first,
+                                                    tint = Color(0xFF111111),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(2.dp)
+                                                    .height(48.dp)
+                                                    .background(Color(0xFF111111))
+                                            )
+                                            Text(
+                                                text = act.first,
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black
+                                                ),
+                                                color = tokens.palette.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 10.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (section == "YT_HOME") {
+                // ReChord Editorial "CONTINUE LISTENING" Hero Carousel
+                if (displayedItems.isNotEmpty()) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "CONTINUE LISTENING",
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                color = tokens.palette.ink
+                            )
+                            OrngPillBadge(
+                                text = "QUICK RESUME",
+                                bgColor = Color(0xFFCCFF00),
+                                contentColor = Color(0xFF111111),
+                                useMono = true
+                            )
+                        }
+                    }
+                    item {
+                        val resumePicks = displayedItems.take(6)
+                        val resumeTints = listOf(
+                            Color(0xFFCCFF00), Color(0xFF7CD4FF), Color(0xFFFF9DE2),
+                            Color(0xFFFFD84D), Color(0xFFC7B8FF), Color(0xFF8CFF9B)
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            itemsIndexed(resumePicks, key = { idx, it -> "resume_${idx}_${it.videoId}" }) { idx, pick ->
+                                val tintBg = resumeTints[idx % resumeTints.size]
+                                Box(
+                                    modifier = Modifier
+                                        .width(276.dp)
+                                        .padding(end = 4.dp, bottom = 4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .offset(x = 4.dp, y = 4.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(Color(0xFF111111))
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(tintBg)
+                                            .border(2.5.dp, Color(0xFF111111), RoundedCornerShape(16.dp))
+                                            .bouncyClick { onPlayAudio(pick) }
+                                            .padding(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(76.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(Color(0xFF111111))
+                                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                        ) {
+                                            AsyncImage(
+                                                model = pick.thumbnailUrl,
+                                                contentDescription = pick.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Text(
+                                                text = pick.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black
+                                                ),
+                                                color = Color(0xFF111111),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = pick.artist,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = Color(0xFF222222),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color(0xFF111111))
+                                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.PlayArrow,
+                                                    contentDescription = "Resume",
+                                                    tint = Color(0xFFCCFF00),
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = "RESUME",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = tokens.monoFont,
+                                                        fontWeight = FontWeight.Black,
+                                                        fontSize = 9.5.sp
+                                                    ),
+                                                    color = Color(0xFFCCFF00)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ReChord Bold Flat-Color "FIND YOUR MOOD" Graphic Square Cards
+                item {
+                    Text(
+                        text = "FIND YOUR MOOD",
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                        color = tokens.palette.ink
+                    )
+                }
+                item {
+                    val rechordMoods = remember {
+                        listOf(
+                            Quad("ENERGY", Icons.Rounded.Bolt, "upbeat pop dance energy hits", Color(0xFFCCFF00)),
+                            Quad("RELAX", Icons.Rounded.Spa, "chill acoustic relax lo-fi music", Color(0xFF7CD4FF)),
+                            Quad("FOCUS", Icons.Rounded.CenterFocusStrong, "deep focus instrumental study beats", Color(0xFF2563EB)),
+                            Quad("NIGHT DRIVE", Icons.Rounded.DirectionsCar, "synthwave late night drive music", Color(0xFFC7B8FF)),
+                            Quad("WORKOUT", Icons.Rounded.FitnessCenter, "workout gym hype cardio music", Color(0xFFFF6B4A)),
+                            Quad("SLEEP", Icons.Rounded.Bedtime, "ambient calm sleep piano soundscapes", Color(0xFFFFD84D))
+                        )
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        itemsIndexed(rechordMoods, key = { _, m -> "mood_sq_${m.first}" }) { _, mood ->
+                            val isDarkTile = mood.fourth == Color(0xFF2563EB)
+                            val fg = if (isDarkTile) Color.White else Color(0xFF111111)
+                            Box(
+                                modifier = Modifier
+                                    .size(118.dp)
+                                    .padding(end = 4.dp, bottom = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(x = 4.dp, y = 4.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0xFF111111))
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(mood.fourth)
+                                        .border(2.5.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
+                                        .bouncyClick {
+                                            searchQuery = mood.third
+                                            section = "SEARCH"
+                                            loadFeed()
+                                        }
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Text(
+                                            text = "BOUNZE!",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 8.sp
+                                            ),
+                                            color = fg.copy(alpha = 0.72f)
+                                        )
+                                        Icon(
+                                            imageVector = mood.second,
+                                            contentDescription = mood.first,
+                                            tint = fg,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = mood.first,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = tokens.displayFont,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 13.sp
+                                        ),
+                                        color = fg,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Featured Albums Carousel on YT Music Home
                 if (catalogAlbums.isNotEmpty()) {
                     item {

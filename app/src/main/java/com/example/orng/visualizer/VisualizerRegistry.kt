@@ -82,7 +82,13 @@ object VisualizerRegistry {
         VisualizerGeometry("dot_matrix", "Arcade Dot Matrix"),
         VisualizerGeometry("typo_pulse", "Poster Frame Pulse"),
         VisualizerGeometry("lava_lamp", "Pop Lava Blobs"),
-        VisualizerGeometry("lantern_rain", "Sticker Lantern Rain")
+        VisualizerGeometry("lantern_rain", "Sticker Lantern Rain"),
+        VisualizerGeometry("twin_analog_vu", "Twin Analog VU"),
+        VisualizerGeometry("synth_piano_roll", "Synth Keys Spectrum"),
+        VisualizerGeometry("neon_prism_tunnel", "Brutal Prism Tunnel"),
+        VisualizerGeometry("vinyl_groove_scope", "Spiral Groove Scope"),
+        VisualizerGeometry("acid_radar_sweep", "Sonic Radar Sweep"),
+        VisualizerGeometry("poster_glitch_bars", "Swiss Poster Slices")
     )
 
     val motions: List<VisualizerMotion> = listOf(
@@ -123,6 +129,8 @@ object VisualizerRegistry {
         VisualizerPalette("warm_tangerine", "Warm Tangerine", listOf(Color(0xFFE87338), Color(0xFFFBB38E), Color(0xFFFFD8A8), Color(0xFFF098B5))),
         VisualizerPalette("lilac_dusk", "Lilac Dusk", listOf(Color(0xFF9B6EC6), Color(0xFFD6B9F0), Color(0xFF8E9EEB), Color(0xFFF0B4D8))),
         VisualizerPalette("mono_gallery", "Monochrome Ink", listOf(Color(0xFF1F1F1F), Color(0xFF5E5E5E), Color(0xFF9A9A9A), Color(0xFFD4D4D4))),
+        VisualizerPalette("chrome_hazard", "Chrome Hazard", listOf(Color(0xFFE5E9F0), Color(0xFFFF4D00), Color(0xFFCCFF00), Color(0xFF2563EB))),
+        VisualizerPalette("cobalt_risograph", "Cobalt Risograph", listOf(Color(0xFF1D4ED8), Color(0xFFFF3B8D), Color(0xFFFFE600), Color(0xFF00E5FF))),
         VisualizerPalette("album_art", "Album Art Reactive", listOf(Color(0xFFCCFF00), Color(0xFFFF4D9E), Color(0xFF7CD4FF), Color(0xFFFFD84D)))
     )
 

@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -56,50 +56,23 @@ fun InAppYouTubeOAuthDialog(
     val tokens = LocalOrngTokens.current
     var isLoading by remember { mutableStateOf(true) }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
+        dismissOnClickOutside = false
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF0E1017))
-                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF171A25))
-                    .border(2.dp, Color.Black)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color(0xFFCCFF00))
-                    Text(
-                        text = "IN-APP YOUTUBE MUSIC SYNC",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color.White
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFF5C8A))
-                        .border(2.dp, Color.Black, RoundedCornerShape(8.dp))
-                        .clickable { onDismiss() }
-                        .padding(6.dp)
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.Black)
-                }
-            }
+            BrutalModalTopHeader(
+                title = "IN-APP YOUTUBE MUSIC SYNC",
+                subtitle = "DIRECT ACCOUNT SIGN-IN",
+                headerBg = Color(0xFFCCFF00),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.WINK_GUIDE
+            )
 
             if (isLoading) {
                 LinearProgressIndicator(

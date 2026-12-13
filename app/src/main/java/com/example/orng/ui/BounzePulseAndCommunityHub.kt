@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +56,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -62,8 +66,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.orng.data.ListeningEventEntity
 import com.example.orng.data.TrackEntity
@@ -145,47 +147,27 @@ fun BounzePulseArchiveDialog(
         counts.entries.sortedByDescending { it.value }.take(6)
     }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "PULSE ARCHIVE",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
-                    Text(
-                        text = "Static listening records | ${periods[selectedPeriodIdx].first}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                        color = tokens.palette.inkMuted
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF111111))
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00)) }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+            BrutalModalTopHeader(
+                title = "PULSE ARCHIVE",
+                subtitle = "STATIC LISTENING RECORDS | ${periods[selectedPeriodIdx].first}",
+                headerBg = Color(0xFFFFD84D),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.CELEBRATE
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 periods.forEachIndexed { idx, (label, _) ->
                     val active = selectedPeriodIdx == idx
@@ -318,6 +300,8 @@ fun BounzePulseArchiveDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -378,32 +362,27 @@ fun BounzeSocialAndScrobbleDialog(
     var lfmKey by remember(scrobble.lastFmApiKey) { mutableStateOf(scrobble.lastFmApiKey) }
     var discordHook by remember(scrobble.discordWebhookUrl) { mutableStateOf(scrobble.discordWebhookUrl) }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("BOUNZE! SOCIAL & SCROBBLE", style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                    Text("Profile | Friends | ListenBrainz | Last.fm | Speaker Array", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
-                }
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF111111)).clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00)) }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+            BrutalModalTopHeader(
+                title = "BOUNZE! SOCIAL & SCROBBLE",
+                subtitle = "PROFILE | FRIENDS | LISTENBRAINZ | SPEAKER ARRAY",
+                headerBg = Color(0xFFFF9DE2),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.ROCK_HYPE
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { idx, label ->
                     val sel = activeTab == idx
@@ -584,6 +563,8 @@ fun BounzeSocialAndScrobbleDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -625,27 +606,27 @@ fun BounzeCollectorAndAboutDialog(
         BounzeEcosystemAndCollector.fetchAnnouncements()
     }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("BOUNZE! ECOSYSTEM & ABOUT", style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                    Text("v${BuildConfig.VERSION_NAME} | Developed by Matthew Corpuz", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
-                }
-                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF111111)).clickable { onDismiss() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00))
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
+            BrutalModalTopHeader(
+                title = "BOUNZE! ECOSYSTEM & ABOUT",
+                subtitle = "v${BuildConfig.VERSION_NAME} | DEVELOPED BY MATTHEW CORPUZ",
+                headerBg = Color(0xFFCCFF00),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.WINK_GUIDE
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { idx, label ->
                     val sel = activeTab == idx
@@ -675,7 +656,7 @@ fun BounzeCollectorAndAboutDialog(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/minjeuuu")))
                                 }
                                 CommunityActionBtn("GITHUB REPO", Color.White, Modifier.weight(1f)) {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/minjeuuu/Bounze")))
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/minjeuuu/BOUNZE")))
                                 }
                             }
                         }
@@ -815,6 +796,8 @@ fun BounzeCollectorAndAboutDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -830,9 +813,20 @@ private fun CommunityActionBtn(
     val tokens = LocalOrngTokens.current
     Box(
         modifier = modifier
+            .padding(end = 2.5.dp, bottom = 2.5.dp)
+            .drawBehind {
+                val off = 2.5.dp.toPx()
+                val rad = 10.dp.toPx()
+                drawRoundRect(
+                    color = Color(0xFF111111),
+                    topLeft = Offset(off, off),
+                    size = size,
+                    cornerRadius = CornerRadius(rad, rad)
+                )
+            }
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center

@@ -163,22 +163,22 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid Mascot', desc: 'Acid lime Bounzy with dual pink & cyan headphones on warm cream' },
-    { id: 'pink_pop', name: 'Bubblegum', desc: 'Heart-eyes pop star Bounzy with glossy studio headphones' },
-    { id: 'cyan_wave', name: 'Electric Cyan', desc: 'Beat-reactive Bounzy with equalizer smile & electric glow' },
-    { id: 'obsidian', name: 'Obsidian', desc: 'Stealth dark-mode Bounzy with acid lime outlines & neon visor' },
-    { id: 'poster_gold', name: 'Gold Poster', desc: 'Crowned champion Bounzy on neo-brutal poster gold' },
-    { id: 'matcha', name: 'Matcha Cream', desc: 'Zen leaf sprout Bounzy for chill lo-fi focus sessions' },
-    { id: 'lavender', name: 'Lavender', desc: 'Dreamy late-night Bounzy with crescent moon & starry cheeks' },
-    { id: 'coral', name: 'Sunset Coral', desc: 'Warm sunglasses groove Bounzy on punchy coral backdrop' },
-    { id: 'vinyl', name: 'Vinyl Disc', desc: 'Grooved LP turntable platter with acid label & metallic tonearm' },
-    { id: 'cyber', name: 'Cyber Matrix', desc: 'Neon green terminal audio spectrum matrix bars' },
-    { id: 'chrome', name: 'Y2K Chrome', desc: 'Liquid chrome Y2K four-point star emblem with thick ink border' },
-    { id: 'cherry', name: 'Cherry Soda', desc: 'Twin beamed musical cherries on fizzy cherry red' },
-    { id: 'studio', name: 'Studio Cans', desc: 'Pro over-ear audiophile headphones with acid lime earpads' },
-    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with telescopic antenna & speaker grille' },
-    { id: 'volt', name: 'High Voltage', desc: 'Electric acid lightning bolt stamp on jet black' },
-    { id: 'note', name: 'Hi-Res Note', desc: 'Chunky Neo-Brutalist beamed eighth note on warm cream' }
+    { id: 'acid_wink', name: 'Acid Face', desc: 'Full-face acid lime Bounzy wink filling the adaptive icon with dual pink & cyan studio pads' },
+    { id: 'pink_pop', name: 'Star Pop', desc: 'Full-face bubblegum pink Bounzy with oversized lime & gold star eyes' },
+    { id: 'cyan_wave', name: 'Cyan Shades', desc: 'Full-face electric cyan Bounzy rocking bold Neo-Brutal studio sunglasses' },
+    { id: 'obsidian', name: 'Obsidian B', desc: 'Signature B-Note music monogram in acid lime with electric pink offset shadow on deep obsidian' },
+    { id: 'poster_gold', name: 'Gold B-Note', desc: 'Jet-ink B-Note monogram with Play counter & coral shadow on Swiss poster gold' },
+    { id: 'matcha', name: 'Matcha Zen', desc: 'Full-face peaceful closed-eye matcha Bounzy with leaf sprout for lo-fi sessions' },
+    { id: 'lavender', name: 'Star Dream', desc: 'Full-face dreamy lavender Bounzy with twinkling starlight eyes & humming grin' },
+    { id: 'coral', name: 'Coral Hype', desc: 'Full-face singing coral Bounzy with fierce brows & lightning cheek stamp' },
+    { id: 'vinyl', name: 'Vinyl Press', desc: 'Oversized grooved LP platter with acid lime center label & brushed tonearm' },
+    { id: 'cyber', name: 'Cyber Visor', desc: 'Full-face dark carbon Bounzy with glowing acid LED visor & neon EQ smile' },
+    { id: 'chrome', name: 'Chrome B', desc: 'Glossy metallic white B-Note monogram with hazard orange Play counter on studio chrome' },
+    { id: 'cherry', name: 'Sonic Heart', desc: 'Neo-Brutalist framed white heart pulsing with a hot-pink live audio waveform' },
+    { id: 'studio', name: 'Studio Cans', desc: 'Pro over-ear audiophile headphones framing a 5-bar live acid & pink spectrum' },
+    { id: 'radio', name: 'Retro FM', desc: 'Industrial pocket FM broadcast receiver with yellow tuner dial & telescoping antenna' },
+    { id: 'volt', name: 'Volt B-Note', desc: 'High-voltage acid lime B-Note monogram with cyan shadow & spark on pitch black' },
+    { id: 'note', name: 'Cobalt B', desc: 'International cobalt B-Note music monogram with acid lime shadow on risograph cream' }
   ];
 
   let activeSkinIdx = 0;

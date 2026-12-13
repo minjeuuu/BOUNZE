@@ -232,22 +232,22 @@ private data class AppIconPreset(
 )
 
 private val bounzeAppIconPresets = listOf(
-    AppIconPreset("acid_wink", "MainActivityDefault", "Acid Mascot", Color(0xFFFAF4E6), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("pink_pop", "MainActivityPinkPop", "Bubblegum", Color(0xFFFF9DE2), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("cyan_wave", "MainActivityCyanWave", "Electric Cyan", Color(0xFF7CD4FF), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian", Color(0xFF11131C), Color(0xFFCCFF00), Color(0xFFCCFF00), true, true),
-    AppIconPreset("poster_gold", "MainActivityPosterGold", "Gold Poster", Color(0xFFFFD84D), Color(0xFF111111), Color(0xFF111111), true, false),
-    AppIconPreset("matcha_cream", "MainActivityMatcha", "Matcha Cream", Color(0xFFB7F0B1), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("lavender_dream", "MainActivityLavender", "Lavender", Color(0xFFC7B8FF), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("sunset_coral", "MainActivityCoral", "Sunset Coral", Color(0xFFFF785A), Color(0xFF111111), Color(0xFF111111), true, false),
-    AppIconPreset("vinyl_classic", "MainActivityVinyl", "Vinyl Disc", Color(0xFF141620), Color(0xFFFFD84D), Color(0xFFFFD84D), false, false, Icons.Rounded.Album),
-    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Matrix", Color(0xFF0A1410), Color(0xFF00FF85), Color(0xFF00FF85), false, false, Icons.Rounded.GraphicEq),
-    AppIconPreset("y2k_chrome", "MainActivityChrome", "Y2K Chrome", Color(0xFFE5ECF6), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.AutoAwesome),
-    AppIconPreset("cherry_soda", "MainActivityCherry", "Cherry Soda", Color(0xFFFF4D6D), Color(0xFF111111), Color(0xFFFFFFFF), false, false, Icons.Rounded.Favorite),
-    AppIconPreset("studio_cans", "MainActivityStudio", "Studio Cans", Color(0xFF1F2433), Color(0xFF7CD4FF), Color(0xFF7CD4FF), false, false, Icons.Rounded.Headphones),
-    AppIconPreset("fm_radio", "MainActivityRadio", "Retro FM", Color(0xFFFF9F68), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.Radio),
-    AppIconPreset("volt_bolt", "MainActivityVolt", "High Voltage", Color(0xFF111111), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Bolt),
-    AppIconPreset("hires_note", "MainActivityNote", "Hi-Res Note", Color(0xFFFFFBF0), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.MusicNote)
+    AppIconPreset("acid_wink", "MainActivityDefault", "Acid Face", Color(0xFFCCFF00), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("pink_pop", "MainActivityPinkPop", "Star Pop", Color(0xFFFF85D0), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("cyan_wave", "MainActivityCyanWave", "Cyan Shades", Color(0xFF52CCFF), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian B", Color(0xFF0E1017), Color(0xFFCCFF00), Color(0xFFCCFF00), true, true),
+    AppIconPreset("poster_gold", "MainActivityPosterGold", "Gold B-Note", Color(0xFFFFD84D), Color(0xFF111111), Color(0xFF111111), true, false),
+    AppIconPreset("matcha_cream", "MainActivityMatcha", "Matcha Zen", Color(0xFFA8E89E), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("lavender_dream", "MainActivityLavender", "Star Dream", Color(0xFFC4A8FF), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("sunset_coral", "MainActivityCoral", "Coral Hype", Color(0xFFFF6B4A), Color(0xFF111111), Color(0xFF111111), true, false),
+    AppIconPreset("vinyl_classic", "MainActivityVinyl", "Vinyl Press", Color(0xFF12141E), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Album),
+    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Visor", Color(0xFF0B1214), Color(0xFF00FF87), Color(0xFF00FF87), false, false, Icons.Rounded.GraphicEq),
+    AppIconPreset("y2k_chrome", "MainActivityChrome", "Chrome B", Color(0xFFE6ECF5), Color(0xFF111318), Color(0xFF111318), false, false, Icons.Rounded.AutoAwesome),
+    AppIconPreset("cherry_soda", "MainActivityCherry", "Sonic Heart", Color(0xFFFF3366), Color(0xFF111111), Color(0xFFFFFFFF), false, false, Icons.Rounded.Favorite),
+    AppIconPreset("studio_cans", "MainActivityStudio", "Studio Cans", Color(0xFF1A1F2E), Color(0xFF7CD4FF), Color(0xFF7CD4FF), false, false, Icons.Rounded.Headphones),
+    AppIconPreset("fm_radio", "MainActivityRadio", "Retro FM", Color(0xFFFF8C42), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.Radio),
+    AppIconPreset("volt_bolt", "MainActivityVolt", "Volt B-Note", Color(0xFF111111), Color(0xFFCCFF00), Color(0xFFCCFF00), false, false, Icons.Rounded.Bolt),
+    AppIconPreset("hires_note", "MainActivityNote", "Cobalt B", Color(0xFFFAF4E6), Color(0xFF1D4ED8), Color(0xFF1D4ED8), false, false, Icons.Rounded.MusicNote)
 )
 
 private val audiophileDspProfiles = listOf(
@@ -548,11 +548,14 @@ fun rememberSafeEdgeTopPadding(): Dp {
  * Explicitly configures `fitInsetsTypes = 0` and `setFitInsetsIgnoringVisibility(true)` on API 30+
  * so the Android WindowManager never insets or cuts off the top of the dialog below the status bar.
  */
+private val LocalInsideCompactModalCard = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 fun BounzeFullBleedDialog(
     onDismissRequest: () -> Unit,
     lightStatusBarIcons: Boolean? = null,
     compactCardMaxWidth: Dp? = null,
+    dismissOnClickOutside: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
@@ -561,7 +564,8 @@ fun BounzeFullBleedDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = dismissOnClickOutside
         )
     ) {
         val view = LocalView.current
@@ -573,6 +577,8 @@ fun BounzeFullBleedDialog(
                 w.setGravity(Gravity.FILL)
                 w.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
                 w.decorView.setPadding(0, 0, 0, 0)
+                @Suppress("DEPRECATION")
+                w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                 w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 w.addFlags(
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -609,11 +615,11 @@ fun BounzeFullBleedDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x9A0A0A10))
+                        .background(Color(0xA608090F))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = onDismissRequest
+                            onClick = { if (dismissOnClickOutside) onDismissRequest() }
                         )
                         .statusBarsPadding()
                         .navigationBarsPadding()
@@ -625,21 +631,38 @@ fun BounzeFullBleedDialog(
                         modifier = Modifier
                             .widthIn(max = compactCardMaxWidth!!)
                             .fillMaxWidth()
-                            .heightIn(max = 680.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(22.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {}
-                            )
+                            .heightIn(max = 720.dp)
+                            .padding(end = 6.dp, bottom = 6.dp)
                     ) {
-                        content()
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .offset(x = 6.dp, y = 6.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color(0xFF111111))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .border(2.8.dp, Color(0xFF111111), RoundedCornerShape(22.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {}
+                                )
+                        ) {
+                            androidx.compose.runtime.CompositionLocalProvider(LocalInsideCompactModalCard provides true) {
+                                content()
+                            }
+                        }
                     }
                 }
             } else {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    content()
+                androidx.compose.runtime.CompositionLocalProvider(LocalInsideCompactModalCard provides false) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        content()
+                    }
                 }
             }
         }
@@ -656,77 +679,102 @@ fun BrutalModalTopHeader(
     mascotMood: BounzyMood? = null
 ) {
     val tokens = LocalOrngTokens.current
-    val safeTop = rememberSafeEdgeTopPadding()
+    val insideCompactCard = LocalInsideCompactModalCard.current
+    val safeTop = if (insideCompactCard) 0.dp else rememberSafeEdgeTopPadding()
     val isDarkHeader = headerBg.luminance() < 0.35f
     val primaryInk = if (isDarkHeader) Color.White else Color(0xFF111111)
     val secondaryInk = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFF282433)
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(headerBg)
     ) {
-        Spacer(modifier = Modifier.fillMaxWidth().height(safeTop))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            NeoBrutalCircleButton(
-                onClick = onClose,
-                bgColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFF111111),
-                size = 42.dp
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Close",
-                    tint = if (isDarkHeader) Color(0xFF111111) else Color(0xFFCCFF00),
-                    modifier = Modifier.size(20.dp)
-                )
+        // Subtle Neo-Brutalist risograph halftone dot texture along header right edge
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val dotColor = if (isDarkHeader) Color.White.copy(alpha = 0.08f) else Color(0xFF111111).copy(alpha = 0.08f)
+            val step = 11.dp.toPx()
+            val startX = size.width * 0.58f
+            var y = step * 0.6f
+            var row = 0
+            while (y < size.height - 4.dp.toPx()) {
+                var x = startX + if (row % 2 == 0) 0f else step * 0.5f
+                while (x < size.width - 4.dp.toPx()) {
+                    val weight = ((x - startX) / (size.width - startX)).coerceIn(0f, 1f)
+                    drawCircle(dotColor, radius = (1.1f + weight * 1.3f).dp.toPx(), center = Offset(x, y))
+                    x += step
+                }
+                y += step
+                row++
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = tokens.displayFont,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.4.sp
-                    ),
-                    color = primaryInk,
-                    softWrap = true
-                )
-                if (subtitle.isNotBlank()) {
+        }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (safeTop > 0.dp) {
+                Spacer(modifier = Modifier.fillMaxWidth().height(safeTop))
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                NeoBrutalCircleButton(
+                    onClick = onClose,
+                    bgColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFF111111),
+                    size = 42.dp
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = if (isDarkHeader) Color(0xFF111111) else Color(0xFFCCFF00),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = tokens.displayFont,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.4.sp
                         ),
-                        color = secondaryInk,
-                        softWrap = true
+                        color = primaryInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = secondaryInk,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (trailingAction != null) {
+                    trailingAction.invoke()
+                } else if (mascotMood != null) {
+                    BounzeMascotCanvas(
+                        mood = mascotMood,
+                        accentColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFFFFD84D),
+                        secondaryColor = Color(0xFFFF4D9E),
+                        forceLightRim = isDarkHeader,
+                        modifier = Modifier.size(40.dp)
                     )
                 }
             }
-            if (trailingAction != null) {
-                trailingAction.invoke()
-            } else if (mascotMood != null) {
-                BounzeMascotCanvas(
-                    mood = mascotMood,
-                    accentColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFFFFD84D),
-                    secondaryColor = Color(0xFFFF4D9E),
-                    forceLightRim = isDarkHeader,
-                    modifier = Modifier.size(38.dp)
-                )
-            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color(0xFF111111))
+            )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(Color(0xFF111111))
-        )
     }
 }
 

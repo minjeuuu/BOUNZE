@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -67,8 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.orng.audio.AudioAnalysisBus
 import com.example.orng.audio.AudioFidelityTier
 import com.example.orng.audio.AudioHapticsMode
@@ -114,52 +115,27 @@ fun BounzeSignalPathDialog(
     var verifying by remember { mutableStateOf(false) }
     var verifyReport by remember { mutableStateOf<LosslessVerificationReport?>(null) }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "LIVE AUDIO SIGNAL PATH",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
-                    Text(
-                        text = "${signalPath.fidelityTier.label} | SCORE ${signalPath.fidelityScore}/100",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = tokens.palette.inkMuted
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF111111))
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00))
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
+            BrutalModalTopHeader(
+                title = "LIVE AUDIO SIGNAL PATH",
+                subtitle = "${signalPath.fidelityTier.label} | SCORE ${signalPath.fidelityScore}/100",
+                headerBg = Color(0xFFCCFF00),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.DJ_SCRATCH
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             val tierBg = Color(signalPath.fidelityTier.accentHex)
 
             Column(
@@ -361,6 +337,8 @@ fun BounzeSignalPathDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -406,49 +384,27 @@ fun BounzeAudiophileProLabDialog(
     val tapTimes = remember { mutableStateListOf<Long>() }
     var tappedBpm by remember { mutableFloatStateOf(0f) }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "AUDIOPHILE PRO LAB",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
-                    Text(
-                        text = "AutoEQ | 4-Stem Mixer | A-B Loop | Haptics | Theory",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                        color = tokens.palette.inkMuted
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF111111))
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00))
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+            BrutalModalTopHeader(
+                title = "AUDIOPHILE PRO LAB",
+                subtitle = "AUTOEQ | 4-STEM | A-B LOOP | HAPTICS | THEORY",
+                headerBg = Color(0xFF7CD4FF),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.DJ_SCRATCH
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1018,6 +974,8 @@ fun BounzeAudiophileProLabDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -1052,51 +1010,27 @@ fun BounzeLyricsTimingAndVocabDialog(
     var lookupResult by remember { mutableStateOf<LyricWordDefinition?>(null) }
     var flashcards by remember { mutableStateOf(BounzeDictionaryAndFlashcardEngine.loadFlashcards(context)) }
 
-    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(tokens.palette.bg)
-                .navigationBarsPadding()
-                .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
-        ) {
-            Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "LYRICS STUDIO & DICTIONARY",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
-                    Text(
-                        text = "${track.title} | ${track.artist}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                        color = tokens.palette.inkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF111111))
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xFFCCFF00))
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
+            BrutalModalTopHeader(
+                title = "LYRICS TIMING STUDIO",
+                subtitle = "${track.title.uppercase(Locale.US)} | ${track.artist.uppercase(Locale.US)}",
+                headerBg = Color(0xFFFFD84D),
+                onClose = onDismiss,
+                mascotMood = BounzyMood.SINGING_KARAOKE
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 12.dp)
+            ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { idx, label ->
                     val selected = activeTab == idx
@@ -1487,6 +1421,8 @@ fun BounzeLyricsTimingAndVocabDialog(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -1554,9 +1490,20 @@ private fun NeoLabBtn(
     val tokens = LocalOrngTokens.current
     Box(
         modifier = modifier
+            .padding(end = 2.5.dp, bottom = 2.5.dp)
+            .drawBehind {
+                val off = 2.5.dp.toPx()
+                val rad = 10.dp.toPx()
+                drawRoundRect(
+                    color = Color(0xFF111111),
+                    topLeft = Offset(off, off),
+                    size = size,
+                    cornerRadius = CornerRadius(rad, rad)
+                )
+            }
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center

@@ -132,7 +132,7 @@ fun VisualizerCanvas(
         val center = Offset(cx + motionOffset.x, cy + motionOffset.y)
         val itemCount = (10 + (config.density * 24).toInt()).coerceIn(8, 34)
 
-        // 1. Neo-Brutalism Print-Zine Graphic Backdrop (Drafting Grid + Corner Halftone + Registration Crosshairs)
+        // 1. Neo-Brutalism Print-Zine Graphic Backdrop (Drafting Grid + Corner Halftone + Registration Crosshairs + Touch Burst + Stereo Rail)
         drawNeoBrutalBackdrop(
             colors = paletteColors,
             w = w,
@@ -141,10 +141,13 @@ fun VisualizerCanvas(
             energy = energy,
             shockwave = shockwave,
             glowStrength = config.glowSoftness,
-            isDarkStage = isDarkStage
+            isDarkStage = isDarkStage,
+            leftVu = telemetry.leftVu,
+            rightVu = telemetry.rightVu,
+            touchPoint = touchPoint
         )
 
-        // 2. Active Neo-Brutalist Geometry Renderer (All 26 Styles!)
+        // 2. Active Neo-Brutalist Geometry Renderer (All 32 Flagship Styles!)
         rotate(degrees = rotationDeg, pivot = center) {
             when (config.geometryId) {
                 "floating_bars" -> drawBrutalBars(bins, peaks, paletteColors, w, h, energy, itemCount, config)
@@ -173,6 +176,12 @@ fun VisualizerCanvas(
                 "typo_pulse" -> drawPosterFramePulse(bins, paletteColors, center, minDim * zoomScale, energy, trackTitle.length)
                 "lava_lamp" -> drawPopLavaBlobs(bins, paletteColors, w, h, phase, energy)
                 "lantern_rain" -> drawStickerLanternRain(bins, paletteColors, w, h, phase, energy, itemCount)
+                "twin_analog_vu" -> drawTwinAnalogVuDeck(telemetry.leftVu, telemetry.rightVu, bins, paletteColors, w, h, energy)
+                "synth_piano_roll" -> drawSynthKeysSpectrum(bins, peaks, paletteColors, w, h, energy)
+                "neon_prism_tunnel" -> drawBrutalPrismTunnel(bins, paletteColors, center, minDim * zoomScale, phase, energy, shockwave)
+                "vinyl_groove_scope" -> drawSpiralGrooveScope(bins, telemetry.waveform, paletteColors, center, minDim * zoomScale, phase, energy)
+                "acid_radar_sweep" -> drawSonicRadarSweep(bins, paletteColors, center, minDim * zoomScale, phase, energy)
+                "poster_glitch_bars" -> drawSwissPosterSlices(bins, peaks, paletteColors, w, h, phase, energy, shockwave)
                 else -> drawBrutalBars(bins, peaks, paletteColors, w, h, energy, itemCount, config)
             }
         }
@@ -187,7 +196,10 @@ private fun DrawScope.drawNeoBrutalBackdrop(
     energy: Float,
     shockwave: Float,
     glowStrength: Float,
-    isDarkStage: Boolean
+    isDarkStage: Boolean,
+    leftVu: Float,
+    rightVu: Float,
+    touchPoint: Offset?
 ) {
     val gridInk = if (isDarkStage) Color.White.copy(alpha = 0.08f) else BrutalInk.copy(alpha = 0.08f)
     val gridStep = 28.dp.toPx().coerceAtLeast(24f)
@@ -257,6 +269,22 @@ private fun DrawScope.drawNeoBrutalBackdrop(
     ).forEach { (pt, dir) ->
         drawLine(markCol, pt, Offset(pt.x + dir.x * len, pt.y), strokeWidth = 2.4f)
         drawLine(markCol, pt, Offset(pt.x, pt.y + dir.y * len), strokeWidth = 2.4f)
+    }
+
+    // Twin bottom stereo VU energy micro-rails
+    val railY = h - 9f
+    val halfW = (w * 0.42f).coerceAtLeast(24f)
+    val lLen = (halfW * (leftVu * (0.75f + energy * 0.45f)).coerceIn(0.06f, 1f))
+    val rLen = (halfW * (rightVu * (0.75f + energy * 0.45f)).coerceIn(0.06f, 1f))
+    drawLine(colors[0].copy(alpha = 0.78f), Offset(w * 0.5f - 6f, railY), Offset(w * 0.5f - 6f - lLen, railY), strokeWidth = 4.2f, cap = StrokeCap.Round)
+    drawLine(colors[1 % colors.size].copy(alpha = 0.78f), Offset(w * 0.5f + 6f, railY), Offset(w * 0.5f + 6f + rLen, railY), strokeWidth = 4.2f, cap = StrokeCap.Round)
+
+    // Interactive touch comic ripple burst
+    if (touchPoint != null) {
+        val pulseR = 26f + (sin(phase * 9f) * 8f) + energy * 24f
+        drawCircle(BrutalInk, pulseR, touchPoint + Offset(3f, 3f), style = Stroke(4f))
+        drawCircle(colors[0], pulseR, touchPoint, style = Stroke(3.6f))
+        drawCircle(colors[1 % colors.size].copy(alpha = 0.55f), pulseR * 1.48f, touchPoint, style = Stroke(2.2f))
     }
 }
 
@@ -1169,5 +1197,309 @@ private fun DrawScope.drawStickerLanternRain(
         drawRoundRect(colors[i % colors.size], tl, dim, cr)
         drawRoundRect(BrutalInk, tl, dim, cr, style = Stroke(3f))
         drawLine(BrutalInk, Offset(tl.x + 5f, tl.y + dim.height * 0.32f), Offset(tl.x + dim.width - 5f, tl.y + dim.height * 0.32f), strokeWidth = 2f)
+    }
+}
+
+// 27. TWIN ANALOG VU METERS | Heavy Neo-Brutal dual studio meters with live sweeping needles & overload LEDs
+private fun DrawScope.drawTwinAnalogVuDeck(
+    leftVu: Float,
+    rightVu: Float,
+    bins: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    energy: Float
+) {
+    val gap = (w * 0.045f).coerceAtLeast(12f)
+    val padX = w * 0.07f
+    val meterW = ((w - padX * 2f - gap) * 0.5f).coerceAtLeast(48f)
+    val meterH = (min(h * 0.56f, meterW * 0.86f)).coerceAtLeast(52f)
+    val topY = (h - meterH) * 0.5f
+    val bassAvg = bins.take(4).average().toFloat()
+    val midAvg = bins.drop(6).take(6).average().toFloat()
+    val levels = listOf(
+        (leftVu * 0.72f + bassAvg * 0.45f * energy).coerceIn(0.05f, 1.0f),
+        (rightVu * 0.72f + midAvg * 0.45f * energy).coerceIn(0.05f, 1.0f)
+    )
+
+    levels.forEachIndexed { idx, level ->
+        val x = padX + idx * (meterW + gap)
+        val tl = Offset(x, topY)
+        val sz = Size(meterW, meterH)
+        val cr = CornerRadius(14f, 14f)
+
+        // Brutal ink drop shadow + anodized console bezel
+        drawRoundRect(BrutalInk, tl + Offset(6f, 6f), sz, cr)
+        drawRoundRect(colors[idx % colors.size], tl, sz, cr)
+        drawRoundRect(BrutalInk, tl, sz, cr, style = Stroke(4f))
+
+        // Warm backlit cream meter face
+        val inset = 9f
+        val faceTl = Offset(x + inset, topY + inset)
+        val faceSz = Size((meterW - inset * 2f).coerceAtLeast(24f), (meterH - inset * 2f).coerceAtLeast(24f))
+        drawRoundRect(BrutalCream, faceTl, faceSz, CornerRadius(8f, 8f))
+        drawRoundRect(BrutalInk, faceTl, faceSz, CornerRadius(8f, 8f), style = Stroke(2.6f))
+
+        // Meter pivot & calibrated dB scale ticks (-20dB to +3dB red zone)
+        val pivot = Offset(x + meterW * 0.5f, topY + meterH * 0.88f)
+        val arcR = min(faceSz.width * 0.46f, faceSz.height * 0.72f)
+        for (tick in 0..10) {
+            val t = tick / 10f
+            val deg = -142f + t * 104f
+            val rad = deg * (PI.toFloat() / 180f)
+            val isRed = t >= 0.72f
+            val tickCol = if (isRed) Color(0xFFFF2E55) else BrutalInk
+            val inner = if (tick % 2 == 0) arcR * 0.80f else arcR * 0.88f
+            drawLine(
+                color = tickCol,
+                start = Offset(pivot.x + cos(rad) * inner, pivot.y + sin(rad) * inner),
+                end = Offset(pivot.x + cos(rad) * arcR, pivot.y + sin(rad) * arcR),
+                strokeWidth = if (isRed) 3.4f else 2.2f,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Peak overload LED in upper corner
+        val peakHot = level > 0.76f
+        val ledCenter = Offset(x + meterW - inset - 11f, topY + inset + 11f)
+        drawCircle(if (peakHot) Color(0xFFFF2E55) else Color(0xFF4A4D58), 5.5f, ledCenter)
+        drawCircle(BrutalInk, 5.5f, ledCenter, style = Stroke(2f))
+
+        // Sweeping studio needle
+        val needleDeg = -142f + level * 104f
+        val needleRad = needleDeg * (PI.toFloat() / 180f)
+        val tip = Offset(pivot.x + cos(needleRad) * (arcR * 0.94f), pivot.y + sin(needleRad) * (arcR * 0.94f))
+        drawLine(BrutalInk.copy(alpha = 0.28f), pivot + Offset(3f, 2f), tip + Offset(3f, 2f), strokeWidth = 4.5f, cap = StrokeCap.Round)
+        drawLine(if (peakHot) Color(0xFFFF2E55) else BrutalInk, pivot, tip, strokeWidth = 3.8f, cap = StrokeCap.Round)
+        drawCircle(colors[(idx + 1) % colors.size], 9f, pivot)
+        drawCircle(BrutalInk, 9f, pivot, style = Stroke(3f))
+    }
+}
+
+// 28. SYNTH KEYS & SPECTRUM | Live 2-octave Neo-Brutal synth keyboard lighting up with rising EQ towers
+private fun DrawScope.drawSynthKeysSpectrum(
+    bins: List<Float>,
+    peaks: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    energy: Float
+) {
+    val whiteCount = 14
+    val padX = w * 0.06f
+    val kbW = w - padX * 2f
+    val keyW = kbW / whiteCount
+    val keyH = (h * 0.34f).coerceAtLeast(42f)
+    val kbTop = h * 0.56f
+
+    // Upper spectrum towers aligned with every synth key
+    for (i in 0 until whiteCount) {
+        val amp = (bins[i % bins.size] * (0.72f + energy * 0.45f)).coerceIn(0.08f, 1f)
+        val pk = (peaks[i % peaks.size] * (0.72f + energy * 0.45f)).coerceIn(0.08f, 1f)
+        val maxColH = (kbTop - h * 0.14f).coerceAtLeast(24f)
+        val colH = amp * maxColH
+        val x = padX + i * keyW + 3f
+        val bw = (keyW - 6f).coerceAtLeast(5f)
+        val y = kbTop - 10f - colH
+        val col = colors[i % colors.size]
+        drawRoundRect(BrutalInk, Offset(x + 3f, y + 3f), Size(bw, colH), CornerRadius(4f, 4f))
+        drawRoundRect(col, Offset(x, y), Size(bw, colH), CornerRadius(4f, 4f))
+        drawRoundRect(BrutalInk, Offset(x, y), Size(bw, colH), CornerRadius(4f, 4f), style = Stroke(2.2f))
+
+        val pkY = (kbTop - 16f - pk * maxColH).coerceAtLeast(10f)
+        drawRect(BrutalCream, Offset(x, pkY), Size(bw, 4.5f))
+        drawRect(BrutalInk, Offset(x, pkY), Size(bw, 4.5f), style = Stroke(1.6f))
+    }
+
+    // Keyboard tray shadow + frame
+    drawRoundRect(BrutalInk, Offset(padX + 5f, kbTop + 5f), Size(kbW, keyH), CornerRadius(10f, 10f))
+
+    // White keys
+    for (i in 0 until whiteCount) {
+        val x = padX + i * keyW
+        val active = bins[i % bins.size] > 0.38f
+        val pressY = if (active) 4f else 0f
+        val keyFill = if (active) colors[i % colors.size] else BrutalCream
+        drawRoundRect(keyFill, Offset(x, kbTop + pressY), Size(keyW - 1.5f, keyH - pressY), CornerRadius(6f, 6f))
+        drawRoundRect(BrutalInk, Offset(x, kbTop + pressY), Size(keyW - 1.5f, keyH - pressY), CornerRadius(6f, 6f), style = Stroke(2.5f))
+    }
+
+    // Black sharp/flat keys (C#, D#, F#, G#, A# across 2 octaves)
+    val blackPattern = setOf(0, 1, 3, 4, 5)
+    for (i in 0 until whiteCount - 1) {
+        if ((i % 7) in blackPattern) {
+            val bx = padX + (i + 1) * keyW - keyW * 0.32f
+            val bw = keyW * 0.64f
+            val bh = keyH * 0.58f
+            val hit = bins[(i + 7) % bins.size] > 0.44f
+            drawRoundRect(if (hit) colors[(i + 1) % colors.size] else BrutalInk, Offset(bx, kbTop), Size(bw, bh), CornerRadius(4f, 4f))
+            drawRoundRect(BrutalInk, Offset(bx, kbTop), Size(bw, bh), CornerRadius(4f, 4f), style = Stroke(2.2f))
+        }
+    }
+}
+
+// 29. BRUTAL PRISM TUNNEL | 3D receding brutalist corridor pulsing to BPM & bass drops
+private fun DrawScope.drawBrutalPrismTunnel(
+    bins: List<Float>,
+    colors: List<Color>,
+    center: Offset,
+    minDim: Float,
+    phase: Float,
+    energy: Float,
+    shockwave: Float
+) {
+    val frames = 9
+    for (i in frames downTo 1) {
+        val z = ((i.toFloat() + (phase * 1.8f % 1f)) / frames.toFloat()).coerceIn(0.08f, 1.0f)
+        val scale = z * z
+        val rw = minDim * (0.14f + scale * 0.72f) * (1f + shockwave * 0.14f)
+        val rh = minDim * (0.10f + scale * 0.56f) * (1f + bins[i % bins.size] * 0.12f * energy)
+        val rot = (phase * 16f + i * 11f) * (if (i % 2 == 0) 1f else -0.6f)
+        val col = colors[i % colors.size]
+        rotate(degrees = rot, pivot = center) {
+            val tl = Offset(center.x - rw * 0.5f, center.y - rh * 0.5f)
+            drawRoundRect(BrutalInk, tl + Offset(4f, 4f), Size(rw, rh), CornerRadius(10f, 10f), style = Stroke(5.5f))
+            drawRoundRect(col, tl, Size(rw, rh), CornerRadius(10f, 10f), style = Stroke(4f + scale * 4f))
+        }
+    }
+    // Core beat beacon diamond
+    val core = minDim * (0.06f + energy * 0.05f)
+    val diamond = Path().apply {
+        moveTo(center.x, center.y - core)
+        lineTo(center.x + core, center.y)
+        lineTo(center.x, center.y + core)
+        lineTo(center.x - core, center.y)
+        close()
+    }
+    drawPath(diamond, colors[0])
+    drawPath(diamond, BrutalInk, style = Stroke(3.5f))
+}
+
+// 30. SPIRAL GROOVE SCOPE | Radial vinyl groove oscilloscope spiraling from an ink-bordered center label
+private fun DrawScope.drawSpiralGrooveScope(
+    bins: List<Float>,
+    waveform: List<Float>,
+    colors: List<Color>,
+    center: Offset,
+    minDim: Float,
+    phase: Float,
+    energy: Float
+) {
+    val maxR = minDim * 0.42f
+    val minR = minDim * 0.11f
+    val turns = 4.5f
+    val samples = 140
+    val path = Path()
+    for (i in 0..samples) {
+        val t = i.toFloat() / samples
+        val angle = t * turns * 2f * PI.toFloat() + phase * 1.4f
+        val binAmp = bins[i % bins.size]
+        val waveAmp = if (waveform.isNotEmpty()) waveform[i % waveform.size] else 0f
+        val ripple = (binAmp * 14f + waveAmp * 10f) * energy
+        val r = (minR + t * (maxR - minR) + ripple).coerceAtLeast(minR * 0.8f)
+        val pt = Offset(center.x + cos(angle) * r, center.y + sin(angle) * r)
+        if (i == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
+    }
+    drawPath(path, BrutalInk, style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, colors[0], style = Stroke(width = 3.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+    // Center record label + spindle
+    drawCircle(BrutalInk, minR, center + Offset(4f, 4f))
+    drawCircle(colors[1 % colors.size], minR, center)
+    drawCircle(BrutalInk, minR, center, style = Stroke(3.8f))
+    drawCircle(BrutalCream, minR * 0.28f, center)
+    drawCircle(BrutalInk, minR * 0.28f, center, style = Stroke(2.4f))
+}
+
+// 31. SONIC RADAR SWEEP | Industrial sonar screen with sweeping wedge & echoing FFT target blips
+private fun DrawScope.drawSonicRadarSweep(
+    bins: List<Float>,
+    colors: List<Color>,
+    center: Offset,
+    minDim: Float,
+    phase: Float,
+    energy: Float
+) {
+    val radius = minDim * 0.39f
+    drawCircle(BrutalInk, radius, center + Offset(7f, 7f))
+    drawCircle(Color(0xFF10151C), radius, center)
+    drawCircle(BrutalInk, radius, center, style = Stroke(5f))
+
+    // Concentric range rings + crosshairs
+    for (r in 1..4) {
+        drawCircle(colors[0].copy(alpha = 0.24f), radius * (r / 4f), center, style = Stroke(2f))
+    }
+    drawLine(colors[0].copy(alpha = 0.26f), Offset(center.x - radius, center.y), Offset(center.x + radius, center.y), strokeWidth = 2f)
+    drawLine(colors[0].copy(alpha = 0.26f), Offset(center.x, center.y - radius), Offset(center.x, center.y + radius), strokeWidth = 2f)
+
+    // Sweeping radar wedge
+    val sweepAngle = (phase * 1.9f) % (2f * PI.toFloat())
+    val wedge = Path().apply {
+        moveTo(center.x, center.y)
+        for (k in 0..8) {
+            val a = sweepAngle - k * 0.085f
+            lineTo(center.x + cos(a) * radius, center.y + sin(a) * radius)
+        }
+        close()
+    }
+    drawPath(wedge, colors[0].copy(alpha = 0.34f))
+    drawLine(
+        colors[0],
+        center,
+        Offset(center.x + cos(sweepAngle) * radius, center.y + sin(sweepAngle) * radius),
+        strokeWidth = 4.2f,
+        cap = StrokeCap.Round
+    )
+
+    // FFT frequency blips scattered by frequency bin
+    for (i in 0 until 16) {
+        val amp = bins[i % bins.size]
+        val ang = (i / 16f) * 2f * PI.toFloat()
+        val dist = radius * (0.22f + amp * 0.70f).coerceIn(0.18f, 0.92f)
+        val blip = Offset(center.x + cos(ang) * dist, center.y + sin(ang) * dist)
+        val dotR = 4.5f + amp * 8f * energy
+        drawCircle(colors[i % colors.size], dotR, blip)
+        drawCircle(BrutalInk, dotR, blip, style = Stroke(2.2f))
+    }
+    drawCircle(colors[1 % colors.size], 8f, center)
+    drawCircle(BrutalInk, 8f, center, style = Stroke(2.6f))
+}
+
+// 32. SWISS POSTER SLICES | Editorial Neo-Brutalist kinetic horizontal strips sliding on beats
+private fun DrawScope.drawSwissPosterSlices(
+    bins: List<Float>,
+    peaks: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    phase: Float,
+    energy: Float,
+    shockwave: Float
+) {
+    val rows = 9
+    val padX = w * 0.08f
+    val padY = h * 0.11f
+    val rowH = ((h - padY * 2f) / rows).coerceAtLeast(12f)
+    val maxBarW = w - padX * 2f
+
+    for (r in 0 until rows) {
+        val amp = (bins[r * 2 % bins.size] * (0.72f + energy * 0.45f)).coerceIn(0.14f, 1f)
+        val pk = (peaks[r * 2 % peaks.size] * (0.72f + energy * 0.45f)).coerceIn(0.14f, 1f)
+        val bw = maxBarW * amp
+        val dir = if (r % 2 == 0) 1f else -1f
+        val slide = dir * (sin(phase * 1.6f + r * 0.7f) * 14f + shockwave * 20f)
+        val x = if (r % 2 == 0) padX + slide else (w - padX - bw + slide)
+        val y = padY + r * rowH + 3f
+        val bh = (rowH - 8f).coerceAtLeast(8f)
+        val col = colors[r % colors.size]
+
+        drawRoundRect(BrutalInk, Offset(x + 4.5f, y + 4.5f), Size(bw, bh), CornerRadius(6f, 6f))
+        drawRoundRect(col, Offset(x, y), Size(bw, bh), CornerRadius(6f, 6f))
+        drawRoundRect(BrutalInk, Offset(x, y), Size(bw, bh), CornerRadius(6f, 6f), style = Stroke(2.8f))
+
+        // Crisp square peak stamp at the leading edge
+        val pkX = if (r % 2 == 0) (padX + maxBarW * pk + 6f).coerceAtMost(w - padX - 8f) else (w - padX - maxBarW * pk - 14f).coerceAtLeast(padX)
+        drawRect(BrutalCream, Offset(pkX, y + 2f), Size(8f, bh - 4f))
+        drawRect(BrutalInk, Offset(pkX, y + 2f), Size(8f, bh - 4f), style = Stroke(2f))
     }
 }

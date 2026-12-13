@@ -2751,18 +2751,20 @@ private fun PlayerQueueManageOverlay(
     ) {
         BackHandler(enabled = true) { onDismiss() }
         var newPlName by remember { mutableStateOf("") }
-        Box(
+        OrngBackdrop(
             modifier = Modifier
                 .fillMaxSize()
-                .background(tokens.palette.bg)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 )
-                .imePadding(),
-            contentAlignment = Alignment.TopCenter
+                .imePadding()
         ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 980.dp)
@@ -2880,6 +2882,7 @@ private fun PlayerQueueManageOverlay(
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -4308,12 +4311,12 @@ private fun PlayerStageGridDialog(
                 PlayerStageGridItem("y2k", "Y2K Desktop", "RETRO POPUP", "SKIN", NowPlayingSkin.STATIONERY.id, Color(0xFFD8B4FE))
             ),
             "LIVE AUDIO VISUALIZERS" to listOf(
-                PlayerStageGridItem("vis", "Canvas Visualizer", "24 AUDIO FX", "VISUALIZER", null, Color(0xFFBEF264)),
+                PlayerStageGridItem("vis", "Canvas Visualizer", "28 AUDIO FX", "VISUALIZER", null, Color(0xFFBEF264)),
                 PlayerStageGridItem("retro_d3", "Retro D3", "LIVE D3.JS", "RETRO_D3", null, Color(0xFFFFD84D)),
                 PlayerStageGridItem("dot_scope", "Dot-Matrix Scope", "TE LED RACK", "DOT_MATRIX_SCOPE", null, Color(0xFF00E5FF))
             ),
             "ART & COLLECTIBLES" to listOf(
-                PlayerStageGridItem("cartoon", "Neo-Brutal Art", "30 BOARDS", "CARTOON", null, Color(0xFFFFE14D)),
+                PlayerStageGridItem("cartoon", "Neo-Brutal Art", "40 BOARDS", "CARTOON", null, Color(0xFFFFE14D)),
                 PlayerStageGridItem("holo_card", "Photocard", "3D FLIPPABLE", "HOLO_CARD", null, Color(0xFFFF9DE2)),
                 PlayerStageGridItem("polaroid", "Polaroid", "3D FLIPPABLE", "POLAROID", null, Color(0xFFFFD84D))
             )
@@ -4324,7 +4327,7 @@ private fun PlayerStageGridDialog(
             Column(modifier = Modifier.fillMaxSize()) {
                 BrutalModalTopHeader(
                     title = "CHOOSE STAGE STYLE",
-                    subtitle = "28 NEO-BRUTALIST STAGES",
+                    subtitle = "${stageGroups.sumOf { it.second.size }} NEO-BRUTALIST STAGES",
                     headerBg = Color(0xFFCCFF00),
                     onClose = onDismiss,
                     trailingAction = {

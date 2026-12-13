@@ -1119,6 +1119,7 @@ private fun WidgetStudioSection(
     var cornerDp by remember { mutableFloatStateOf(WidgetSyncManager.getSavedCornerDp(context)) }
     var showBadge by remember { mutableStateOf(WidgetSyncManager.getSavedShowBadge(context)) }
     var presetName by remember { mutableStateOf("My Desk Widget") }
+    var previewBackdrop by remember { mutableStateOf("GRID") } // GRID, DARK, ACID, POP
 
     val selectedSpec = homeWidgetSpecs.firstOrNull { it.id == selectedWidgetId } ?: homeWidgetSpecs.first()
     val filteredSpecs = remember(widgetFilter) {
@@ -1153,22 +1154,32 @@ private fun WidgetStudioSection(
                     )
                 }
 
-                // Tactile Neo-Brutalist Home-Screen Preview Stage (dot-grid wallpaper mockup so opacity & shadows shine!)
+                // Tactile Neo-Brutalist Home-Screen Preview Stage with interactive wallpaper switcher
+                val stageBgColor = when (previewBackdrop) {
+                    "DARK" -> Color(0xFF10131E)
+                    "ACID" -> Color(0xFFDFF799)
+                    "POP" -> Color(0xFFFFC2E8)
+                    else -> if (tokens.palette.isDark) Color(0xFF141824) else Color(0xFFE9E4F5)
+                }
+                val stageDotCol = if (previewBackdrop == "DARK" || (previewBackdrop == "GRID" && tokens.palette.isDark)) {
+                    Color.White.copy(alpha = 0.09f)
+                } else {
+                    Color(0xFF111111).copy(alpha = 0.10f)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(if (tokens.palette.isDark) Color(0xFF141824) else Color(0xFFE9E4F5))
+                        .background(stageBgColor)
                         .border(2.5.dp, tokens.palette.borderColor, RoundedCornerShape(20.dp))
                 ) {
                     Canvas(modifier = Modifier.matchParentSize()) {
                         val step = 14.dp.toPx()
-                        val dotCol = if (tokens.palette.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF111111).copy(alpha = 0.09f)
                         var y = step
                         while (y < size.height) {
                             var x = step
                             while (x < size.width) {
-                                drawCircle(dotCol, radius = 1.6.dp.toPx(), center = Offset(x, y))
+                                drawCircle(stageDotCol, radius = 1.6.dp.toPx(), center = Offset(x, y))
                                 x += step
                             }
                             y += step
@@ -1192,12 +1203,18 @@ private fun WidgetStudioSection(
                                 contentColor = Color(0xFFCCFF00),
                                 useMono = true
                             )
-                            OrngPillBadge(
-                                text = selectedSpec.gridSize,
-                                bgColor = selectedSpec.badgeColor,
-                                contentColor = Color(0xFF111111),
-                                useMono = true
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf("GRID" to Color(0xFFE9E4F5), "DARK" to Color(0xFF1A1D2B), "ACID" to Color(0xFFCCFF00), "POP" to Color(0xFFFF9DE2)).forEach { (bgId, sw) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(sw)
+                                            .border(if (previewBackdrop == bgId) 2.4.dp else 1.4.dp, if (previewBackdrop == bgId) Color(0xFF111111) else Color(0xFF666666), CircleShape)
+                                            .clickable { previewBackdrop = bgId }
+                                    )
+                                }
+                            }
                         }
                         WidgetLivePreviewCard(
                             widgetId = selectedWidgetId,
@@ -1396,15 +1413,20 @@ private fun WidgetStudioSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("${layout.name} | ${layout.sizePreset}", style = MaterialTheme.typography.bodyMedium, color = tokens.palette.ink)
-                            TextButton(onClick = {
-                                selectedWidgetId = layout.widgetType
-                                transparency = layout.opacity
-                                cornerDp = layout.cornerRadiusDp
-                                showBadge = layout.showTechBadge
-                                scope.launch {
-                                    WidgetSyncManager.updateStyleAndRefreshAll(context, transparency, cornerDp, showBadge)
+                            NeoBrutalOptionPill(
+                                label = "LOAD",
+                                selected = true,
+                                selectedColor = Color(0xFFCCFF00),
+                                onClick = {
+                                    selectedWidgetId = layout.widgetType
+                                    transparency = layout.opacity
+                                    cornerDp = layout.cornerRadiusDp
+                                    showBadge = layout.showTechBadge
+                                    scope.launch {
+                                        WidgetSyncManager.updateStyleAndRefreshAll(context, transparency, cornerDp, showBadge)
+                                    }
                                 }
-                            }) { Text("Load") }
+                            )
                         }
                     }
                 }
@@ -1485,10 +1507,43 @@ private fun WidgetLivePreviewCard(
     }
     val shape = RoundedCornerShape(cornerDp.dp)
     val palette = tokens.palette
-    val liveArtPath = remember(track?.id, track?.artUri) {
-        val coverFile = java.io.File(context.cacheDir, "widget_cover_active.png")
-        if (coverFile.exists()) coverFile.absolutePath else track?.artUri
+    var resolvedArtPath by remember(track?.id, track?.artUri) {
+        val raw = track?.artUri.orEmpty()
+        val initial = when {
+            raw.startsWith("http://", true) || raw.startsWith("https://", true) -> {
+                val cached = java.io.File(context.cacheDir, "widget_prev_${abs(raw.hashCode())}.jpg")
+                if (cached.exists() && cached.length() > 512L) cached.absolutePath else null
+            }
+            raw.isNotBlank() -> raw
+            else -> java.io.File(context.cacheDir, "widget_cover_active.png").takeIf { it.exists() }?.absolutePath
+        }
+        mutableStateOf(initial)
     }
+    LaunchedEffect(track?.id, track?.artUri) {
+        val raw = track?.artUri.orEmpty()
+        if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) {
+            val cached = java.io.File(context.cacheDir, "widget_prev_${abs(raw.hashCode())}.jpg")
+            if (!cached.exists() || cached.length() <= 512L) {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val conn = (java.net.URL(raw).openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 5000
+                            readTimeout = 6000
+                            setRequestProperty("User-Agent", "BOUNZE/1.2.0")
+                        }
+                        if (conn.responseCode in 200..299) {
+                            conn.inputStream.use { input ->
+                                cached.outputStream().use { out -> input.copyTo(out) }
+                            }
+                            cached.length() > 512L
+                        } else false
+                    }.getOrDefault(false)
+                }
+                if (ok) resolvedArtPath = cached.absolutePath
+            }
+        }
+    }
+    val liveArtPath = resolvedArtPath
     var previewTick by remember(widgetId) { mutableIntStateOf(0) }
     LaunchedEffect(playback.isPlaying, playback.pomodoroRunning) {
         if (playback.isPlaying || playback.pomodoroRunning) {
