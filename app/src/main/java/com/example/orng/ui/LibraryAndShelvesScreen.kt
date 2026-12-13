@@ -846,90 +846,133 @@ fun LibraryAndShelvesScreen(
                                 onClick = if (hasAudioPermission) onAutoRescan else onScanDevice,
                                 modifier = Modifier.testTag("empty_library_mascot")
                             ) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    BounzeMascotCanvas(
-                                        mood = BounzyMood.WINK_GUIDE,
-                                        accentColor = Color(0xFFCCFF00),
-                                        secondaryColor = Color(0xFFFF9DE2),
-                                        modifier = Modifier.size(76.dp)
-                                    )
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Text(
-                                            text = "YOUR LIBRARY IS READY",
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black
-                                            ),
-                                            color = emptyInk
+                                        BounzeMascotCanvas(
+                                            mood = BounzyMood.WINK_GUIDE,
+                                            accentColor = Color(0xFFCCFF00),
+                                            secondaryColor = Color(0xFFFF9DE2),
+                                            modifier = Modifier.size(68.dp)
                                         )
-                                        Text(
-                                            text = "Import local files, sync a music folder, or scan your device.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = emptyInk.copy(alpha = 0.82f)
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            BrutalMechanicalButton(
-                                                onClick = onPickFiles,
-                                                containerColor = Color(0xFFCCFF00),
-                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                                modifier = Modifier
-                                                    .testTag("import_files_button")
-                                                    .coachAnchor("coach_library_import")
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = "YOUR LIBRARY IS READY",
+                                                style = MaterialTheme.typography.titleLarge.copy(
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black
+                                                ),
+                                                color = emptyInk
+                                            )
+                                            Text(
+                                                text = "Scan local FLAC, ALAC, WAV, Opus & MP3 folders or import tracks.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = emptyInk.copy(alpha = 0.82f)
+                                            )
+                                        }
+                                    }
+                                    BrutalMechanicalButton(
+                                        onClick = if (hasAudioPermission) onAutoRescan else onScanDevice,
+                                        containerColor = Color(0xFFCCFF00),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .coachAnchor("coach_library_scan")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Radar,
+                                                contentDescription = null,
+                                                tint = Color(0xFF111111),
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = if (hasAudioPermission) "RESCAN DEVICE LIBRARY" else "SCAN DEVICE FOR MUSIC",
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    letterSpacing = 0.6.sp
+                                                ),
+                                                color = Color(0xFF111111),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        BrutalMechanicalButton(
+                                            onClick = onPickFiles,
+                                            containerColor = Color(0xFF7CD4FF),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("import_files_button")
+                                                .coachAnchor("coach_library_import")
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.FileOpen,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFF111111),
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                    Text(
-                                                        text = "IMPORT",
-                                                        style = MaterialTheme.typography.labelMedium.copy(
-                                                            fontFamily = tokens.monoFont,
-                                                            fontWeight = FontWeight.Black
-                                                        ),
-                                                        color = Color(0xFF111111)
-                                                    )
-                                                }
+                                                Icon(
+                                                    imageVector = Icons.Rounded.FileOpen,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF111111),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "IMPORT FILES",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = tokens.monoFont,
+                                                        fontWeight = FontWeight.Black
+                                                    ),
+                                                    color = Color(0xFF111111),
+                                                    maxLines = 1
+                                                )
                                             }
-                                            BrutalMechanicalButton(
-                                                onClick = if (hasAudioPermission) onAutoRescan else onScanDevice,
-                                                containerColor = Color(0xFF7CD4FF),
-                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                                modifier = Modifier.coachAnchor("coach_library_scan")
+                                        }
+                                        BrutalMechanicalButton(
+                                            onClick = onPickFolder,
+                                            containerColor = Color(0xFFFFD84D),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Radar,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFF111111),
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                    Text(
-                                                        text = if (hasAudioPermission) "RESCAN" else "SCAN DEVICE",
-                                                        style = MaterialTheme.typography.labelMedium.copy(
-                                                            fontFamily = tokens.monoFont,
-                                                            fontWeight = FontWeight.Black
-                                                        ),
-                                                        color = Color(0xFF111111)
-                                                    )
-                                                }
+                                                Icon(
+                                                    imageVector = Icons.Rounded.FolderOpen,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF111111),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "SYNC FOLDER",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = tokens.monoFont,
+                                                        fontWeight = FontWeight.Black
+                                                    ),
+                                                    color = Color(0xFF111111),
+                                                    maxLines = 1
+                                                )
                                             }
                                         }
                                     }
@@ -6065,7 +6108,7 @@ private fun CdCoverShowcaseGrid(
                             modifier = Modifier
                                 .matchParentSize()
                                 .offset(x = 4.dp, y = 4.dp)
-                                .background(tokens.palette.ink, RoundedCornerShape(10.dp))
+                                .background(tokens.shadowColor, RoundedCornerShape(10.dp))
                         )
                         Column(
                             modifier = Modifier

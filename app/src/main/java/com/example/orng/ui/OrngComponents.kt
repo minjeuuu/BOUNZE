@@ -1466,7 +1466,7 @@ fun CartoonProgressSeekbar(
                 .fillMaxWidth()
                 .height(14.dp)
                 .offset(x = 2.dp, y = 2.dp)
-                .background(tokens.palette.ink, CircleShape)
+                .background(tokens.shadowColor, CircleShape)
         )
         Box(
             modifier = Modifier
@@ -1725,7 +1725,7 @@ fun PowerampOverlappingWaveformSeekbar(
                     modifier = Modifier
                         .matchParentSize()
                         .offset(x = orbShadow, y = orbShadow)
-                        .background(tokens.palette.ink, CircleShape)
+                        .background(tokens.shadowColor, CircleShape)
                 )
             }
             Box(
@@ -1921,13 +1921,13 @@ fun MiniPlayerBar(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = shadowDp, y = shadowDp)
-                .background(tokens.palette.ink, shape)
+                .background(tokens.shadowColor, shape)
         )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("mini_player_bar")
-                .border(tokens.borderWidth, tokens.palette.ink, shape)
+                .border(tokens.borderWidth, tokens.palette.borderColor, shape)
                 .clip(shape)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
@@ -2717,7 +2717,7 @@ fun NeoBrutalCircleButton(
             modifier = Modifier
                 .size(size)
                 .offset(x = 3.dp, y = 3.dp)
-                .background(tokens.palette.ink, CircleShape)
+                .background(tokens.shadowColor, CircleShape)
         )
         Box(
             modifier = Modifier

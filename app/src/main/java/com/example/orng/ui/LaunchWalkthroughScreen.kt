@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
@@ -63,6 +64,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +89,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.orng.audio.AiPackInstallStatus
+import com.example.orng.audio.BounzeAiPackManager
 import com.example.orng.data.OrngSettingsState
 import com.example.orng.data.SeekbarStyle
 import com.example.orng.lyrics.LyricsTranslator
@@ -109,10 +113,10 @@ fun LaunchWalkthroughScreen(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    var step by remember { mutableIntStateOf(0) } // 0..5
+    var step by remember { mutableIntStateOf(0) } // 0..6
     var demoProgress by remember { mutableFloatStateOf(0.42f) }
     var demoPlaying by remember { mutableStateOf(true) }
-    val totalSteps = 6
+    val totalSteps = 7
 
     LaunchedEffect(step, demoPlaying) {
         if (step == 2 && demoPlaying) {
@@ -130,6 +134,7 @@ fun LaunchWalkthroughScreen(
             Color(0xFF7CD4FF),
             Color(0xFFFFD84D),
             Color(0xFF8CFF9B),
+            Color(0xFFFFB58A),
             Color(0xFFC7B8FF)
         )
     }
@@ -140,6 +145,7 @@ fun LaunchWalkthroughScreen(
             "CHOOSE YOUR SEEKBAR",
             "DIAL THE AUDIO ENGINE",
             "LYRICS & KARAOKE",
+            "DOWNLOADABLE AI PACKS",
             "READY TO SPIN"
         )
     }
@@ -208,6 +214,7 @@ fun LaunchWalkthroughScreen(
                             2 -> BounzyMood.DANCING_GROOVE
                             3 -> BounzyMood.DJ_SCRATCH
                             4 -> BounzyMood.SINGING_KARAOKE
+                            5 -> BounzyMood.HYPE_FIRE
                             else -> BounzyMood.CELEBRATE
                         },
                         accentColor = if (step == 0) Color(0xFFFFFBF0) else Color(0xFFCCFF00),
@@ -336,6 +343,7 @@ fun LaunchWalkthroughScreen(
                             settings = settings,
                             onUpdateSettings = onUpdateSettings
                         )
+                        5 -> WalkthroughAiPacksStep()
                         else -> WalkthroughReadyStep(
                             settings = settings,
                             paletteName = tokens.palette.name
@@ -355,7 +363,7 @@ fun LaunchWalkthroughScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.4.dp)
-                        .background(tokens.palette.ink)
+                        .background(tokens.palette.borderColor)
                 )
                 Row(
                     modifier = Modifier
@@ -1112,7 +1120,7 @@ private fun WalkthroughLyricsStep(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Auto-Fetch Synced Lyrics", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink)
-                    Text("Search 10 online providers automatically", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                    Text("Race 38+ word & syllable providers automatically", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                 }
                 NeoBrutalSwitch(checked = settings.autoFetchOnlineLyrics, onCheckedChange = { on -> onUpdateSettings { it.copy(autoFetchOnlineLyrics = on) } })
             }
@@ -1153,11 +1161,198 @@ private fun WalkthroughLyricsStep(
 }
 
 @Composable
+private fun WalkthroughAiPacksStep() {
+    val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val packStates by BounzeAiPackManager.packStates.collectAsState()
+    LaunchedEffect(Unit) {
+        BounzeAiPackManager.refreshStates(context)
+    }
+
+    val installedCount = BounzeAiPackManager.catalog.count {
+        packStates[it.id]?.status == AiPackInstallStatus.INSTALLED
+    }
+
+    OrngCard(containerColor = Color(0xFFFFD84D)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ON-DEMAND AI & DSP PACKS",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = tokens.displayFont,
+                            fontWeight = FontWeight.Black
+                        ),
+                        color = Color(0xFF111111)
+                    )
+                    Text(
+                        text = "Optional offline neural karaoke, voice sync, chord AI & HD globe vectors. Download now or skip and install anytime in Settings.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF282433)
+                    )
+                }
+                OrngPillBadge(
+                    text = "$installedCount / ${BounzeAiPackManager.catalog.size}",
+                    bgColor = Color(0xFF111111),
+                    contentColor = Color(0xFFCCFF00),
+                    useMono = true
+                )
+            }
+            BrutalMechanicalButton(
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    BounzeAiPackManager.catalog.take(3).forEach { pack ->
+                        val st = packStates[pack.id]?.status ?: AiPackInstallStatus.NOT_INSTALLED
+                        if (st == AiPackInstallStatus.NOT_INSTALLED || st == AiPackInstallStatus.ERROR) {
+                            BounzeAiPackManager.startDownload(context, pack.id)
+                        }
+                    }
+                },
+                containerColor = Color(0xFF111111),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "DOWNLOAD RECOMMENDED PACKS (KARAOKE + AUTO-LYRICS)",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 10.sp
+                    ),
+                    color = Color(0xFFCCFF00)
+                )
+            }
+        }
+    }
+
+    BounzeAiPackManager.catalog.forEach { pack ->
+        val st = packStates[pack.id] ?: com.example.orng.audio.AiPackRuntimeState(pack.id)
+        val isReady = st.status == AiPackInstallStatus.INSTALLED
+        val isBusy = st.status == AiPackInstallStatus.DOWNLOADING || st.status == AiPackInstallStatus.VERIFYING
+        val pct = (st.progress * 100f).toInt().coerceIn(0, 100)
+        OrngCard(containerColor = tokens.palette.surface) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = pack.title,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = tokens.palette.ink
+                        )
+                        Text(
+                            text = pack.subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tokens.palette.inkMuted
+                        )
+                    }
+                    OrngPillBadge(
+                        text = if (isReady) "READY" else "${pack.approxSizeMb} MB",
+                        bgColor = if (isReady) Color(0xFFCCFF00) else Color(0xFF7CD4FF),
+                        contentColor = Color(0xFF111111),
+                        useMono = true
+                    )
+                }
+                if (isBusy) {
+                    val dlMb = String.format(Locale.US, "%.1f", st.downloadedBytes / (1024f * 1024f))
+                    val totMb = if (st.totalBytes > 0L) String.format(Locale.US, "%.1f", st.totalBytes / (1024f * 1024f)) else "${pack.approxSizeMb}.0"
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = if (st.status == AiPackInstallStatus.VERIFYING) "VERIFYING INTEGRITY..." else "DOWNLOADING $pct% ($dlMb / $totMb MB)",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 9.5.sp
+                            ),
+                            color = tokens.palette.accent
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(tokens.palette.surface2)
+                                .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(4.dp))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(st.progress.coerceIn(0.04f, 1f))
+                                    .fillMaxHeight()
+                                    .background(Color(0xFFCCFF00))
+                            )
+                        }
+                    }
+                }
+                if (st.status == AiPackInstallStatus.ERROR && st.errorMessage.isNotBlank()) {
+                    Text(
+                        text = st.errorMessage,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                        color = Color(0xFFEF4444)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    when {
+                        isBusy -> {
+                            NeoBrutalOptionPill(
+                                label = "CANCEL",
+                                selected = true,
+                                selectedColor = Color(0xFFFF9DE2),
+                                onClick = { BounzeAiPackManager.cancelDownload(pack.id) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        isReady -> {
+                            NeoBrutalOptionPill(
+                                label = "INSTALLED",
+                                selected = true,
+                                selectedColor = Color(0xFFCCFF00),
+                                onClick = {},
+                                modifier = Modifier.weight(1f)
+                            )
+                            NeoBrutalOptionPill(
+                                label = "REMOVE",
+                                selected = false,
+                                onClick = { BounzeAiPackManager.deletePack(context, pack.id) }
+                            )
+                        }
+                        else -> {
+                            NeoBrutalOptionPill(
+                                label = "DOWNLOAD (${pack.approxSizeMb} MB)",
+                                selected = true,
+                                selectedColor = Color(0xFF7CD4FF),
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    BounzeAiPackManager.startDownload(context, pack.id)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun WalkthroughReadyStep(
     settings: OrngSettingsState,
     paletteName: String
 ) {
     val tokens = LocalOrngTokens.current
+    val packStates by BounzeAiPackManager.packStates.collectAsState()
+    val installedPacks = BounzeAiPackManager.catalog.count { packStates[it.id]?.status == AiPackInstallStatus.INSTALLED }
     val seekbarLabel = SeekbarStyle.entries.firstOrNull { it.id == settings.seekbarStyleId }?.label ?: "Hi-Res Waveform"
 
     Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
@@ -1173,7 +1368,7 @@ private fun WalkthroughReadyStep(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFF14151E))
-                .border(2.8.dp, tokens.palette.ink, RoundedCornerShape(20.dp))
+                .border(2.8.dp, tokens.palette.borderColor, RoundedCornerShape(20.dp))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1183,7 +1378,15 @@ private fun WalkthroughReadyStep(
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFF7CD4FF), modifier = Modifier.size(width = 24.dp, height = 28.dp))
-                NeoBrutalBouncingBoombox(isPlaying = true, beatPulse = 0.65f, size = 76.dp)
+                BounzeMascotCanvas(
+                    mood = BounzyMood.CELEBRATE,
+                    accentColor = Color(0xFFCCFF00),
+                    secondaryColor = Color(0xFFFF4D9E),
+                    forceLightRim = true,
+                    stableBodyColor = true,
+                    beatPulse = 0.72f,
+                    modifier = Modifier.size(86.dp)
+                )
                 NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFFFF9DE2), modifier = Modifier.size(width = 24.dp, height = 28.dp))
             }
             Text(
@@ -1214,7 +1417,8 @@ private fun WalkthroughReadyStep(
                 "BACKDROP" to settings.paperBackdropStyle.replace('_', ' '),
                 "SEEKBAR" to seekbarLabel,
                 "AUDIO ENGINE" to "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
-                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}"
+                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO 38+" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}",
+                "AI PACKS" to "$installedPacks / ${BounzeAiPackManager.catalog.size} INSTALLED"
             ).forEach { (k, v) ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

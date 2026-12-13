@@ -125,6 +125,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -1097,6 +1098,11 @@ fun SettingsFullScreen(
                 "equalizer eq parametric graphic tone bass treble frequency ramp limiter auto assign"
             ),
             SettingsCategorySpec(
+                "AI_PACKS", "AI & DSP Packs", "Offline karaoke, VAD, chords, globe", "6 packs",
+                Icons.Rounded.CloudDownload, Color(0xFFCCFF00),
+                "ai packs downloadable onnx karaoke mdx roformer silero vad chord opencc globe offline"
+            ),
+            SettingsCategorySpec(
                 "VISUALIZATION", "Visuals", "Spectrum layer, 120 FPS", "5 opts",
                 Icons.Rounded.Waves, Color(0xFF7CD4FF),
                 "visualization spectrum visualizer fps fade screen"
@@ -1427,7 +1433,7 @@ fun SettingsFullScreen(
                                         modifier = Modifier
                                             .matchParentSize()
                                             .offset(x = 4.dp, y = 4.dp)
-                                            .background(tokens.palette.ink, RoundedCornerShape(14.dp))
+                                            .background(tokens.shadowColor, RoundedCornerShape(14.dp))
                                     )
                                     Row(
                                         modifier = Modifier
@@ -1540,7 +1546,7 @@ fun SettingsFullScreen(
 
                             // Clean Apple Music / ReChord Grouped Neo-Brutalist Settings Sections
                             val groupedSections = listOf(
-                                "PLAYBACK & SOUND" to listOf("AUDIO", "EQ", "HEADSET", "SLEEP"),
+                                "PLAYBACK & SOUND" to listOf("AUDIO", "EQ", "AI_PACKS", "HEADSET", "SLEEP"),
                                 "APPEARANCE & DISPLAY" to listOf("LOOK", "ALBUM_ART", "VISUALIZATION", "BACKGROUND", "LOCK_SCREEN"),
                                 "LIBRARY & LYRICS" to listOf("LYRICS", "LIBRARY", "LISTS", "GESTURES"),
                                 "SYSTEM & ABOUT" to listOf("BACKUP", "ABOUT")
@@ -1593,18 +1599,31 @@ fun SettingsFullScreen(
                                                         ) {
                                                             Box(
                                                                 modifier = Modifier
-                                                                    .size(38.dp)
-                                                                    .clip(RoundedCornerShape(10.dp))
-                                                                    .background(cat.badgeBg)
-                                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
-                                                                contentAlignment = Alignment.Center
+                                                                    .size(42.dp)
+                                                                    .padding(end = 2.dp, bottom = 2.dp)
                                                             ) {
-                                                                Icon(
-                                                                    imageVector = cat.icon,
-                                                                    contentDescription = cat.title,
-                                                                    tint = Color(0xFF111111),
-                                                                    modifier = Modifier.size(20.dp)
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .matchParentSize()
+                                                                        .offset(x = 2.dp, y = 2.dp)
+                                                                        .clip(RoundedCornerShape(11.dp))
+                                                                        .background(tokens.shadowColor)
                                                                 )
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .fillMaxSize()
+                                                                        .clip(RoundedCornerShape(11.dp))
+                                                                        .background(cat.badgeBg)
+                                                                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp)),
+                                                                    contentAlignment = Alignment.Center
+                                                                ) {
+                                                                    Icon(
+                                                                        imageVector = cat.icon,
+                                                                        contentDescription = cat.title,
+                                                                        tint = Color(0xFF111111),
+                                                                        modifier = Modifier.size(20.dp)
+                                                                    )
+                                                                }
                                                             }
                                                             Column(
                                                                 modifier = Modifier.weight(1f),
@@ -1615,7 +1634,7 @@ fun SettingsFullScreen(
                                                                     style = MaterialTheme.typography.titleSmall.copy(
                                                                         fontFamily = tokens.displayFont,
                                                                         fontWeight = FontWeight.Black,
-                                                                        fontSize = 14.sp
+                                                                        fontSize = 14.5.sp
                                                                     ),
                                                                     color = tokens.palette.ink,
                                                                     maxLines = 1,
@@ -1629,6 +1648,12 @@ fun SettingsFullScreen(
                                                                     overflow = TextOverflow.Ellipsis
                                                                 )
                                                             }
+                                                            OrngPillBadge(
+                                                                text = cat.countLabel.uppercase(Locale.US),
+                                                                bgColor = tokens.palette.surface2,
+                                                                contentColor = tokens.palette.inkMuted,
+                                                                useMono = true
+                                                            )
                                                             Icon(
                                                                 imageVector = Icons.Rounded.ChevronRight,
                                                                 contentDescription = null,
@@ -1682,6 +1707,7 @@ fun SettingsFullScreen(
                                     settings = settings,
                                     onUpdateSettings = onUpdateSettings
                                 )
+                                "AI_PACKS" -> AiPacksSettingsPage()
                                 "VISUALIZATION" -> VisualizationSettingsPage(
                                     settings = settings,
                                     onUpdateSettings = onUpdateSettings
@@ -2093,7 +2119,7 @@ private fun SettingsCategoryBentoTile(
                 modifier = Modifier
                     .matchParentSize()
                     .offset(x = shadowDp, y = shadowDp)
-                    .background(tokens.palette.ink, shape)
+                    .background(tokens.shadowColor, shape)
             )
         }
         Column(
@@ -2195,7 +2221,7 @@ private fun SettingsGroupCard(
                 modifier = Modifier
                     .matchParentSize()
                     .offset(x = shadowDp, y = shadowDp)
-                    .background(tokens.palette.ink, shape)
+                    .background(tokens.shadowColor, shape)
             )
         }
         Column(
@@ -4217,6 +4243,126 @@ private fun AboutAndDiagnosticsSettingsPage(
     }
 
     BounzeCreatorSignatureCard()
+}
+
+@Composable
+private fun AiPacksSettingsPage() {
+    val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
+    val packStates by com.example.orng.audio.BounzeAiPackManager.packStates.collectAsState()
+    LaunchedEffect(Unit) {
+        com.example.orng.audio.BounzeAiPackManager.refreshStates(context)
+    }
+
+    val installedCount = com.example.orng.audio.BounzeAiPackManager.catalog.count {
+        packStates[it.id]?.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
+    }
+
+    SettingsGroupCard("On-Demand AI & DSP Model Packs", Color(0xFFCCFF00)) {
+        Text(
+            text = "$installedCount / ${com.example.orng.audio.BounzeAiPackManager.catalog.size} packs installed. Download studio neural karaoke, voice sync, chord detection, script conversion, and HD 3D globe packs on demand with resumable HTTP mirrors.",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.palette.inkMuted
+        )
+        NeoBrutalOptionPill(
+            label = "DOWNLOAD ALL RECOMMENDED PACKS",
+            selected = true,
+            selectedColor = Color(0xFFCCFF00),
+            onClick = {
+                com.example.orng.audio.BounzeAiPackManager.catalog.take(3).forEach { pack ->
+                    val st = packStates[pack.id]?.status ?: com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED
+                    if (st == com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED ||
+                        st == com.example.orng.audio.AiPackInstallStatus.ERROR
+                    ) {
+                        com.example.orng.audio.BounzeAiPackManager.startDownload(context, pack.id)
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    com.example.orng.audio.BounzeAiPackManager.catalog.forEach { pack ->
+        val st = packStates[pack.id] ?: com.example.orng.audio.AiPackRuntimeState(pack.id)
+        val isReady = st.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
+        val isBusy = st.status == com.example.orng.audio.AiPackInstallStatus.DOWNLOADING ||
+            st.status == com.example.orng.audio.AiPackInstallStatus.VERIFYING
+        val pct = (st.progress * 100f).toInt().coerceIn(0, 100)
+        SettingsGroupCard(pack.title, if (isReady) Color(0xFFCCFF00) else Color(0xFF7CD4FF)) {
+            Text(
+                text = pack.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.palette.inkMuted
+            )
+            if (isBusy) {
+                val dlMb = String.format(Locale.US, "%.1f", st.downloadedBytes / (1024f * 1024f))
+                val totMb = if (st.totalBytes > 0L) String.format(Locale.US, "%.1f", st.totalBytes / (1024f * 1024f)) else "${pack.approxSizeMb}.0"
+                Text(
+                    text = if (st.status == com.example.orng.audio.AiPackInstallStatus.VERIFYING) "VERIFYING INTEGRITY..." else "DOWNLOADING $pct% ($dlMb / $totMb MB)",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                    color = tokens.palette.accent
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(tokens.palette.surface2)
+                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(4.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(st.progress.coerceIn(0.04f, 1f))
+                            .fillMaxHeight()
+                            .background(Color(0xFFCCFF00))
+                    )
+                }
+            }
+            if (st.status == com.example.orng.audio.AiPackInstallStatus.ERROR && st.errorMessage.isNotBlank()) {
+                Text(
+                    text = st.errorMessage,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                    color = Color(0xFFEF4444)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                when {
+                    isBusy -> {
+                        NeoBrutalOptionPill(
+                            label = "CANCEL DOWNLOAD",
+                            selected = true,
+                            selectedColor = Color(0xFFFF9DE2),
+                            onClick = { com.example.orng.audio.BounzeAiPackManager.cancelDownload(pack.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    isReady -> {
+                        NeoBrutalOptionPill(
+                            label = "INSTALLED & VERIFIED",
+                            selected = true,
+                            selectedColor = Color(0xFFCCFF00),
+                            onClick = {},
+                            modifier = Modifier.weight(1f)
+                        )
+                        NeoBrutalOptionPill(
+                            label = "DELETE",
+                            selected = false,
+                            onClick = { com.example.orng.audio.BounzeAiPackManager.deletePack(context, pack.id) }
+                        )
+                    }
+                    else -> {
+                        NeoBrutalOptionPill(
+                            label = "DOWNLOAD PACK (${pack.approxSizeMb} MB)",
+                            selected = true,
+                            selectedColor = Color(0xFF7CD4FF),
+                            onClick = { com.example.orng.audio.BounzeAiPackManager.startDownload(context, pack.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 // Full-bleed modal 1: studio track info, credits, bio & signal path

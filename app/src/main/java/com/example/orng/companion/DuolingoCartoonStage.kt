@@ -501,7 +501,7 @@ fun DuolingoPromptMascot(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
-                .background(tokens.palette.ink, shape)
+                .background(tokens.shadowColor, shape)
         )
         Row(
             modifier = Modifier

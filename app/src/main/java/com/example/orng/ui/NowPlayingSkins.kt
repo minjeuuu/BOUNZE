@@ -470,7 +470,7 @@ private fun BrutalFramedCoverSkin(
                             modifier = Modifier
                                 .matchParentSize()
                                 .offset(x = 5.dp, y = 5.dp)
-                                .background(tokens.palette.ink, RoundedCornerShape(14.dp))
+                                .background(tokens.shadowColor, RoundedCornerShape(14.dp))
                         )
                         Box(
                             modifier = Modifier
