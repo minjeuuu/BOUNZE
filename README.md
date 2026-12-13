@@ -13,7 +13,7 @@ Created and designed by **Matthew Corpuz**
 [![Ko-fi](https://img.shields.io/badge/SUPPORT%20ON-KO--FI-FFD447?style=for-the-badge&labelColor=0B0B0F&logo=kofi&logoColor=FFD447)](https://ko-fi.com/minjeuuu)
 [![Downloads](https://img.shields.io/github/downloads/minjeuuu/Bounze/total?style=for-the-badge&color=7CD4FF&labelColor=0B0B0F)](https://github.com/minjeuuu/Bounze/releases)
 
-[Official Website](https://minjeuuu.github.io/Bounze/) | [Download Latest APK](https://github.com/minjeuuu/Bounze/releases/latest) | [Wiki Guide](https://github.com/minjeuuu/Bounze/wiki) | [Support on Ko-fi](https://ko-fi.com/minjeuuu) | [Issues & Feedback](https://github.com/minjeuuu/Bounze/issues)
+[Official Website](https://minjeuuu.github.io/BOUNZE/) | [Download Latest APK](https://github.com/minjeuuu/Bounze/releases/latest) | [Wiki Guide](https://github.com/minjeuuu/Bounze/wiki) | [Support on Ko-fi](https://ko-fi.com/minjeuuu) | [Issues & Feedback](https://github.com/minjeuuu/Bounze/issues)
 
 </div>
 
@@ -36,7 +36,7 @@ Every screen lives inside a sharp, responsive Neo-Brutalist interface crafted fo
 
 ### Obtainium (Automatic Background Updates)
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your Android device.
-2. Tap **Add App** and paste `https://github.com/minjeuuu/Bounze` (or tap **Add to Obtainium** on the [official BOUNZE! website](https://minjeuuu.github.io/Bounze/)).
+2. Tap **Add App** and paste `https://github.com/minjeuuu/Bounze` (or tap **Add to Obtainium** on the [official BOUNZE! website](https://minjeuuu.github.io/BOUNZE/)).
 3. BOUNZE! also includes a built-in **Direct GitHub Updater** inside **Vault & About**.
 
 ---
@@ -94,7 +94,7 @@ Every screen lives inside a sharp, responsive Neo-Brutalist interface crafted fo
 
 ## Support & Links
 
-- **Official Website:** [minjeuuu.github.io/Bounze](https://minjeuuu.github.io/Bounze/)
+- **Official Website:** [minjeuuu.github.io/BOUNZE](https://minjeuuu.github.io/BOUNZE/)
 - **Support Development on Ko-fi:** [ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
 - **Creator:** Matthew Corpuz | [GitHub](https://github.com/minjeuuu) | [Facebook](https://www.facebook.com/anmnso) | [Instagram](https://www.instagram.com/an_mnso)
 - **Documentation & Guides:** [BOUNZE! GitHub Wiki](https://github.com/minjeuuu/Bounze/wiki)

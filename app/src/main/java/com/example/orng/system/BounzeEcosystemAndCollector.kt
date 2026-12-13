@@ -82,7 +82,7 @@ object BounzeEcosystemAndCollector {
 
     private const val PREFS = "bounze_ecosystem_v1"
     private const val REPO_API_LATEST = "https://api.github.com/repos/minjeuuu/Bounze/releases/latest"
-    private const val ANNOUNCEMENTS_URL = "https://minjeuuu.github.io/Bounze/announcements.json"
+    private const val ANNOUNCEMENTS_URL = "https://minjeuuu.github.io/BOUNZE/announcements.json"
     private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/Bounze)"
 
     private val _vaultItems = MutableStateFlow<List<PhysicalReleaseVaultItem>>(emptyList())

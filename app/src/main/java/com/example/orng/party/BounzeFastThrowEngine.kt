@@ -84,7 +84,7 @@ object BounzeFastThrowEngine {
     private const val DROP_NSD_TYPE = "_bounzedrop._tcp."
     private const val MAGIC = 0x424E5A44 // "BNZD"
     private const val CLOUD_RELAY_BASE = "https://ntfy.sh"
-    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/Bounze/"
+    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/"
 
     private fun generateCloudDropCode(): String {
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

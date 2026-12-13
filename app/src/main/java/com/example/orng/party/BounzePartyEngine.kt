@@ -155,7 +155,7 @@ object BounzePartyEngine {
     private const val PARTY_DISCOVERY_PORT = 49189
     private const val PARTY_NSD_TYPE = "_bounzeparty._tcp."
     private const val CLOUD_RELAY_BASE = "https://ntfy.sh"
-    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/Bounze/"
+    private const val SHARE_SITE_BASE = "https://minjeuuu.github.io/BOUNZE/"
 
     private val myId = UUID.randomUUID().toString().take(8)
     private var serverSocket: ServerSocket? = null

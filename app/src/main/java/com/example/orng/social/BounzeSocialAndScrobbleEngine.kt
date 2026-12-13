@@ -86,7 +86,7 @@ data class ImportedPlaylistItem(
 object BounzeSocialAndScrobbleEngine {
 
     private const val PREF_NAME = "bounze_social_scrobble_v1"
-    private const val SHARE_BASE = "https://minjeuuu.github.io/Bounze/share.html"
+    private const val SHARE_BASE = "https://minjeuuu.github.io/BOUNZE/share.html"
     private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/Bounze)"
 
     private val _scrobbleConfig = MutableStateFlow(ScrobbleConfig())
