@@ -208,10 +208,11 @@ object BounzeReplayCreativeBrain {
         val secondArtist = data.topArtists.getOrNull(1)?.first?.ifBlank { "your runner-up" } ?: "your runner-up"
         val topTrack = data.topTracks.firstOrNull()?.first?.ifBlank { "that #1 anthem" } ?: "that #1 anthem"
         val topTrackPlays = data.topTracks.firstOrNull()?.second?.filter { it.isDigit() }?.toIntOrNull() ?: 0
-        val avgPlaysPerTrack = if (data.uniqueTracksCount > 0) data.totalPlays.toFloat() / data.uniqueTracksCount.toFloat() else 0f
+        val distinctTrackEst = maxOf(data.topTracks.size, (data.totalPlays / 3).coerceAtLeast(1))
+        val avgPlaysPerTrack = if (distinctTrackEst > 0) data.totalPlays.toFloat() / distinctTrackEst.toFloat() else 0f
         val artistDiversity = if (data.totalPlays > 0) data.uniqueArtistsCount.toFloat() / data.totalPlays.toFloat() else 0f
         val avgMinPerPlay = if (data.totalPlays > 0) data.totalMinutes.toFloat() / data.totalPlays.toFloat() else 3.2f
-        val peak = data.peakListeningWindow.lowercase()
+        val peak = data.peakHourLabel.lowercase()
         val period = data.editionTitle.lowercase()
 
         val catalog = listOf(
@@ -352,7 +353,7 @@ object BounzeReplayCreativeBrain {
             topTrackPlays >= 18 || avgPlaysPerTrack >= 4.5f -> 3
             data.uniqueArtistsCount >= 22 || artistDiversity >= 0.42f -> 4
             avgMinPerPlay >= 4.2f -> 5
-            data.uniqueTracksCount >= 40 && data.uniqueArtistsCount <= 12 -> 6
+            data.totalPlays >= 40 && data.uniqueArtistsCount <= 12 -> 6
             topTrackPlays >= 8 -> 7
             "week" in period -> 8 + (abs(data.seedHash) % 4)
             "month" in period -> 9 + (abs(data.seedHash) % 5)

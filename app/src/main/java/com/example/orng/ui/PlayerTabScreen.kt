@@ -6228,8 +6228,8 @@ private fun PlayerDeckModePanel(
         }
         }
         if (track != null && activeLyricLine.isNotBlank()) {
-            val lyricBg = if (tokens.isDark) Color(0xFF171A24) else Color(0xFF111218)
-            val lyricBorder = if (tokens.isDark) Color(0xFF33394D) else Color(0xFF111111)
+            val lyricBg = if (tokens.palette.isDark) Color(0xFF171A24) else Color(0xFF111218)
+            val lyricBorder = if (tokens.palette.isDark) Color(0xFF33394D) else Color(0xFF111111)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

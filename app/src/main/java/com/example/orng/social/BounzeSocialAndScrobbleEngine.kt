@@ -110,7 +110,9 @@ object BounzeSocialAndScrobbleEngine {
 
     private const val PREF_NAME = "bounze_social_scrobble_v1"
     private const val SHARE_BASE = "https://minjeuuu.github.io/BOUNZE/share.html"
-    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/BOUNZE)"
+    private const val UA = "BOUNZE/1.1.0 (https://github.com/minjeuuu/BOUNZE)"
+    private const val DISCORD_CHROME_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     private val _scrobbleConfig = MutableStateFlow(ScrobbleConfig())
     val scrobbleConfig: StateFlow<ScrobbleConfig> = _scrobbleConfig.asStateFlow()
@@ -243,14 +245,16 @@ object BounzeSocialAndScrobbleEngine {
 
     suspend fun fetchDiscordUserProfile(rawToken: String): DiscordUserProfile? = withContext(Dispatchers.IO) {
         val token = rawToken.trim().trim('"')
-        if (token.length < 20) return@withContext null
+        if (token.length < 40) return@withContext null
         runCatching {
-            val conn = (URL("https://discord.com/api/v9/users/@me").openConnection() as HttpURLConnection).apply {
+            val conn = (URL("https://discord.com/api/v10/users/@me").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 5000
-                readTimeout = 5000
+                connectTimeout = 6000
+                readTimeout = 6000
                 setRequestProperty("Authorization", token)
-                setRequestProperty("User-Agent", UA)
+                setRequestProperty("User-Agent", DISCORD_CHROME_UA)
+                setRequestProperty("Origin", "https://discord.com")
+                setRequestProperty("Referer", "https://discord.com/channels/@me")
             }
             try {
                 if (conn.responseCode !in 200..299) return@runCatching null
@@ -340,7 +344,8 @@ object BounzeSocialAndScrobbleEngine {
         discordConnectedToken = cleanToken
         val req = Request.Builder()
             .url("wss://gateway.discord.gg/?v=10&encoding=json")
-            .header("User-Agent", UA)
+            .header("User-Agent", DISCORD_CHROME_UA)
+            .header("Origin", "https://discord.com")
             .build()
         discordSocket = gatewayClient.newWebSocket(req, object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -368,15 +373,14 @@ object BounzeSocialAndScrobbleEngine {
                                     put("token", cleanToken)
                                     put("capabilities", 16381)
                                     put("properties", JSONObject().apply {
-                                        put("os", "Android")
-                                        put("browser", "Discord Android")
-                                        put("device", "BOUNZE")
+                                        put("os", "Windows")
+                                        put("browser", "Chrome")
+                                        put("device", "")
                                     })
                                     put("presence", pendingPresencePayload ?: presence)
                                 })
                             }
                             webSocket.send(identify.toString())
-                            _discordGatewayConnected.value = true
                         }
                         1 -> { // Immediate Heartbeat request
                             val hb = JSONObject().apply {

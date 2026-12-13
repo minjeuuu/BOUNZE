@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -113,7 +114,7 @@ fun BounzeSignalPathDialog(
             bitrateKbps = track?.bitrateKbps ?: 0,
             eqActive = eqActive,
             karaokeActive = karaokeActive,
-            filePath = track?.filePath,
+            filePath = track?.uriString?.takeIf { it.startsWith("/") || it.startsWith("file://") }?.removePrefix("file://"),
             durationMs = track?.durationMs ?: 0L
         )
     }

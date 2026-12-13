@@ -200,4 +200,36 @@ class BounzeCoreEnginesUnitTest {
         assertEquals("Tu Primo Grande Amore", normalized)
         assertFalse(normalized.lowercase().startsWith("tu pri..."))
     }
+
+    @Test
+    fun globalEqWhitelistLiveTvDotIoInferenceAndMixedPlaylistJspfWork() {
+        assertTrue(com.example.orng.audio.BounzeGlobalEqualizerEngine.shouldProcessPackage("com.spotify.music"))
+        assertFalse(com.example.orng.audio.BounzeGlobalEqualizerEngine.shouldProcessPackage(""))
+
+        assertEquals(
+            TvDemuxerOverride.FORCE_HLS,
+            BounzeBroadcastDirectoryEngine.inferDemuxerForUrlAndMime("https://stream.livebroadcast.io/live/channel7", "")
+        )
+        assertEquals(
+            TvDemuxerOverride.FORCE_DASH,
+            BounzeBroadcastDirectoryEngine.inferDemuxerForUrlAndMime("http://cdn.example.net/feed", "application/dash+xml")
+        )
+
+        val cfg = com.example.orng.system.MixedPlaylistConfig(
+            playlistId = "mix_01",
+            title = "Late Night Club Set",
+            mixedModeEnabled = true,
+            defaultOverlapMs = 5000L,
+            defaultCurve = com.example.orng.system.MixedTransitionCurve.FILTER_SWEEP,
+            transitions = listOf(
+                com.example.orng.system.MixedTrackTransitionCue("t1", "t2", 6000L, com.example.orng.system.MixedTransitionCurve.S_CURVE)
+            )
+        )
+        val jspf = com.example.orng.system.BounzeEcosystemAndCollector.exportMixedPlaylistToJspf(cfg, emptyList())
+        val parsed = com.example.orng.system.BounzeEcosystemAndCollector.parseMixedPlaylistFromJspf(jspf)
+        assertNotNull(parsed)
+        assertEquals("mix_01", parsed?.playlistId)
+        assertEquals(1, parsed?.transitions?.size)
+        assertEquals(6000L, parsed?.transitions?.first()?.overlapMs)
+    }
 }

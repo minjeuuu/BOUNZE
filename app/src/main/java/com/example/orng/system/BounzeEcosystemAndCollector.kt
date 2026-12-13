@@ -78,6 +78,33 @@ data class TrackJournalEntry(
     val updatedAtMs: Long = System.currentTimeMillis()
 )
 
+enum class MixedTransitionCurve(val id: String, val label: String) {
+    LINEAR("linear", "Linear"),
+    LOGARITHMIC("log", "Logarithmic"),
+    S_CURVE("scurve", "S-Curve Beat Match"),
+    FILTER_SWEEP("filter_sweep", "Filter Sweep")
+}
+
+data class MixedTrackTransitionCue(
+    val fromTrackId: String,
+    val toTrackId: String,
+    val overlapMs: Long = 4500L,
+    val curve: MixedTransitionCurve = MixedTransitionCurve.S_CURVE,
+    val beatMatchEnabled: Boolean = true,
+    val camelotSyncEnabled: Boolean = true,
+    val cueOutMs: Long = -1L,
+    val cueInMs: Long = 0L
+)
+
+data class MixedPlaylistConfig(
+    val playlistId: String,
+    val title: String,
+    val mixedModeEnabled: Boolean = true,
+    val defaultOverlapMs: Long = 4500L,
+    val defaultCurve: MixedTransitionCurve = MixedTransitionCurve.S_CURVE,
+    val transitions: List<MixedTrackTransitionCue> = emptyList()
+)
+
 object BounzeEcosystemAndCollector {
 
     private const val PREFS = "bounze_ecosystem_v1"
@@ -332,6 +359,90 @@ object BounzeEcosystemAndCollector {
         appendLine("Obtainium Installed: ${isObtainiumInstalled(context)}")
         appendLine("Generated At: ${System.currentTimeMillis()}")
     }
+
+    // --- 7. Mixed Playlists (Seamless DJ-Transition Playlists & .bounze / JSPF Bundle Serialization) ---
+
+    fun exportMixedPlaylistToJspf(config: MixedPlaylistConfig, tracks: List<TrackEntity>): String {
+        val trackArr = JSONArray()
+        tracks.forEach { t ->
+            trackArr.put(
+                JSONObject().apply {
+                    put("identifier", t.id)
+                    put("title", t.title)
+                    put("creator", t.artist)
+                    put("album", t.album)
+                    put("duration", t.durationMs)
+                    put("bpm", t.bpm)
+                }
+            )
+        }
+        val transArr = JSONArray()
+        config.transitions.forEach { tr ->
+            transArr.put(
+                JSONObject().apply {
+                    put("from", tr.fromTrackId)
+                    put("to", tr.toTrackId)
+                    put("overlapMs", tr.overlapMs)
+                    put("curve", tr.curve.id)
+                    put("beatMatch", tr.beatMatchEnabled)
+                    put("camelotSync", tr.camelotSyncEnabled)
+                    put("cueOutMs", tr.cueOutMs)
+                    put("cueInMs", tr.cueInMs)
+                }
+            )
+        }
+        return JSONObject().apply {
+            put("playlist", JSONObject().apply {
+                put("title", config.title)
+                put("creator", "BOUNZE!")
+                put("track", trackArr)
+                put("extension", JSONObject().apply {
+                    put("https://bounze.app/mixed-playlist/v1", JSONObject().apply {
+                        put("playlistId", config.playlistId)
+                        put("mixedModeEnabled", config.mixedModeEnabled)
+                        put("defaultOverlapMs", config.defaultOverlapMs)
+                        put("defaultCurve", config.defaultCurve.id)
+                        put("transitions", transArr)
+                    })
+                })
+            })
+        }.toString(2)
+    }
+
+    fun parseMixedPlaylistFromJspf(rawJson: String): MixedPlaylistConfig? = runCatching {
+        val root = JSONObject(rawJson).optJSONObject("playlist") ?: return null
+        val ext = root.optJSONObject("extension")?.optJSONObject("https://bounze.app/mixed-playlist/v1")
+            ?: return null
+        val curveId = ext.optString("defaultCurve", "scurve")
+        val defaultCurve = MixedTransitionCurve.entries.firstOrNull { it.id == curveId } ?: MixedTransitionCurve.S_CURVE
+        val transArr = ext.optJSONArray("transitions") ?: JSONArray()
+        val transitions = buildList {
+            for (i in 0 until transArr.length()) {
+                val o = transArr.optJSONObject(i) ?: continue
+                val cId = o.optString("curve", curveId)
+                add(
+                    MixedTrackTransitionCue(
+                        fromTrackId = o.optString("from"),
+                        toTrackId = o.optString("to"),
+                        overlapMs = o.optLong("overlapMs", 4500L),
+                        curve = MixedTransitionCurve.entries.firstOrNull { it.id == cId } ?: defaultCurve,
+                        beatMatchEnabled = o.optBoolean("beatMatch", true),
+                        camelotSyncEnabled = o.optBoolean("camelotSync", true),
+                        cueOutMs = o.optLong("cueOutMs", -1L),
+                        cueInMs = o.optLong("cueInMs", 0L)
+                    )
+                )
+            }
+        }
+        MixedPlaylistConfig(
+            playlistId = ext.optString("playlistId"),
+            title = root.optString("title"),
+            mixedModeEnabled = ext.optBoolean("mixedModeEnabled", true),
+            defaultOverlapMs = ext.optLong("defaultOverlapMs", 4500L),
+            defaultCurve = defaultCurve,
+            transitions = transitions
+        )
+    }.getOrNull()
 
     private fun jsonToList(arr: JSONArray?): List<String> = buildList {
         if (arr != null) for (i in 0 until arr.length()) add(arr.optString(i))

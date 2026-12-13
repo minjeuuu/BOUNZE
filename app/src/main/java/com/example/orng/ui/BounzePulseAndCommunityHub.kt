@@ -2,12 +2,14 @@ package com.example.orng.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -993,6 +995,84 @@ fun InAppDiscordAuthDialog(
     val tokens = LocalOrngTokens.current
     var statusText by remember { mutableStateOf("Sign in to your Discord account below") }
     var capturedOnce by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    fun looksLikeDiscordUserToken(raw: String): Boolean {
+        val t = raw.trim().trim('"')
+        if (t.length < 50 || t.length > 200) return false
+        if (t.startsWith("Basic ", true) || t.startsWith("Bot ", true) || t.startsWith("Bearer ", true)) return false
+        if (t.startsWith("mfa.")) return t.length >= 60
+        val parts = t.split('.')
+        return parts.size == 3 && parts[0].length >= 16 && parts[1].length >= 5 && parts[2].length >= 20 &&
+            parts.all { seg -> seg.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
+    }
+
+    val discordHookJs = remember {
+        """
+        (function() {
+          try {
+            function report(tok) {
+              if (!tok) return;
+              var clean = String(tok).replace(/^"+|"+$/g, '').trim();
+              if (clean.length >= 50 && window.BounzeDiscordAuth) {
+                try { window.BounzeDiscordAuth.onToken(clean); } catch(e) {}
+              }
+            }
+            function readIframeToken() {
+              try {
+                if (window.localStorage) {
+                  var direct = window.localStorage.getItem('token');
+                  if (direct) report(direct);
+                }
+              } catch(e) {}
+              try {
+                var f = document.createElement('iframe');
+                f.style.display = 'none';
+                document.body.appendChild(f);
+                var t = f.contentWindow && f.contentWindow.localStorage && f.contentWindow.localStorage.getItem('token');
+                document.body.removeChild(f);
+                if (t) report(t);
+              } catch(e) {}
+            }
+            if (!window.__bounzeDiscordHooked) {
+              window.__bounzeDiscordHooked = true;
+              var origSet = XMLHttpRequest.prototype.setRequestHeader;
+              XMLHttpRequest.prototype.setRequestHeader = function(k, v) {
+                if (k && String(k).toLowerCase() === 'authorization' && v) report(v);
+                return origSet.apply(this, arguments);
+              };
+              if (window.fetch) {
+                var origFetch = window.fetch;
+                window.fetch = function(input, init) {
+                  try {
+                    var hdrs = init && init.headers;
+                    if (hdrs) {
+                      var tok = hdrs.Authorization || hdrs.authorization || (hdrs.get && hdrs.get('Authorization'));
+                      if (tok) report(tok);
+                    }
+                  } catch(e) {}
+                  return origFetch.apply(this, arguments);
+                };
+              }
+              if (window.WebSocket && window.WebSocket.prototype && window.WebSocket.prototype.send) {
+                var origWsSend = window.WebSocket.prototype.send;
+                window.WebSocket.prototype.send = function(data) {
+                  try {
+                    if (typeof data === 'string' && data.indexOf('"op":2') !== -1 && data.indexOf('"token"') !== -1) {
+                      var parsed = JSON.parse(data);
+                      if (parsed && parsed.d && parsed.d.token) report(parsed.d.token);
+                    }
+                  } catch(e) {}
+                  return origWsSend.apply(this, arguments);
+                };
+              }
+              window.__bounzeDiscordPoller = setInterval(readIframeToken, 900);
+            }
+            readIframeToken();
+          } catch(e) {}
+        })();
+        """.trimIndent()
+    }
 
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -1006,26 +1086,30 @@ fun InAppDiscordAuthDialog(
                     title = "SIGN IN WITH DISCORD",
                     subtitle = statusText.uppercase(Locale.US),
                     headerBg = Color(0xFF5865F2),
-                    onClose = onDismiss,
-                    mascotMood = BounzyMood.WINK_GUIDE
+                    onClose = onDismiss
                 )
                 AndroidView(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            webViewRef = this
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.databaseEnabled = true
                             settings.useWideViewPort = true
                             settings.loadWithOverviewMode = true
+                            settings.javaScriptCanOpenWindowsAutomatically = true
+                            settings.setSupportMultipleWindows(false)
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            // Desktop Chrome UA prevents Discord from redirecting into "Open in Discord App" dead-end
                             settings.userAgentString =
-                                "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+                                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
                             val deliverToken: (String) -> Unit = { candidate ->
                                 val clean = candidate.trim().trim('"')
-                                if (!capturedOnce && clean.length >= 24 && !clean.startsWith("Basic ", true) && !clean.startsWith("Bot ", true) && !clean.startsWith("Bearer ", true)) {
+                                if (!capturedOnce && looksLikeDiscordUserToken(clean)) {
                                     capturedOnce = true
                                     post {
                                         statusText = "Account verified! Connecting RPC..."
@@ -1043,6 +1127,22 @@ fun InAppDiscordAuthDialog(
 
                             webChromeClient = WebChromeClient()
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): Boolean {
+                                    val target = request?.url?.toString().orEmpty()
+                                    if (target.startsWith("discord://", true) ||
+                                        target.startsWith("intent://", true) ||
+                                        target.startsWith("market://", true) ||
+                                        target.contains("play.google.com/store", true)
+                                    ) {
+                                        view?.loadUrl("https://discord.com/channels/@me")
+                                        return true
+                                    }
+                                    return false
+                                }
+
                                 override fun shouldInterceptRequest(
                                     view: WebView?,
                                     request: WebResourceRequest?
@@ -1059,42 +1159,22 @@ fun InAppDiscordAuthDialog(
                                     return super.shouldInterceptRequest(view, request)
                                 }
 
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    super.onPageStarted(view, url, favicon)
+                                    view?.evaluateJavascript(discordHookJs, null)
+                                }
+
+                                override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                                    super.doUpdateVisitedHistory(view, url, isReload)
+                                    view?.evaluateJavascript(discordHookJs, null)
+                                    if (url != null && (url.contains("/channels/") || url.contains("/app"))) {
+                                        statusText = "Signed in! Syncing Discord token..."
+                                    }
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
-                                    val injectJs = """
-                                        (function() {
-                                          try {
-                                            var origSet = XMLHttpRequest.prototype.setRequestHeader;
-                                            if (!window.__bounzeHooked) {
-                                              window.__bounzeHooked = true;
-                                              XMLHttpRequest.prototype.setRequestHeader = function(k, v) {
-                                                if (k && k.toLowerCase() === 'authorization' && v && v.length > 24) {
-                                                  try { window.BounzeDiscordAuth.onToken(v); } catch(e) {}
-                                                }
-                                                return origSet.apply(this, arguments);
-                                              };
-                                              var origFetch = window.fetch;
-                                              if (origFetch) {
-                                                window.fetch = function(input, init) {
-                                                  try {
-                                                    var hdrs = init && init.headers;
-                                                    if (hdrs) {
-                                                      var tok = hdrs.Authorization || hdrs.authorization || (hdrs.get && hdrs.get('Authorization'));
-                                                      if (tok && tok.length > 24) window.BounzeDiscordAuth.onToken(tok);
-                                                    }
-                                                  } catch(e) {}
-                                                  return origFetch.apply(this, arguments);
-                                                };
-                                              }
-                                            }
-                                            var lsTok = window.localStorage && window.localStorage.getItem('token');
-                                            if (lsTok && lsTok.length > 24) {
-                                              window.BounzeDiscordAuth.onToken(lsTok);
-                                            }
-                                          } catch(e) {}
-                                        })();
-                                    """.trimIndent()
-                                    view?.evaluateJavascript(injectJs, null)
+                                    view?.evaluateJavascript(discordHookJs, null)
                                     if (url != null && (url.contains("/channels/") || url.contains("/app"))) {
                                         statusText = "Signed in! Syncing Discord token..."
                                     }
@@ -1104,18 +1184,48 @@ fun InAppDiscordAuthDialog(
                         }
                     }
                 )
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(tokens.palette.surface)
-                        .border(2.dp, tokens.palette.ink)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .border(2.dp, tokens.palette.borderColor)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Your Discord session stays stored locally on this device.",
+                        text = "Session stays local on-device. Use Desktop web login above.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = tokens.palette.inkMuted
+                        color = tokens.palette.inkMuted,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF7CD4FF))
+                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                            .clickable {
+                                capturedOnce = false
+                                statusText = "Clearing session & reloading Discord..."
+                                CookieManager.getInstance().removeAllCookies {
+                                    CookieManager.getInstance().flush()
+                                    webViewRef?.clearCache(true)
+                                    webViewRef?.loadUrl("https://discord.com/login")
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "RESET LOGIN",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 9.5.sp
+                            ),
+                            color = Color(0xFF111111)
+                        )
+                    }
                 }
             }
         }

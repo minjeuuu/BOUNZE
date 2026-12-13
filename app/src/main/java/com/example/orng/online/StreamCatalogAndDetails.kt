@@ -3818,7 +3818,7 @@ fun StreamArtistDetailScreen(
     }
     LaunchedEffect(currentArtist.name, details?.albums?.firstOrNull()?.title, details?.topTracks?.size) {
         val topAlb = details?.albums?.firstOrNull()?.title
-            ?: details?.singlesAndEps?.firstOrNull()?.title
+            ?: details?.singles?.firstOrNull()?.title
             ?: ""
         visualIdentity = runCatching {
             BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(currentArtist.name, topAlbumTitle = topAlb)

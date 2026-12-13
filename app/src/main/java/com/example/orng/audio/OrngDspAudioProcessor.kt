@@ -710,6 +710,8 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
     private var smoothedPreampGain = 1.0
     private var smoothedWidth = 1.0
     private var smoothedReverbWet = 0f
+    private var bauerLpL = 0.0
+    private var bauerLpR = 0.0
     private var panPhase = 0.0
     private var elevationPhase = 0.0
     private var ditherSeed = 0x243F6A88
@@ -1016,6 +1018,28 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
                 val wet = smoothedReverbWet.toDouble()
                 l = l * dry + reverbPair[0].toDouble() * wet
                 r = r * dry + reverbPair[1].toDouble() * wet
+            }
+
+            // 5b. Bauer Stereophonic-to-Binaural Crossfeed (700 Hz contralateral head-shadow LP) + Analog Tube Warmth
+            val proRack = BounzeAudiophileEngine.dspState.value
+            val cfAmt = proRack.bauerCrossfeed.coerceIn(0f, 1f).toDouble()
+            if (cfAmt > 0.01 && chCount == 2) {
+                val alphaCf = (2.0 * PI * 700.0 / (2.0 * PI * 700.0 + srD)).coerceIn(0.01, 0.5)
+                bauerLpL += (l - bauerLpL) * alphaCf
+                bauerLpR += (r - bauerLpR) * alphaCf
+                val bleed = cfAmt * 0.34
+                val direct = 1.0 - bleed * 0.55
+                val nextL = l * direct + bauerLpR * bleed
+                val nextR = r * direct + bauerLpL * bleed
+                l = nextL
+                r = nextR
+            }
+            val warmthAmt = proRack.analogWarmth.coerceIn(0f, 1f).toDouble()
+            if (warmthAmt > 0.01) {
+                val drive = 1.0 + warmthAmt * 1.45
+                val norm = 1.0 / tanh(drive)
+                l = l * (1.0 - warmthAmt * 0.45) + (tanh(l * drive) * norm) * (warmthAmt * 0.45)
+                r = r * (1.0 - warmthAmt * 0.45) + (tanh(r * drive) * norm) * (warmthAmt * 0.45)
             }
 
             // 6. Constant-Power L/R Balance + 64-Bit DC Blocker + 4 ms Look-Ahead Mastering Limiter

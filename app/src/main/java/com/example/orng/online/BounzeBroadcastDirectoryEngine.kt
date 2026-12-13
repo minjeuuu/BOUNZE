@@ -131,6 +131,71 @@ object BounzeBroadcastDirectoryEngine {
         return if (saved != null) listOf(saved) + ladder.filterNot { it.stepIndex == saved.stepIndex } else ladder
     }
 
+    data class ResolvedTvEndpoint(
+        val finalUrl: String,
+        val contentType: String,
+        val recommendedDemuxer: TvDemuxerOverride,
+        val redirectHops: Int
+    )
+
+    fun inferDemuxerForUrlAndMime(url: String, contentType: String): TvDemuxerOverride {
+        val u = url.lowercase(Locale.US)
+        val ct = contentType.lowercase(Locale.US)
+        return when {
+            u.startsWith("rtsp://") -> TvDemuxerOverride.FORCE_RTSP
+            ct.contains("mpegurl") || ct.contains("vnd.apple.mpegurl") || u.contains(".m3u8") -> TvDemuxerOverride.FORCE_HLS
+            ct.contains("dash+xml") || u.contains(".mpd") -> TvDemuxerOverride.FORCE_DASH
+            ct.contains("mp2t") || ct.contains("video/mp4") || u.endsWith(".ts") || u.endsWith(".flv") -> TvDemuxerOverride.FORCE_PROGRESSIVE
+            // .io broadcast hosts & extensionless IPTV streams default to HLS probe first
+            u.contains(".io/") || !u.substringAfterLast('/').contains('.') -> TvDemuxerOverride.FORCE_HLS
+            else -> TvDemuxerOverride.AUTO
+        }
+    }
+
+    /**
+     * Resolves multi-hop HTTP/HTTPS redirect chains (301/302/303/307/308), .io broadcast gateways,
+     * cleartext HTTP feeds, and unresolved extensionless IPTV endpoints to their final media URL & demuxer.
+     */
+    suspend fun resolveLiveTvRedirectChain(
+        rawUrl: String,
+        userAgent: String = CHROME_UA,
+        maxHops: Int = 6
+    ): ResolvedTvEndpoint = withContext(Dispatchers.IO) {
+        var current = rawUrl.trim()
+        var hops = 0
+        var lastMime = ""
+        while (hops < maxHops && (current.startsWith("http://", true) || current.startsWith("https://", true))) {
+            val stepResult = runCatching {
+                val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    requestMethod = "HEAD"
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    setRequestProperty("User-Agent", userAgent)
+                }
+                try {
+                    val code = conn.responseCode
+                    lastMime = conn.contentType.orEmpty()
+                    val loc = conn.getHeaderField("Location")?.trim().orEmpty()
+                    if (code in setOf(301, 302, 303, 307, 308) && loc.isNotBlank()) {
+                        URL(URL(current), loc).toString()
+                    } else null
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+            if (stepResult.isNullOrBlank() || stepResult == current) break
+            current = stepResult
+            hops++
+        }
+        ResolvedTvEndpoint(
+            finalUrl = current,
+            contentType = lastMime,
+            recommendedDemuxer = inferDemuxerForUrlAndMime(current, lastMime),
+            redirectHops = hops
+        )
+    }
+
     private val dvrScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var dvrJob: Job? = null
 
