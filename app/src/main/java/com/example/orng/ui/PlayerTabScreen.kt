@@ -1151,7 +1151,7 @@ fun PlayerTabScreen(
     )
     val isDominantHeroStage = mode == "DECK" && (
         isDominantIpodMode ||
-            settings.nowPlayingStageMode in setOf("HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT", "PICTURE_VINYL") ||
+            settings.nowPlayingStageMode in setOf("HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT", "PICTURE_VINYL", "LP_PHOTO", "CURVED_ARC") ||
             (settings.nowPlayingStageMode == "SKIN" && activeSkin in setOf(
                 NowPlayingSkin.VINYL_TURNTABLE,
                 NowPlayingSkin.CD_DISCMAN,
@@ -1274,8 +1274,8 @@ fun PlayerTabScreen(
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 96.dp)
+                                .align(Alignment.CenterStart)
+                                .padding(start = 54.dp, end = 148.dp)
                         )
 
                         // Right: Max 2 clean uniform 40dp buttons
@@ -4463,6 +4463,8 @@ private fun PlayerStageGridDialog(
             "CORE & EDITORIAL" to listOf(
                 PlayerStageGridItem("cover", "Brutal Cover", "SQUARE ART", "COVER", null, Color(0xFFCCFF00)),
                 PlayerStageGridItem("picture_vinyl", "Picture Disc LP", "135% FULL VINYL", "PICTURE_VINYL", null, Color(0xFFCCFF00)),
+                PlayerStageGridItem("lp_photo", "LP Photo", "FULL BLEED LP", "LP_PHOTO", null, Color(0xFFA7F3D0)),
+                PlayerStageGridItem("curved_arc", "Curved Arc", "ARC + LYRICS", "CURVED_ARC", null, Color(0xFFFDE68A)),
                 PlayerStageGridItem("swiss_poster", "Swiss Poster", "TYPE + DISC", "SWISS_POSTER", null, Color(0xFFCCFF00)),
                 PlayerStageGridItem("bauhaus_grid", "Bauhaus Grid", "CONSTRUCTIVIST", "BAUHAUS_GRID", null, Color(0xFF2563EB)),
                 PlayerStageGridItem("riso_print", "Riso Halftone", "2-INK ZINE", "RISO_PRINT", null, Color(0xFFFF48B0)),
@@ -6051,11 +6053,37 @@ private fun PlayerDeckModePanel(
                 val progFrac = if (playback.durationMs > 0L) {
                     (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
                 } else 0f
-                OversizedPictureDiscVinylStage(
+                BounzeOversizedVinylDeckStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
                     progressFraction = progFrac,
+                    onTapOpenLyrics = onOpenLyricsMode,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            settings.nowPlayingStageMode == "LP_PHOTO" -> {
+                val progFrac = if (playback.durationMs > 0L) {
+                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                BounzeLpPhotoStage(
+                    track = track,
+                    telemetry = telemetry,
+                    isPlaying = playback.isPlaying,
+                    progressFraction = progFrac,
+                    onTapOpenLyrics = onOpenLyricsMode,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            settings.nowPlayingStageMode == "CURVED_ARC" -> {
+                BounzeCurvedArcCoverStage(
+                    track = track,
+                    telemetry = telemetry,
+                    isPlaying = playback.isPlaying,
+                    positionMs = playback.positionMs,
+                    durationMs = playback.durationMs,
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )

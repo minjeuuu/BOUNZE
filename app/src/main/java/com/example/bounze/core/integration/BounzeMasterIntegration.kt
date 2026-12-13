@@ -1,5 +1,8 @@
 package com.example.bounze.core.integration
 
+import com.example.bounze.ui.stages.RechordStageLayout
+import com.example.bounze.ui.stages.VinylPressingFinish
+
 import android.content.Context
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -23,4 +26,8 @@ object BounzeMasterIntegration {
     fun licenseCount(): Int = BounzeOpenSourceLicenses.entries.size
 
     fun appContextOrNull(): Context? = appContext
+
+    fun availableRechordStages(): List<RechordStageLayout> = RechordStageLayout.values().toList()
+
+    fun availableVinylPressings(): List<VinylPressingFinish> = VinylPressingFinish.values().toList()
 }

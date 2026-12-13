@@ -311,7 +311,7 @@ fun NowPlayingSkinDeck(
                 onVolumeChange = onVolumeChange,
                 onSelectTrack = onSelectTrack
             )
-            NowPlayingSkin.VINYL_TURNTABLE -> VinylTurntableSkin(
+            NowPlayingSkin.VINYL_TURNTABLE -> BounzeTurntableSkinUpgrade(
                 track = track,
                 isPlaying = isPlaying,
                 playbackSpeed = playbackSpeed,
