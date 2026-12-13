@@ -202,11 +202,11 @@ fun GlobalTranslationLanguageSelectorBlock(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "BROWSE & SEARCH ALL $totalCount WORLD LANGUAGES",
+                        text = "BROWSE ALL $totalCount LANGUAGES",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 8.5.sp
+                            fontSize = 9.sp
                         ),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,

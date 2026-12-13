@@ -920,40 +920,6 @@ fun BounzeReplayStoryOverlay(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (packState == "STORY_OPEN" && slideIndex < totalSlides - 1) {
-                            // 1-tap Save current Replay Card PNG directly to Gallery
-                            Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .offset(x = 2.5.dp, y = 2.5.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFF111111))
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFFCCFF00))
-                                        .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                                        .clickable(enabled = !isExporting) {
-                                            val quickLayout = when (slideIndex) {
-                                                2 -> ReplayShareLayout.RECEIPT_STRIP
-                                                3 -> ReplayShareLayout.BENTO_GRID
-                                                4, 5 -> ReplayShareLayout.AUDIO_DNA
-                                                else -> ReplayShareLayout.HOLO_CARD
-                                            }
-                                            saveReplayToGallery(quickLayout, animatedVideo = false)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Download,
-                                        contentDescription = "Save Card to Gallery",
-                                        tint = Color(0xFF111111),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
                             Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
                                 Box(
                                     modifier = Modifier
@@ -1008,76 +974,6 @@ fun BounzeReplayStoryOverlay(
                     }
                 }
 
-                if (false) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .widthIn(max = replayMaxW)
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf(
-                        ReplayPeriod.WEEKLY to "WEEKLY",
-                        ReplayPeriod.MONTHLY to "MONTHLY",
-                        ReplayPeriod.QUARTERLY to "QUARTERLY",
-                        ReplayPeriod.YEARLY to "YEARLY",
-                        ReplayPeriod.ALL_TIME to "ALL-TIME"
-                    ).forEach { (per, lbl) ->
-                        val active = selectedPeriod == per
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) Color(0xFF111111) else Color(0xFFFFFBF0))
-                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                                .clickable {
-                                    selectedPeriod = per
-                                    slideIndex = 0
-                                    slideProgress = 0f
-                                }
-                                .padding(horizontal = 9.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = lbl,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 9.sp
-                                ),
-                                color = if (active) Color(0xFFCCFF00) else Color(0xFF111111)
-                            )
-                        }
-                    }
-                    if (selectedPeriod == ReplayPeriod.YEARLY && availableYears.size > 1) {
-                        availableYears.forEach { yr ->
-                            val yrActive = selectedYear == yr
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (yrActive) Color(0xFFFF9DE2) else Color(0xFFFFFBF0))
-                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        selectedYear = yr
-                                        slideIndex = 0
-                                        slideProgress = 0f
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "$yr",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.sp
-                                    ),
-                                    color = Color(0xFF111111)
-                                )
-                            }
-                        }
-                    }
-                }
-                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier

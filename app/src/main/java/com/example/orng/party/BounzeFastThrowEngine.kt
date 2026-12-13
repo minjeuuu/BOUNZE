@@ -942,27 +942,34 @@ object BounzeFastThrowEngine {
     ): String? {
         val boundary = "----BounzeDrop${System.currentTimeMillis()}"
         val lineEnd = "\r\n"
+        val prefixBytes = buildString {
+            extraFields.forEach { (k, v) ->
+                append("--$boundary$lineEnd")
+                append("Content-Disposition: form-data; name=\"$k\"$lineEnd$lineEnd$v$lineEnd")
+            }
+            append("--$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"$fileField\"; filename=\"${file.name}\"$lineEnd")
+            append("Content-Type: application/octet-stream$lineEnd$lineEnd")
+        }.toByteArray(Charsets.UTF_8)
+        val suffixBytes = "$lineEnd--$boundary--$lineEnd".toByteArray(Charsets.UTF_8)
+        val exactContentLen = prefixBytes.size.toLong() + file.length() + suffixBytes.size.toLong()
+
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 45_000
             doOutput = true
             requestMethod = "POST"
-            setRequestProperty("User-Agent", "BOUNZE-Drop/3.9 (Android)")
+            setRequestProperty("User-Agent", "BOUNZE-Beam/1.2 (Android)")
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            setChunkedStreamingMode(64 * 1024)
+            if (exactContentLen in 1L..Int.MAX_VALUE.toLong()) {
+                setFixedLengthStreamingMode(exactContentLen)
+            } else {
+                setChunkedStreamingMode(64 * 1024)
+            }
         }
         return try {
             BufferedOutputStream(conn.outputStream, 64 * 1024).use { out ->
-                extraFields.forEach { (k, v) ->
-                    val part = "--$boundary$lineEnd" +
-                        "Content-Disposition: form-data; name=\"$k\"$lineEnd$lineEnd$v$lineEnd"
-                    out.write(part.toByteArray(Charsets.UTF_8))
-                }
-                val fileHeader = "--$boundary$lineEnd" +
-                    "Content-Disposition: form-data; name=\"$fileField\"; filename=\"${file.name}\"$lineEnd" +
-                    "Content-Type: application/octet-stream$lineEnd$lineEnd"
-                out.write(fileHeader.toByteArray(Charsets.UTF_8))
-
+                out.write(prefixBytes)
                 val total = file.length().coerceAtLeast(1L)
                 var sent = 0L
                 val buf = ByteArray(64 * 1024)
@@ -974,7 +981,7 @@ object BounzeFastThrowEngine {
                         onProgress((sent.toFloat() / total.toFloat()).coerceIn(0f, 1f))
                     }
                 }
-                out.write("$lineEnd--$boundary--$lineEnd".toByteArray(Charsets.UTF_8))
+                out.write(suffixBytes)
                 out.flush()
             }
             if (conn.responseCode in 200..299) {
@@ -1010,7 +1017,8 @@ object BounzeFastThrowEngine {
             isTransferring = false,
             transferProgress = 0f,
             transferStatus = "",
-            nearbyPeers = emptyList()
+            nearbyPeers = emptyList(),
+            activeCloudTicket = null
         )
     }
 }

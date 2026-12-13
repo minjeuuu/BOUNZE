@@ -413,9 +413,29 @@ fun YouTubeMusicHubScreen(
                         items = YouTubeMusicService.fetchMoodMix(activeMood).distinctBy { it.videoId }
                     }
                     "CHARTS" -> {
+                        val liveCharts = runCatching {
+                            com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchGlobalCharts(
+                                countryCode = when (activeChart) {
+                                    "PH" -> "ph"
+                                    "KPOP" -> "kr"
+                                    "JPOP" -> "jp"
+                                    else -> "us"
+                                }
+                            )
+                        }.getOrDefault(emptyList())
                         val q = chartPacks.firstOrNull { it.first == activeChart }?.third
                             ?: "top songs official audio"
-                        items = YouTubeMusicService.searchMusic(q, videosOnly = false).distinctBy { it.videoId }
+                        val ytResults = YouTubeMusicService.searchMusic(q, videosOnly = false)
+                        val enriched = if (liveCharts.isNotEmpty() && ytResults.isNotEmpty()) {
+                            // Prioritize live Apple RSS / Deezer chart entries matched against playable streams
+                            val chartRankMap = liveCharts.mapIndexed { i, c -> c.title.lowercase(Locale.US) to i }.toMap()
+                            ytResults.sortedBy { item ->
+                                chartRankMap.entries.firstOrNull { (k, _) ->
+                                    item.title.lowercase(Locale.US).contains(k) || k.contains(item.title.lowercase(Locale.US))
+                                }?.value ?: 999
+                            }
+                        } else ytResults
+                        items = enriched.distinctBy { it.videoId }
                     }
                     "TRENDING" -> {
                         val rawVids = YouTubeMusicService.fetchNewMusicVideos().distinctBy { it.videoId }
@@ -498,6 +518,11 @@ fun YouTubeMusicHubScreen(
                         activeHubArtist = ret
                         albumReturnArtist = null
                     }
+                },
+                onOpenNowPlaying = {
+                    activeHubAlbum = null
+                    albumReturnArtist = null
+                    activeHubArtist = null
                 },
                 onPlayTrack = { track, _ -> onPlayAudio(track) },
                 onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
@@ -774,25 +799,26 @@ fun YouTubeMusicHubScreen(
                         )
                     }
 
-                    val tabs = listOf(
-                        Quad("YT_HOME", Icons.Rounded.Home, "HOME", Color(0xFFCCFF00)),
-                        Quad("SEARCH", Icons.Rounded.Search, "SEARCH", Color(0xFFC7B8FF)),
-                        Quad("CHARTS", Icons.Rounded.Leaderboard, "CHARTS", Color(0xFFFDA4AF)),
-                        Quad("ARTISTS", Icons.Rounded.Groups, "ARTISTS", Color(0xFFFF9DE2)),
-                        Quad("ALBUMS", Icons.Rounded.Album, "ALBUMS", Color(0xFFFFD84D)),
-                        Quad("PLAYLISTS", Icons.Rounded.QueueMusic, "PLAYLISTS", Color(0xFF7CD4FF)),
-                        Quad("TRENDING", Icons.Rounded.MusicVideo, "VIDEOS", Color(0xFFA8F5D4)),
-                        Quad("FOR_YOU", Icons.Rounded.Recommend, "FOR YOU", Color(0xFFFF9F68)),
-                        Quad("MY_YT", Icons.Rounded.LibraryMusic, "MY HUB", Color(0xFF8CFF9B))
+                    // Clean 4-Tab Apple Music / ReChord Hub Architecture: HOME | EXPLORE | LIBRARY | SEARCH
+                    val primaryHubTab = when (section) {
+                        "YT_HOME", "FOR_YOU" -> "HUB_HOME"
+                        "CHARTS", "ALBUMS", "ARTISTS", "PLAYLISTS", "TRENDING", "CURATED", "RADIO" -> "HUB_EXPLORE"
+                        "MY_YT", "VAULT" -> "HUB_LIBRARY"
+                        else -> "HUB_SEARCH"
+                    }
+                    val primaryTabs = listOf(
+                        Quad("HUB_HOME", Icons.Rounded.Home, "HOME", Color(0xFFCCFF00)),
+                        Quad("HUB_EXPLORE", Icons.Rounded.Explore, "EXPLORE", Color(0xFF7CD4FF)),
+                        Quad("HUB_LIBRARY", Icons.Rounded.LibraryMusic, "LIBRARY", Color(0xFF8CFF9B)),
+                        Quad("HUB_SEARCH", Icons.Rounded.Search, "SEARCH", Color(0xFFC7B8FF))
                     )
-                    FlowRow(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        tabs.forEach { tab ->
-                            val active = section == tab.first
-                            Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
+                        primaryTabs.forEach { tab ->
+                            val active = primaryHubTab == tab.first
+                            Box(modifier = Modifier.weight(1f).padding(end = 2.dp, bottom = 2.dp)) {
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
@@ -802,6 +828,7 @@ fun YouTubeMusicHubScreen(
                                 )
                                 Row(
                                     modifier = Modifier
+                                        .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(if (active) tab.fourth else tokens.palette.surface2)
                                         .border(
@@ -809,8 +836,15 @@ fun YouTubeMusicHubScreen(
                                             color = Color(0xFF111111),
                                             shape = RoundedCornerShape(10.dp)
                                         )
-                                        .bouncyClick { section = tab.first }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .bouncyClick {
+                                            section = when (tab.first) {
+                                                "HUB_HOME" -> "YT_HOME"
+                                                "HUB_EXPLORE" -> "CHARTS"
+                                                "HUB_LIBRARY" -> "MY_YT"
+                                                else -> "SEARCH"
+                                            }
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 9.dp)
                                         .testTag("yt_tab_${tab.first.lowercase(Locale.US)}"),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
@@ -821,7 +855,7 @@ fun YouTubeMusicHubScreen(
                                         tint = if (active) Color(0xFF111111) else tokens.palette.ink,
                                         modifier = Modifier.size(15.dp)
                                     )
-                                    Spacer(Modifier.size(5.dp))
+                                    Spacer(Modifier.size(4.dp))
                                     Text(
                                         text = tab.third,
                                         style = MaterialTheme.typography.labelSmall.copy(
@@ -834,6 +868,42 @@ fun YouTubeMusicHubScreen(
                                         softWrap = false
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    // Contextual Sub-Sections inside HOME / EXPLORE / LIBRARY (clean wrapping FlowRow, zero horizontal scroll)
+                    val subTabs = when (primaryHubTab) {
+                        "HUB_HOME" -> listOf(
+                            Triple("YT_HOME", "HOME FEED", Color(0xFFCCFF00)),
+                            Triple("FOR_YOU", "FOR YOU MIX", Color(0xFFFF9F68))
+                        )
+                        "HUB_EXPLORE" -> listOf(
+                            Triple("CHARTS", "CHARTS", Color(0xFFFDA4AF)),
+                            Triple("ALBUMS", "ALBUMS", Color(0xFFFFD84D)),
+                            Triple("ARTISTS", "ARTISTS", Color(0xFFFF9DE2)),
+                            Triple("PLAYLISTS", "PLAYLISTS", Color(0xFF7CD4FF)),
+                            Triple("TRENDING", "VIDEOS", Color(0xFFA8F5D4))
+                        )
+                        "HUB_LIBRARY" -> listOf(
+                            Triple("MY_YT", "YT LIBRARY", Color(0xFF8CFF9B)),
+                            Triple("VAULT", "OFFLINE VAULT (${offlineDownloads.size})", Color(0xFFFF9DE2))
+                        )
+                        else -> emptyList()
+                    }
+                    if (subTabs.isNotEmpty()) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            subTabs.forEach { (subId, subLbl, subCol) ->
+                                NeoBrutalOptionPill(
+                                    label = subLbl,
+                                    selected = section == subId,
+                                    selectedColor = subCol,
+                                    onClick = { section = subId }
+                                )
                             }
                         }
                     }
@@ -1298,7 +1368,7 @@ fun YouTubeMusicHubScreen(
                             }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(false to "AUDIO TRACKS", true to "MUSIC VIDEOS").forEach { (isVid, label) ->
+                                listOf(false to "AUDIO TRACKS", true to "ALL VIDEOS").forEach { (isVid, label) ->
                                     val active = searchVideosMode == isVid
                                     Row(
                                         modifier = Modifier
@@ -1790,6 +1860,8 @@ fun YouTubeMusicHubScreen(
                                     rankIndex = idx + 1,
                                     onPlayAudio = { onPlayAudio(ytItem) },
                                     onWatchVideo = { onWatchVideo(ytItem.copy(isVideo = true)) },
+                                    onDownloadAudio = { onDownloadMedia(ytItem, false) },
+                                    onDownloadVideo = { onDownloadMedia(ytItem, true) },
                                     onSave = { onRemoveCloudSaved(doc.videoId) },
                                     saveIconIsDelete = true,
                                     activeAudioTask = activeDownloads["a_${ytItem.videoId}"] ?: activeDownloads[ytItem.videoId],

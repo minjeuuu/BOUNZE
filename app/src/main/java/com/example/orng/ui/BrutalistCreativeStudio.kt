@@ -81,6 +81,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -1821,10 +1822,12 @@ private fun StickerBombStudioTab(
         )
     }
 
+    var selectedStickerId by remember { mutableStateOf<Long?>(null) }
+
     ResponsiveStudioViewport(
         bottomInset = bottomInset,
         previewStage = {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
@@ -1832,7 +1835,13 @@ private fun StickerBombStudioTab(
                     .background(Color(0xFF14151C))
                     .clip(RoundedCornerShape(14.dp))
                     .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null
+                    ) { selectedStickerId = null }
             ) {
+                val canvasW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+                val canvasH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
                 GenerativeAlbumCover(
                     track = selectedTrack,
                     size = 320.dp,
@@ -1840,55 +1849,102 @@ private fun StickerBombStudioTab(
                     modifier = Modifier.fillMaxSize()
                 )
                 placed.forEachIndexed { idx, st ->
+                    val isSelected = selectedStickerId == st.id
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(st.id) {
+                            .zIndex(if (isSelected) 20f else idx.toFloat())
+                            .offset {
+                                IntOffset(
+                                    (st.xFrac * (canvasW * 0.76f)).roundToInt(),
+                                    (st.yFrac * (canvasH * 0.80f)).roundToInt()
+                                )
+                            }
+                            .graphicsLayer {
+                                rotationZ = st.rotation
+                                scaleX = st.scale
+                                scaleY = st.scale
+                            }
+                            .pointerInput(st.id, canvasW, canvasH) {
                                 detectTransformGestures { _, pan, zoom, rot ->
-                                    val cur = placed.getOrNull(idx) ?: return@detectTransformGestures
-                                    placed[idx] = cur.copy(
-                                        xFrac = (cur.xFrac + pan.x / size.width.coerceAtLeast(1)).coerceIn(0.02f, 0.78f),
-                                        yFrac = (cur.yFrac + pan.y / size.height.coerceAtLeast(1)).coerceIn(0.02f, 0.84f),
+                                    selectedStickerId = st.id
+                                    val liveIdx = placed.indexOfFirst { it.id == st.id }
+                                    if (liveIdx < 0) return@detectTransformGestures
+                                    val cur = placed[liveIdx]
+                                    val rad = Math.toRadians(cur.rotation.toDouble())
+                                    val cosR = kotlin.math.cos(rad).toFloat()
+                                    val sinR = kotlin.math.sin(rad).toFloat()
+                                    val dxCanvas = (pan.x * cosR - pan.y * sinR) * cur.scale
+                                    val dyCanvas = (pan.x * sinR + pan.y * cosR) * cur.scale
+                                    placed[liveIdx] = cur.copy(
+                                        xFrac = (cur.xFrac + dxCanvas / (canvasW * 0.76f)).coerceIn(0.01f, 0.94f),
+                                        yFrac = (cur.yFrac + dyCanvas / (canvasH * 0.80f)).coerceIn(0.01f, 0.94f),
                                         rotation = cur.rotation + rot,
-                                        scale = (cur.scale * zoom).coerceIn(0.65f, 1.85f)
+                                        scale = (cur.scale * zoom).coerceIn(0.55f, 2.1f)
                                     )
                                 }
                             }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .offset {
-                                    IntOffset((st.xFrac * 240.dp.toPx()).roundToInt(), (st.yFrac * 240.dp.toPx()).roundToInt())
-                                }
-                                .graphicsLayer {
-                                    rotationZ = st.rotation
-                                    scaleX = st.scale
-                                    scaleY = st.scale
-                                }
-                                .clip(RoundedCornerShape(if (st.isTape) 2.dp else 8.dp))
-                                .background(if (st.isTape) st.bgColor.copy(alpha = 0.88f) else st.bgColor)
-                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(if (st.isTape) 2.dp else 8.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = st.text,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black
-                                ),
-                                color = Color(0xFF111111)
+                            .clickable { selectedStickerId = st.id }
+                            .clip(RoundedCornerShape(if (st.isTape) 2.dp else 8.dp))
+                            .background(if (st.isTape) st.bgColor.copy(alpha = 0.90f) else st.bgColor)
+                            .border(
+                                if (isSelected) 2.6.dp else 2.dp,
+                                if (isSelected) Color(0xFFCCFF00) else Color(0xFF111111),
+                                RoundedCornerShape(if (st.isTape) 2.dp else 8.dp)
                             )
-                        }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = st.text,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = Color(0xFF111111)
+                        )
                     }
                 }
             }
         },
         controlsContent = {
             Text(
-                text = "DRAG, PINCH & ROTATE STICKERS ON YOUR COVER",
+                text = "TAP ANY STICKER TO SELECT, DRAG, PINCH OR ROTATE INDEPENDENTLY",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                 color = tokens.palette.inkMuted
             )
+            val activeSticker = selectedStickerId?.let { sid -> placed.firstOrNull { it.id == sid } }
+            if (activeSticker != null) {
+                OrngCard(containerColor = Color(0xFF141622)) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "SELECTED: ${activeSticker.text}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFFCCFF00)
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            NeoBrutalOptionPill(label = "SCALE -", selected = false, onClick = {
+                                val i = placed.indexOfFirst { it.id == activeSticker.id }
+                                if (i >= 0) placed[i] = placed[i].copy(scale = (placed[i].scale - 0.14f).coerceIn(0.55f, 2.1f))
+                            })
+                            NeoBrutalOptionPill(label = "SCALE +", selected = false, onClick = {
+                                val i = placed.indexOfFirst { it.id == activeSticker.id }
+                                if (i >= 0) placed[i] = placed[i].copy(scale = (placed[i].scale + 0.14f).coerceIn(0.55f, 2.1f))
+                            })
+                            NeoBrutalOptionPill(label = "ROTATE -", selected = false, onClick = {
+                                val i = placed.indexOfFirst { it.id == activeSticker.id }
+                                if (i >= 0) placed[i] = placed[i].copy(rotation = placed[i].rotation - 10f)
+                            })
+                            NeoBrutalOptionPill(label = "ROTATE +", selected = false, onClick = {
+                                val i = placed.indexOfFirst { it.id == activeSticker.id }
+                                if (i >= 0) placed[i] = placed[i].copy(rotation = placed[i].rotation + 10f)
+                            })
+                            NeoBrutalOptionPill(label = "DELETE", selected = true, selectedColor = Color(0xFFFF6B57), onClick = {
+                                placed.removeAll { it.id == activeSticker.id }
+                                selectedStickerId = null
+                            })
+                        }
+                    }
+                }
+            }
             OrngCard(containerColor = tokens.palette.surface) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2013,9 +2069,14 @@ private fun RisographFilterStudioTab(
 
     var selectedTrack by remember(initialTrack) { mutableStateOf(initialTrack) }
     var activeProfileId by remember { mutableStateOf("FLUORO_PINK_COBALT") }
+    var collageGridSize by remember { mutableIntStateOf(1) }
     var grainIntensity by remember { mutableFloatStateOf(0.55f) }
     var misregOffsetDp by remember { mutableFloatStateOf(6f) }
     var ultraHd by remember { mutableStateOf(true) }
+    val collageTracks = remember(tracks, selectedTrack) {
+        val unique = tracks.distinctBy { it.album.ifBlank { it.title } }
+        if (unique.isEmpty()) listOfNotNull(selectedTrack) else unique
+    }
 
     val profiles = remember {
         listOf(
@@ -2051,12 +2112,37 @@ private fun RisographFilterStudioTab(
                     .clip(RoundedCornerShape(14.dp))
                     .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
             ) {
-                GenerativeAlbumCover(
-                    track = selectedTrack,
-                    size = 320.dp,
-                    cornerRadius = 14.dp,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (collageGridSize == 1 || collageTracks.isEmpty()) {
+                    GenerativeAlbumCover(
+                        track = selectedTrack,
+                        size = 320.dp,
+                        cornerRadius = 14.dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        for (r in 0 until collageGridSize) {
+                            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                for (c in 0 until collageGridSize) {
+                                    val cellTrack = collageTracks[(r * collageGridSize + c) % collageTracks.size]
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .border(0.8.dp, Color(0xFF111111))
+                                    ) {
+                                        GenerativeAlbumCover(
+                                            track = cellTrack,
+                                            size = 110.dp,
+                                            cornerRadius = 0.dp,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (active.pattern != "CLEAN") {
                     Box(modifier = Modifier.fillMaxSize().background(active.primaryInk.copy(alpha = 0.36f)))
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -2121,7 +2207,22 @@ private fun RisographFilterStudioTab(
         },
         controlsContent = {
             OrngCard(containerColor = tokens.palette.surface) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "PRINT LAYOUT (SINGLE OR ALBUM COLLAGE)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = tokens.palette.inkMuted
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1 to "SINGLE", 3 to "3x3 GRID", 4 to "4x4 GRID", 5 to "5x5 GRID").forEach { (sz, lbl) ->
+                            NeoBrutalOptionPill(
+                                label = lbl,
+                                selected = collageGridSize == sz,
+                                selectedColor = Color(0xFFCCFF00),
+                                onClick = { collageGridSize = sz }
+                            )
+                        }
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("HALFTONE GRAIN", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
                         Text("${(grainIntensity * 100).toInt()}%", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.accent)
@@ -2572,6 +2673,10 @@ private fun MixtapeSideABBuilderTab(
     onSaveMixtape: (String, List<String>) -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val jCardLayer = rememberGraphicsLayer()
+    var jCardStatus by remember { mutableStateOf<String?>(null) }
     var tapeName by remember { mutableStateOf("NIGHT DRIVE VOL. 1") }
     var linerNotes by remember { mutableStateOf("Recorded on CrO2 tape | Side A for dusk, Side B for 2AM.") }
     var tapeLengthMin by remember { mutableIntStateOf(45) }
@@ -2602,6 +2707,7 @@ private fun MixtapeSideABBuilderTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            Box(modifier = Modifier.fillMaxWidth().captureToLayer(jCardLayer)) {
             OrngCard(containerColor = shells[shellIdx].second) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2669,6 +2775,7 @@ private fun MixtapeSideABBuilderTab(
                         )
                     }
                 }
+            }
             }
         }
 
@@ -2748,21 +2855,57 @@ private fun MixtapeSideABBuilderTab(
         }
 
         item {
-            BrutalMechanicalButton(
-                onClick = {
-                    val allIds = (sideA + sideB).map { it.id }
-                    if (allIds.isNotEmpty()) {
-                        onSaveMixtape(tapeName.ifBlank { "MIXTAPE A/B" }, allIds)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (jCardStatus != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF111111))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = jCardStatus.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFFCCFF00)
+                        )
                     }
-                },
-                containerColor = Color(0xFFCCFF00),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text(
-                    "SAVE MIXTAPE SIDE A/B TO PLAYLISTS",
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                    color = Color(0xFF111111)
-                )
+                }
+                BrutalMechanicalButton(
+                    onClick = {
+                        scope.launch {
+                            val ok = saveGraphicsLayerToGalleryPng(context, jCardLayer, "cassette_jcard", true)
+                            jCardStatus = if (ok) "SAVED PRINTABLE CASSETTE J-CARD TO GALLERY/BOUNZE!" else "UNABLE TO SAVE J-CARD PNG"
+                        }
+                    },
+                    containerColor = Color(0xFF7CD4FF),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                        Text(
+                            "EXPORT PRINTABLE CASSETTE J-CARD PNG",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFF111111)
+                        )
+                    }
+                }
+                BrutalMechanicalButton(
+                    onClick = {
+                        val allIds = (sideA + sideB).map { it.id }
+                        if (allIds.isNotEmpty()) {
+                            onSaveMixtape(tapeName.ifBlank { "MIXTAPE A/B" }, allIds)
+                        }
+                    },
+                    containerColor = Color(0xFFCCFF00),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text(
+                        "SAVE MIXTAPE SIDE A/B TO PLAYLISTS",
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                        color = Color(0xFF111111)
+                    )
+                }
             }
         }
     }

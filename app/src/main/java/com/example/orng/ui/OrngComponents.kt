@@ -2803,8 +2803,6 @@ fun NeoBrutalTickerBar(
     val tokens = LocalOrngTokens.current
     val bg = bgColor ?: tokens.palette.cardHighlight
     val fg = AlbumArtPastelExtractor.ensureReadableInk(tokens.palette.ink, bg)
-    val baseChunk = items.joinToString("   *   ").uppercase(Locale.US)
-    val seamlessLoop = "$baseChunk   *   $baseChunk   *   "
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
@@ -2824,28 +2822,45 @@ fun NeoBrutalTickerBar(
                 .clip(shape)
                 .background(bg)
                 .border(2.dp, tokens.palette.borderColor, shape)
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
-            Text(
-                text = seamlessLoop,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = tokens.monoFont,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp
-                ),
-                color = fg,
-                maxLines = 1,
-                softWrap = false,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .basicMarquee(
                         iterations = Int.MAX_VALUE,
                         initialDelayMillis = 0,
                         repeatDelayMillis = 0,
-                        spacing = MarqueeSpacing(0.dp),
+                        spacing = MarqueeSpacing(20.dp),
                         velocity = 44.dp
                     )
-            )
+            ) {
+                val repeated = remember(items) { (items + items).ifEmpty { listOf("BOUNZE!") } }
+                repeated.forEachIndexed { idx, chunk ->
+                    Text(
+                        text = chunk.uppercase(Locale.US),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.8.sp
+                        ),
+                        color = fg,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (idx < repeated.lastIndex) {
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .graphicsLayer { rotationZ = 45f }
+                                .background(fg)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                }
+            }
         }
     }
 }

@@ -1334,7 +1334,7 @@ fun LibraryAndShelvesScreen(
                         LibraryFilterTab.LOW_RATED -> filteredTracks.filter { it.rating in 1..2 }
                         LibraryFilterTab.BOOKMARKS -> filteredTracks.filter { it.moodTags.isNotBlank() || it.isFavorite }
                         LibraryFilterTab.STREAMS -> filteredTracks.filter {
-                            it.uri.startsWith("http", ignoreCase = true) ||
+                            it.uriString.startsWith("http", ignoreCase = true) ||
                                 it.folderLabel.contains("stream", ignoreCase = true) ||
                                 it.folderLabel.contains("download", ignoreCase = true) ||
                                 it.folderLabel.contains("bounze", ignoreCase = true)
@@ -1390,6 +1390,12 @@ fun LibraryAndShelvesScreen(
                             cat == LibraryFilterTab.FOLDERS_HIERARCHY
                         )
 
+                    fun normalizeLeadingLetter(raw: String): Char {
+                        val cleaned = java.text.Normalizer.normalize(raw.trim(), java.text.Normalizer.Form.NFD)
+                            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+                        val ch = cleaned.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: '#'
+                        return if (ch in 'A'..'Z') ch else '#'
+                    }
                     if (isGroupOverview) {
                         val rawKeys = when {
                             cat == LibraryFilterTab.ALBUMS -> filteredTracks.map { it.album }.distinct()
@@ -1402,16 +1408,19 @@ fun LibraryAndShelvesScreen(
                         }
                         if (keys.size >= 6) {
                             keys.forEachIndexed { idx, label ->
-                                val ch = label.trim().firstOrNull()?.uppercaseChar() ?: '#'
-                                val k = if (ch in 'A'..'Z') ch else '#'
+                                val k = normalizeLeadingLetter(label)
                                 val rowIdx = if (gridCols > 1) (idx / gridCols) + 1 else idx + 1
                                 if (!map.containsKey(k)) map[k] = rowIdx
                             }
                         }
                     } else if (currentTrackListForActions.size >= 6) {
                         currentTrackListForActions.forEachIndexed { idx, track ->
-                            val ch = track.title.trim().firstOrNull()?.uppercaseChar() ?: '#'
-                            val k = if (ch in 'A'..'Z') ch else '#'
+                            val sortField = when (effectiveSort) {
+                                "ARTIST" -> track.artist
+                                "ALBUM" -> track.album
+                                else -> track.title
+                            }
+                            val k = normalizeLeadingLetter(sortField)
                             val rowIdx = if (gridCols > 1) (idx / gridCols) + 1 else idx + 1
                             if (!map.containsKey(k)) map[k] = rowIdx
                         }
@@ -1902,7 +1911,8 @@ fun LibraryAndShelvesScreen(
                                     onAddToQueue = onAddToQueue,
                                     onToggleFavorite = onToggleFavorite,
                                     onEditTags = onEditTags,
-                                    onDeleteTrack = onDeleteTrack
+                                    onDeleteTrack = onDeleteTrack,
+                                    onTriggerSlapStamp = onTriggerSlapStamp
                                 )
                             }
 
@@ -2130,7 +2140,8 @@ fun LibraryAndShelvesScreen(
                                         onAddToQueue = onAddToQueue,
                                         onToggleFavorite = onToggleFavorite,
                                         onEditTags = onEditTags,
-                                        onDeleteTrack = onDeleteTrack
+                                        onDeleteTrack = onDeleteTrack,
+                                        onTriggerSlapStamp = onTriggerSlapStamp
                                     )
                                 }
                             }
@@ -2163,7 +2174,8 @@ fun LibraryAndShelvesScreen(
                                     onAddToQueue = onAddToQueue,
                                     onToggleFavorite = onToggleFavorite,
                                     onEditTags = onEditTags,
-                                    onDeleteTrack = onDeleteTrack
+                                    onDeleteTrack = onDeleteTrack,
+                                    onTriggerSlapStamp = onTriggerSlapStamp
                                 )
                             }
 
@@ -2194,7 +2206,8 @@ fun LibraryAndShelvesScreen(
                                     onAddToQueue = onAddToQueue,
                                     onToggleFavorite = onToggleFavorite,
                                     onEditTags = onEditTags,
-                                    onDeleteTrack = onDeleteTrack
+                                    onDeleteTrack = onDeleteTrack,
+                                    onTriggerSlapStamp = onTriggerSlapStamp
                                 )
                             }
 
@@ -2228,7 +2241,8 @@ fun LibraryAndShelvesScreen(
                                     onAddToQueue = onAddToQueue,
                                     onToggleFavorite = onToggleFavorite,
                                     onEditTags = onEditTags,
-                                    onDeleteTrack = onDeleteTrack
+                                    onDeleteTrack = onDeleteTrack,
+                                    onTriggerSlapStamp = onTriggerSlapStamp
                                 )
                             }
 
@@ -3633,7 +3647,7 @@ private fun categoryCountFor(
     LibraryFilterTab.SHELVES -> shelfItems.size
     LibraryFilterTab.FAVORITES -> tracks.count { it.isFavorite }
     LibraryFilterTab.STREAMS -> tracks.count {
-        it.uri.startsWith("http", ignoreCase = true) ||
+        it.uriString.startsWith("http", ignoreCase = true) ||
             it.folderLabel.contains("stream", ignoreCase = true) ||
             it.folderLabel.contains("download", ignoreCase = true) ||
             it.folderLabel.contains("bounze", ignoreCase = true)
@@ -3948,6 +3962,15 @@ private fun FastAlphabetScroller(
         }
     }
 
+    fun resolveNearestTarget(idx: Int): Int? {
+        availableMap[letters[idx]]?.let { return it }
+        for (delta in 1 until letters.size) {
+            if (idx + delta < letters.size) availableMap[letters[idx + delta]]?.let { return it }
+            if (idx - delta >= 0) availableMap[letters[idx - delta]]?.let { return it }
+        }
+        return null
+    }
+
     Box(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -3961,14 +3984,14 @@ private fun FastAlphabetScroller(
                 Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(56.dp)
                             .offset(x = 3.dp, y = 3.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF111111))
                     )
                     Box(
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(56.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFFCCFF00))
                             .border(2.5.dp, Color(0xFF111111), RoundedCornerShape(16.dp)),
@@ -3986,7 +4009,7 @@ private fun FastAlphabetScroller(
                 }
             }
 
-            // Sleek Neo-Brutalist tactile A-Z pill capsule with crisp ink shadow
+            // Sleek Neo-Brutalist tactile A-Z pill capsule matching All Countries modal (full-height non-clipping)
             Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
                 Box(
                     modifier = Modifier
@@ -3998,9 +4021,10 @@ private fun FastAlphabetScroller(
                 Column(
                     modifier = Modifier
                         .width(24.dp)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(14.dp))
                         .background(tokens.palette.surface.copy(alpha = 0.96f))
-                        .border(1.8.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                        .border(2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
                         .onSizeChanged { railHeightPx = it.height.coerceAtLeast(1) }
                         .pointerInput(letters, availableMap) {
                             detectVerticalDragGestures(
@@ -4010,7 +4034,7 @@ private fun FastAlphabetScroller(
                                     val idx = (frac * letters.size).toInt().coerceIn(0, letters.lastIndex)
                                     val ch = letters[idx]
                                     activeLetter = ch
-                                    availableMap[ch]?.let { target ->
+                                    resolveNearestTarget(idx)?.let { target ->
                                         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                         onJump(target)
                                     }
@@ -4024,12 +4048,13 @@ private fun FastAlphabetScroller(
                                     activeLetter = null
                                 },
                                 onVerticalDrag = { change, _ ->
+                                    change.consume()
                                     val frac = (change.position.y / railHeightPx.toFloat()).coerceIn(0f, 0.999f)
                                     val idx = (frac * letters.size).toInt().coerceIn(0, letters.lastIndex)
                                     val ch = letters[idx]
                                     if (activeLetter != ch) {
                                         activeLetter = ch
-                                        availableMap[ch]?.let { target ->
+                                        resolveNearestTarget(idx)?.let { target ->
                                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                             onJump(target)
                                         }
@@ -4039,14 +4064,15 @@ private fun FastAlphabetScroller(
                         }
                         .padding(vertical = 6.dp, horizontal = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                    verticalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    letters.forEach { ch ->
+                    letters.forEachIndexed { idx, ch ->
                         val target = availableMap[ch]
                         val selected = activeLetter == ch
                         Box(
                             modifier = Modifier
-                                .size(width = 18.dp, height = 13.5.dp)
+                                .weight(1f)
+                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(
                                     when {
@@ -4058,10 +4084,10 @@ private fun FastAlphabetScroller(
                                     if (selected) Modifier.border(1.2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
                                     else Modifier
                                 )
-                                .clickable(enabled = target != null) {
+                                .clickable {
                                     activeLetter = ch
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    target?.let(onJump)
+                                    resolveNearestTarget(idx)?.let(onJump)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -4070,19 +4096,18 @@ private fun FastAlphabetScroller(
                                     text = ch.toString(),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
-                                        fontSize = if (selected) 9.5.sp else 8.2.sp,
-                                        lineHeight = 9.5.sp,
+                                        fontSize = if (selected) 9.5.sp else 8.sp,
+                                        lineHeight = 9.sp,
                                         fontWeight = FontWeight.Black
                                     ),
                                     color = if (selected) Color(0xFF111111) else tokens.palette.ink
                                 )
                             } else {
-                                // Clean minimalist dot for empty letters so available letters pop crisply
                                 Box(
                                     modifier = Modifier
                                         .size(2.5.dp)
                                         .clip(CircleShape)
-                                        .background(tokens.palette.inkMuted.copy(alpha = 0.28f))
+                                        .background(tokens.palette.inkMuted.copy(alpha = 0.30f))
                                 )
                             }
                         }
@@ -5198,7 +5223,8 @@ private fun LazyListScope.PastelGroupOrDrilldown(
     onAddToQueue: (TrackEntity) -> Unit,
     onToggleFavorite: (TrackEntity) -> Unit,
     onEditTags: (TrackEntity) -> Unit,
-    onDeleteTrack: (TrackEntity) -> Unit = {}
+    onDeleteTrack: (TrackEntity) -> Unit = {},
+    onTriggerSlapStamp: (String, Color) -> Unit = { _, _ -> }
 ) {
     val activeTracks = if (selectedKey != null) grouped[selectedKey] else null
     if (selectedKey != null && activeTracks != null) {
@@ -5246,7 +5272,8 @@ private fun LazyListScope.PastelGroupOrDrilldown(
             onAddToQueue = onAddToQueue,
             onToggleFavorite = onToggleFavorite,
             onEditTags = onEditTags,
-            onDeleteTrack = onDeleteTrack
+            onDeleteTrack = onDeleteTrack,
+            onTriggerSlapStamp = onTriggerSlapStamp
         )
     } else if (grouped.isEmpty()) {
         item {

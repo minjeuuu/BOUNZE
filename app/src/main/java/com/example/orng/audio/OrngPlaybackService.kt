@@ -983,7 +983,10 @@ class OrngPlaybackService : MediaSessionService() {
 
         val prefs = OrngPreferences(applicationContext)
         serviceScope.launch {
-            prefs.settingsFlow.collectLatest { settings ->
+            kotlinx.coroutines.flow.combine(
+                prefs.settingsFlow,
+                com.example.orng.social.BounzeSocialAndScrobbleEngine.speakerChannel
+            ) { s, ch -> s to ch }.collectLatest { (settings, speakerChannel) ->
                 val visualChanged = activeThemeId != settings.activeThemeId ||
                     lockScreenShowArt != settings.lockScreenShowArt ||
                     lockScreenBlurArt != settings.lockScreenBlurArt ||
@@ -1051,8 +1054,12 @@ class OrngPlaybackService : MediaSessionService() {
                         trebleBoost = if (settings.toneEnabled) settings.trebleBoostLevel else 0f,
                         stereoWidth = settings.stereoWidth,
                         autoPan8dSpeed = settings.autoPan8dSpeed,
-                        balanceLr = settings.balanceLr,
-                        monoDownmix = settings.monoDownmix,
+                        balanceLr = when (speakerChannel) {
+                            com.example.orng.social.JamSpeakerChannel.LEFT_ONLY -> -1.0f
+                            com.example.orng.social.JamSpeakerChannel.RIGHT_ONLY -> 1.0f
+                            else -> settings.balanceLr
+                        },
+                        monoDownmix = settings.monoDownmix || speakerChannel == com.example.orng.social.JamSpeakerChannel.MONO_SUM,
                         karaokeStrength = 0f,
                         reverbPreset = settings.reverbPreset,
                         reverbWet = settings.reverbWet,

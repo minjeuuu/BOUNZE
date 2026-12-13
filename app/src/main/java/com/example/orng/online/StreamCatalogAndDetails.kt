@@ -282,7 +282,8 @@ private enum class ArtistProfileTab(val id: String, val label: String) {
     OVERVIEW("overview", "OVERVIEW"),
     ALL_SONGS("songs", "SONGS"),
     DISCOGRAPHY("discography", "ALBUMS"),
-    VIDEOS("videos", "VIDEOS")
+    VIDEOS("videos", "VIDEOS"),
+    CONCERTS("concerts", "SETLISTS")
 }
 
 data class YtAlbumItem(
@@ -830,7 +831,7 @@ object YouTubeCatalogService {
 
             // Concurrently discover Official Music Videos, Official Performance Videos (when no MV),
             // and Official Visualizers for every track in the album (official channels ONLY!)
-            val perTrackVideos = tracks.take(10).map { trk ->
+            val perTrackVideos = tracks.take(28).map { trk ->
                 async(Dispatchers.IO) {
                     val cleanTrk = trk.title.replace(Regex("""[\(\[].*?[\)\]]"""), "").trim()
                     if (cleanTrk.isBlank()) return@async emptyList()
@@ -2648,6 +2649,7 @@ private fun CatalogActionRow(
 fun StreamAlbumDetailScreen(
     album: YtAlbumItem,
     onBack: () -> Unit,
+    onOpenNowPlaying: () -> Unit = onBack,
     onPlayTrack: (track: YtMusicItem, queue: List<YtMusicItem>) -> Unit,
     onPlayVideo: (YtMusicItem) -> Unit,
     onOpenArtist: (YtArtistItem) -> Unit,
@@ -2657,11 +2659,19 @@ fun StreamAlbumDetailScreen(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var details by remember(album.browseId, album.title) { mutableStateOf<YtAlbumDetails?>(null) }
     var loading by remember(album.browseId, album.title) { mutableStateOf(true) }
+    var richExtras by remember(album.browseId, album.title) {
+        mutableStateOf(BounzeRichMetadataAndArtEngine.AlbumRichExtras())
+    }
 
     LaunchedEffect(album.browseId, album.title) {
         loading = true
         details = YouTubeCatalogService.fetchAlbumDetails(album)
         loading = false
+    }
+    LaunchedEffect(album.artist, album.title) {
+        richExtras = runCatching {
+            BounzeRichMetadataAndArtEngine.fetchAlbumRichExtras(album.artist, album.title)
+        }.getOrDefault(BounzeRichMetadataAndArtEngine.AlbumRichExtras())
     }
 
     Column(
@@ -2699,10 +2709,15 @@ fun StreamAlbumDetailScreen(
         }
 
         if (loading && details == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 BounzeMascotLoader(
                     label = "LOADING ALBUM TRACKLIST",
-                    subLabel = album.title
+                    subLabel = album.title,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                CatalogFloatingNowPlayingBar(
+                    onDismissParentAndOpenPlayer = onOpenNowPlaying,
+                    modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp)
                 )
             }
             return@Column
@@ -2984,24 +2999,86 @@ fun StreamAlbumDetailScreen(
                             }
                         }
                         if (classifiedVideos.isNotEmpty()) {
-                            item {
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = "OFFICIAL VIDEOS, PERFORMANCES & VISUALIZERS (${classifiedVideos.size})",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black
-                                    ),
-                                    color = tokens.palette.ink
-                                )
+                            val mvGroup = classifiedVideos.filter { it.kind.badge.equals("OFFICIAL MV", true) }
+                            val perfGroup = classifiedVideos.filter { it.kind.badge.equals("PERFORMANCE", true) }
+                            val visGroup = classifiedVideos.filter { !it.kind.badge.equals("OFFICIAL MV", true) && !it.kind.badge.equals("PERFORMANCE", true) }
+                            listOf(
+                                Triple("OFFICIAL MUSIC VIDEOS (${mvGroup.size})", mvGroup, "mv"),
+                                Triple("OFFICIAL PERFORMANCES (${perfGroup.size})", perfGroup, "perf"),
+                                Triple("OFFICIAL VISUALIZERS (${visGroup.size})", visGroup, "vis")
+                            ).filter { it.second.isNotEmpty() }.forEach { (heading, group, keyPrefix) ->
+                                item {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = heading,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = tokens.palette.ink
+                                    )
+                                }
+                                item {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        itemsIndexed(group, key = { idx, it -> "tab_${keyPrefix}_${idx}_${it.item.videoId}" }) { _, entry ->
+                                            CatalogVideoCard(
+                                                video = entry.item,
+                                                badgeText = entry.kind.badge,
+                                                onClick = { onPlayVideo(entry.item) }
+                                            )
+                                        }
+                                    }
+                                }
                             }
+                        }
+                        if (richExtras.firstReleaseYear.isNotBlank() || richExtras.reviews.isNotEmpty()) {
                             item {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    itemsIndexed(classifiedVideos, key = { idx, it -> "tab_alb_vid_${idx}_${it.item.videoId}" }) { _, entry ->
-                                        CatalogVideoCard(
-                                            video = entry.item,
-                                            badgeText = entry.kind.badge,
-                                            onClick = { onPlayVideo(entry.item) }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (richExtras.firstReleaseYear.isNotBlank()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(Color(0xFFCCFF00))
+                                                    .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "FIRST RELEASE ${richExtras.firstReleaseYear}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                                    color = Color(0xFF111111)
+                                                )
+                                            }
+                                        }
+                                        if (richExtras.originalLabel.isNotBlank()) {
+                                            Text(
+                                                text = richExtras.originalLabel.uppercase(Locale.US),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold),
+                                                color = tokens.palette.inkMuted,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    richExtras.reviews.take(2).forEach { rev ->
+                                        Text(
+                                            text = "CRITIQUEBRAINZ (${rev.rating}/5) | ${rev.reviewer}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                            color = tokens.palette.ink
+                                        )
+                                        Text(
+                                            text = rev.excerpt,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.palette.inkMuted,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -3010,7 +3087,7 @@ fun StreamAlbumDetailScreen(
                     }
                 }
                 CatalogFloatingNowPlayingBar(
-                    onDismissParentAndOpenPlayer = onBack,
+                    onDismissParentAndOpenPlayer = onOpenNowPlaying,
                     modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp)
                 )
             }
@@ -3205,6 +3282,84 @@ fun StreamAlbumDetailScreen(
                     }
                 }
 
+                // Apple Music-Style Editorial Album Notes (3-line preview + Neo-Brutalist MORE toggle; zero box when empty)
+                if (richExtras.editorialNote.isNotBlank()) {
+                    item {
+                        var expandEditorial by remember(detail?.browseId) { mutableStateOf(false) }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(tokens.palette.surface)
+                                .border(2.2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                                .clickable { expandEditorial = !expandEditorial }
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ALBUM EDITORIAL NOTES",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 9.5.sp
+                                    ),
+                                    color = tokens.palette.inkMuted
+                                )
+                                if (richExtras.editorialSource.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xFFFFD84D))
+                                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = richExtras.editorialSource.uppercase(Locale.US),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 8.5.sp
+                                            ),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = richExtras.editorialNote,
+                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                                color = tokens.palette.ink,
+                                maxLines = if (expandEditorial) Int.MAX_VALUE else 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (richExtras.editorialNote.length > 140) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(if (expandEditorial) Color(0xFF111111) else Color(0xFFCCFF00))
+                                        .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = if (expandEditorial) "LESS" else "MORE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 9.sp
+                                        ),
+                                        color = if (expandEditorial) Color(0xFFCCFF00) else Color(0xFF111111)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 itemsIndexed(tracks, key = { idx, t -> "alb_tr_${idx}_${t.videoId}" }) { idx, track ->
                     Row(
                         modifier = Modifier
@@ -3262,24 +3417,86 @@ fun StreamAlbumDetailScreen(
             }
 
             if (classifiedVideos.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "OFFICIAL VIDEOS, PERFORMANCES & VISUALIZERS (${classifiedVideos.size})",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
+                val mvGroup = classifiedVideos.filter { it.kind.badge.equals("OFFICIAL MV", true) }
+                val perfGroup = classifiedVideos.filter { it.kind.badge.equals("PERFORMANCE", true) }
+                val visGroup = classifiedVideos.filter { !it.kind.badge.equals("OFFICIAL MV", true) && !it.kind.badge.equals("PERFORMANCE", true) }
+                listOf(
+                    Triple("OFFICIAL MUSIC VIDEOS (${mvGroup.size})", mvGroup, "ph_mv"),
+                    Triple("OFFICIAL PERFORMANCES (${perfGroup.size})", perfGroup, "ph_perf"),
+                    Triple("OFFICIAL VISUALIZERS (${visGroup.size})", visGroup, "ph_vis")
+                ).filter { it.second.isNotEmpty() }.forEach { (heading, group, keyPrefix) ->
+                    item {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = heading,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = tokens.palette.ink
+                        )
+                    }
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            itemsIndexed(group, key = { idx, it -> "${keyPrefix}_${idx}_${it.item.videoId}" }) { _, entry ->
+                                CatalogVideoCard(
+                                    video = entry.item,
+                                    badgeText = entry.kind.badge,
+                                    onClick = { onPlayVideo(entry.item) }
+                                )
+                            }
+                        }
+                    }
                 }
+            }
+            if (richExtras.firstReleaseYear.isNotBlank() || richExtras.reviews.isNotEmpty()) {
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(classifiedVideos, key = { idx, it -> "alb_vid_${idx}_${it.item.videoId}" }) { _, entry ->
-                            CatalogVideoCard(
-                                video = entry.item,
-                                badgeText = entry.kind.badge,
-                                onClick = { onPlayVideo(entry.item) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(tokens.palette.surface2)
+                            .border(2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (richExtras.firstReleaseYear.isNotBlank()) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(Color(0xFFCCFF00))
+                                        .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "FIRST RELEASE ${richExtras.firstReleaseYear}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                        color = Color(0xFF111111)
+                                    )
+                                }
+                            }
+                            if (richExtras.originalLabel.isNotBlank()) {
+                                Text(
+                                    text = richExtras.originalLabel.uppercase(Locale.US),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold),
+                                    color = tokens.palette.inkMuted,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        richExtras.reviews.take(2).forEach { rev ->
+                            Text(
+                                text = "CRITIQUEBRAINZ (${rev.rating}/5) | ${rev.reviewer}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                color = tokens.palette.ink
+                            )
+                            Text(
+                                text = rev.excerpt,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.palette.inkMuted,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -3288,7 +3505,7 @@ fun StreamAlbumDetailScreen(
             item { Spacer(Modifier.height(92.dp)) }
         }
         CatalogFloatingNowPlayingBar(
-            onDismissParentAndOpenPlayer = onBack,
+            onDismissParentAndOpenPlayer = onOpenNowPlaying,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
         }
@@ -3314,6 +3531,7 @@ fun StreamArtistDetailScreen(
     onOpenRelatedArtist: ((YtArtistItem) -> Unit)? = null
 ) {
     val tokens = LocalOrngTokens.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var currentArtist by remember(artist.browseId, artist.name) { mutableStateOf(artist) }
     var details by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf<YtArtistDetails?>(null) }
@@ -3321,11 +3539,25 @@ fun StreamArtistDetailScreen(
     var activeTab by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf(ArtistProfileTab.OVERVIEW) }
     var bioExpanded by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf(false) }
     var catalogFilter by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf("") }
+    var visualIdentity by remember(currentArtist.name) { mutableStateOf(BounzeRichMetadataAndArtEngine.ArtistVisualIdentity()) }
+    var setlists by remember(currentArtist.name) { mutableStateOf<List<ConcertSetlistRecord>>(emptyList()) }
+    var attendedGigs by remember { mutableStateOf(BounzeRichMetadataAndArtEngine.loadAttendedGigIds(ctx)) }
 
     LaunchedEffect(currentArtist.browseId, currentArtist.name) {
         loading = true
         details = YouTubeCatalogService.fetchArtistDetails(currentArtist)
         loading = false
+    }
+    LaunchedEffect(currentArtist.name, details?.topTracks?.size) {
+        visualIdentity = runCatching {
+            BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(currentArtist.name)
+        }.getOrDefault(BounzeRichMetadataAndArtEngine.ArtistVisualIdentity())
+        setlists = runCatching {
+            BounzeRichMetadataAndArtEngine.fetchArtistConcertSetlists(
+                artistName = currentArtist.name,
+                fallbackSongs = details?.topTracks?.map { it.title }.orEmpty()
+            )
+        }.getOrDefault(emptyList())
     }
 
     Box(
@@ -3359,10 +3591,15 @@ fun StreamArtistDetailScreen(
                         color = tokens.palette.ink
                     )
                 }
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     BounzeMascotLoader(
                         label = "LOADING COMPLETE DISCOGRAPHY",
-                        subLabel = currentArtist.name
+                        subLabel = currentArtist.name,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                    CatalogFloatingNowPlayingBar(
+                        onDismissParentAndOpenPlayer = onBack,
+                        modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp)
                     )
                 }
             }
@@ -3566,18 +3803,48 @@ fun StreamArtistDetailScreen(
                                     modifier = Modifier.fillMaxWidth().catalogMarquee()
                                 )
                             }
-                            Text(
-                                text = resolvedArtist.name,
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = if (artistIsTablet) 38.sp else 30.sp,
-                                    lineHeight = if (artistIsTablet) 42.sp else 34.sp
-                                ),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (visualIdentity.clearLogoUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = visualIdentity.clearLogoUrl,
+                                    contentDescription = resolvedArtist.name,
+                                    contentScale = ContentScale.Fit,
+                                    alignment = Alignment.CenterStart,
+                                    modifier = Modifier
+                                        .height(if (artistIsTablet) 74.dp else 56.dp)
+                                        .widthIn(max = if (artistIsTablet) 360.dp else 260.dp)
+                                )
+                            } else {
+                                Text(
+                                    text = resolvedArtist.name,
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontFamily = tokens.displayFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = if (artistIsTablet) 38.sp else 30.sp,
+                                        lineHeight = if (artistIsTablet) 42.sp else 34.sp
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (visualIdentity.formedYear.isNotBlank() || visualIdentity.country.isNotBlank() || visualIdentity.animatedCanvasUrl.isNotBlank()) {
+                                Text(
+                                    text = listOfNotNull(
+                                        visualIdentity.formedYear.takeIf { it.isNotBlank() }?.let { "EST. $it" },
+                                        visualIdentity.country.takeIf { it.isNotBlank() }?.uppercase(Locale.US),
+                                        visualIdentity.label.takeIf { it.isNotBlank() }?.uppercase(Locale.US),
+                                        if (visualIdentity.animatedCanvasUrl.isNotBlank()) "MOTION ART" else null
+                                    ).joinToString(" | "),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 9.sp
+                                    ),
+                                    color = Color(0xFFE2E8F0),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             val epCount = singles.count { it.releaseType.equals("EP", ignoreCase = true) }
                             val pureSingleCount = singles.size - epCount
                             Row(
@@ -4258,6 +4525,115 @@ fun StreamArtistDetailScreen(
                         }
                     }
                 }
+
+                ArtistProfileTab.CONCERTS -> {
+                    item {
+                        Text(
+                            text = "LIVE CONCERT SETLISTS & GIG LOG (${setlists.size})",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = tokens.palette.ink
+                        )
+                    }
+                    if (setlists.isEmpty()) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tokens.palette.surface2)
+                                    .border(2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                                    .padding(16.dp)
+                            ) {
+                                Text(
+                                    text = "No archived MusicBrainz concert setlists found for ${resolvedArtist.name} yet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.palette.inkMuted
+                                )
+                            }
+                        }
+                    } else {
+                        itemsIndexed(setlists, key = { idx, sl -> "art_gig_${idx}_${sl.id}" }) { _, sl ->
+                            val attended = attendedGigs.contains(sl.id)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tokens.palette.surface2)
+                                    .border(2.2.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = sl.tourName,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                            color = tokens.palette.ink,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${sl.venueName} | ${sl.city} | ${sl.eventDate}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                                            color = tokens.palette.inkMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (attended) Color(0xFFCCFF00) else Color(0xFF111111))
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                            .clickable { attendedGigs = BounzeRichMetadataAndArtEngine.toggleGigAttended(ctx, sl.id) }
+                                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = if (attended) "ATTENDED" else "I WAS THERE",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                            color = if (attended) Color(0xFF111111) else Color(0xFFCCFF00)
+                                        )
+                                    }
+                                }
+                                if (sl.songs.isNotEmpty()) {
+                                    Text(
+                                        text = sl.songs.take(8).joinToString(" | "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = tokens.palette.ink,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val playable = allSongs.firstOrNull { trk ->
+                                        sl.songs.any { s -> trk.title.contains(s, ignoreCase = true) }
+                                    } ?: allSongs.firstOrNull()
+                                    if (playable != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(Color(0xFF7CD4FF))
+                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                                                .clickable { onPlayTrack(playable, allSongs) }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = "PLAY SETLIST TRACKS",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
+                                                color = Color(0xFF111111)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             item { Spacer(Modifier.height(92.dp)) }
@@ -4533,8 +4909,8 @@ fun CatalogVideoCard(
     val thumbUrl = remember(video.thumbnailUrl) {
         YouTubeCatalogService.upgradeArtworkUrl(video.thumbnailUrl, 544)
     }
-    val badgeBg = when (badgeText) {
-        badgeText -> Color(0xFFCCFF00)
+    val badgeBg = when (badgeText.uppercase(Locale.US)) {
+        "OFFICIAL MV" -> Color(0xFFCCFF00)
         "PERFORMANCE" -> Color(0xFFFF9DE2)
         "VISUALIZER" -> Color(0xFF7CD4FF)
         else -> Color(0xFFFFD84D)

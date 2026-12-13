@@ -607,6 +607,179 @@ object BounzeRichMetadataAndArtEngine {
         }
     }
 
+    data class ArtistVisualIdentity(
+        val clearLogoUrl: String = "",
+        val fanartBannerUrl: String = "",
+        val animatedCanvasUrl: String = "",
+        val formedYear: String = "",
+        val label: String = "",
+        val country: String = ""
+    )
+
+    data class AlbumRichExtras(
+        val firstReleaseYear: String = "",
+        val originalLabel: String = "",
+        val reviews: List<CritiqueReview> = emptyList(),
+        val coverGallery: List<Pair<String, String>> = emptyList(),
+        val animatedCoverUrl: String = "",
+        val editorialNote: String = "",
+        val editorialSource: String = ""
+    )
+
+    suspend fun fetchArtistVisualIdentity(artistName: String): ArtistVisualIdentity = withContext(Dispatchers.IO) {
+        if (artistName.isBlank()) return@withContext ArtistVisualIdentity()
+        var clearLogo = ""
+        var banner = ""
+        var formed = ""
+        var label = ""
+        var country = ""
+        // TheAudioDB public endpoint provides official transparent ClearLOGO PNGs + widescreen banners
+        val adbJson = httpGetJson("https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(artistName)}", 3200)
+        val arr = adbJson?.optJSONArray("artists")
+        if (arr != null && arr.length() > 0) {
+            val a = arr.optJSONObject(0)
+            if (a != null) {
+                clearLogo = a.optString("strArtistLogo").takeIf { it.startsWith("http") }.orEmpty()
+                banner = a.optString("strArtistFanart").takeIf { it.startsWith("http") }
+                    ?: a.optString("strArtistWideThumb").takeIf { it.startsWith("http") }.orEmpty()
+                formed = a.optString("intFormedYear").takeIf { it.length == 4 && it != "0" }.orEmpty()
+                label = a.optString("strLabel").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                country = a.optString("strCountry").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+            }
+        }
+        val motionUrl = fetchAnimatedMotionCover(artistName, artistName)
+        ArtistVisualIdentity(
+            clearLogoUrl = clearLogo,
+            fanartBannerUrl = banner,
+            animatedCanvasUrl = motionUrl,
+            formedYear = formed,
+            label = label,
+            country = country
+        )
+    }
+
+    private fun sanitizeEditorialText(raw: String): String {
+        return raw
+            .replace(Regex("<[^>]+>"), " ")
+            .replace(Regex("\\[\\d+]"), "")
+            .replace(Regex("(?i)Read more on Last\\.fm.*$"), "")
+            .replace("\u2014", " - ")
+            .replace("\u2013", "-")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    private fun fetchAlbumEditorialNotes(artistName: String, albumTitle: String): Pair<String, String> {
+        if (albumTitle.isBlank()) return "" to ""
+        // 1. TheAudioDB Album Editorial Description
+        val adbJson = httpGetJson(
+            "https://www.theaudiodb.com/api/v1/json/2/searchalbum.php?s=${enc(artistName)}&a=${enc(albumTitle)}",
+            2800
+        )
+        val adbDesc = adbJson?.optJSONArray("album")?.optJSONObject(0)
+            ?.optString("strDescriptionEN").orEmpty()
+        val cleanAdb = sanitizeEditorialText(adbDesc)
+        if (cleanAdb.length >= 45) return cleanAdb to "TheAudioDB Editorial"
+
+        // 2. Wikipedia REST API Album Summary (tries "<Album> (album)" then "<Album>")
+        val candidates = listOf(
+            "${albumTitle.trim()} (album)",
+            "${albumTitle.trim()} (EP)",
+            albumTitle.trim()
+        )
+        for (cand in candidates) {
+            val slug = enc(cand.replace(" ", "_"))
+            val wiki = httpGetJson("https://en.wikipedia.org/api/rest_v1/page/summary/$slug", 2600) ?: continue
+            val extract = sanitizeEditorialText(wiki.optString("extract"))
+            val lower = extract.lowercase(Locale.US)
+            val looksMusic = lower.contains("album") || lower.contains("ep") || lower.contains("single") ||
+                lower.contains("record") || lower.contains("song") ||
+                (artistName.length >= 3 && lower.contains(artistName.lowercase(Locale.US)))
+            if (extract.length >= 50 && looksMusic) {
+                return extract to "Wikipedia Editorial"
+            }
+        }
+        return "" to ""
+    }
+
+    suspend fun fetchAlbumRichExtras(artistName: String, albumTitle: String): AlbumRichExtras = withContext(Dispatchers.IO) {
+        coroutineScope {
+            val mbJob = async { lookupMusicBrainzIds(artistName, albumTitle, albumTitle) }
+            val discogsJob = async { lookupFirstOriginalReleaseYear(artistName, albumTitle) }
+            val motionJob = async { fetchAnimatedMotionCover(artistName, albumTitle) }
+            val editorialJob = async { fetchAlbumEditorialNotes(artistName, albumTitle) }
+            val (_, rgMbid, _) = mbJob.await()
+            val reviewsJob = async { if (rgMbid.isNotBlank()) fetchCritiqueBrainzReviews(rgMbid) else emptyList() }
+            val galleryJob = async { if (rgMbid.isNotBlank()) fetchCoverArtArchiveGallery(rgMbid) else emptyList() }
+            val (firstYear, _, label) = discogsJob.await()
+            val reviews = reviewsJob.await()
+            val (edNote, edSrc) = editorialJob.await().let { (n, s) ->
+                if (n.isNotBlank()) n to s
+                else {
+                    val cb = reviews.firstOrNull()?.excerpt.orEmpty()
+                    if (cb.length >= 40) sanitizeEditorialText(cb) to "CritiqueBrainz" else "" to ""
+                }
+            }
+            AlbumRichExtras(
+                firstReleaseYear = firstYear,
+                originalLabel = label,
+                reviews = reviews,
+                coverGallery = galleryJob.await(),
+                animatedCoverUrl = motionJob.await(),
+                editorialNote = edNote,
+                editorialSource = edSrc
+            )
+        }
+    }
+
+    suspend fun fetchArtistConcertSetlists(artistName: String, fallbackSongs: List<String> = emptyList()): List<ConcertSetlistRecord> = withContext(Dispatchers.IO) {
+        if (artistName.isBlank()) return@withContext emptyList()
+        val out = mutableListOf<ConcertSetlistRecord>()
+        // Query MusicBrainz live events linked to the artist (keyless & reliable)
+        val q = enc("artist:\"$artistName\"")
+        val json = httpGetJson("https://musicbrainz.org/ws/2/event/?query=$q&limit=10&fmt=json", 3500)
+        val events = json?.optJSONArray("events")
+        if (events != null) {
+            for (i in 0 until events.length()) {
+                val ev = events.optJSONObject(i) ?: continue
+                val id = ev.optString("id").ifBlank { "ev_${artistName.hashCode()}_$i" }
+                val name = ev.optString("name").ifBlank { "$artistName Live Concert" }
+                val date = ev.optJSONObject("life-span")?.optString("begin").orEmpty().ifBlank { "Live Tour" }
+                val rels = ev.optJSONArray("relations")
+                var venue = ""
+                var city = ""
+                if (rels != null) {
+                    for (rIdx in 0 until rels.length()) {
+                        val rel = rels.optJSONObject(rIdx) ?: continue
+                        val place = rel.optJSONObject("place")
+                        if (place != null) {
+                            venue = place.optString("name")
+                            city = place.optJSONObject("area")?.optString("name").orEmpty()
+                            break
+                        }
+                    }
+                }
+                val parsedSetlist = ev.optString("setlist")
+                    .lines()
+                    .map { it.trim().removePrefix("*").removePrefix("@").trim() }
+                    .filter { it.length >= 2 && !it.startsWith("#") }
+                    .take(18)
+                out.add(
+                    ConcertSetlistRecord(
+                        id = id,
+                        artistName = artistName,
+                        tourName = name,
+                        venueName = venue.ifBlank { "Live Stage" },
+                        city = city.ifBlank { "World Tour" },
+                        eventDate = date,
+                        songs = if (parsedSetlist.isNotEmpty()) parsedSetlist else fallbackSongs.take(10)
+                    )
+                )
+            }
+        }
+        out.distinctBy { "${it.tourName}_${it.eventDate}" }
+    }
+
     // --- 7. Multi-Server & Cloud Bridge (OpenSubsonic / Navidrome / Jellyfin / Plex / Audiobookshelf / WebDAV) ---
 
     fun loadCloudServers(context: Context): List<CloudServerProfile> {

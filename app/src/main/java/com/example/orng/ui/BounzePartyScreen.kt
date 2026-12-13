@@ -754,9 +754,42 @@ fun BounzePartyScreen(
                                         text = partyState.nowPlaying.artist.ifBlank { "Waiting for host playback..." },
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         color = tokens.palette.inkMuted,
-                                        maxLines = 1,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                         softWrap = true
                                     )
+                                }
+                            }
+
+                            // Synchronized Multi-Device Speaker Array (STEREO | LEFT | RIGHT | MONO)
+                            val activeSpeakerCh by com.example.orng.social.BounzeSocialAndScrobbleEngine.speakerChannel.collectAsState()
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(
+                                    text = "MULTI-DEVICE SPEAKER ARRAY",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                    color = tokens.palette.inkMuted
+                                )
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf(
+                                        com.example.orng.social.JamSpeakerChannel.STEREO to "STEREO",
+                                        com.example.orng.social.JamSpeakerChannel.LEFT_ONLY to "LEFT (L)",
+                                        com.example.orng.social.JamSpeakerChannel.RIGHT_ONLY to "RIGHT (R)",
+                                        com.example.orng.social.JamSpeakerChannel.MONO_SUM to "MONO SUM"
+                                    ).forEach { (ch, lbl) ->
+                                        NeoBrutalOptionPill(
+                                            label = lbl,
+                                            selected = activeSpeakerCh == ch,
+                                            selectedColor = Color(0xFF7CD4FF),
+                                            onClick = {
+                                                com.example.orng.social.BounzeSocialAndScrobbleEngine.setSpeakerChannel(ch)
+                                                onShowToast("Speaker channel set to ${ch.label}")
+                                            }
+                                        )
+                                    }
                                 }
                             }
                             if (partyState.role == BounzePartyRole.HOST || partyState.allowGuestControl) {
@@ -949,39 +982,136 @@ fun BounzePartyScreen(
                             }
 
                             if (showAddTrackSheet) {
-                                OutlinedTextField(
-                                    value = trackFilter,
-                                    onValueChange = { trackFilter = it },
-                                    label = { Text("Filter your library to add") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                val filtered = remember(tracks, trackFilter) {
-                                    val q = trackFilter.trim().lowercase(Locale.US)
-                                    tracks.filter {
-                                        q.isBlank() || it.title.lowercase(Locale.US).contains(q) || it.artist.lowercase(Locale.US).contains(q)
-                                    }.take(12)
+                                var queueAddSource by remember { mutableStateOf("LOCAL") } // LOCAL | STREAM
+                                var onlineResults by remember { mutableStateOf<List<com.example.orng.online.YtMusicItem>>(emptyList()) }
+                                var isSearchingOnline by remember { mutableStateOf(false) }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    NeoBrutalOptionPill(
+                                        label = "LOCAL LIBRARY",
+                                        selected = queueAddSource == "LOCAL",
+                                        selectedColor = Color(0xFFCCFF00),
+                                        onClick = { queueAddSource = "LOCAL" },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    NeoBrutalOptionPill(
+                                        label = "ONLINE STREAM",
+                                        selected = queueAddSource == "STREAM",
+                                        selectedColor = Color(0xFF7CD4FF),
+                                        onClick = { queueAddSource = "STREAM" },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                                filtered.forEach { t ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(tokens.palette.surface2)
-                                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                BounzePartyEngine.addTrackToPartyQueue(t)
-                                                onShowToast("Added \"${t.title}\" to Party Queue!")
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                            Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = trackFilter,
+                                        onValueChange = { trackFilter = it },
+                                        label = { Text(if (queueAddSource == "LOCAL") "Filter local library" else "Search online songs to queue") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (queueAddSource == "STREAM") {
+                                        BrutalMechanicalButton(
+                                            onClick = {
+                                                val q = trackFilter.trim()
+                                                if (q.length >= 2 && !isSearchingOnline) {
+                                                    isSearchingOnline = true
+                                                    scope.launch {
+                                                        onlineResults = runCatching {
+                                                            com.example.orng.online.YouTubeMusicService.searchMusic(q, videosOnly = false)
+                                                        }.getOrDefault(emptyList()).take(12)
+                                                        isSearchingOnline = false
+                                                    }
+                                                }
+                                            },
+                                            containerColor = Color(0xFF7CD4FF),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
+                                        ) {
+                                            Text(
+                                                text = if (isSearchingOnline) "..." else "GO",
+                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                                color = Color(0xFF111111)
+                                            )
                                         }
-                                        Icon(Icons.Rounded.Add, contentDescription = "Add", tint = tokens.palette.ink)
+                                    }
+                                }
+
+                                if (queueAddSource == "LOCAL") {
+                                    val filtered = remember(tracks, trackFilter) {
+                                        val q = trackFilter.trim().lowercase(Locale.US)
+                                        tracks.filter {
+                                            q.isBlank() || it.title.lowercase(Locale.US).contains(q) || it.artist.lowercase(Locale.US).contains(q)
+                                        }.take(12)
+                                    }
+                                    filtered.forEach { t ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                                .clickable {
+                                                    BounzePartyEngine.addTrackToPartyQueue(t)
+                                                    onShowToast("Added \"${t.title}\" to JAM Queue!")
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                                Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            Icon(Icons.Rounded.Add, contentDescription = "Add", tint = tokens.palette.ink)
+                                        }
+                                    }
+                                } else {
+                                    if (onlineResults.isEmpty() && !isSearchingOnline) {
+                                        Text(
+                                            text = "Type a song or artist name and tap GO to add streamed tracks to the JAM room.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tokens.palette.inkMuted
+                                        )
+                                    }
+                                    onlineResults.forEach { yt ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                                .clickable {
+                                                    val virtualTrack = TrackEntity(
+                                                        id = "yt_${yt.videoId}",
+                                                        title = yt.title,
+                                                        artist = yt.artist,
+                                                        album = yt.album.ifBlank { yt.artist },
+                                                        durationMs = (yt.durationSec.coerceAtLeast(30L) * 1000L),
+                                                        uriString = "https://music.youtube.com/watch?v=${yt.videoId}",
+                                                        artUri = yt.thumbnailUrl,
+                                                        codec = "STREAM"
+                                                    )
+                                                    BounzePartyEngine.addTrackToPartyQueue(virtualTrack)
+                                                    onShowToast("Added stream \"${yt.title}\" to JAM Queue!")
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                                Text(yt.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text("${yt.artist} | ONLINE STREAM", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            Icon(Icons.Rounded.Add, contentDescription = "Add Stream", tint = tokens.palette.ink)
+                                        }
                                     }
                                 }
                             } else if (partyState.sharedQueue.isEmpty()) {
@@ -1008,8 +1138,8 @@ fun BounzePartyScreen(
                                             color = tokens.palette.inkMuted
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(qItem.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${qItem.artist} | Added by ${qItem.addedBy}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(qItem.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text("${qItem.artist} | Added by ${qItem.addedBy}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

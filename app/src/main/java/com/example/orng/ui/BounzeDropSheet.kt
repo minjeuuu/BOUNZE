@@ -98,6 +98,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BounzeDropModalScreen(
     track: TrackEntity?,
+    allTracks: List<TrackEntity> = emptyList(),
     lrcText: String,
     translationText: String,
     lrcOffsetMs: Long,
@@ -113,10 +114,32 @@ fun BounzeDropModalScreen(
     val dropState by BounzeFastThrowEngine.state.collectAsState()
 
     var activeTab by remember { mutableIntStateOf(if (track != null && LocalTrackLrcSharer.isLocalShareableTrack(track)) 0 else 1) }
+    var beamScope by remember { mutableStateOf("SINGLE") } // SINGLE | ALBUM | MULTI
+    var selectedBundleIds by remember(track?.id) {
+        mutableStateOf(listOfNotNull(track?.id).toSet())
+    }
     var selectedPeer by remember { mutableStateOf<BounzeNearbyPeer?>(null) }
     var displayName by remember { mutableStateOf(defaultDisplayName.ifBlank { "Bounzer" }) }
     var catchCodeInput by remember { mutableStateOf("") }
     val dragOffsetY = remember { Animatable(0f) }
+
+    val shareableLibraryTracks = remember(allTracks, track) {
+        (listOfNotNull(track) + allTracks)
+            .distinctBy { it.id }
+            .filter { LocalTrackLrcSharer.isLocalShareableTrack(it) }
+    }
+    val albumTracksToBeam = remember(track, shareableLibraryTracks) {
+        val alb = track?.album?.trim().orEmpty()
+        if (alb.isBlank()) listOfNotNull(track)
+        else shareableLibraryTracks.filter { it.album.equals(alb, ignoreCase = true) }.ifEmpty { listOfNotNull(track) }
+    }
+    val resolvedBeamBatch: List<TrackEntity> = remember(beamScope, track, albumTracksToBeam, shareableLibraryTracks, selectedBundleIds) {
+        when (beamScope) {
+            "ALBUM" -> albumTracksToBeam
+            "MULTI" -> shareableLibraryTracks.filter { it.id in selectedBundleIds }.ifEmpty { listOfNotNull(track) }
+            else -> listOfNotNull(track)
+        }
+    }
 
     LaunchedEffect(Unit) {
         BounzeFastThrowEngine.setOnTrackCaught { pack ->
@@ -158,11 +181,8 @@ fun BounzeDropModalScreen(
 
     fun performLaunchBounce() {
         if (dropState.isTransferring) return
-        val t = track ?: run {
-            onShowToast("Pick a local track to bounce!")
-            return
-        }
-        if (!LocalTrackLrcSharer.isLocalShareableTrack(t)) {
+        val batch = resolvedBeamBatch.filter { LocalTrackLrcSharer.isLocalShareableTrack(it) }
+        if (batch.isEmpty()) {
             onShowToast("Download or pick a local audio file first!")
             return
         }
@@ -171,34 +191,52 @@ fun BounzeDropModalScreen(
 
         scope.launch {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            // Snappy launch recoil then settle back immediately so live transfer progress remains visible
             dragOffsetY.animateTo(-140f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium))
             dragOffsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
             if (targetPair != null) {
-                val res = BounzeFastThrowEngine.throwTrackToEndpoint(
-                    context = context,
-                    targetIp = targetPair.first,
-                    targetPort = targetPair.second,
-                    track = t,
-                    lrcText = lrcText,
-                    translationText = translationText,
-                    offsetMs = lrcOffsetMs
-                )
-                res.onSuccess { onShowToast(it) }
-                    .onFailure { onShowToast(it.message ?: "Could not reach peer") }
+                var sentCount = 0
+                var lastErr: String? = null
+                for (item in batch) {
+                    val isPrimary = item.id == track?.id
+                    val res = BounzeFastThrowEngine.throwTrackToEndpoint(
+                        context = context,
+                        targetIp = targetPair.first,
+                        targetPort = targetPair.second,
+                        track = item,
+                        lrcText = if (isPrimary) lrcText else "",
+                        translationText = if (isPrimary) translationText else "",
+                        offsetMs = if (isPrimary) lrcOffsetMs else 0L
+                    )
+                    res.onSuccess { sentCount++ }
+                        .onFailure { lastErr = it.message }
+                }
+                if (sentCount > 0) {
+                    onShowToast(if (sentCount == 1) "Beamed ${batch.first().title}!" else "Beamed $sentCount/${batch.size} tracks with full tags + art!")
+                } else {
+                    onShowToast(lastErr ?: "Could not reach peer")
+                }
             } else {
-                // No same-Wi-Fi peer picked -> send directly over Cross-Network Internet Relay!
-                val res = BounzeFastThrowEngine.throwTrackOverInternet(
-                    context = context,
-                    track = t,
-                    lrcText = lrcText,
-                    translationText = translationText,
-                    offsetMs = lrcOffsetMs
-                )
-                res.onSuccess { ticket ->
-                    onShowToast("Drop ready anywhere! Share code ${ticket.dropCode}")
-                }.onFailure {
-                    onShowToast(it.message ?: "Internet send failed")
+                var lastCode = ""
+                var sentCount = 0
+                var lastErr: String? = null
+                for (item in batch) {
+                    val isPrimary = item.id == track?.id
+                    val res = BounzeFastThrowEngine.throwTrackOverInternet(
+                        context = context,
+                        track = item,
+                        lrcText = if (isPrimary) lrcText else "",
+                        translationText = if (isPrimary) translationText else "",
+                        offsetMs = if (isPrimary) lrcOffsetMs else 0L
+                    )
+                    res.onSuccess { ticket ->
+                        sentCount++
+                        lastCode = ticket.dropCode
+                    }.onFailure { lastErr = it.message }
+                }
+                if (sentCount > 0) {
+                    onShowToast(if (sentCount == 1) "Drop ready anywhere! Share code $lastCode" else "Uploaded $sentCount tracks! Latest code: $lastCode")
+                } else {
+                    onShowToast(lastErr ?: "Internet send failed")
                 }
             }
         }
@@ -334,6 +372,78 @@ fun BounzeDropModalScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (activeTab == 0 && shareableLibraryTracks.size > 1) {
+                    OrngCard(containerColor = tokens.palette.surface) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "BEAM SELECTION (${resolvedBeamBatch.size} TRACK${if (resolvedBeamBatch.size == 1) "" else "S"} READY)",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                color = tokens.palette.inkMuted
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                NeoBrutalOptionPill(
+                                    label = "SINGLE TRACK",
+                                    selected = beamScope == "SINGLE",
+                                    selectedColor = Color(0xFFCCFF00),
+                                    onClick = { beamScope = "SINGLE" }
+                                )
+                                NeoBrutalOptionPill(
+                                    label = "FULL ALBUM (${albumTracksToBeam.size})",
+                                    selected = beamScope == "ALBUM",
+                                    selectedColor = Color(0xFF7CD4FF),
+                                    onClick = { beamScope = "ALBUM" }
+                                )
+                                NeoBrutalOptionPill(
+                                    label = "MULTI-TRACK (${selectedBundleIds.size})",
+                                    selected = beamScope == "MULTI",
+                                    selectedColor = Color(0xFFFF9DE2),
+                                    onClick = { beamScope = "MULTI" }
+                                )
+                            }
+                            if (beamScope == "MULTI") {
+                                shareableLibraryTracks.take(14).forEach { cand ->
+                                    val picked = cand.id in selectedBundleIds
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (picked) Color(0xFFCCFF00) else tokens.palette.surface2)
+                                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                selectedBundleIds = if (picked) selectedBundleIds - cand.id else selectedBundleIds + cand.id
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                            Text(
+                                                text = cand.title,
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
+                                                color = if (picked) Color(0xFF111111) else tokens.palette.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${cand.artist} | ${cand.album}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (picked) Color(0xFF282433) else tokens.palette.inkMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = if (picked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                            contentDescription = null,
+                                            tint = if (picked) Color(0xFF111111) else tokens.palette.inkMuted,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (activeTab == 0) {
                     // Send / flick-to-bounze mode
                     val isShareable = LocalTrackLrcSharer.isLocalShareableTrack(track)
@@ -595,7 +705,7 @@ fun BounzeDropModalScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 RealQrCodeMatrix(
-                                    payload = ticket.dropCode,
+                                    payload = ticket.shareLink.ifBlank { ticket.dropCode },
                                     modifier = Modifier.size(82.dp),
                                     darkColor = Color(0xFF111111),
                                     lightColor = Color.White,
@@ -644,7 +754,7 @@ fun BounzeDropModalScreen(
                                                         type = "text/plain"
                                                         putExtra(
                                                             android.content.Intent.EXTRA_TEXT,
-                                                            "Catch \"${ticket.title}\" by ${ticket.artist} (full audio + embedded tags + HD cover + synced .lrc) in BOUNZE!\nOpen BOUNZE! BEAM -> CATCH BOUNZE -> Enter Code: ${ticket.dropCode}"
+                                                            "Catch \"${ticket.title}\" by ${ticket.artist} (full audio + embedded tags + HD cover + synced .lrc) in BOUNZE!\nLink: ${ticket.shareLink}\nOr enter Drop Code: ${ticket.dropCode}"
                                                         )
                                                     }
                                                     context.startActivity(android.content.Intent.createChooser(share, "Share BOUNZE! Drop Code"))
@@ -780,9 +890,8 @@ fun BounzeDropModalScreen(
                                     if (dropState.isTransferring) return@BrutalMechanicalButton
                                     scope.launch {
                                         val res = BounzeFastThrowEngine.catchTrackByDropCode(context, catchCodeInput)
-                                        res.onSuccess { pack ->
+                                        res.onSuccess {
                                             catchCodeInput = ""
-                                            onShowToast("Caught ${pack.title} + tags + synced LRC!")
                                         }.onFailure {
                                             onShowToast(it.message ?: "Invalid or expired Drop Code")
                                         }

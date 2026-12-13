@@ -1360,15 +1360,60 @@ fun PlayerTabScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    Box(modifier = Modifier.coachAnchor("coach_player_video_btn")) {
-                                        TopRightVideoIconButton(
-                                            isVideoActive = false,
-                                            isPlaying = playback.isPlaying,
-                                            onClick = {
-                                                if (track != null) mode = "VIDEO"
-                                                else onShowToast("Play a track to open video")
-                                            }
-                                        )
+                                    // Apple Music / ReChord Neo-Brutalist Segmented SONG | VIDEO Hot-Swap Pill
+                                    Row(
+                                        modifier = Modifier
+                                            .coachAnchor("coach_player_video_btn")
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFF111111))
+                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                            .padding(3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (mode != "VIDEO") Color(0xFFCCFF00) else Color.Transparent)
+                                                .clickable {
+                                                    if (mode == "VIDEO") {
+                                                        videoSessionActive = false
+                                                        mode = "DECK"
+                                                        onSwitchToOfficialAudio(videoLivePosMs)
+                                                    }
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                text = "SONG",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 8.5.sp
+                                                ),
+                                                color = if (mode != "VIDEO") Color(0xFF111111) else Color.White
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (mode == "VIDEO") Color(0xFFFF9DE2) else Color.Transparent)
+                                                .clickable {
+                                                    if (track != null) mode = "VIDEO"
+                                                    else onShowToast("Play a track to open video")
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                text = "VIDEO",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 8.5.sp
+                                                ),
+                                                color = if (mode == "VIDEO") Color(0xFF111111) else Color.White
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1525,6 +1570,7 @@ fun PlayerTabScreen(
                         keepVideoAlive = keepVideoAlive,
                         videoIsLivePlaying = videoIsLivePlaying,
                         videoVectorBursts = videoVectorBursts,
+                        startPositionMs = playback.positionMs,
                         isBorderlessPip = isBorderlessVideoPip,
                         onOpenVideoMode = { mode = "VIDEO" },
                         onCloseVideo = {
@@ -1802,15 +1848,14 @@ fun PlayerTabScreen(
                     } else {
                         String.format(Locale.US, "%.1fKHZ", track.sampleRateHz / 1000f)
                     }
-                    val baseChunk = listOfNotNull(
+                    val specItems = listOfNotNull(
                         track.codec.uppercase().takeIf { it.isNotBlank() },
                         "${track.bitDepth}-BIT",
                         khzText,
                         "${track.bitrateKbps} KBPS",
                         "${track.bpm} BPM",
                         if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "STREAM" else "LOCAL"
-                    ).joinToString("   *   ")
-                    val specLine = "$baseChunk   *   $baseChunk   *   "
+                    )
 
                     Box(
                         modifier = Modifier
@@ -1818,28 +1863,45 @@ fun PlayerTabScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF111111))
                             .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text(
-                            text = specLine,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
-                            ),
-                            color = Color(0xFFCCFF00),
-                            maxLines = 1,
-                            softWrap = false,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .basicMarquee(
                                     iterations = Int.MAX_VALUE,
                                     initialDelayMillis = 0,
                                     repeatDelayMillis = 0,
-                                    spacing = MarqueeSpacing(0.dp),
+                                    spacing = MarqueeSpacing(22.dp),
                                     velocity = 42.dp
                                 )
-                        )
+                        ) {
+                            val doubled = specItems + specItems
+                            doubled.forEachIndexed { idx, specChip ->
+                                Text(
+                                    text = specChip,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 1.sp
+                                    ),
+                                    color = Color(0xFFCCFF00),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                if (idx < doubled.lastIndex) {
+                                    Spacer(Modifier.width(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .graphicsLayer { rotationZ = 45f }
+                                            .background(Color(0xFFFF9DE2))
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -3236,6 +3298,53 @@ private fun PlayerLyricsModePanel(
                             }
                         }
                     }
+                    // Direct 4-Stem Quick Controls right inside Lyrics Karaoke Stage
+                    val ktvStems by com.example.orng.audio.BounzeAudiophileEngine.stemMix.collectAsState()
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf(
+                            Triple("VOC", ktvStems.vocalsGain, "vocals"),
+                            Triple("DRM", ktvStems.drumsGain, "drums"),
+                            Triple("BAS", ktvStems.bassGain, "bass"),
+                            Triple("OTH", ktvStems.otherGain, "other")
+                        ).forEach { (shortLbl, gainVal, stemKey) ->
+                            val isSolo = ktvStems.soloStem == stemKey
+                            val isMuted = gainVal <= 0.05f
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        when {
+                                            isSolo -> Color(0xFFCCFF00)
+                                            isMuted -> Color(0xFF1E2230)
+                                            else -> tokens.palette.surface
+                                        }
+                                    )
+                                    .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                    .bouncyClick {
+                                        com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { cur ->
+                                            val nextGain = if (gainVal > 0.05f) 0f else 1f
+                                            when (stemKey) {
+                                                "vocals" -> cur.copy(vocalsGain = nextGain, soloStem = null)
+                                                "drums" -> cur.copy(drumsGain = nextGain, soloStem = null)
+                                                "bass" -> cur.copy(bassGain = nextGain, soloStem = null)
+                                                else -> cur.copy(otherGain = nextGain, soloStem = null)
+                                            }
+                                        }
+                                    }
+                                    .padding(vertical = 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "$shortLbl ${(gainVal * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.sp),
+                                    color = if (isMuted && !isSolo) Color(0xFF94A3B8) else Color(0xFF111111),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         val keyTag = track?.musicalKey?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
                         Text(
@@ -3670,36 +3779,96 @@ private fun PlayerQueueModePanel(
     onSelectTrack: (TrackEntity) -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().brutalElasticOverscroll(),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        itemsIndexed(queue) { idx, qTrack ->
-            val isCur = qTrack.id == currentTrackId
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isCur) Color(0xFFCCFF00) else tokens.palette.surface)
-                    .border(if (isCur) 2.4.dp else 1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                    .clickable { onSelectTrack(qTrack) }
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "${idx + 1}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                    color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted,
-                    modifier = Modifier.width(22.dp)
-                )
-                GenerativeAlbumCover(track = qTrack, size = 44.dp, cornerRadius = 8.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(qTrack.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = if (isCur) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(qTrack.artist, style = MaterialTheme.typography.labelSmall, color = if (isCur) Color(0xFF222222) else tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    var queueTab by remember { mutableStateOf("UP_NEXT") }
+    val curTrack = remember(queue, currentTrackId) { queue.firstOrNull { it.id == currentTrackId } }
+    val displayedQueue = remember(queue, queueTab, curTrack) {
+        when (queueTab) {
+            "FAMILIAR" -> queue.sortedWith(
+                compareByDescending<TrackEntity> { it.isFavorite }
+                    .thenByDescending { it.playCount }
+                    .thenByDescending { it.artist.equals(curTrack?.artist, ignoreCase = true) }
+            )
+            "DISCOVERY" -> queue.sortedWith(
+                compareBy<TrackEntity> { it.playCount }
+                    .thenByDescending { it.dateAdded }
+            )
+            else -> queue
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                Triple("UP_NEXT", "UP NEXT (${queue.size})", Color(0xFFCCFF00)),
+                Triple("FAMILIAR", "FAMILIAR", Color(0xFFFF9DE2)),
+                Triple("DISCOVERY", "DISCOVERY", Color(0xFF7CD4FF))
+            ).forEach { (id, lbl, col) ->
+                val active = queueTab == id
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) col else tokens.palette.surface)
+                        .border(if (active) 2.2.dp else 1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                        .bouncyClick { queueTab = id }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = lbl,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 9.sp
+                        ),
+                        color = if (active) Color(0xFF111111) else tokens.palette.ink,
+                        maxLines = 1
+                    )
                 }
-                Text(formatDurationMs(qTrack.durationMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted)
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().brutalElasticOverscroll(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itemsIndexed(displayedQueue) { idx, qTrack ->
+                val isCur = qTrack.id == currentTrackId
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isCur) Color(0xFFCCFF00) else tokens.palette.surface)
+                        .border(if (isCur) 2.4.dp else 1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                        .clickable { onSelectTrack(qTrack) }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "${idx + 1}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted,
+                        modifier = Modifier.width(22.dp)
+                    )
+                    GenerativeAlbumCover(track = qTrack, size = 44.dp, cornerRadius = 8.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(qTrack.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = if (isCur) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = if (queueTab == "FAMILIAR" && qTrack.playCount > 0) "${qTrack.artist} | ${qTrack.playCount} plays"
+                            else if (queueTab == "DISCOVERY" && qTrack.playCount == 0) "${qTrack.artist} | FRESH GEM"
+                            else qTrack.artist,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isCur) Color(0xFF222222) else tokens.palette.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(formatDurationMs(qTrack.durationMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted)
+                }
             }
         }
     }
@@ -4708,6 +4877,65 @@ private fun PlayerTrackInfoModePanel(
                 }
             }
 
+            // Live Song DNA (Samples, Covers, Remixes, Original First Release) via BounzeRichMetadataAndArtEngine
+            var richDossier by remember(track.id) { mutableStateOf<com.example.orng.online.RichTrackDossier?>(null) }
+            LaunchedEffect(track.id) {
+                richDossier = runCatching {
+                    com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchRichTrackDossier(
+                        title = track.title,
+                        artist = track.artist,
+                        album = track.album,
+                        currentCoverUrl = track.artUri.orEmpty()
+                    )
+                }.getOrNull()
+            }
+            richDossier?.let { dossier ->
+                if (dossier.songDna.isNotEmpty() || dossier.firstReleaseYear.isNotBlank() || dossier.archivalNote.isNotBlank()) {
+                    OrngCard(containerColor = tokens.palette.surface) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "SONG DNA & ARCHIVE",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                    color = tokens.palette.ink
+                                )
+                                if (dossier.firstReleaseYear.isNotBlank()) {
+                                    OrngPillBadge(text = "ORIG ${dossier.firstReleaseYear}", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
+                                }
+                            }
+                            if (dossier.labelName.isNotBlank()) {
+                                Text("LABEL: ${dossier.labelName}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
+                            }
+                            if (dossier.archivalNote.isNotBlank()) {
+                                Text(dossier.archivalNote, style = MaterialTheme.typography.bodySmall, color = tokens.palette.ink)
+                            }
+                            dossier.songDna.take(5).forEach { rel ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OrngPillBadge(text = rel.relationType, bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(rel.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${rel.artist}${if (rel.year.isNotBlank()) " | ${rel.year}" else ""}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             BrutalMechanicalButton(
                 onClick = { onEnrichTrackCredits(track) },
                 containerColor = Color(0xFFCCFF00),
@@ -5133,6 +5361,7 @@ private fun PlayerPersistentVideoSlot(
     keepVideoAlive: Boolean,
     videoIsLivePlaying: Boolean,
     videoVectorBursts: List<PlayerVideoVectorBurst>,
+    startPositionMs: Long = 0L,
     isBorderlessPip: Boolean = false,
     onOpenVideoMode: () -> Unit,
     onCloseVideo: () -> Unit,
@@ -5334,6 +5563,7 @@ private fun PlayerPersistentVideoSlot(
                     onPositionUpdate = onPositionUpdate,
                     isInPipMode = isBorderlessPip,
                     preferExactVideoId = !resolvedVid.isNullOrBlank() && (isExplicitMvTrack || resolvedVid != baseAudioVid),
+                    startPositionMs = startPositionMs,
                     modifier = when {
                         isBorderlessPip -> Modifier.fillMaxSize()
                         isHiddenBackgroundVideo -> Modifier.size(1.dp)

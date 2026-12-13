@@ -330,6 +330,13 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("Seekbar Style", "Wave, Squiggle, ECG Pulse, Pixel & Cassette", "LOOK", "Look & Feel", Color(0xFFD2F56F), "seekbar progress bar wave squiggle ecg pixel"),
     DirectSettingIndexEntry("Font Pairing & Scale", "Display/mono fonts and scale (85%-130%)", "LOOK", "Look & Feel", Color(0xFFD2F56F), "font typography size scale"),
     DirectSettingIndexEntry("Paper & Grid Backdrop", "Graph, Checker, Dot Matrix, Notebook", "LOOK", "Look & Feel", Color(0xFFD2F56F), "paper grid checker dot notebook background"),
+    DirectSettingIndexEntry("App Language (10 Locales)", "English, Korean, Japanese, Chinese, Tagalog & more", "LOOK", "Look & Feel", Color(0xFFD2F56F), "language locale english korean japanese chinese spanish french portuguese tagalog"),
+    DirectSettingIndexEntry("Keep Screen Awake", "Prevent screen timeout across the app", "LOOK", "Look & Feel", Color(0xFFD2F56F), "keep screen awake timeout on display"),
+    DirectSettingIndexEntry("Ghost / Incognito Mode", "Pause play history, scrobbling & stats logging", "LISTS", "Lists", Color(0xFFFFC98B), "ghost incognito private history stats scrobble pause"),
+    DirectSettingIndexEntry("Family Safe Mode", "Filter explicit titles and lyrics safely", "LISTS", "Lists", Color(0xFFFFC98B), "family safe clean explicit filter"),
+    DirectSettingIndexEntry("Smart Shuffle & Interruption Rewind", "Anti-repeat, album shuffle & auto-rewind on resume", "LISTS", "Lists", Color(0xFFFFC98B), "smart shuffle random anti repeat least played album rewind interruption"),
+    DirectSettingIndexEntry("About, Updates & Obtainium", "Matthew Corpuz, GitHub release check & Ko-fi", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "about update github release obtainium kofi matthew corpuz version"),
+    DirectSettingIndexEntry("Licenses, Diagnostics & Permissions", "Open-source licenses, reports & Android permissions", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "licenses open source report diagnostic acra permissions feedback help")
     DirectSettingIndexEntry("Audio Output Engine", "AAudio, Hi-Res Direct, OpenSL, AudioTrack", "AUDIO", "Audio", Color(0xFFFF785A), "aaudio opensl audiotrack hi-res output"),
     DirectSettingIndexEntry("Target Sample Rate", "Native or upsampled 44.1 - 192 kHz", "AUDIO", "Audio", Color(0xFFFF785A), "sample rate 44.1 48 96 192 khz"),
     DirectSettingIndexEntry("Float DSP Bit Depth", "16-bit, 24-bit Hi-Res, or 32-bit Float", "AUDIO", "Audio", Color(0xFFFF785A), "bit depth 16 24 32 float"),
@@ -595,7 +602,7 @@ fun BounzeFullBleedDialog(
             onDispose { }
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isTabletLandscapeModal = maxWidth >= 840.dp && maxWidth > maxHeight
+            val isTabletLandscapeModal = maxWidth >= 600.dp && maxWidth > maxHeight
             val useFloatingCard = !isTabletLandscapeModal && compactCardMaxWidth != null && maxWidth >= 600.dp
             if (useFloatingCard) {
                 Box(
@@ -1099,6 +1106,11 @@ fun SettingsFullScreen(
                 "BACKUP", "Backup", "JSON/ZIP, cache, reset", "6 opts",
                 Icons.Rounded.Backup, Color(0xFFFFB3EB),
                 "backup export import json zip storage cache reset wipe profile"
+            ),
+            SettingsCategorySpec(
+                "ABOUT", "About & Updates", "Creator, updates, licenses", "9 items",
+                Icons.Rounded.Info, Color(0xFF7CD4FF),
+                "about updates github obtainium kofi matthew corpuz licenses open source report diagnostic permissions help feedback"
             )
         )
     }
@@ -1138,13 +1150,12 @@ fun SettingsFullScreen(
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val isTablet = maxWidth >= 680.dp
+            val isTabletLandscapeTwoPane = maxWidth >= 840.dp && maxWidth > maxHeight
             val bentoCols = if (maxWidth >= 860.dp) 3 else 2
             val horizPad = if (isTablet) 24.dp else 16.dp
 
             Column(
-                modifier = Modifier
-                    .widthIn(max = 1380.dp)
-                    .fillMaxSize()
+                modifier = Modifier.fillMaxSize()
             ) {
                 val activeSpec = categories.firstOrNull { it.id == activeCategory }
                 val topHeaderBg = activeSpec?.badgeBg ?: tokens.palette.surface
@@ -1246,19 +1257,114 @@ fun SettingsFullScreen(
                     )
                 }
 
-                AnimatedContent(
-                    targetState = activeCategory,
-                    transitionSpec = {
-                        val forward = targetState != null
-                        val enter = slideInHorizontally(
-                            spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
-                        ) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(180))
-                        val exit = slideOutHorizontally(tween(160)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(140))
-                        enter togetherWith exit
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = "settings_nav_transition"
-                ) { currentCat ->
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    if (isTabletLandscapeTwoPane) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .width(276.dp)
+                                .fillMaxHeight()
+                                .background(tokens.palette.surface)
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(bottom = navBottomInset + 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            item {
+                                val ovSelected = activeCategory == null
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (ovSelected) Color(0xFF111111) else tokens.palette.surface2)
+                                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                        .bouncyClick { activeCategory = null }
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.GridView,
+                                        contentDescription = null,
+                                        tint = if (ovSelected) Color(0xFFCCFF00) else tokens.palette.ink,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "OVERVIEW & SEARCH",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = if (ovSelected) Color(0xFFCCFF00) else tokens.palette.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            items(categories, key = { "rail_${it.id}" }) { cat ->
+                                val sel = activeCategory == cat.id
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (sel) cat.badgeBg else tokens.palette.surface2)
+                                        .border(if (sel) 2.4.dp else 1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                        .bouncyClick { activeCategory = cat.id }
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(if (sel) Color(0xFF111111) else cat.badgeBg)
+                                            .border(1.5.dp, Color(0xFF111111), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = cat.icon,
+                                            contentDescription = null,
+                                            tint = if (sel) cat.badgeBg else Color(0xFF111111),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = cat.title,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = tokens.displayFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = if (sel) Color(0xFF111111) else tokens.palette.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(2.4.dp)
+                                .background(tokens.palette.borderColor)
+                        )
+                    }
+                    AnimatedContent(
+                        targetState = activeCategory,
+                        transitionSpec = {
+                            val forward = targetState != null
+                            val enter = slideInHorizontally(
+                                spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
+                            ) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(180))
+                            val exit = slideOutHorizontally(tween(160)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(140))
+                            enter togetherWith exit
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = "settings_nav_transition"
+                    ) { currentCat ->
                     if (currentCat == null) {
                         LazyColumn(
                             modifier = Modifier
@@ -1583,9 +1689,14 @@ fun SettingsFullScreen(
                                         onDismiss()
                                     }
                                 )
+                                "ABOUT" -> AboutAndDiagnosticsSettingsPage(
+                                    trackCount = trackCount,
+                                    storageMb = storageMb
+                                )
                             }
                         }
                     }
+                }
                 }
             }
             BounzeCoachMarkOverlay(
@@ -1593,6 +1704,25 @@ fun SettingsFullScreen(
                 steps = BounzeCoachMarkStore.settingsSteps
             )
         }
+    }
+}
+
+fun applyBounzeAppLocale(context: Context, langCode: String) {
+    runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val lm = context.getSystemService(android.app.LocaleManager::class.java)
+            if (langCode.isBlank() || langCode.equals("system", ignoreCase = true)) {
+                lm?.applicationLocales = android.os.LocaleList.getEmptyLocaleList()
+            } else {
+                lm?.applicationLocales = android.os.LocaleList.forLanguageTags(langCode)
+            }
+        }
+        val targetLocale = if (langCode.isBlank() || langCode.equals("system", ignoreCase = true)) {
+            Locale.getDefault()
+        } else {
+            Locale.forLanguageTag(langCode)
+        }
+        Locale.setDefault(targetLocale)
     }
 }
 
@@ -1881,7 +2011,7 @@ private fun SettingsCategoryBentoTile(
     // exact UNIFORM FIXED HEIGHT (142.dp) so Equalizer & ALL 14 Bento tiles are 100% pixel-identical squares/cards
     Box(
         modifier = modifier
-            .height(142.dp + shadowDp)
+            .heightIn(min = 148.dp + shadowDp)
             .padding(end = shadowDp, bottom = shadowDp)
             .bouncyClick(onClick)
             .testTag("settings_cat_${spec.id.lowercase(Locale.US)}")
@@ -2461,6 +2591,33 @@ private fun LookAndFeelSettingsPage(
             subtitle = "Soften bounce physics & transitions",
             checked = settings.reducedMotion
         ) { on -> onUpdateSettings { it.copy(reducedMotion = on) } }
+        NeoSettingToggle(
+            title = "Keep Screen Awake",
+            subtitle = "Prevent device display timeout while using BOUNZE!",
+            checked = settings.keepScreenAwakeApp
+        ) { on -> onUpdateSettings { it.copy(keepScreenAwakeApp = on) } }
+        val localeCtx = LocalContext.current
+        NeoSettingChoiceBlock(
+            title = "App Language",
+            subtitle = "Applies native Android per-app locale immediately",
+            options = listOf(
+                "system" to "System",
+                "en" to "English",
+                "es" to "Espanol",
+                "fr" to "Francais",
+                "pt" to "Portugues",
+                "tl" to "Tagalog",
+                "ko" to "한국어",
+                "ja" to "日本語",
+                "zh-CN" to "简体中文",
+                "zh-TW" to "繁體中文"
+            ),
+            selectedId = settings.preferredAppLanguage.ifBlank { "system" },
+            onSelect = { code ->
+                applyBounzeAppLocale(localeCtx, code)
+                onUpdateSettings { it.copy(preferredAppLanguage = code) }
+            }
+        )
     }
 
     SettingsGroupCard("Paper & Typography", Color(0xFFB39CFF)) {
@@ -3148,6 +3305,40 @@ private fun ListsAndQueueSettingsPage(
             subtitle = "Resume queue after playing an album",
             checked = settings.queueAutoAdvance
         ) { on -> onUpdateSettings { it.copy(queueAutoAdvance = on) } }
+        NeoSettingChoiceBlock(
+            title = "Smart Shuffle Algorithm",
+            subtitle = "Choose how Shuffle orders upcoming tracks",
+            options = listOf(
+                "random" to "Pure Random",
+                "anti_repeat" to "Anti-Repeat",
+                "least_played" to "Least Played",
+                "full_album" to "Full Album"
+            ),
+            selectedId = settings.smartShuffleAlgo.lowercase(Locale.US).let { raw ->
+                when (raw) {
+                    "smart" -> "anti_repeat"
+                    else -> raw
+                }
+            },
+            onSelect = { id -> onUpdateSettings { it.copy(smartShuffleAlgo = id) } }
+        )
+        NeoSettingChoiceBlock(
+            title = "Interruption Auto-Rewind",
+            subtitle = "Step back slightly after calls or navigation alerts",
+            options = listOf("0" to "Off", "3" to "3 sec", "5" to "5 sec"),
+            selectedId = settings.interruptionRewindSec.toString(),
+            onSelect = { id -> onUpdateSettings { it.copy(interruptionRewindSec = id.toIntOrNull() ?: 3) } }
+        )
+        NeoSettingToggle(
+            title = "Ghost / Incognito Mode",
+            subtitle = "Temporarily pause listening history, play counts & scrobbling",
+            checked = settings.ghostIncognitoMode
+        ) { on -> onUpdateSettings { it.copy(ghostIncognitoMode = on) } }
+        NeoSettingToggle(
+            title = "Family Safe Mode",
+            subtitle = "Filter explicit recommendations and tags safely",
+            checked = settings.familySafeMode
+        ) { on -> onUpdateSettings { it.copy(familySafeMode = on) } }
     }
 }
 
@@ -3591,6 +3782,363 @@ private fun BackupStorageSettingsPage(
     BounzeCreatorSignatureCard()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AboutAndDiagnosticsSettingsPage(
+    trackCount: Int,
+    storageMb: String
+) {
+    val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val installedVersion = com.example.BuildConfig.VERSION_NAME
+    val obtainiumPresent = remember { com.example.orng.system.BounzeEcosystemAndCollector.isObtainiumInstalled(context) }
+
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<com.example.orng.system.GitHubReleaseUpdateInfo?>(null) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var showLicenses by remember { mutableStateOf(false) }
+    var diagnosticStatus by remember { mutableStateOf<String?>(null) }
+
+    fun openExternalUrl(url: String) {
+        runCatching {
+            context.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
+    fun buildDiagnosticText(): String = buildString {
+        appendLine("BOUNZE! Diagnostic Report")
+        appendLine("Version: $installedVersion (code ${com.example.BuildConfig.VERSION_CODE})")
+        appendLine("Package: ${context.packageName}")
+        appendLine("Android SDK: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
+        appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine("ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}")
+        appendLine("Indexed Tracks: $trackCount")
+        appendLine("App Storage: $storageMb")
+        appendLine("Obtainium Installed: $obtainiumPresent")
+        appendLine("Generated: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(java.util.Date())}")
+    }
+
+    SettingsGroupCard("About BOUNZE!", Color(0xFFCCFF00)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            BounzeMascotCanvas(
+                mood = BounzyMood.WINK_GUIDE,
+                accentColor = Color(0xFFCCFF00),
+                secondaryColor = Color(0xFFFF9DE2),
+                forceLightRim = tokens.palette.background.luminance() < 0.35f,
+                modifier = Modifier.size(62.dp)
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "BOUNZE! v$installedVersion",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = tokens.palette.ink
+                )
+                Text(
+                    text = "Developed by Matthew Corpuz",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.palette.ink
+                )
+                Text(
+                    text = "Neo-brutalist Hi-Res Audio, Video, Lyrics, Radio & TV Studio",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.palette.inkMuted
+                )
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NeoBrutalOptionPill(
+                label = "KO-FI SUPPORT",
+                selected = true,
+                selectedColor = Color(0xFFFF9DE2),
+                leadingIcon = Icons.Rounded.Favorite,
+                onClick = { openExternalUrl("https://ko-fi.com/minjeuuu") }
+            )
+            NeoBrutalOptionPill(
+                label = "OFFICIAL WEBSITE",
+                selected = true,
+                selectedColor = Color(0xFF7CD4FF),
+                leadingIcon = Icons.Rounded.Public,
+                onClick = { openExternalUrl("https://minjeuuu.github.io/BOUNZE/") }
+            )
+            NeoBrutalOptionPill(
+                label = "GITHUB REPO",
+                selected = false,
+                leadingIcon = Icons.Rounded.Code,
+                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE") }
+            )
+            NeoBrutalOptionPill(
+                label = if (obtainiumPresent) "OBTAINIUM READY" else "GET OBTAINIUM",
+                selected = obtainiumPresent,
+                selectedColor = Color(0xFFCCFF00),
+                leadingIcon = Icons.Rounded.SystemUpdate,
+                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/releases") }
+            )
+        }
+    }
+
+    SettingsGroupCard("Direct In-App Updates", Color(0xFF7CD4FF)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Installed: v$installedVersion",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
+                    color = tokens.palette.ink
+                )
+                Text(
+                    text = updateStatus ?: "Check GitHub Releases directly for verified APK builds",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.palette.inkMuted
+                )
+            }
+            BrutalMechanicalButton(
+                onClick = {
+                    if (!checkingUpdate) {
+                        checkingUpdate = true
+                        updateStatus = "Checking GitHub Releases..."
+                        scope.launch {
+                            val res = runCatching {
+                                com.example.orng.system.BounzeEcosystemAndCollector.checkLatestGitHubRelease(context, installedVersion)
+                            }.getOrNull()
+                            checkingUpdate = false
+                            updateInfo = res
+                            updateStatus = when {
+                                res == null -> "Could not reach GitHub Releases right now"
+                                res.isNewerThanInstalled -> "New release available: ${res.tagName}"
+                                else -> "You are up to date (${res.tagName})"
+                            }
+                        }
+                    }
+                },
+                containerColor = Color(0xFFCCFF00),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = if (checkingUpdate) "CHECKING..." else "CHECK UPDATES",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                    color = Color(0xFF111111)
+                )
+            }
+        }
+        val latest = updateInfo
+        if (latest != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (latest.apkDownloadUrl.isNotBlank()) {
+                    BrutalMechanicalButton(
+                        onClick = { openExternalUrl(latest.apkDownloadUrl) },
+                        containerColor = Color(0xFFFFD84D),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "DOWNLOAD ${latest.tagName}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                            color = Color(0xFF111111)
+                        )
+                    }
+                }
+                BrutalMechanicalButton(
+                    onClick = { openExternalUrl(latest.htmlUrl) },
+                    containerColor = tokens.palette.surface2,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "RELEASE NOTES",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = tokens.palette.ink
+                    )
+                }
+            }
+        }
+    }
+
+    SettingsGroupCard("Diagnostics & Feedback", Color(0xFFFFD84D)) {
+        if (diagnosticStatus != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF111111))
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = diagnosticStatus.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                    color = Color(0xFFCCFF00)
+                )
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrutalMechanicalButton(
+                onClick = {
+                    val saved = runCatching {
+                        val outDir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS) ?: context.cacheDir
+                        val f = File(outDir, "bounze_diagnostic_${System.currentTimeMillis()}.txt")
+                        f.writeText(buildDiagnosticText())
+                        f.name
+                    }.getOrNull()
+                    diagnosticStatus = if (saved != null) "SAVED REPORT: $saved" else "FAILED TO SAVE REPORT"
+                },
+                containerColor = Color(0xFFCCFF00),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+            ) {
+                Text("SAVE REPORT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+            }
+            BrutalMechanicalButton(
+                onClick = {
+                    runCatching {
+                        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_SUBJECT, "BOUNZE! v$installedVersion Diagnostic Report")
+                            putExtra(android.content.Intent.EXTRA_TEXT, buildDiagnosticText())
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(share, "Send Diagnostic Report").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                containerColor = Color(0xFF7CD4FF),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+            ) {
+                Text("SEND REPORT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NeoBrutalOptionPill(
+                label = "HELP & FEEDBACK",
+                selected = false,
+                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/discussions") }
+            )
+            NeoBrutalOptionPill(
+                label = "QUESTIONS & IDEAS",
+                selected = false,
+                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/issues") }
+            )
+            NeoBrutalOptionPill(
+                label = "REPORT A PROBLEM",
+                selected = false,
+                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/issues/new") }
+            )
+        }
+    }
+
+    SettingsGroupCard("Permissions Checklist", Color(0xFF8CFF9B)) {
+        val permItems = remember(context) {
+            val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                android.Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                android.Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+            buildList {
+                add("Local Music & Audio Library" to (androidx.core.content.ContextCompat.checkSelfPermission(context, audioPerm) == PackageManager.PERMISSION_GRANTED))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    add("Media Playback Notifications" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED))
+                }
+                add("Microphone (Song Detector & Karaoke)" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    add("Bluetooth Codec & AutoEQ Routing" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED))
+                }
+            }
+        }
+        permItems.forEach { (label, granted) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tokens.palette.surface2)
+                    .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.palette.ink,
+                    modifier = Modifier.weight(1f)
+                )
+                OrngPillBadge(
+                    text = if (granted) "GRANTED" else "NOT SET",
+                    bgColor = if (granted) Color(0xFFCCFF00) else Color(0xFFFFD84D),
+                    contentColor = Color(0xFF111111),
+                    useMono = true
+                )
+            }
+        }
+        BrutalMechanicalButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = android.net.Uri.fromParts("package", context.packageName, null)
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                }
+            },
+            containerColor = Color(0xFF8CFF9B),
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text("MANAGE ANDROID PERMISSIONS", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+        }
+    }
+
+    SettingsGroupCard("Open-Source Licenses", Color(0xFFC7B8FF)) {
+        NeoBrutalOptionPill(
+            label = if (showLicenses) "HIDE OPEN-SOURCE LICENSES" else "VIEW OPEN-SOURCE LICENSES",
+            selected = showLicenses,
+            selectedColor = Color(0xFFCCFF00),
+            onClick = { showLicenses = !showLicenses },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (showLicenses) {
+            val libs = listOf(
+                "AndroidX Jetpack Compose & Material 3 (Apache 2.0)",
+                "AndroidX Media3 / ExoPlayer / Session (Apache 2.0)",
+                "AndroidX Glance AppWidgets (Apache 2.0)",
+                "AndroidX Room & DataStore (Apache 2.0)",
+                "Kotlin Coroutines & Serialization (Apache 2.0)",
+                "OkHttp & Coil Compose (Apache 2.0)",
+                "Public Music & Broadcast APIs (LRCLIB, MusicBrainz, Cover Art Archive, TheAudioDB, Radio Browser, IPTV-org, OpenStreetMap/Natural Earth)"
+            )
+            libs.forEach { lib ->
+                Text(
+                    text = lib,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                    color = tokens.palette.inkMuted
+                )
+            }
+        }
+    }
+
+    BounzeCreatorSignatureCard()
+}
+
 // Full-bleed modal 1: studio track info, credits, bio & signal path
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -3961,7 +4509,42 @@ fun AudioSignalInfoDialog(
                                     InfoKeyValueRow("Audio Format", "${track.codec} | ${track.bitDepth}-bit | ${track.sampleRateHz} Hz | ${track.channels}ch")
                                     InfoKeyValueRow("Source Folder", track.folderLabel.ifBlank { "Local Library" })
                                     if (track.moodTags.isNotBlank()) InfoKeyValueRow("Mood Tags", track.moodTags)
-                                    if (track.rating > 0) InfoKeyValueRow("Rating", "${"".repeat(track.rating)}${"".repeat((5 - track.rating).coerceAtLeast(0))} (${track.rating}/5)")
+                                    if (track.rating > 0) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 11.dp, vertical = 9.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "RATING",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                                color = tokens.palette.inkMuted
+                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                repeat(5) { idx ->
+                                                    Icon(
+                                                        imageVector = if (idx < track.rating) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                                        contentDescription = null,
+                                                        tint = if (idx < track.rating) Color(0xFFFFB800) else tokens.palette.inkMuted,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = " ${track.rating}/5",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                                    color = tokens.palette.ink
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
 
                                 SettingsGroupCard("Credits & IDs", Color(0xFFFFD84D)) {
@@ -4149,6 +4732,138 @@ fun AudioSignalInfoDialog(
                         }
 
                         "SIGNAL" -> {
+                            val sigCtx = LocalContext.current
+                            val livePath = remember(
+                                track?.id,
+                                track?.codec,
+                                track?.sampleRateHz,
+                                track?.bitDepth,
+                                track?.bitrateKbps,
+                                settings.eqEnabled,
+                                settings.karaokeStrength
+                            ) {
+                                com.example.orng.audio.BounzeAudiophileEngine.inspectLiveSignalPath(
+                                    context = sigCtx,
+                                    codec = track?.codec.orEmpty(),
+                                    sampleRateHz = track?.sampleRateHz ?: 48000,
+                                    bitDepth = track?.bitDepth ?: 16,
+                                    bitrateKbps = track?.bitrateKbps ?: 0,
+                                    eqActive = settings.eqEnabled,
+                                    karaokeActive = settings.karaokeStrength > 0.02f
+                                )
+                            }
+                            var losslessReport by remember(track?.id) {
+                                mutableStateOf<com.example.orng.audio.LosslessVerificationReport?>(null)
+                            }
+                            LaunchedEffect(track?.id) {
+                                val trk = track ?: return@LaunchedEffect
+                                losslessReport = runCatching {
+                                    com.example.orng.audio.BounzeAudiophileEngine.verifyLosslessAuthenticity(
+                                        filePath = trk.uriString.takeIf { it.startsWith("/") },
+                                        codec = trk.codec,
+                                        sampleRateHz = trk.sampleRateHz,
+                                        bitrateKbps = trk.bitrateKbps
+                                    )
+                                }.getOrNull()
+                            }
+
+                            SettingsGroupCard("Live Hardware & Wireless Route", Color(livePath.fidelityTier.accentHex)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    OrngPillBadge(
+                                        text = livePath.fidelityTier.label,
+                                        bgColor = Color(livePath.fidelityTier.accentHex),
+                                        contentColor = Color(0xFF111111),
+                                        useMono = true
+                                    )
+                                    OrngPillBadge(
+                                        text = "SCORE ${livePath.fidelityScore}/100",
+                                        bgColor = Color(0xFF111111),
+                                        contentColor = Color(0xFFCCFF00),
+                                        useMono = true
+                                    )
+                                    OrngPillBadge(
+                                        text = livePath.bluetoothCodecLabel.uppercase(Locale.US),
+                                        bgColor = Color(0xFF7CD4FF),
+                                        contentColor = Color(0xFF111111),
+                                        useMono = true
+                                    )
+                                }
+                                InfoKeyValueRow("Active Output", "${livePath.outputDeviceName} (${livePath.outputTransport})")
+                                InfoKeyValueRow(
+                                    "Hardware Rate",
+                                    "${livePath.outputBitDepth}-bit | ${String.format(Locale.US, "%.1f", livePath.outputSampleRateHz / 1000f)} kHz | ${if (livePath.usbDacBitPerfectActive) "USB DAC Direct Lock" else "Standard Route"}"
+                                )
+                            }
+
+                            losslessReport?.let { rep ->
+                                SettingsGroupCard(
+                                    "Lossless & Fake-FLAC Verifier",
+                                    if (rep.isAuthenticLossless) Color(0xFFCCFF00) else Color(0xFFFFD84D)
+                                ) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        OrngPillBadge(
+                                            text = rep.verdictLabel,
+                                            bgColor = if (rep.isAuthenticLossless) Color(0xFFCCFF00) else Color(0xFFFF9DE2),
+                                            contentColor = Color(0xFF111111),
+                                            useMono = true
+                                        )
+                                        OrngPillBadge(
+                                            text = "CUTOFF ${String.format(Locale.US, "%.1f", rep.estimatedCutoffHz / 1000.0)} kHz",
+                                            bgColor = Color(0xFF111111),
+                                            contentColor = Color(0xFF7CD4FF),
+                                            useMono = true
+                                        )
+                                        OrngPillBadge(
+                                            text = "EBU DR${rep.dynamicRangeDr}",
+                                            bgColor = Color(0xFFFFD84D),
+                                            contentColor = Color(0xFF111111),
+                                            useMono = true
+                                        )
+                                    }
+                                    Canvas(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(54.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF10121A))
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                                    ) {
+                                        val bins = rep.spectrumBins
+                                        if (bins.isNotEmpty()) {
+                                            val gap = 2.dp.toPx()
+                                            val bw = ((size.width - gap * (bins.size - 1)) / bins.size).coerceAtLeast(2f)
+                                            bins.forEachIndexed { idx, v ->
+                                                val bh = (size.height * v.coerceIn(0.08f, 1f))
+                                                drawRoundRect(
+                                                    color = when {
+                                                        idx >= bins.size - 5 && rep.isAuthenticLossless -> Color(0xFFCCFF00)
+                                                        idx >= bins.size - 5 -> Color(0xFFFF6B57)
+                                                        else -> Color(0xFF7CD4FF)
+                                                    },
+                                                    topLeft = Offset(idx * (bw + gap), size.height - bh),
+                                                    size = Size(bw, bh),
+                                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = "${rep.detailSummary} | Peak ${String.format(Locale.US, "%.1f", rep.peakDbfs)} dBFS | ${String.format(Locale.US, "%.1f", rep.integratedLufs)} LUFS",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                                        color = tokens.palette.inkMuted
+                                    )
+                                }
+                            }
+
                             SignalStageBlock(
                                 step = "01 | SOURCE",
                                 detail = if (track != null) {
@@ -4158,7 +4873,7 @@ fun AudioSignalInfoDialog(
                             )
                             SignalStageBlock(
                                 step = "02 | RESAMPLER",
-                                detail = "${settings.resamplerQuality.replace('_', ' ')} \u00B7 $sampleOut",
+                                detail = "${settings.resamplerQuality.replace('_', ' ')} | $sampleOut",
                                 badgeBg = Color(0xFF7CD4FF)
                             )
                             SignalStageBlock(
@@ -4396,7 +5111,7 @@ fun QueueManagerFullScreen(
             .testTag("queue_manager_screen")
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = 1080.dp).fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

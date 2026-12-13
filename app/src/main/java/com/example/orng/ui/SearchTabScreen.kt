@@ -2587,6 +2587,11 @@ fun SearchTabScreen(
                             albumReturnArtist = null
                         }
                     },
+                    onOpenNowPlaying = {
+                        activeOnlineAlbum = null
+                        albumReturnArtist = null
+                        activeOnlineArtist = null
+                    },
                     onPlayTrack = { track, _ ->
                         onPlayYouTubeAudio(track)
                     },

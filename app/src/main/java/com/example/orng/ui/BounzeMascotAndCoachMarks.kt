@@ -3007,8 +3007,10 @@ fun BounzeCoachMarkOverlay(
         val rootH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
         val safeTopPx = with(density) { 46.dp.toPx() }
         val safeBottomPx = with(density) { 36.dp.toPx() }
-        // Account for floating capsule dock + mini-player occlusion so hidden bottom targets never fire early
-        val safeViewportBottomPx = rootH - with(density) { 156.dp.toPx() }
+        // Account for floating capsule dock + mini-player occlusion ONLY for scrollable content,
+        // while letting bottom dock / mini-player / player transport coach targets pass cleanly
+        val safeContentBottomPx = rootH - with(density) { 124.dp.toPx() }
+        val safeDockBottomPx = rootH - with(density) { 8.dp.toPx() }
         val gapPx = with(density) { 64.dp.toPx() }
 
         val visibleUnseenSteps = steps.filter { s ->
@@ -3024,21 +3026,28 @@ fun BounzeCoachMarkOverlay(
             val localBottom = r.bottom - overlayWindowOrigin.y
             val localLeft = r.left - overlayWindowOrigin.x
             val localRight = r.right - overlayWindowOrigin.x
+            val isBottomDockAnchor = aid.contains("dock") ||
+                aid.contains("mini_player") ||
+                aid.contains("player_play") ||
+                aid.contains("player_shuffle") ||
+                aid.contains("player_repeat") ||
+                aid.contains("nav_")
+            val targetBottomLimit = if (isBottomDockAnchor) safeDockBottomPx else safeContentBottomPx
             // Compare visible region against UNCLIPPED target dimensions so a 6px scrolled-out peek NEVER passes!
             val visTop = maxOf(localTop, safeTopPx * 0.5f)
-            val visBottom = minOf(localBottom, safeViewportBottomPx)
+            val visBottom = minOf(localBottom, targetBottomLimit)
             val visLeft = maxOf(localLeft, 8f)
             val visRight = minOf(localRight, rootW - 8f)
             val visibleHFrac = ((visBottom - visTop).coerceAtLeast(0f) / bounds.unclippedH.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val visibleWFrac = ((visRight - visLeft).coerceAtLeast(0f) / bounds.unclippedW.coerceAtLeast(1f)).coerceIn(0f, 1f)
-            visibleHFrac >= 0.85f && visibleWFrac >= 0.80f
+            visibleHFrac >= 0.80f && visibleWFrac >= 0.78f
         }
         if (visibleUnseenSteps.isEmpty()) return@BoxWithConstraints
 
         val step = visibleUnseenSteps.first()
         val isLast = visibleUnseenSteps.size <= 1
-        val stepIndex = 0
-        val activeSteps = visibleUnseenSteps
+        val totalScreenSteps = steps.size.coerceAtLeast(1)
+        val currentStepNumber = (totalScreenSteps - visibleUnseenSteps.size + 1).coerceIn(1, totalScreenSteps)
         val rawWindowAnchor = BounzeCoachAnchorRegistry.get(step.anchorId)
 
         fun advanceCurrentStep() {
@@ -3235,7 +3244,7 @@ fun BounzeCoachMarkOverlay(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "${step.badge} | ${stepIndex.coerceIn(0, activeSteps.lastIndex) + 1}/${activeSteps.size}",
+                                    text = "${step.badge} | $currentStepNumber/$totalScreenSteps",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black,

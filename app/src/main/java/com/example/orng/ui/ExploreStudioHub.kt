@@ -28,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -1575,10 +1576,10 @@ private fun LiveWebRadioScreen(
                 apiOffset = nextOffset
                 stations = (stations + fetched).distinctBy { it.streamUrl }
                 visibleCount += 120
-                onShowToast("Loaded +${fetched.size} more stations (${stations.size} live total)")
+                onShowToast("Loaded more live radio stations!")
             } else {
                 remoteExhausted = true
-                onShowToast("All ${stations.size} live stations loaded!")
+                onShowToast("All available live stations loaded!")
             }
             isLoadingMore = false
         }
@@ -1904,6 +1905,109 @@ private fun LiveWebRadioScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(Icons.Rounded.SkipNext, contentDescription = "Next Station", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+
+                    // 6-Slot Hardware Radio Preset Bank (Tap to Tune | Long-Press to Store Current Station)
+                    val presetPrefs = remember(radioCtx) {
+                        radioCtx.getSharedPreferences("bounze_radio_presets_v1", android.content.Context.MODE_PRIVATE)
+                    }
+                    var presetTick by remember { mutableIntStateOf(0) }
+                    val presetSlots = remember(presetTick) {
+                        (1..6).map { slot ->
+                            val name = presetPrefs.getString("p_${slot}_name", "").orEmpty()
+                            val url = presetPrefs.getString("p_${slot}_url", "").orEmpty()
+                            val genre = presetPrefs.getString("p_${slot}_genre", "").orEmpty()
+                            Triple(name, url, genre)
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = "HARDWARE PRESET BANK (TAP TUNE | HOLD TO SAVE)",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.monoFont,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 8.5.sp
+                            ),
+                            color = Color(0xFF94A3B8)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            presetSlots.forEachIndexed { idx, (pName, pUrl, pGenre) ->
+                                val slotNum = idx + 1
+                                val isCurrentPreset = pUrl.isNotBlank() && pUrl == currentStreamUrl
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            when {
+                                                isCurrentPreset -> Color(0xFFCCFF00)
+                                                pUrl.isNotBlank() -> Color(0xFF232638)
+                                                else -> Color(0xFF171923)
+                                            }
+                                        )
+                                        .border(
+                                            1.8.dp,
+                                            if (isCurrentPreset) Color(0xFF111111) else Color(0xFF475569),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (pUrl.isNotBlank()) {
+                                                    onPlayRadioStream(pName.ifBlank { "Preset $slotNum" }, pUrl, pGenre.ifBlank { "Radio" })
+                                                    onShowToast("Tuned Preset $slotNum: ${pName.ifBlank { "Station" }}")
+                                                } else if (isStreamActive && currentStreamUrl.isNotBlank()) {
+                                                    presetPrefs.edit()
+                                                        .putString("p_${slotNum}_name", currentStreamTitle.ifBlank { "Live Radio" })
+                                                        .putString("p_${slotNum}_url", currentStreamUrl)
+                                                        .putString("p_${slotNum}_genre", selectedGenre)
+                                                        .apply()
+                                                    presetTick++
+                                                    onShowToast("Saved to Preset $slotNum!")
+                                                } else {
+                                                    onShowToast("Tune a station first, then hold Preset $slotNum to save")
+                                                }
+                                            },
+                                            onLongClick = {
+                                                if (isStreamActive && currentStreamUrl.isNotBlank()) {
+                                                    presetPrefs.edit()
+                                                        .putString("p_${slotNum}_name", currentStreamTitle.ifBlank { "Live Radio" })
+                                                        .putString("p_${slotNum}_url", currentStreamUrl)
+                                                        .putString("p_${slotNum}_genre", selectedGenre)
+                                                        .apply()
+                                                    presetTick++
+                                                    onShowToast("Stored ${currentStreamTitle.ifBlank { "station" }} in Preset $slotNum!")
+                                                }
+                                            }
+                                        )
+                                        .padding(vertical = 7.dp, horizontal = 2.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = "$slotNum",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black
+                                            ),
+                                            color = if (isCurrentPreset) Color(0xFF111111) else Color(0xFFCCFF00)
+                                        )
+                                        Text(
+                                            text = if (pName.isNotBlank()) pName.take(4).uppercase(Locale.US) else "---",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 7.5.sp
+                                            ),
+                                            color = if (isCurrentPreset) Color(0xFF282433) else Color(0xFF94A3B8),
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -3293,7 +3397,6 @@ private fun AestheticLiveTvScreen(
             itemsIndexed(displayedChannels, key = { idx, it -> "tv_${idx}_${it.id}_${it.streamUrl.hashCode()}" }) { _, ch ->
                 val isSelected = activeChannel?.streamUrl == ch.streamUrl
                 val isFav = favoriteChannelIds.contains(ch.id)
-                val isSecureHls = ch.streamUrl.startsWith("https://") && ch.streamUrl.contains(".m3u8", ignoreCase = true)
 
                 Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
                     Box(
@@ -3343,7 +3446,7 @@ private fun AestheticLiveTvScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${ch.countryCode} | ${ch.category.uppercase(Locale.US)}${if (isSecureHls) " | HD" else ""}",
+                                text = "${ch.countryCode} | ${ch.category.uppercase(Locale.US)}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = if (isSelected) Color(0xFF282433) else tokens.palette.inkMuted,
                                 maxLines = 2,

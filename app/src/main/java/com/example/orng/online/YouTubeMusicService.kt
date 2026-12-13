@@ -2523,6 +2523,7 @@ fun AdFreeYouTubeVideoStage(
     onPositionUpdate: ((Long, Boolean) -> Unit)? = null,
     isInPipMode: Boolean = false,
     preferExactVideoId: Boolean = false,
+    startPositionMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
@@ -2783,7 +2784,7 @@ fun AdFreeYouTubeVideoStage(
         val resumePos = if (preservePosition) {
             maxOf(exoPlayer.currentPosition, positionMs).coerceAtLeast(0L)
         } else {
-            maxOf(handoffMs, savedRecentMs).coerceAtLeast(0L)
+            maxOf(handoffMs, savedRecentMs, startPositionMs).coerceAtLeast(0L)
         }
         if (resumePos > 0L) positionMs = resumePos
         errorMessage = null

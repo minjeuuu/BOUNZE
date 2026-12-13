@@ -2392,8 +2392,8 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (myToken != playbackRequestToken.get()) return@launch
 
-            // Detect covers, remixes, live/acoustic/slowed/unofficial videos REGARDLESS of item.isVideo so they are never overwritten
-            val isUnofficialUserUpload = initialVideoId != null && (
+            // Detect covers, remixes, live/acoustic/slowed/unofficial videos ONLY when NOT an explicit album track
+            val isUnofficialUserUpload = !isSpecificAlbumTrack && initialVideoId != null && (
                 com.example.orng.online.ExactVideoSelectionLock.isUnofficialLocked(initialVideoId) ||
                     com.example.orng.online.OfficialVideoFilter.isLikelyUnofficialUpload(item) ||
                     com.example.orng.online.TrackVersionGuard.extractVariants(item.title).any {

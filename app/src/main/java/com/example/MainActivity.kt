@@ -794,6 +794,37 @@ private fun RetroMuseRootApp(
         }
     }
 
+    // Real runtime wiring: Keep Screen Awake across app + sync Ghost/Family/Rewind flags to Audiophile Engine
+    LaunchedEffect(settings.keepScreenAwakeApp) {
+        val window = hostActivity?.window ?: return@LaunchedEffect
+        if (settings.keepScreenAwakeApp) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+    LaunchedEffect(
+        settings.ghostIncognitoMode,
+        settings.familySafeMode,
+        settings.keepScreenAwakeApp,
+        settings.interruptionRewindSec,
+        settings.smartShuffleAlgo
+    ) {
+        val shuffleEnum = com.example.orng.audio.SmartShuffleAlgorithm.entries.firstOrNull {
+            it.id.equals(settings.smartShuffleAlgo, ignoreCase = true) ||
+                it.name.equals(settings.smartShuffleAlgo, ignoreCase = true)
+        } ?: com.example.orng.audio.SmartShuffleAlgorithm.ANTI_REPEAT
+        com.example.orng.audio.BounzeAudiophileEngine.updateDspState {
+            it.copy(
+                ghostIncognitoMode = settings.ghostIncognitoMode,
+                familySafeMode = settings.familySafeMode,
+                keepScreenAwake = settings.keepScreenAwakeApp,
+                interruptionAutoRewindSec = settings.interruptionRewindSec.coerceIn(0, 10),
+                smartShuffleAlgorithm = shuffleEnum
+            )
+        }
+    }
+
     // Real runtime wiring: Shake to Shuffle accelerometer listener
     DisposableEffect(settings.gestureShakeToShuffle) {
         if (!settings.gestureShakeToShuffle) {
@@ -2528,6 +2559,11 @@ private fun RetroMuseRootApp(
                         .padding(top = 12.dp)
                 )
 
+                // Global Neo-Brutal Top Toast for Like / Unlike across EVERY screen (Library, Albums, Artist, Search, Hub)
+                com.example.orng.ui.GlobalTopLikeToastOverlay(
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+
                 // Poweramp-style first-time hand-drawn arrow coach marks per screen
                 // Smart guards: never show Now Playing guide until user actually plays a track;
                 // point directly to Scan & Import when library has zero clean tracks
@@ -2566,7 +2602,13 @@ private fun RetroMuseRootApp(
                         !showQueueManager &&
                         !showCommandPalette &&
                         !showCreativeStudio &&
-                        !showAuthDialog
+                        !showAuthDialog &&
+                        !showBounzeDropModal &&
+                        !showAudioInfo &&
+                        !showQuickJump &&
+                        !showGlobalSongDetector &&
+                        !showGlobalFullScreenVis &&
+                        autoPopupReplay == null
                 )
 
                 BrutalSlapStampOverlay(
@@ -2703,6 +2745,7 @@ private fun RetroMuseRootApp(
                 }
                 com.example.orng.ui.BounzeDropModalScreen(
                     track = targetDropTrack,
+                    allTracks = tracks,
                     lrcText = dropLyrics?.lrcText.orEmpty(),
                     translationText = dropLyrics?.translationText.orEmpty(),
                     lrcOffsetMs = dropLyrics?.offsetMs ?: 0L,

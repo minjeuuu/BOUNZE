@@ -164,9 +164,7 @@ fun LaunchWalkthroughScreen(
         val horizPad = if (isWide) 28.dp else 16.dp
 
         Column(
-            modifier = Modifier
-                .widthIn(max = 860.dp)
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
             // 1. solid neo-brutalist header with interactive step pills
             Column(
@@ -207,11 +205,12 @@ fun LaunchWalkthroughScreen(
                         mood = when (step) {
                             0 -> BounzyMood.WAVE_GREETING
                             1 -> BounzyMood.PAINTING_STUDIO
-                            2 -> BounzyMood.DJ_SCRATCH
-                            3 -> BounzyMood.SINGING_KARAOKE
+                            2 -> BounzyMood.DANCING_GROOVE
+                            3 -> BounzyMood.DJ_SCRATCH
+                            4 -> BounzyMood.SINGING_KARAOKE
                             else -> BounzyMood.CELEBRATE
                         },
-                        accentColor = Color(0xFFCCFF00),
+                        accentColor = if (step == 0) Color(0xFFFFFBF0) else Color(0xFFCCFF00),
                         secondaryColor = Color(0xFFFF9DE2),
                         modifier = Modifier.size(54.dp)
                     )
@@ -308,7 +307,10 @@ fun LaunchWalkthroughScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     when (activeStep) {
-                        0 -> WalkthroughWelcomeStep()
+                        0 -> WalkthroughWelcomeStep(
+                            settings = settings,
+                            onUpdateSettings = onUpdateSettings
+                        )
                         1 -> WalkthroughThemeAndBackdropStep(
                             settings = settings,
                             onSelectTheme = {
@@ -430,10 +432,15 @@ fun LaunchWalkthroughScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WalkthroughWelcomeStep() {
+private fun WalkthroughWelcomeStep(
+    settings: OrngSettingsState,
+    onUpdateSettings: ((OrngSettingsState) -> OrngSettingsState) -> Unit
+) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
+    val context = LocalContext.current
     var tapCount by remember { mutableIntStateOf(0) }
     val inf = rememberInfiniteTransition(label = "wt_welcome_hero")
     val spin by inf.animateFloat(
@@ -564,8 +571,69 @@ private fun WalkthroughWelcomeStep() {
     }
 
     NeoBrutalTickerBar(
-        items = listOf("32-BIT FLOAT DSP", "12 WAVEFORM SEEKBARS", "15 HOME WIDGETS", "10 LYRICS SOURCES", "12 ARCADE GAMES")
+        items = listOf("32-BIT FLOAT DSP", "12 WAVEFORM SEEKBARS", "15 HOME WIDGETS", "30+ LYRICS SOURCES", "12 ARCADE GAMES")
     )
+
+    // Native App Language Selector Grid right on Welcome Step
+    val nativeAppLanguages = remember {
+        listOf(
+            "system" to "System",
+            "en" to "English",
+            "es" to "Espanol",
+            "fr" to "Francais",
+            "pt" to "Portugues",
+            "tl" to "Tagalog",
+            "ko" to "한국어",
+            "ja" to "日本語",
+            "zh-CN" to "简体中文",
+            "zh-TW" to "繁體中文"
+        )
+    }
+    OrngCard(containerColor = tokens.palette.surface) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "APP LANGUAGE",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = tokens.palette.ink
+                )
+                OrngPillBadge(
+                    text = nativeAppLanguages.firstOrNull { it.first == settings.preferredAppLanguage }?.second ?: "System",
+                    bgColor = Color(0xFFCCFF00),
+                    contentColor = Color(0xFF111111),
+                    useMono = true
+                )
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                nativeAppLanguages.forEach { (code, label) ->
+                    NeoBrutalOptionPill(
+                        label = label,
+                        selected = settings.preferredAppLanguage == code,
+                        selectedColor = Color(0xFFCCFF00),
+                        onClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            applyBounzeAppLocale(context, code)
+                            onUpdateSettings { it.copy(preferredAppLanguage = code) }
+                        }
+                    )
+                }
+            }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         val pillars = listOf(

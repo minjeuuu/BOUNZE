@@ -85,15 +85,15 @@ object LrcParser {
         """(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})"""
     )
 
-    // Section labels like [Chorus], [Verse 1], (Bridge)
+    // Section labels like [Chorus], [Verse 1], [Dance Break], [Guitar Solo], (Bridge), (Instrumental Break)
     private val sectionHeaderRegex = Regex(
-        """^[\[(]\s*(?:intro|verse|pre-?chorus|chorus|post-?chorus|bridge|outro|hook|rap|interlude|instrumental|solo)(?:\s*\d+)?\s*[\])]$""",
+        """^[\[(]\s*(?:intro|verse|pre-?chorus|chorus|post-?chorus|bridge|outro|hook|refrain|rap|interlude|instrumental(?:\s+break)?|dance\s+break|guitar\s+solo|piano\s+solo|spoken|solo|romaji|kanji|hangul|pinyin|translation|english\s+translation)(?:\s*\d+)?\s*[\])]$""",
         RegexOption.IGNORE_CASE
     )
 
-    // Common LRC credit/watermark noise at the very start of files
+    // Non-sung credit, attribution, translator note, and provider watermark noise across EN/ZH/JA/KO
     private val lrcJunkCreditRegex = Regex(
-        """(?i)^(?:synced\s+by|lyrics\s+by|lrc\s+by|made\s+by|encoded\s+by|www\.|https?://|作[词詞曲]\s*[:：]|编[曲輯]\s*[:：])"""
+        """(?i)^(?:synced\s+by|lyrics\s+by|composed\s+by|arranged\s+by|written\s+by|produced\s+by|mixed\s+by|mastered\s+by|lrc\s+by|made\s+by|encoded\s+by|licensed\s+by|provided\s+to\s+youtube|romanization\s*:|english\s+translation\s*:|musixmatch|lrc\.red|megalobiz|lyricsify|netease|qq\s+music|kugou|www\.|https?://|作[词詞曲]\s*[:：]|编[曲輯]\s*[:：]|編曲\s*[:：]|制作人\s*[:：]|製作人\s*[:：]|混音\s*[:：]|母带\s*[:：]|母帶\s*[:：]|演唱\s*[:：]|原唱\s*[:：]|작사\s*[:：]|작곡\s*[:：]|편곡\s*[:：]|[\*\-~_=♪♫\s]{3,}\s*$)"""
     )
 
     private val htmlTagRegex = Regex("<[^>]+>")

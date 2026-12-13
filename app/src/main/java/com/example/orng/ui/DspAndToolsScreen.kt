@@ -853,6 +853,56 @@ fun DspAndToolsScreen(
                                             }
                                         }
 
+                                        // Direct Real-Time 4-Stem Karaoke Mixer (Vocals / Drums / Bass / Other)
+                                        val liveStems by com.example.orng.audio.BounzeAudiophileEngine.stemMix.collectAsState()
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                                .padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "REAL-TIME 4-STEM MIXER",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                                    color = tokens.palette.ink
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(Color(0xFFCCFF00))
+                                                        .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                                                        .clickable {
+                                                            com.example.orng.audio.BounzeAudiophileEngine.updateStemMix {
+                                                                com.example.orng.audio.StemMixState()
+                                                            }
+                                                        }
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                ) {
+                                                    Text("RESET", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp), color = Color(0xFF111111))
+                                                }
+                                            }
+                                            DspSliderRow("Vocals Stem", "${(liveStems.vocalsGain * 100).toInt()}%", liveStems.vocalsGain, 0f..1.5f) { v ->
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(vocalsGain = v, soloStem = null) }
+                                            }
+                                            DspSliderRow("Drums Stem", "${(liveStems.drumsGain * 100).toInt()}%", liveStems.drumsGain, 0f..1.5f) { v ->
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(drumsGain = v, soloStem = null) }
+                                            }
+                                            DspSliderRow("Bass Stem", "${(liveStems.bassGain * 100).toInt()}%", liveStems.bassGain, 0f..1.5f) { v ->
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(bassGain = v, soloStem = null) }
+                                            }
+                                            DspSliderRow("Other / Harmony", "${(liveStems.otherGain * 100).toInt()}%", liveStems.otherGain, 0f..1.5f) { v ->
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(otherGain = v, soloStem = null) }
+                                            }
+                                        }
+
                                         var showKaraokeMatrix by remember { mutableStateOf(false) }
                                         NeoBrutalOptionPill(
                                             label = if (showKaraokeMatrix) "HIDE KARAOKE FINE-TUNE MATRIX" else "SHOW KARAOKE FINE-TUNE MATRIX",
