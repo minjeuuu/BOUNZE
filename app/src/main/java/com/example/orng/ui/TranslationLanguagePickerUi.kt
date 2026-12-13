@@ -255,7 +255,7 @@ fun GlobalTranslationLanguageSelectorBlock(
 
             // Direct jump to full 156-language directory
             NeoBrutalOptionPill(
-                label = "ALL $totalCount LANGUAGES →",
+                label = "ALL $totalCount LANGUAGES",
                 selected = true,
                 selectedColor = Color(0xFF7CD4FF),
                 onClick = {

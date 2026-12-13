@@ -901,9 +901,9 @@ fun BounzeReplayStoryOverlay(
                     ) {
                         Text(
                             text = if (packState == "STORY_OPEN") {
-                                "BOUNZE! REPLAY ${data.yearLabel} | ${slideIndex + 1}/$totalSlides"
+                                "BOUNZE! PULSE ${data.yearLabel} | ${slideIndex + 1}/$totalSlides"
                             } else {
-                                "BOUNZE! REPLAY ${data.yearLabel}"
+                                "BOUNZE! PULSE ${data.yearLabel}"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
@@ -1676,9 +1676,9 @@ private fun WrappedBoosterPackIntro(
 
                 Text(
                     text = when {
-                        isRipping -> "✦ UNSEALING CARDS…"
-                        tear > 0.10f -> "SLICE ACROSS → ${(tear * 100).toInt()}%"
-                        else -> "✂ SWIPE ACROSS TO SLICE →"
+                        isRipping -> "UNSEALING PULSE CARDS..."
+                        tear > 0.10f -> "SLICE ACROSS | ${(tear * 100).toInt()}%"
+                        else -> "SWIPE ACROSS TO UNSEAL"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,

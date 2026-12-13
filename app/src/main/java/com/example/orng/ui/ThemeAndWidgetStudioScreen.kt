@@ -824,13 +824,23 @@ fun ThemeAndWidgetStudioScreen(
                             Text("Custom Local Font (.ttf / .otf)", style = MaterialTheme.typography.titleMedium, color = tokens.palette.ink)
                             BrutalMechanicalButton(
                                 onClick = onImportTtBluescreensFont,
+                                containerColor = Color(0xFFCCFF00),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("import_tt_bluescreens_button")
                             ) {
-                                Icon(Icons.Rounded.FontDownload, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (hasImportedTt) "Replace Imported Font File" else "Import Local .ttf / .otf Font")
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.FontDownload, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = if (hasImportedTt) "REPLACE IMPORTED FONT FILE" else "IMPORT LOCAL .TTF / .OTF FONT",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                        color = Color(0xFF111111)
+                                    )
+                                }
                             }
 
                             Text("UI Text Scale", style = MaterialTheme.typography.titleMedium, color = tokens.palette.ink)

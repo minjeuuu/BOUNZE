@@ -1,17 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 76 76">
-  <rect x="0" y="0" width="108" height="108" fill="#FF4D6D"/>
-  <path d="M40,56 C41,38 52,31 61,27" fill="none" stroke="#111111" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M66,60 C65,44 63,34 61,27" fill="none" stroke="#111111" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40,56 C41,38 52,31 61,27" fill="none" stroke="#CCFF00" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M66,60 C65,44 63,34 61,27" fill="none" stroke="#CCFF00" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M61,28 C70,23 79,28 77,36 C71,39 63,35 61,28 Z" fill="#CCFF00" stroke="#111111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M63,29.5 L73,33" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M28.00,67.50 A13.50,13.50 0 1,0 55.00,67.50 A13.50,13.50 0 1,0 28.00,67.50 Z" fill="#111111"/>
-  <path d="M25.50,65.00 A13.50,13.50 0 1,0 52.50,65.00 A13.50,13.50 0 1,0 25.50,65.00 Z" fill="#D90429" stroke="#111111" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32,60 A7.5,7.5 0 0,1 39,55" fill="none" stroke="#FFFBF0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M42.70,60.50 A1.80,1.80 0 1,0 46.30,60.50 A1.80,1.80 0 1,0 42.70,60.50 Z" fill="#FFFBF0"/>
-  <path d="M55.00,70.50 A13.50,13.50 0 1,0 82.00,70.50 A13.50,13.50 0 1,0 55.00,70.50 Z" fill="#111111"/>
-  <path d="M52.50,68.00 A13.50,13.50 0 1,0 79.50,68.00 A13.50,13.50 0 1,0 52.50,68.00 Z" fill="#EF233C" stroke="#111111" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M59,63 A7.5,7.5 0 0,1 66,58" fill="none" stroke="#FFFBF0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M69.70,63.50 A1.80,1.80 0 1,0 73.30,63.50 A1.80,1.80 0 1,0 69.70,63.50 Z" fill="#FFFBF0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <rect width="108" height="108" rx="24" fill="#FF4D6D"/>
+  <path d="M57.0,79.9 C25.3,60.7 27.9,32.1 57.0,47.7 C86.1,32.1 88.7,60.7 57.0,79.9 Z" fill="#111111"/>
+  <path d="M53.0,76.9 C21.3,57.7 23.9,29.1 53.0,44.7 C82.1,29.1 84.7,57.7 53.0,76.9 Z" fill="#FFFBF0" stroke="#111111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32,53 L43,53 L48,40 L54,65 L60,46 L65,53 L75,53" fill="none" stroke="#FF2E7E" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

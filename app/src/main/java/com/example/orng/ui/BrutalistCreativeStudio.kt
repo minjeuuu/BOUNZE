@@ -662,7 +662,7 @@ fun BrutalistCreativeStudioScreen(
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(
-                                    text = if (showSourceChooser) "CLOSE ▲" else "CHOOSE SOURCE ▾",
+                                    text = if (showSourceChooser) "HIDE SOURCES" else "CHOOSE SOURCE",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black,

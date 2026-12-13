@@ -2059,7 +2059,7 @@ fun YouTubeMusicHubScreen(
                                 color = tokens.palette.ink
                             )
                             OrngPillBadge(
-                                text = "SEE ALL →",
+                                text = "SEE ALL",
                                 bgColor = Color(0xFFFFD84D),
                                 contentColor = Color(0xFF111111),
                                 useMono = true,
@@ -2090,7 +2090,7 @@ fun YouTubeMusicHubScreen(
                                 color = tokens.palette.ink
                             )
                             OrngPillBadge(
-                                text = "SEE ALL →",
+                                text = "SEE ALL",
                                 bgColor = Color(0xFFFF9DE2),
                                 contentColor = Color(0xFF111111),
                                 useMono = true,
@@ -2120,7 +2120,7 @@ fun YouTubeMusicHubScreen(
                             color = tokens.palette.ink
                         )
                         OrngPillBadge(
-                            text = "ALL PLAYLISTS →",
+                            text = "ALL PLAYLISTS",
                             bgColor = Color(0xFF7CD4FF),
                             contentColor = Color(0xFF111111),
                             useMono = true,

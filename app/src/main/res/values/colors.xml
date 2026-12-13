@@ -13,21 +13,21 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Default Adaptive Icon Background -->
-    <color name="ic_launcher_background">#FFCCFF00</color>
+    <color name="ic_launcher_background">#FFFAF4E6</color>
 
     <!-- =============================================================== -->
     <!-- 16 CUSTOM BOUNZE! LAUNCHER ICON BACKGROUNDS (mipmap-anydpi-v26) -->
     <!-- =============================================================== -->
-    <color name="ic_bg_acid_wink">#FFCCFF00</color>
+    <color name="ic_bg_acid_wink">#FFFAF4E6</color>
     <color name="ic_bg_pink_pop">#FFFF9DE2</color>
     <color name="ic_bg_cyan_wave">#FF7CD4FF</color>
-    <color name="ic_bg_obsidian">#FF151720</color>
+    <color name="ic_bg_obsidian">#FF11131C</color>
     <color name="ic_bg_poster_gold">#FFFFD84D</color>
     <color name="ic_bg_matcha">#FFB7F0B1</color>
     <color name="ic_bg_lavender">#FFC7B8FF</color>
     <color name="ic_bg_coral">#FFFF785A</color>
-    <color name="ic_bg_vinyl">#FF111111</color>
-    <color name="ic_bg_cyber">#FF0B1410</color>
+    <color name="ic_bg_vinyl">#FF141620</color>
+    <color name="ic_bg_cyber">#FF0A1410</color>
     <color name="ic_bg_chrome">#FFE5ECF6</color>
     <color name="ic_bg_cherry">#FFFF4D6D</color>
     <color name="ic_bg_studio">#FF1F2433</color>
@@ -36,16 +36,16 @@
     <color name="ic_bg_note">#FFFFFBF0</color>
 
     <!-- Legacy Alias Compatibility (ic_bounze_bg_*) -->
-    <color name="ic_bounze_bg_acid_wink">#FFCCFF00</color>
+    <color name="ic_bounze_bg_acid_wink">#FFFAF4E6</color>
     <color name="ic_bounze_bg_pink_pop">#FFFF9DE2</color>
     <color name="ic_bounze_bg_cyan_wave">#FF7CD4FF</color>
-    <color name="ic_bounze_bg_obsidian">#FF151720</color>
+    <color name="ic_bounze_bg_obsidian">#FF11131C</color>
     <color name="ic_bounze_bg_poster_gold">#FFFFD84D</color>
     <color name="ic_bounze_bg_matcha">#FFB7F0B1</color>
     <color name="ic_bounze_bg_lavender">#FFC7B8FF</color>
     <color name="ic_bounze_bg_coral">#FFFF785A</color>
-    <color name="ic_bounze_bg_vinyl">#FF111111</color>
-    <color name="ic_bounze_bg_cyber">#FF0B1410</color>
+    <color name="ic_bounze_bg_vinyl">#FF141620</color>
+    <color name="ic_bounze_bg_cyber">#FF0A1410</color>
     <color name="ic_bounze_bg_chrome">#FFE5ECF6</color>
     <color name="ic_bounze_bg_cherry">#FFFF4D6D</color>
     <color name="ic_bounze_bg_studio">#FF1F2433</color>

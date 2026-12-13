@@ -1233,6 +1233,8 @@ fun NativeStreamTheaterOverlay(
                             color = tokens.palette.ink
                         )
                         BrutalMechanicalButton(
+                            containerColor = Color(0xFFCCFF00),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
                             onClick = {
                                 scope.launch {
                                     theaterLyricsLoading = true

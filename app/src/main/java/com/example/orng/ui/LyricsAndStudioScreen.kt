@@ -1087,28 +1087,48 @@ private fun LrcStudioPane(
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
+            BrutalMechanicalButton(
                 onClick = {
                     val out = if (stamped.isNotEmpty()) LrcParser.exportLrc(stamped) else rawText
                     rawText = out
                     onSave(out)
                 },
+                containerColor = Color(0xFFCCFF00),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Save")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Save, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "SAVE LRC",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = Color(0xFF111111)
+                    )
+                }
             }
             BrutalMechanicalButton(
                 onClick = {
                     val out = if (stamped.isNotEmpty()) LrcParser.exportLrc(stamped) else rawText
                     onExportLrc(out)
                 },
+                containerColor = Color(0xFF7CD4FF),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Export .lrc")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.FileDownload, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "EXPORT .LRC",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = Color(0xFF111111)
+                    )
+                }
             }
         }
     }

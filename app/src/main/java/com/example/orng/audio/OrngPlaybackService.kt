@@ -1335,7 +1335,7 @@ class OrngPlaybackService : MediaSessionService() {
         val notifText = displayArtist
 
         val builder = NotificationCompat.Builder(this, NOTIF_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_brutal_play)
+            .setSmallIcon(R.drawable.ic_bounze_fg_mascot_mono)
             .setContentTitle(notifTitle)
             .setContentText(notifText)
             .setColor(accentArgb)

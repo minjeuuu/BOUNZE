@@ -165,7 +165,7 @@ object LyricsTimingCalibratorStore {
  */
 object BounzeLyricsSuperAggregator {
 
-    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/Bounze)"
+    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/BOUNZE)"
 
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()

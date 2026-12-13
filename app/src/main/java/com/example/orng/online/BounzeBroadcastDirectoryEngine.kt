@@ -72,7 +72,7 @@ data class RadioDvrState(
 
 object BounzeBroadcastDirectoryEngine {
 
-    private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/Bounze)"
+    private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/BOUNZE)"
 
     private val dvrScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var dvrJob: Job? = null

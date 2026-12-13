@@ -231,16 +231,16 @@ private data class AppIconPreset(
 )
 
 private val bounzeAppIconPresets = listOf(
-    AppIconPreset("acid_wink", "MainActivityDefault", "Acid Mascot", Color(0xFFCCFF00), Color(0xFF111111), Color(0xFF111111), true, true),
+    AppIconPreset("acid_wink", "MainActivityDefault", "Acid Mascot", Color(0xFFFAF4E6), Color(0xFF111111), Color(0xFF111111), true, true),
     AppIconPreset("pink_pop", "MainActivityPinkPop", "Bubblegum", Color(0xFFFF9DE2), Color(0xFF111111), Color(0xFF111111), true, true),
     AppIconPreset("cyan_wave", "MainActivityCyanWave", "Electric Cyan", Color(0xFF7CD4FF), Color(0xFF111111), Color(0xFF111111), true, true),
-    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian", Color(0xFF151720), Color(0xFFCCFF00), Color(0xFFCCFF00), true, true),
+    AppIconPreset("midnight_pro", "MainActivityObsidian", "Obsidian", Color(0xFF11131C), Color(0xFFCCFF00), Color(0xFFCCFF00), true, true),
     AppIconPreset("poster_gold", "MainActivityPosterGold", "Gold Poster", Color(0xFFFFD84D), Color(0xFF111111), Color(0xFF111111), true, false),
     AppIconPreset("matcha_cream", "MainActivityMatcha", "Matcha Cream", Color(0xFFB7F0B1), Color(0xFF111111), Color(0xFF111111), true, true),
     AppIconPreset("lavender_dream", "MainActivityLavender", "Lavender", Color(0xFFC7B8FF), Color(0xFF111111), Color(0xFF111111), true, true),
     AppIconPreset("sunset_coral", "MainActivityCoral", "Sunset Coral", Color(0xFFFF785A), Color(0xFF111111), Color(0xFF111111), true, false),
-    AppIconPreset("vinyl_classic", "MainActivityVinyl", "Vinyl Disc", Color(0xFF111111), Color(0xFFFFD84D), Color(0xFFFFD84D), false, false, Icons.Rounded.Album),
-    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Matrix", Color(0xFF0B1410), Color(0xFF00FF85), Color(0xFF00FF85), false, false, Icons.Rounded.GraphicEq),
+    AppIconPreset("vinyl_classic", "MainActivityVinyl", "Vinyl Disc", Color(0xFF141620), Color(0xFFFFD84D), Color(0xFFFFD84D), false, false, Icons.Rounded.Album),
+    AppIconPreset("cyber_matrix", "MainActivityCyber", "Cyber Matrix", Color(0xFF0A1410), Color(0xFF00FF85), Color(0xFF00FF85), false, false, Icons.Rounded.GraphicEq),
     AppIconPreset("y2k_chrome", "MainActivityChrome", "Y2K Chrome", Color(0xFFE5ECF6), Color(0xFF111111), Color(0xFF111111), false, false, Icons.Rounded.AutoAwesome),
     AppIconPreset("cherry_soda", "MainActivityCherry", "Cherry Soda", Color(0xFFFF4D6D), Color(0xFF111111), Color(0xFFFFFFFF), false, false, Icons.Rounded.Favorite),
     AppIconPreset("studio_cans", "MainActivityStudio", "Studio Cans", Color(0xFF1F2433), Color(0xFF7CD4FF), Color(0xFF7CD4FF), false, false, Icons.Rounded.Headphones),
@@ -348,7 +348,7 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("Headset & BT Auto-Play", "Wired/BT resume & double-press actions", "HEADSET", "Headset", Color(0xFF7AE7DF), "bluetooth headset wired resume disconnect"),
     DirectSettingIndexEntry("Lock Screen & Shade", "Full-res art, blur & pinned controls", "LOCK_SCREEN", "Lock Screen", Color(0xFFC9B5FF), "lock screen notification pinned"),
     DirectSettingIndexEntry("Translation ($exactLangCount Langs)", "Set global target language for lyrics", "LYRICS", "Lyrics", Color(0xFFFF85B3), "translation language english spanish korean japanese tagalog"),
-    DirectSettingIndexEntry("Lyrics Providers & Baybayin", "10 providers, phonetics & Baybayin", "LYRICS", "Lyrics", Color(0xFFFF85B3), "lyrics lrclib netease apple musixmatch baybayin pronunciation"),
+    DirectSettingIndexEntry("Lyrics Providers & Pronunciation", "30+ providers, timed sync & pronunciation", "LYRICS", "Lyrics", Color(0xFFFF85B3), "lyrics lrclib netease apple musixmatch pronunciation"),
     DirectSettingIndexEntry("Swipe, Double-Tap & Shake", "Cover gestures & volume key track skip", "GESTURES", "Gestures", Color(0xFFDAFF52), "gesture swipe double tap shake shuffle"),
     DirectSettingIndexEntry("Sleep Timer & Pomodoro", "Track-end wait, 10s fade & focus timer", "SLEEP", "Sleep", Color(0xFFA7C7FF), "sleep timer pomodoro fade"),
     DirectSettingIndexEntry("Backup, Cache & Reset", "JSON/ZIP export, cache clear & reset", "BACKUP", "Backup", Color(0xFFFFB3EB), "backup export import json zip cache reset")

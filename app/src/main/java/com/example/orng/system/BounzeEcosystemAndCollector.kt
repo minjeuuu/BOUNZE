@@ -83,7 +83,7 @@ object BounzeEcosystemAndCollector {
     private const val PREFS = "bounze_ecosystem_v1"
     private const val REPO_API_LATEST = "https://api.github.com/repos/minjeuuu/Bounze/releases/latest"
     private const val ANNOUNCEMENTS_URL = "https://minjeuuu.github.io/BOUNZE/announcements.json"
-    private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/Bounze)"
+    private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/BOUNZE)"
 
     private val _vaultItems = MutableStateFlow<List<PhysicalReleaseVaultItem>>(emptyList())
     val vaultItems: StateFlow<List<PhysicalReleaseVaultItem>> = _vaultItems.asStateFlow()
@@ -135,7 +135,7 @@ object BounzeEcosystemAndCollector {
             releaseNotes = j.optString("body"),
             apkDownloadUrl = apkUrl,
             sha256AssetUrl = shaUrl,
-            htmlUrl = j.optString("html_url").ifBlank { "https://github.com/minjeuuu/Bounze/releases/latest" },
+            htmlUrl = j.optString("html_url").ifBlank { "https://github.com/minjeuuu/BOUNZE/releases/latest" },
             isNewerThanInstalled = compareSemVer(cleanVer, installedVersion) > 0,
             obtainiumInstalled = isObtainiumInstalled(context)
         )

@@ -17,13 +17,13 @@ window.BounzyEngine = (() => {
     SEARCH_DETECTIVE: { label: 'SONG RADAR', quip: 'SCANNING BEAT...', body: '#7CD4FF', periodMs: 920, amp: 0.05 },
     DISCO_FEVER: { label: 'DISCO FEVER', quip: 'BOOGIE NIGHT!', body: '#FFD84D', periodMs: 520, amp: 0.105 },
     PARTY_JAM_HOST: { label: 'JAM HOST', quip: 'ROOM OPEN!', body: '#CCFF00', periodMs: 420, amp: 0.115 },
-    BEAM_THROW_SEND: { label: 'BOUNZE IT', quip: 'BEAMING TRACK!', body: '#7CD4FF', periodMs: 390, amp: 0.11 },
+    BEAM_THROW_SEND: { label: 'BOUNZE BEAM', quip: 'BEAMING TRACK!', body: '#7CD4FF', periodMs: 390, amp: 0.11 },
     EUROVISION_STAGE_DIVA: { label: 'STAGE DIVA', quip: '12 POINTS!!', body: '#FFD84D', periodMs: 460, amp: 0.12 },
     KPOP_LIGHTSTICK_WAVE: { label: 'LIGHTSTICK', quip: 'ENCORE!!', body: '#FF9DE2', periodMs: 440, amp: 0.11 },
     MIDNIGHT_CITY_POP: { label: 'CITY POP', quip: 'NEON DRIVE', body: '#C7B8FF', periodMs: 680, amp: 0.068 },
     SYNTHWAVE_CRUISE: { label: 'SYNTHWAVE', quip: 'RETRO PULSE', body: '#FF785A', periodMs: 600, amp: 0.08 },
     LOFI_CAT_NAP: { label: 'LO-FI NAP', quip: 'COZY VIBES...', body: '#B7F0B1', periodMs: 1850, amp: 0.032 },
-    REPLAY_HYPE_REVEAL: { label: 'REPLAY DROP', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
+    REPLAY_HYPE_REVEAL: { label: 'PULSE DROP', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
   };
 
   function rr(ctx, x, y, w, h, r) {
@@ -221,10 +221,19 @@ window.BounzyEngine = (() => {
       });
     } else if (mood === 'HEART_EYES_LOVE') {
       [cx - eyeSep, cx + eyeSep].forEach((ex) => {
-        circ(ctx, ex - eyeR * 0.42, eyeY - eyeR * 0.18, eyeR * 0.62, '#FF2E7E');
-        circ(ctx, ex + eyeR * 0.42, eyeY - eyeR * 0.18, eyeR * 0.62, '#FF2E7E');
-        ctx.save(); ctx.fillStyle = '#FF2E7E'; ctx.beginPath();
-        ctx.moveTo(ex - eyeR * 0.96, eyeY + eyeR * 0.05); ctx.lineTo(ex, eyeY + eyeR * 1.15); ctx.lineTo(ex + eyeR * 0.96, eyeY + eyeR * 0.05); ctx.closePath(); ctx.fill(); ctx.restore();
+        const hs = eyeR * 1.18;
+        ctx.save();
+        ctx.fillStyle = '#FF2E7E';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = Math.max(1.2, sw * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(ex, eyeY + hs * 0.92);
+        ctx.bezierCurveTo(ex - hs * 1.12, eyeY + hs * 0.18, ex - hs * 1.05, eyeY - hs * 0.88, ex, eyeY - hs * 0.24);
+        ctx.bezierCurveTo(ex + hs * 1.05, eyeY - hs * 0.88, ex + hs * 1.12, eyeY + hs * 0.18, ex, eyeY + hs * 0.92);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       });
     } else if (mood === 'ANGRY_STOMP') {
       [cx - eyeSep, cx + eyeSep].forEach((ex) => { circ(ctx, ex, eyeY + unit * 0.015, eyeR * 0.92, ink); circ(ctx, ex, eyeY, eyeR * 0.28, '#FFFFFF'); });
@@ -337,6 +346,17 @@ window.BounzyEngine = (() => {
       }, { rootMargin: '120px' })
     : null;
 
+  let globalDark = false;
+
+  function setAllDark(isDark) {
+    globalDark = !!isDark;
+    for (const [, entry] of registry.entries()) {
+      if (!entry.opts.lockDark) {
+        entry.opts.dark = globalDark;
+      }
+    }
+  }
+
   function attach(canvas, opts) {
     if (!canvas) return null;
     const baseW = Number(canvas.dataset.baseW || canvas.getAttribute('width') || canvas.clientWidth || 120);
@@ -350,8 +370,9 @@ window.BounzyEngine = (() => {
       ctx: canvas.getContext('2d'),
       baseW,
       baseH,
-      opts: Object.assign({ mood: 'WINK_GUIDE', dark: false, pokeBoost: 0 }, opts)
+      opts: Object.assign({ mood: 'WINK_GUIDE', dark: globalDark, lockDark: false, pokeBoost: 0 }, opts)
     };
+    if (!entry.opts.lockDark) entry.opts.dark = globalDark;
     registry.set(canvas, entry);
     visibleCanvases.add(canvas);
     if (observer) observer.observe(canvas);
@@ -406,5 +427,5 @@ window.BounzyEngine = (() => {
 
   requestAnimationFrame(tick);
 
-  return { MOODS, attach, update, setMood, poke };
+  return { MOODS, attach, update, setMood, poke, setAllDark };
 })();

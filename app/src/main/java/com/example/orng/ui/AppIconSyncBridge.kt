@@ -55,7 +55,7 @@ data class BounzeAppIconSpec(
 object AppIconSyncBridge {
 
     val all16Icons: List<BounzeAppIconSpec> = listOf(
-        BounzeAppIconSpec("acid_wink", "Acid Wink", "com.example.MainActivityDefault", "ic_launcher_acid_wink", Color(0xFFCCFF00)),
+        BounzeAppIconSpec("acid_wink", "Acid Mascot", "com.example.MainActivityDefault", "ic_launcher_acid_wink", Color(0xFFFAF4E6)),
         BounzeAppIconSpec("pink_pop", "Pink Pop", "com.example.MainActivityPinkPop", "ic_launcher_pink_pop", Color(0xFFFF9DE2)),
         BounzeAppIconSpec("cyan_wave", "Cyan Wave", "com.example.MainActivityCyanWave", "ic_launcher_cyan_wave", Color(0xFF7CD4FF)),
         BounzeAppIconSpec("obsidian", "Obsidian", "com.example.MainActivityObsidian", "ic_launcher_obsidian", Color(0xFF222430)),

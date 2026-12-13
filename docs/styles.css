@@ -804,19 +804,20 @@ a {
   transition: background 0.25s ease;
 }
 
-.vinyl-code {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 0.58rem;
-  color: #111111;
-  transform: translateY(-7px);
+.vinyl-ring {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(17, 17, 17, 0.55);
 }
 
 .vinyl-hole {
   position: absolute;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #111111;
+  border: 2px solid #FFFBF0;
 }
 
 .tonearm {
@@ -3104,6 +3105,413 @@ a {
 }
 @media (max-width: 780px) {
   .style-strip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   BOUNZE! v1.2.0 Flagship Engines Showcase + 3 Interactive Pro Labs
+   ========================================================================== */
+.v4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.v4-card {
+  border-radius: 20px;
+  border: 2.8px solid var(--border);
+  box-shadow: 6px 6px 0 var(--shadow);
+  padding: 20px;
+  color: #111111;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.v4-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 9px 9px 0 var(--shadow);
+}
+.v4-card.v4-lime { background: var(--lime); }
+.v4-card.v4-cyan { background: var(--cyan); }
+.v4-card.v4-pink { background: var(--pink); }
+.v4-card.v4-gold { background: var(--gold); }
+.v4-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v4-num {
+  background: #111111;
+  color: #CCFF00;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 7px;
+  letter-spacing: 0.05em;
+}
+.v4-badge {
+  background: #FFFBF0;
+  color: #111111;
+  border: 2px solid #111111;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+.v4-card h3 {
+  margin: 0;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 1.18rem;
+  line-height: 1.2;
+}
+.v4-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.nb-btn-xs {
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  border-radius: 9px;
+  box-shadow: 3px 3px 0 #111111;
+}
+
+/* Lab 0A: 3D Broadcast Globe + Vector Flags */
+.globe-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 310px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.globe-canvas-box {
+  background: #121520;
+  border: 2.6px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--shadow);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #FAF8F0;
+}
+.globe-hud-top,
+.globe-hud-bot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.dvr-pill {
+  background: #23283A;
+  color: #CCFF00;
+  border: 1.6px solid #CCFF00;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 0.66rem;
+}
+.dvr-pill.recording {
+  background: #FF4D6D;
+  color: #FFFFFF;
+  border-color: #111111;
+}
+#globeCanvas {
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#globeCanvas:active { cursor: grabbing; }
+.globe-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.globe-flags-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 2.2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
+}
+.flag-chip:hover { transform: translate(-2px, -2px); }
+.flag-chip.active {
+  background: var(--lime);
+  color: #111111;
+}
+.flag-svg {
+  width: 22px;
+  height: 15px;
+  border: 1.6px solid #111111;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: block;
+}
+.globe-stations-card {
+  background: var(--surface);
+  border: 2.4px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  padding: 14px;
+  flex: 1;
+}
+.globe-stations-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.globe-station-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.globe-station-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.8px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.station-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #111111;
+  color: #CCFF00;
+  flex-shrink: 0;
+}
+
+/* Lab 0B: Audiophile Signal Path + Fake-FLAC FFT + 4-Stem Mixer */
+.audio-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+}
+.signal-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.signal-chain-box,
+.stems-col {
+  background: var(--surface);
+  border: 2.4px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  padding: 14px;
+}
+.signal-score-row,
+.stems-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.signal-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.signal-node {
+  background: var(--surface-2);
+  border: 1.8px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.signal-node.highlight {
+  background: var(--lime);
+  color: #111111;
+}
+#fftCanvas {
+  width: 100%;
+  height: 110px;
+  border-radius: 10px;
+  border: 2px solid #111111;
+  background: #10131C;
+  display: block;
+}
+.signal-verdict {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.88;
+}
+.stems-sliders {
+  display: grid;
+  gap: 10px;
+}
+.stem-row {
+  background: var(--surface-2);
+  border: 1.8px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.stem-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.stem-row input[type="range"] {
+  width: 100%;
+  accent-color: #111111;
+}
+
+/* Lab 0C: 30+ Lyrics + Tap-to-Define Dictionary + 9:16 Story */
+.lyrics-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.dict-col,
+.story-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.dict-word-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dict-word-chip {
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 2.2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+}
+.dict-word-chip.active {
+  background: var(--cyan);
+  color: #111111;
+}
+.dict-result-card {
+  background: var(--surface);
+  border: 2.4px solid var(--border);
+  border-radius: 15px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  padding: 14px;
+}
+.dict-res-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.dict-result-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  font-weight: 600;
+}
+.lyric-story-preview {
+  border-radius: 18px;
+  border: 2.8px solid #111111;
+  box-shadow: 6px 6px 0 #111111;
+  padding: 18px;
+  min-height: 205px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: background 180ms ease, color 180ms ease;
+}
+.lyric-story-preview.theme-acid { background: #CCFF00; color: #111111; }
+.lyric-story-preview.theme-obsidian { background: #11131C; color: #FAF8F0; border-color: #CCFF00; }
+.lyric-story-preview.theme-sakura { background: #FF9DE2; color: #111111; }
+.lyric-story-preview.theme-mint { background: #7CD4FF; color: #111111; }
+.story-top-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  opacity: 0.82;
+}
+.lyric-story-preview p {
+  margin: 0;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.story-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding-top: 8px;
+  border-top: 2px solid currentColor;
+}
+.story-theme-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+@media (max-width: 820px) {
+  .v4-grid,
+  .globe-lab-grid,
+  .audio-lab-grid,
+  .lyrics-lab-grid {
     grid-template-columns: 1fr;
   }
 }

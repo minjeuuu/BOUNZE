@@ -126,7 +126,7 @@ data class AmbientSoundscapeState(
 
 object BounzeRichMetadataAndArtEngine {
 
-    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/Bounze)"
+    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/BOUNZE)"
     private const val PREFS_NAME = "bounze_rich_meta_store"
     private const val KEY_GIG_LOG = "gig_log_ids_json"
     private const val KEY_SERVERS = "cloud_servers_json"

@@ -1,7 +1,7 @@
 /* BOUNZE! Ultra Neo-Brutalist Interactive Script */
 
 (() => {
-  const REPO = 'minjeuuu/Bounze';
+  const REPO = 'minjeuuu/BOUNZE';
   const FALLBACK_URL = `https://github.com/${REPO}/releases/latest`;
 
   const SITE_SKINS = [
@@ -25,7 +25,6 @@
       label: 'HYPE POP',
       title: 'Hype Groove',
       sub: 'FLAC 24-BIT',
-      code: 'POP',
       bpm: 124,
       mood: 'DANCING_GROOVE',
       accent: '#CCFF00',
@@ -38,7 +37,6 @@
       label: 'SAD BALLAD',
       title: 'Midnight Echo',
       sub: 'ALAC LOSSLESS',
-      code: 'CRY',
       bpm: 72,
       mood: 'EMOTIONAL_TEARS',
       accent: '#7CD4FF',
@@ -51,7 +49,6 @@
       label: 'ROCK STAGE',
       title: 'Amp Breaker',
       sub: 'WAV 96KHZ',
-      code: 'ROCK',
       bpm: 146,
       mood: 'DRUMMER_BEAT',
       accent: '#FF5A36',
@@ -63,8 +60,7 @@
       id: 'karaoke',
       label: 'KARAOKE',
       title: 'Stage Instrumental',
-      sub: 'STFT -34dB',
-      code: 'KTV',
+      sub: '4-STEM DSP',
       bpm: 112,
       mood: 'SINGING_KARAOKE',
       accent: '#FF9DE2',
@@ -75,22 +71,20 @@
     {
       id: 'club',
       label: 'DJ CLUB',
-      title: 'Wi-Fi Room Drop',
-      sub: 'PARTY SYNC',
-      code: 'MIX',
+      title: 'BOUNZE! JAM Drop',
+      sub: 'SPEAKER ARRAY',
       bpm: 132,
       mood: 'DJ_SCRATCH',
       accent: '#FFD84D',
       spinSec: 3.0,
       notes: [196, 233.1, 293.7, 392],
-      lyric: 'Spinning synced drops across the Wi-Fi room'
+      lyric: 'Spinning synced drops across the speaker array'
     },
     {
       id: 'lofi',
       label: 'ZEN LO-FI',
       title: 'Rain Desk Focus',
       sub: 'AMBIENT MIX',
-      code: 'ZEN',
       bpm: 82,
       mood: 'SLEEPY_ZZZ',
       accent: '#C7B8FF',
@@ -102,33 +96,33 @@
 
   const REPLAY_PERIODS = {
     weekly: {
-      badge: 'WEEKLY REPLAY',
+      badge: 'WEEKLY PULSE',
       hours: '18.4 HRS',
-      plays: '142 PLAYS * 24-BIT LOSSLESS',
+      plays: '142 PLAYS | 24-BIT LOSSLESS',
       track: 'Starlight Overdrive',
       artist: 'Midnight Collective',
       bg: '#CCFF00'
     },
     monthly: {
-      badge: 'MONTHLY REPLAY',
+      badge: 'MONTHLY PULSE',
       hours: '74.2 HRS',
-      plays: '598 PLAYS * 14 KARAOKE SESSIONS',
+      plays: '598 PLAYS | 14 KARAOKE SESSIONS',
       track: 'Velvet Tape Memories',
       artist: 'Neon Arcade',
       bg: '#FF9DE2'
     },
     quarterly: {
-      badge: 'QUARTERLY REPLAY',
+      badge: 'QUARTERLY PULSE',
       hours: '219.8 HRS',
-      plays: '1,820 PLAYS * 48 ARTISTS',
+      plays: '1,820 PLAYS | 48 ARTISTS',
       track: 'Electric Skyline',
       artist: 'Chrome Pulse',
       bg: '#7CD4FF'
     },
     yearly: {
-      badge: 'YEARLY REPLAY',
+      badge: 'YEARLY PULSE',
       hours: '864.5 HRS',
-      plays: '7,412 PLAYS * TOP 1% AUDIOPHILE',
+      plays: '7,412 PLAYS | TOP 1% AUDIOPHILE',
       track: 'Midnight Encore (Live)',
       artist: 'Studio Session',
       bg: '#FFD84D'
@@ -148,14 +142,14 @@
     { id: 'SHADES_COOL', label: 'Shades Cool', bg: '#B7F0B1' },
     { id: 'HEART_EYES_LOVE', label: 'Heart Eyes', bg: '#FF9DE2' },
     { id: 'SLEEPY_ZZZ', label: 'Lo-Fi Sleep', bg: '#C7B8FF' },
-    { id: 'PARTY_JAM_HOST', label: 'Jam Host', bg: '#CCFF00' },
-    { id: 'BEAM_THROW_SEND', label: 'Bounze It', bg: '#7CD4FF' },
+    { id: 'PARTY_JAM_HOST', label: 'JAM Host', bg: '#CCFF00' },
+    { id: 'BEAM_THROW_SEND', label: 'BOUNZE BEAM', bg: '#7CD4FF' },
     { id: 'EUROVISION_STAGE_DIVA', label: 'Stage Diva', bg: '#FFD84D' },
     { id: 'KPOP_LIGHTSTICK_WAVE', label: 'Lightstick', bg: '#FF9DE2' },
     { id: 'MIDNIGHT_CITY_POP', label: 'City Pop', bg: '#C7B8FF' },
     { id: 'SYNTHWAVE_CRUISE', label: 'Synthwave', bg: '#FF785A' },
     { id: 'LOFI_CAT_NAP', label: 'Lo-Fi Nap', bg: '#B7F0B1' },
-    { id: 'REPLAY_HYPE_REVEAL', label: 'Replay Drop', bg: '#CCFF00' }
+    { id: 'REPLAY_HYPE_REVEAL', label: 'PULSE Drop', bg: '#CCFF00' }
   ];
 
   const SHELF_BOOKS = [
@@ -169,22 +163,22 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid Wink', desc: 'Headphone winking Bounzy' },
-    { id: 'pink_pop', name: 'Pink Pop', desc: 'Heart-eyes pop star & stage mic' },
-    { id: 'cyan_wave', name: 'Cyan Wave', desc: 'Live spectrum wave monitor' },
-    { id: 'obsidian', name: 'Obsidian', desc: 'Stealth neon-outline visor' },
-    { id: 'poster_gold', name: 'Poster Gold', desc: 'Crowned brutalist poster stamp' },
-    { id: 'matcha', name: 'Matcha', desc: 'Zen leaf sprout & warm lo-fi cup' },
-    { id: 'lavender', name: 'Lavender', desc: 'Crescent moon & dream cloud' },
-    { id: 'coral', name: 'Coral', desc: 'Retro stereo cassette deck' },
-    { id: 'vinyl', name: 'Vinyl', desc: 'LP vinyl grooves & tonearm' },
-    { id: 'cyber', name: 'Cyber', desc: 'Glitch visor & circuit nodes' },
-    { id: 'chrome', name: 'Chrome', desc: 'Y2K liquid chrome star orb' },
-    { id: 'cherry', name: 'Cherry', desc: 'Twin musical-note cherries' },
-    { id: 'studio', name: 'Studio', desc: '3-channel tactile mixer console' },
-    { id: 'radio', name: 'Radio', desc: 'Pocket FM radio & antenna' },
-    { id: 'volt', name: 'Volt', desc: 'High-voltage acid lightning bolt' },
-    { id: 'note', name: 'Note', desc: 'Chunky double beamed note stamp' }
+    { id: 'acid_wink', name: 'Acid Mascot', desc: 'Acid lime Bounzy with dual pink & cyan headphones on warm cream' },
+    { id: 'pink_pop', name: 'Bubblegum', desc: 'Heart-eyes pop star Bounzy with glossy studio headphones' },
+    { id: 'cyan_wave', name: 'Electric Cyan', desc: 'Beat-reactive Bounzy with equalizer smile & electric glow' },
+    { id: 'obsidian', name: 'Obsidian', desc: 'Stealth dark-mode Bounzy with acid lime outlines & neon visor' },
+    { id: 'poster_gold', name: 'Gold Poster', desc: 'Crowned champion Bounzy on neo-brutal poster gold' },
+    { id: 'matcha', name: 'Matcha Cream', desc: 'Zen leaf sprout Bounzy for chill lo-fi focus sessions' },
+    { id: 'lavender', name: 'Lavender', desc: 'Dreamy late-night Bounzy with crescent moon & starry cheeks' },
+    { id: 'coral', name: 'Sunset Coral', desc: 'Warm sunglasses groove Bounzy on punchy coral backdrop' },
+    { id: 'vinyl', name: 'Vinyl Disc', desc: 'Grooved LP turntable platter with acid label & metallic tonearm' },
+    { id: 'cyber', name: 'Cyber Matrix', desc: 'Neon green terminal audio spectrum matrix bars' },
+    { id: 'chrome', name: 'Y2K Chrome', desc: 'Liquid chrome Y2K four-point star emblem with thick ink border' },
+    { id: 'cherry', name: 'Cherry Soda', desc: 'Twin beamed musical cherries on fizzy cherry red' },
+    { id: 'studio', name: 'Studio Cans', desc: 'Pro over-ear audiophile headphones with acid lime earpads' },
+    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with telescopic antenna & speaker grille' },
+    { id: 'volt', name: 'High Voltage', desc: 'Electric acid lightning bolt stamp on jet black' },
+    { id: 'note', name: 'Hi-Res Note', desc: 'Chunky Neo-Brutalist beamed eighth note on warm cream' }
   ];
 
   let activeSkinIdx = 0;
@@ -214,7 +208,6 @@
   const heroQuip = document.getElementById('heroQuip');
   const vinylDisc = document.getElementById('vinylDisc');
   const vinylLabel = document.getElementById('vinylLabel');
-  const vinylCode = document.getElementById('vinylCode');
   const tonearm = document.getElementById('tonearm');
   const deckSpinBtn = document.getElementById('deckSpinBtn');
   const deckSpinLabel = document.getElementById('deckSpinLabel');
@@ -299,10 +292,11 @@
     try {
       localStorage.setItem('bounze_site_skin', spec.id);
     } catch (_) {}
-    if (window.BounzyEngine && creatorBounzy) {
-      window.BounzyEngine.update(creatorBounzy, { dark: spec.dark });
+    if (window.BounzyEngine && typeof window.BounzyEngine.setAllDark === 'function') {
+      window.BounzyEngine.setAllDark(spec.dark);
     }
   }
+  const spawnSparks = burstSparks;
 
   function initThemeSkins() {
     let saved = 'paper';
@@ -444,7 +438,6 @@
       vinylDisc.style.borderColor = vibe.accent;
       vinylDisc.style.setProperty('--spin-dur', `${vibe.spinSec}s`);
     }
-    if (vinylCode) vinylCode.textContent = vibe.code;
     if (deckBpmTag) deckBpmTag.textContent = `${vibe.bpm} BPM`;
     if (heroQuip) {
       heroQuip.textContent = spec ? spec.quip : vibe.label;
@@ -509,7 +502,7 @@
       });
     }
     if (window.BounzyEngine && heroBounzy) {
-      window.BounzyEngine.attach(heroBounzy, { mood: VIBES[0].mood, dark: true });
+      window.BounzyEngine.attach(heroBounzy, { mood: VIBES[0].mood, dark: true, lockDark: true });
       heroBounzy.addEventListener('click', (e) => {
         setDeckVibe(activeVibeIdx + 1);
         burstSparks(e.clientX, e.clientY);
@@ -517,10 +510,14 @@
     }
     setDeckVibe(0);
   }
+  const applyVibe = setDeckVibe;
 
   function initLab() {
     const tabs = document.querySelectorAll('.lab-tab');
     const panels = {
+      globe: document.getElementById('labGlobe'),
+      audiophile: document.getElementById('labAudiophile'),
+      lyrics: document.getElementById('labLyrics'),
       karaoke: document.getElementById('labKaraoke'),
       shelves: document.getElementById('labShelves'),
       radar: document.getElementById('labRadar'),
@@ -703,7 +700,7 @@
       });
     }
     if (window.BounzyEngine && playgroundBounzy) {
-      window.BounzyEngine.attach(playgroundBounzy, { mood: PLAYGROUND_MOODS[0].id, dark: false });
+      window.BounzyEngine.attach(playgroundBounzy, { mood: PLAYGROUND_MOODS[0].id, dark: false, lockDark: true });
       playgroundBounzy.addEventListener('click', (e) => {
         window.BounzyEngine.poke(playgroundBounzy);
         burstSparks(e.clientX, e.clientY);
@@ -842,7 +839,7 @@
     const qTheme = document.getElementById('quickDockThemeBtn');
 
     if (wBounzy && window.BounzyEngine) {
-      window.BounzyEngine.attach(wBounzy, { mood: 'DANCING_GROOVE', dark: false });
+      window.BounzyEngine.attach(wBounzy, { mood: 'DANCING_GROOVE' });
       wBounzy.addEventListener('click', () => window.BounzyEngine.poke(wBounzy));
     }
 
@@ -923,7 +920,7 @@
     const stagePills = document.getElementById('stageSkinPills');
 
     if (replayBounzy && window.BounzyEngine) {
-      window.BounzyEngine.attach(replayBounzy, { mood: 'REPLAY_HYPE_REVEAL', dark: false });
+      window.BounzyEngine.attach(replayBounzy, { mood: 'REPLAY_HYPE_REVEAL', dark: false, lockDark: true });
       replayBounzy.addEventListener('click', () => window.BounzyEngine.poke(replayBounzy));
     }
 
@@ -1005,9 +1002,6 @@
         const hot = isSpinning && (vuBoost || Math.random() > 0.62);
         vuLedL.classList.toggle('peak', hot);
         vuLedR.classList.toggle('peak', hot && Math.random() > 0.25);
-      }
-      if (wBounzy && window.BounzyEngine && Date.now() > manualWidgetMoodUntil) {
-        window.BounzyEngine.update(wBounzy, { dark: false });
       }
     }, 650);
 
@@ -1109,12 +1103,12 @@
   (function initBounzeSiteV3() {
     const fadeEl = document.getElementById('heroFadingPhrase');
     const phrases = [
-      'Studio karaoke vocal removal with full bass punch',
-      'Whole-word syllable lyrics locked to the singer',
-      'Cross-network BOUNZE! JAM with clean 6-char codes',
-      'Audio-backed Replay stories & 1080p MP4 reels',
-      '36 real-time home widgets & 16 custom app icons',
-      'Seamless Picture-in-Picture & background video audio'
+      '4-Stem Studio Karaoke & Audiophile Signal Path',
+      '30+ Lyrics Sources with Kanji & zh-TW Dictionary',
+      'Interactive 3D World Broadcast Globe & Radio DVR',
+      'BOUNZE! JAM Speaker Array & BOUNZE! BEAM Transfers',
+      'BOUNZE! PULSE Stories, PULSE Archive & 36 Live Widgets',
+      '16 Brand-New Bespoke Neo-Brutalist App Icons'
     ];
     let pIdx = 0;
     if (fadeEl) {
@@ -1130,6 +1124,9 @@
 
     const labBounzy = document.getElementById('labBounzy');
     const labMoodByTab = {
+      globe: 'SEARCH_DETECTIVE',
+      audiophile: 'SHADES_COOL',
+      lyrics: 'SINGING_KARAOKE',
       karaoke: 'SINGING_KARAOKE',
       shelves: 'DANCING_GROOVE',
       radar: 'PARTY_JAM_HOST',
@@ -1137,7 +1134,7 @@
       stages: 'DJ_SCRATCH'
     };
     if (labBounzy && window.BounzyEngine) {
-      window.BounzyEngine.attach(labBounzy, { mood: 'SINGING_KARAOKE', dark: false });
+      window.BounzyEngine.attach(labBounzy, { mood: 'SEARCH_DETECTIVE' });
       labBounzy.addEventListener('click', (e) => {
         window.BounzyEngine.poke(labBounzy);
         spawnSparks(e.clientX, e.clientY);
@@ -1184,25 +1181,331 @@
   })();
 
 
-  (function initHeroFadePhrases() {
-    const el = document.getElementById('heroFadePhrase');
-    if (!el) return;
-    const lines = [
-      'Lossless 24-bit playback meets Neo-Brutalist tactile control.',
-      'Sing loud with crisp studio instrumentals and whole-word synced lyrics.',
-      'Host BOUNZE! JAM jams across Wi-Fi, 4G, and 5G with a 6-char code.',
-      'Pin 36 live home widgets and switch between 16 bespoke app icons.',
-      'Unwrap audio-backed Replay stories and export 1080x1920 posters.'
+  // v1.2.0 Interactive Pro Labs: 3D Broadcast Globe, Signal Path + 4-Stem, Lyrics + Dictionary
+  (function initProLabsV12() {
+    // 1. 3D Neo-Brutalist World Broadcast Globe + Pure-SVG Vector Flags
+    const globeCanvas = document.getElementById('globeCanvas');
+    const flagsGrid = document.getElementById('globeFlagsGrid');
+    const regionLabel = document.getElementById('globeActiveRegion');
+    const stationHeading = document.getElementById('globeStationHeading');
+    const stationList = document.getElementById('globeStationList');
+    const dvrBtn = document.getElementById('globeDvrToggle');
+    const dvrBadge = document.getElementById('globeDvrBadge');
+
+    const COUNTRIES = [
+      { code: 'PH', name: 'Philippines', lat: 12.9, lon: 121.8, flag: '<rect width="24" height="8" fill="#0038A8"/><rect y="8" width="24" height="8" fill="#CE1126"/><polygon points="0,0 10,8 0,16" fill="#FFFFFF"/><circle cx="3.6" cy="8" r="2" fill="#FCD116"/>', stations: [['A2Z Live TV', 'IPTV | PH'], ['DZRH News Radio', 'RADIO | ICY'], ['Wish 107.5 FM', 'RADIO | LIVE']] },
+      { code: 'JP', name: 'Japan', lat: 36.2, lon: 138.2, flag: '<rect width="24" height="16" fill="#FFFFFF"/><circle cx="12" cy="8" r="4.6" fill="#BC002D"/>', stations: [['NHK World TV', 'IPTV | HD'], ['J-Pop Sakura FM', 'RADIO | ICY'], ['Shibuya City Pop', 'RADIO | FLAC']] },
+      { code: 'KR', name: 'South Korea', lat: 36.5, lon: 127.8, flag: '<rect width="24" height="16" fill="#FFFFFF"/><circle cx="12" cy="8" r="4.2" fill="#CD2E3A"/><path d="M7.8,8 A4.2,4.2 0 0,0 16.2,8" fill="#0047A0"/>', stations: [['Arirang TV Global', 'IPTV | FAST'], ['KBS Cool FM', 'RADIO | ICY'], ['Seoul Indie Stream', 'RADIO | LIVE']] },
+      { code: 'TW', name: 'Taiwan', lat: 23.7, lon: 121.0, flag: '<rect width="24" height="16" fill="#FE0000"/><rect width="12" height="8.5" fill="#000095"/><circle cx="6" cy="4.2" r="2.2" fill="#FFFFFF"/>', stations: [['FTV News Live', 'IPTV | TW'], ['ICRT Taipei FM', 'RADIO | ICY'], ['Mandopop Gold TW', 'RADIO | LIVE']] },
+      { code: 'US', name: 'United States', lat: 39.8, lon: -98.5, flag: '<rect width="24" height="16" fill="#B22234"/><rect y="2.6" width="24" height="2" fill="#FFF"/><rect y="6.6" width="24" height="2" fill="#FFF"/><rect y="10.6" width="24" height="2" fill="#FFF"/><rect width="11" height="8.6" fill="#3C3B6E"/>', stations: [['KEXP 90.3 Seattle', 'RADIO | ICY'], ['Pluto Music TV', 'FAST | LIVE'], ['SomaFM Groove Salad', 'RADIO | AAC']] },
+      { code: 'GB', name: 'United Kingdom', lat: 54.0, lon: -2.0, flag: '<rect width="24" height="16" fill="#012169"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFF" stroke-width="2.5"/><path d="M12,0 V16 M0,8 H24" stroke="#FFF" stroke-width="4"/><path d="M12,0 V16 M0,8 H24" stroke="#C8102E" stroke-width="2.2"/>', stations: [['BBC World Service', 'RADIO | LIVE'], ['NTS Radio 1', 'RADIO | ICY'], ['Sky News Live', 'IPTV | UK']] },
+      { code: 'FR', name: 'France', lat: 46.2, lon: 2.2, flag: '<rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#ED2939"/>', stations: [['FIP Radio Paris', 'RADIO | ICY'], ['France 24 Live', 'IPTV | HD'], ['Nova La Nuit', 'RADIO | LIVE']] },
+      { code: 'BR', name: 'Brazil', lat: -14.2, lon: -51.9, flag: '<rect width="24" height="16" fill="#009C3B"/><polygon points="12,2 21,8 12,14 3,8" fill="#FFDF00"/><circle cx="12" cy="8" r="3.2" fill="#002776"/>', stations: [['Bossa Jazz Brasil', 'RADIO | ICY'], ['TV Cultura SP', 'IPTV | BR'], ['MPB FM Rio', 'RADIO | LIVE']] }
     ];
-    let idx = 0;
-    setInterval(() => {
-      el.classList.add('fading');
-      setTimeout(() => {
-        idx = (idx + 1) % lines.length;
-        el.textContent = lines[idx];
-        el.classList.remove('fading');
-      }, 280);
-    }, 3200);
+
+    let activeCountry = COUNTRIES[0];
+    let yaw = -2.1;
+    let pitch = 0.22;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let dvrOn = false;
+
+    function selectCountry(c) {
+      activeCountry = c;
+      yaw = -(c.lon * Math.PI) / 180;
+      pitch = (c.lat * Math.PI) / 180 * 0.55;
+      if (regionLabel) regionLabel.textContent = `${c.name.toUpperCase()} (${c.code})`;
+      if (stationHeading) stationHeading.textContent = `${c.code} LIVE TV & RADIO`;
+      if (stationList) {
+        stationList.innerHTML = c.stations.map(([n, tag]) =>
+          `<li><span>${n}</span><span class="station-tag">${tag}</span></li>`
+        ).join('');
+      }
+      if (flagsGrid) {
+        flagsGrid.querySelectorAll('.flag-chip').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.code === c.code);
+        });
+      }
+    }
+
+    if (flagsGrid) {
+      flagsGrid.innerHTML = COUNTRIES.map((c) =>
+        `<button type="button" class="flag-chip${c.code === activeCountry.code ? ' active' : ''}" data-code="${c.code}">` +
+        `<svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">${c.flag}</svg>` +
+        `<span>${c.code}</span></button>`
+      ).join('');
+      flagsGrid.querySelectorAll('.flag-chip').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const found = COUNTRIES.find((x) => x.code === btn.dataset.code);
+          if (found) selectCountry(found);
+          burstSparks(e.clientX, e.clientY);
+        });
+      });
+    }
+
+    if (dvrBtn && dvrBadge) {
+      dvrBtn.addEventListener('click', (e) => {
+        dvrOn = !dvrOn;
+        dvrBtn.textContent = dvrOn ? 'STOP DVR' : 'REC DVR';
+        dvrBadge.textContent = dvrOn ? 'REC ICY AUTO-SPLIT' : 'RADIO DVR READY';
+        dvrBadge.classList.toggle('recording', dvrOn);
+        burstSparks(e.clientX, e.clientY);
+      });
+    }
+
+    selectCountry(COUNTRIES[0]);
+
+    if (globeCanvas) {
+      const ctx = globeCanvas.getContext('2d');
+      globeCanvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        globeCanvas.setPointerCapture(e.pointerId);
+      });
+      globeCanvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lastX) * 0.012;
+        pitch = Math.max(-0.9, Math.min(0.9, pitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      const endDrag = () => { dragging = false; };
+      globeCanvas.addEventListener('pointerup', endDrag);
+      globeCanvas.addEventListener('pointercancel', endDrag);
+
+      function project(latDeg, lonDeg, r, cx, cy) {
+        const lat = (latDeg * Math.PI) / 180;
+        const lon = (lonDeg * Math.PI) / 180 + yaw;
+        const x1 = Math.cos(lat) * Math.sin(lon);
+        const y1 = Math.sin(lat);
+        const z1 = Math.cos(lat) * Math.cos(lon);
+        const y2 = y1 * Math.cos(pitch) - z1 * Math.sin(pitch);
+        const z2 = y1 * Math.sin(pitch) + z1 * Math.cos(pitch);
+        return { x: cx + x1 * r, y: cy - y2 * r, z: z2 };
+      }
+
+      function renderGlobe() {
+        if (!document.hidden && ctx) {
+          if (!dragging) yaw += 0.0045;
+          const w = globeCanvas.width;
+          const h = globeCanvas.height;
+          const cx = w / 2;
+          const cy = h / 2;
+          const r = Math.min(w, h) * 0.42;
+          ctx.clearRect(0, 0, w, h);
+
+          // Sphere base
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#192238';
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#CCFF00';
+          ctx.stroke();
+
+          // Latitude + Longitude Neo-Brutalist wireframe
+          ctx.strokeStyle = 'rgba(124,212,255,0.28)';
+          ctx.lineWidth = 1.4;
+          for (let lat = -60; lat <= 60; lat += 30) {
+            ctx.beginPath();
+            let started = false;
+            for (let lon = -180; lon <= 180; lon += 12) {
+              const p = project(lat, lon, r, cx, cy);
+              if (p.z > 0) {
+                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                else ctx.lineTo(p.x, p.y);
+              } else started = false;
+            }
+            ctx.stroke();
+          }
+          for (let lon = 0; lon < 360; lon += 30) {
+            ctx.beginPath();
+            let started = false;
+            for (let lat = -84; lat <= 84; lat += 10) {
+              const p = project(lat, lon, r, cx, cy);
+              if (p.z > 0) {
+                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                else ctx.lineTo(p.x, p.y);
+              } else started = false;
+            }
+            ctx.stroke();
+          }
+
+          // Country Beacons
+          COUNTRIES.forEach((c) => {
+            const p = project(c.lat, c.lon, r, cx, cy);
+            if (p.z <= 0.05) return;
+            const isSel = c.code === activeCountry.code;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, isSel ? 8.5 : 5, 0, Math.PI * 2);
+            ctx.fillStyle = isSel ? '#CCFF00' : '#FF9DE2';
+            ctx.fill();
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = '#111111';
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 10px "JetBrains Mono", monospace';
+            ctx.fillText(c.code, p.x + 10, p.y + 4);
+          });
+        }
+        requestAnimationFrame(renderGlobe);
+      }
+      requestAnimationFrame(renderGlobe);
+    }
+
+    // 2. Audiophile Signal Path + Fake-FLAC FFT + 4-Stem Mixer
+    const signalPresetRow = document.getElementById('signalPresetRow');
+    const signalBadge = document.getElementById('signalBadge');
+    const signalScoreText = document.getElementById('signalScoreText');
+    const signalChainSteps = document.getElementById('signalChainSteps');
+    const signalVerdict = document.getElementById('signalVerdict');
+    const fftCanvas = document.getElementById('fftCanvas');
+    const stemsSliders = document.getElementById('stemsSliders');
+    const stemsResetBtn = document.getElementById('stemsResetBtn');
+
+    const PATHS = {
+      dac: { badge: 'BIT-PERFECT', score: '99 / 100 FIDELITY', cutoff: 0.96, steps: ['FLAC 24-bit/96kHz', '32-Bit Float DSP', 'AutoEQ Harman', 'USB-C Direct DAC'], verdict: 'True 24-bit / 96 kHz lossless spectrum verified up to 22.1 kHz (DR11).' },
+      ldac: { badge: 'HI-RES WIRELESS', score: '88 / 100 FIDELITY', cutoff: 0.86, steps: ['FLAC 24-bit/96kHz', 'LDAC 990 kbps', 'DVC -3.0 dB', 'Bluetooth Audio'], verdict: 'High-bitrate LDAC wireless path active with clean extension to 20.4 kHz.' },
+      wired: { badge: 'LOSSLESS DIRECT', score: '94 / 100 FIDELITY', cutoff: 0.92, steps: ['WAV 16-bit/44.1kHz', 'AAudio Native', 'ReplayGain Album', '3.5mm Headphone'], verdict: 'Authentic CD-quality lossless PCM with zero resampling and full 22.05 kHz Nyquist.' },
+      fake: { badge: 'FAKE FLAC WARNING', score: '41 / 100 FIDELITY', cutoff: 0.54, steps: ['FLAC Container', 'Brickwall @ 16.0 kHz', '128 kbps MP3 Transcode', 'Flagged'], verdict: 'Sharp brickwall cutoff detected at 16.0 kHz: file was upscaled from lossy MP3.' }
+    };
+    let activePath = PATHS.dac;
+
+    function renderSignalPath(key) {
+      activePath = PATHS[key] || PATHS.dac;
+      if (signalBadge) signalBadge.textContent = activePath.badge;
+      if (signalScoreText) signalScoreText.textContent = activePath.score;
+      if (signalVerdict) signalVerdict.textContent = activePath.verdict;
+      if (signalChainSteps) {
+        signalChainSteps.innerHTML = activePath.steps.map((s, i) =>
+          `<span class="signal-node${i === activePath.steps.length - 1 ? ' highlight' : ''}">${s}</span>`
+        ).join('');
+      }
+      if (signalPresetRow) {
+        signalPresetRow.querySelectorAll('[data-path]').forEach((b) => b.classList.toggle('active', b.dataset.path === key));
+      }
+    }
+    if (signalPresetRow) {
+      signalPresetRow.querySelectorAll('[data-path]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          renderSignalPath(btn.dataset.path);
+          burstSparks(e.clientX, e.clientY);
+        });
+      });
+    }
+    renderSignalPath('dac');
+
+    const STEMS = [
+      { id: 'vocals', label: 'VOCALS', val: 15, color: '#FF9DE2' },
+      { id: 'drums', label: 'DRUMS', val: 100, color: '#CCFF00' },
+      { id: 'bass', label: 'BASS', val: 105, color: '#7CD4FF' },
+      { id: 'other', label: 'OTHER / HARMONY', val: 100, color: '#FFD84D' }
+    ];
+    function renderStems() {
+      if (!stemsSliders) return;
+      stemsSliders.innerHTML = STEMS.map((st, idx) =>
+        `<div class="stem-row">` +
+        `<div class="stem-row-top"><span>${st.label}</span><span id="stemVal_${idx}">${st.val}%</span></div>` +
+        `<input type="range" min="0" max="150" value="${st.val}" data-stem="${idx}" /></div>`
+      ).join('');
+      stemsSliders.querySelectorAll('input[type="range"]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.stem);
+          STEMS[i].val = Number(inp.value);
+          const lbl = document.getElementById(`stemVal_${i}`);
+          if (lbl) lbl.textContent = `${STEMS[i].val}%`;
+        });
+      });
+    }
+    renderStems();
+    if (stemsResetBtn) {
+      stemsResetBtn.addEventListener('click', () => {
+        STEMS.forEach((s) => { s.val = 100; });
+        renderStems();
+      });
+    }
+
+    if (fftCanvas) {
+      const fctx = fftCanvas.getContext('2d');
+      function renderFft(now) {
+        if (!document.hidden && fctx) {
+          const w = fftCanvas.width;
+          const h = fftCanvas.height;
+          fctx.clearRect(0, 0, w, h);
+          const bars = 36;
+          const bw = (w - 16) / bars;
+          const cutIdx = Math.floor(bars * activePath.cutoff);
+          for (let i = 0; i < bars; i++) {
+            const active = i <= cutIdx;
+            const wave = Math.sin(now * 0.005 + i * 0.55) * 0.18 + Math.cos(now * 0.003 + i * 0.3) * 0.14;
+            const base = active ? Math.max(0.18, 0.85 - (i / bars) * 0.52 + wave) : 0.04;
+            const bh = Math.round(base * (h - 20));
+            fctx.fillStyle = !active ? '#2B3042' : (activePath === PATHS.fake && i > cutIdx - 3 ? '#FF4D6D' : '#CCFF00');
+            fctx.fillRect(8 + i * bw, h - 10 - bh, Math.max(3, bw - 3), bh);
+          }
+          // Cutoff marker
+          const cx = 8 + cutIdx * bw;
+          fctx.strokeStyle = activePath === PATHS.fake ? '#FF4D6D' : '#7CD4FF';
+          fctx.lineWidth = 2;
+          fctx.beginPath();
+          fctx.moveTo(cx, 6);
+          fctx.lineTo(cx, h - 6);
+          fctx.stroke();
+        }
+        requestAnimationFrame(renderFft);
+      }
+      requestAnimationFrame(renderFft);
+    }
+
+    // 3. 30+ Lyrics + Tap-to-Define Dictionary + 9:16 Lyric Story Studio
+    const dictWordStage = document.getElementById('dictWordStage');
+    const dictWordHead = document.getElementById('dictWordHead');
+    const dictSourceBadge = document.getElementById('dictSourceBadge');
+    const dictMeaningText = document.getElementById('dictMeaningText');
+    const lyricStoryCard = document.getElementById('lyricStoryCard');
+    const lyricStoryQuote = document.getElementById('lyricStoryQuote');
+    const storyThemePills = document.getElementById('storyThemePills');
+
+    const WORDS = [
+      { word: '桜', reading: 'Sakura', src: 'JISHO.ORG | JP KANJI', def: 'Cherry blossom; cherry tree. Disambiguated as Japanese Kanji (never misread as Chinese Hanzi).', quote: 'Under neon cherry blossoms, every beat hits crystal clear.' },
+      { word: '回憶', reading: 'Huiyi (zh-TW)', src: 'MOEDICT.TW | TAIWAN', def: 'Memories; reminiscence (Traditional Chinese - Taiwan standard Zhuyin & pronunciation).', quote: 'Every cassette replay brings back those golden memories.' },
+      { word: '별빛', reading: 'Byeolbit', src: 'WIKTIONARY | KOREAN', def: 'Starlight. Phonologically romanized with natural batchim flow for sing-along pronunciation.', quote: 'Chasing starlight across the midnight stage.' },
+      { word: '夜空', reading: 'Yozora', src: 'JISHO.ORG | JP KANJI', def: 'Night sky. Contextually paired with furigana reading and one-tap flashcard deck save.', quote: 'Singing straight into the open night sky.' },
+      { word: '青春', reading: 'Qingchun (zh-TW)', src: 'MOEDICT.TW | TAIWAN', def: 'Youth; springtime of life. Kept cleanly distinct from Simplified zh-CN phrasing.', quote: 'Turn the volume up for our brightest youth anthem.' }
+    ];
+
+    if (dictWordStage) {
+      dictWordStage.innerHTML = WORDS.map((w, idx) =>
+        `<button type="button" class="dict-word-chip${idx === 0 ? ' active' : ''}" data-widx="${idx}">${w.word}</button>`
+      ).join('');
+      dictWordStage.querySelectorAll('.dict-word-chip').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const item = WORDS[Number(btn.dataset.widx)] || WORDS[0];
+          dictWordStage.querySelectorAll('.dict-word-chip').forEach((b) => b.classList.toggle('active', b === btn));
+          if (dictWordHead) dictWordHead.textContent = `${item.word} (${item.reading})`;
+          if (dictSourceBadge) dictSourceBadge.textContent = item.src;
+          if (dictMeaningText) dictMeaningText.textContent = item.def;
+          if (lyricStoryQuote) lyricStoryQuote.textContent = item.quote;
+          burstSparks(e.clientX, e.clientY);
+        });
+      });
+    }
+
+    if (storyThemePills && lyricStoryCard) {
+      storyThemePills.querySelectorAll('[data-stheme]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const cls = btn.dataset.stheme;
+          storyThemePills.querySelectorAll('[data-stheme]').forEach((b) => b.classList.toggle('active', b === btn));
+          lyricStoryCard.className = `lyric-story-preview ${cls}`;
+          burstSparks(e.clientX, e.clientY);
+        });
+      });
+    }
   })();
+
+  // Re-sync dark outlines now that all mascot canvases are attached
+  applySkin(SITE_SKINS[activeSkinIdx].id);
 
 })();

@@ -131,7 +131,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFFFF4F9A),
             tertiaryAccent = Color(0xFF5CE1FF),
             inkOnBg = Color(0xFFFAF7F0),
-            marqueeText = "BOUNZE! REPLAY   ZERO SKIPS   PURE DECIBELS   CERTIFIED ROTATION   "
+            marqueeText = "BOUNZE! PULSE | ZERO SKIPS | PURE DECIBELS | CERTIFIED ROTATION | "
         ),
         ReplayVisualPalette(
             editionLabel = "SOLAR RISO",
@@ -141,7 +141,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFF2357FF),
             tertiaryAccent = Color(0xFFFFD447),
             inkOnBg = Color(0xFF0A0A0E),
-            marqueeText = "BOUNZE! WRAPPED  ✦  LOUD & UNFILTERED  ✦  MAIN CHARACTER TAPE  ✦  ALL HITS  ✦  "
+            marqueeText = "BOUNZE! PULSE | LOUD & UNFILTERED | MAIN CHARACTER TAPE | ALL HITS | "
         ),
         ReplayVisualPalette(
             editionLabel = "CYBER VELVET",
@@ -151,7 +151,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFFFF5C9E),
             tertiaryAccent = Color(0xFFCCFF00),
             inkOnBg = Color(0xFFF9F7FF),
-            marqueeText = "NIGHT OWL REWIND  ◆  SYNTH & SOUL  ◆  NONSTOP LOOP  ◆  BOUNZE! ARCHIVE  ◆  "
+            marqueeText = "NIGHT OWL PULSE | SYNTH & SOUL | NONSTOP LOOP | BOUNZE! ARCHIVE | "
         ),
         ReplayVisualPalette(
             editionLabel = "HYPER MAGENTA",
@@ -161,7 +161,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFFCCFF00),
             tertiaryAccent = Color(0xFFFFD447),
             inkOnBg = Color(0xFFFFF6FA),
-            marqueeText = "HEAVY ROTATION  ♥  REPLAY CERTIFIED  ♥  NO BAD TRACKS  ♥  BOUNZE! DECK  ♥  "
+            marqueeText = "HEAVY ROTATION | PULSE CERTIFIED | NO BAD TRACKS | BOUNZE! DECK | "
         ),
         ReplayVisualPalette(
             editionLabel = "EMERALD GOLD",
@@ -181,7 +181,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFF5CE1FF),
             tertiaryAccent = Color(0xFFFF7A45),
             inkOnBg = Color(0xFFF4F7FF),
-            marqueeText = "SONIC HALL OF FAME  ▲  24-BIT LOSSLESS  ▲  BOUNZE! COLLECTOR  ▲  "
+            marqueeText = "SONIC HALL OF FAME | 24-BIT LOSSLESS | BOUNZE! COLLECTOR | "
         )
     )
 

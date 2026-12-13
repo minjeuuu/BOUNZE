@@ -215,7 +215,10 @@ enum class LibraryFilterTab(val label: String) {
     LOW_RATED("Low Rated"),
     BOOKMARKS("Bookmarks"),
     SHELVES("Shelves"),
-    FAVORITES("Favorites")
+    FAVORITES("Favorites"),
+    STREAMS("Streams"),
+    QUEUE("Queue"),
+    LONG("Long")
 }
 
 /**
@@ -266,7 +269,10 @@ private val powerampCategoryMeta = listOf(
     PowerampCatMeta(LibraryFilterTab.LOW_RATED, Icons.Rounded.ThumbDown, Color(0xFFE0A3FF)),
     PowerampCatMeta(LibraryFilterTab.BOOKMARKS, Icons.Rounded.Bookmark, Color(0xFFA0E7E5)),
     PowerampCatMeta(LibraryFilterTab.SHELVES, Icons.Rounded.ViewCarousel, Color(0xFFF6A5C0)),
-    PowerampCatMeta(LibraryFilterTab.FAVORITES, Icons.Rounded.Favorite, Color(0xFFFF4D8D))
+    PowerampCatMeta(LibraryFilterTab.FAVORITES, Icons.Rounded.Favorite, Color(0xFFFF4D8D)),
+    PowerampCatMeta(LibraryFilterTab.STREAMS, Icons.Rounded.CloudQueue, Color(0xFF7CD4FF)),
+    PowerampCatMeta(LibraryFilterTab.QUEUE, Icons.Rounded.QueueMusic, Color(0xFFCCFF00)),
+    PowerampCatMeta(LibraryFilterTab.LONG, Icons.Rounded.HourglassBottom, Color(0xFFFFD84D))
 )
 
 private fun viewModeLabel(mode: String, isShelfContext: Boolean = false): String {
@@ -851,20 +857,60 @@ fun LibraryAndShelvesScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = emptyInk.copy(alpha = 0.82f)
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Button(
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            BrutalMechanicalButton(
                                                 onClick = onPickFiles,
+                                                containerColor = Color(0xFFCCFF00),
+                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                                 modifier = Modifier
                                                     .testTag("import_files_button")
                                                     .coachAnchor("coach_library_import")
                                             ) {
-                                                Text("Import")
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.FileOpen,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF111111),
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = "IMPORT",
+                                                        style = MaterialTheme.typography.labelMedium.copy(
+                                                            fontFamily = tokens.monoFont,
+                                                            fontWeight = FontWeight.Black
+                                                        ),
+                                                        color = Color(0xFF111111)
+                                                    )
+                                                }
                                             }
                                             BrutalMechanicalButton(
                                                 onClick = if (hasAudioPermission) onAutoRescan else onScanDevice,
+                                                containerColor = Color(0xFF7CD4FF),
+                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                                 modifier = Modifier.coachAnchor("coach_library_scan")
                                             ) {
-                                                Text("Scan")
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Radar,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF111111),
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = if (hasAudioPermission) "RESCAN" else "SCAN DEVICE",
+                                                        style = MaterialTheme.typography.labelMedium.copy(
+                                                            fontFamily = tokens.monoFont,
+                                                            fontWeight = FontWeight.Black
+                                                        ),
+                                                        color = Color(0xFF111111)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1287,6 +1333,24 @@ fun LibraryAndShelvesScreen(
                         LibraryFilterTab.MOST_PLAYED -> filteredTracks.sortedByDescending { it.playCount }
                         LibraryFilterTab.LOW_RATED -> filteredTracks.filter { it.rating in 1..2 }
                         LibraryFilterTab.BOOKMARKS -> filteredTracks.filter { it.moodTags.isNotBlank() || it.isFavorite }
+                        LibraryFilterTab.STREAMS -> filteredTracks.filter {
+                            it.uri.startsWith("http", ignoreCase = true) ||
+                                it.folderLabel.contains("stream", ignoreCase = true) ||
+                                it.folderLabel.contains("download", ignoreCase = true) ||
+                                it.folderLabel.contains("bounze", ignoreCase = true)
+                        }
+                        LibraryFilterTab.QUEUE -> buildList {
+                            currentTrack?.let { cur ->
+                                if (filteredTracks.any { it.id == cur.id }) add(cur)
+                            }
+                            filteredTracks
+                                .filter { it.id != currentTrack?.id }
+                                .sortedByDescending { it.lastPlayedAt }
+                                .forEach { add(it) }
+                        }
+                        LibraryFilterTab.LONG -> filteredTracks
+                            .filter { it.durationMs >= 480_000L }
+                            .sortedByDescending { it.durationMs }
                         LibraryFilterTab.FOLDERS, LibraryFilterTab.FOLDERS_HIERARCHY ->
                             if (selectedGroupKey != null) sortAlbumTracks(filteredTracks.filter { it.folderLabel == selectedGroupKey }) else filteredTracks
                         LibraryFilterTab.ALBUMS ->
@@ -1739,10 +1803,30 @@ fun LibraryAndShelvesScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("Playlists & Smart Mixes", style = MaterialTheme.typography.titleMedium, color = tokens.palette.ink)
-                                        Button(onClick = { showCreatePlaylistDialog = true }) {
-                                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("New Mix")
+                                        BrutalMechanicalButton(
+                                            onClick = { showCreatePlaylistDialog = true },
+                                            containerColor = Color(0xFFCCFF00),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Add,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF111111),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "NEW MIX",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontFamily = tokens.monoFont,
+                                                        fontWeight = FontWeight.Black
+                                                    ),
+                                                    color = Color(0xFF111111)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -3548,6 +3632,14 @@ private fun categoryCountFor(
     LibraryFilterTab.BOOKMARKS -> tracks.count { it.moodTags.isNotBlank() }
     LibraryFilterTab.SHELVES -> shelfItems.size
     LibraryFilterTab.FAVORITES -> tracks.count { it.isFavorite }
+    LibraryFilterTab.STREAMS -> tracks.count {
+        it.uri.startsWith("http", ignoreCase = true) ||
+            it.folderLabel.contains("stream", ignoreCase = true) ||
+            it.folderLabel.contains("download", ignoreCase = true) ||
+            it.folderLabel.contains("bounze", ignoreCase = true)
+    }
+    LibraryFilterTab.QUEUE -> tracks.size
+    LibraryFilterTab.LONG -> tracks.count { it.durationMs >= 480_000L }
 }
 
 private fun LazyListScope.RenderTracksByViewMode(
@@ -4038,6 +4130,7 @@ private fun ShelfControlsBar(
             BrutalMechanicalButton(
                 onClick = onToggleSpine,
                 containerColor = if (spineViewEnabled) Color(0xFFCCFF00) else tokens.palette.surface,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier.testTag("toggle_spine_view")
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -4057,7 +4150,8 @@ private fun ShelfControlsBar(
             Box {
                 BrutalMechanicalButton(
                     onClick = { showSortMenu = true },
-                    containerColor = Color(0xFF7CD4FF)
+                    containerColor = Color(0xFF7CD4FF),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.Sort, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(17.dp))
@@ -5110,10 +5204,27 @@ private fun LazyListScope.PastelGroupOrDrilldown(
     if (selectedKey != null && activeTracks != null) {
         if (isFolderMode && onBatchTagMoodRequest != null) {
             item {
-                BrutalMechanicalButton(onClick = { onBatchTagMoodRequest(selectedKey) }) {
-                    Icon(Icons.Rounded.Label, contentDescription = "Tag Mood", modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Batch Tag Folder Mood")
+                BrutalMechanicalButton(
+                    onClick = { onBatchTagMoodRequest(selectedKey) },
+                    containerColor = Color(0xFFFFD84D),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Label,
+                            contentDescription = "Tag Mood",
+                            tint = Color(0xFF111111),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "BATCH TAG FOLDER MOOD",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                            color = Color(0xFF111111)
+                        )
+                    }
                 }
             }
         }

@@ -304,7 +304,7 @@ object BounzeReplayStoryExporter {
         // Top editorial masthead band
         canvas.drawRect(0f, 0f, w, 134f, Paint().apply { color = INK })
         val mastP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACID; typeface = fonts.display; textSize = 54f }
-        canvas.drawText("BOUNZE! REPLAY", 60f, 88f, mastP)
+        canvas.drawText("BOUNZE! PULSE", 60f, 88f, mastP)
         val yrP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.mono; textSize = 34f; textAlign = Paint.Align.RIGHT }
         canvas.drawText(data.yearLabel, w - 60f, 84f, yrP)
 
@@ -498,7 +498,7 @@ object BounzeReplayStoryExporter {
         // Ticket header band
         canvas.drawRoundRect(RectF(ticket.left + 26f, ticket.top + 26f, ticket.right - 26f, ticket.top + 204f), 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK })
         canvas.drawText("STUDIO ADMIT ONE", ticket.left + 58f, ticket.top + 104f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACID; typeface = fonts.display; textSize = 52f })
-        canvas.drawText("BOUNZE! REPLAY ${data.yearLabel} | ${data.periodLabel}", ticket.left + 58f, ticket.top + 162f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
+        canvas.drawText("BOUNZE! PULSE ${data.yearLabel} | ${data.periodLabel}", ticket.left + 58f, ticket.top + 162f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
 
         // Featured Album + Quick Stats
         val artBox = RectF(ticket.left + 40f, ticket.top + 246f, ticket.left + 330f, ticket.top + 536f)

@@ -45,7 +45,7 @@ data class LyricFlashcard(
 object BounzeDictionaryAndFlashcardEngine {
 
     private const val PREF_FLASHCARDS = "bounze_lyric_flashcards_v1"
-    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/Bounze)"
+    private const val UA = "BOUNZE/1.2.0 (https://github.com/minjeuuu/BOUNZE)"
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
