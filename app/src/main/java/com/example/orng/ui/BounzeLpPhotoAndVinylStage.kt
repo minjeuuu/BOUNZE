@@ -2,8 +2,6 @@ package com.example.orng.ui
 
 import coil.compose.AsyncImage
 import com.example.orng.data.TrackEntity
-import com.example.ui.theme.LocalOrngTokens
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,12 +53,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+
 private enum class BounzeVinylPressingMode(val shortLabel: String) {
     PICTURE("PICTURE"),
     SHIMMER("SHIMMER"),
@@ -80,12 +79,12 @@ private fun bounzeReadableOn(bg: Color): Color {
 
 private fun bounzeSeedPalette(seedText: String): Pair<Color, Color> {
     val palettes = listOf(
-        Color(0xFF3E5B66) to Color(0xFFC8FF2E),
-        Color(0xFF422830) to Color(0xFFFFD84D),
-        Color(0xFF2B2D42) to Color(0xFFA7F3D0),
-        Color(0xFF3C2A4D) to Color(0xFFFF9DE2),
-        Color(0xFF1F3A3D) to Color(0xFFCCFF00),
-        Color(0xFF4A2525) to Color(0xFFFDE68A)
+        Color(0xFF284152) to Color(0xFFC8FF2E),
+        Color(0xFF3E242E) to Color(0xFFFFD84D),
+        Color(0xFF23283D) to Color(0xFF7AF298),
+        Color(0xFF362445) to Color(0xFFFF9DE2),
+        Color(0xFF1B3538) to Color(0xFFCCFF00),
+        Color(0xFF3F2323) to Color(0xFFFDE68A)
     )
     val idx = abs(seedText.hashCode()) % palettes.size
     return palettes[idx]
@@ -98,25 +97,24 @@ private fun bounzeFormatTime(ms: Long): String {
     return if (s < 10L) "$m:0$s" else "$m:$s"
 }
 
-private fun bounzeFormatTrackCodec(raw: Any?): String {
-    val text = raw?.toString()?.uppercase()?.trim().orEmpty()
+private fun bounzeResolveCodecLabel(rawFmt: Any?, rawPath: Any?): String {
+    val combined = "${rawFmt?.toString().orEmpty()} ${rawPath?.toString().orEmpty()}".uppercase(Locale.US)
     return when {
-        text.contains("FLAC") -> "FLAC"
-        text.contains("ALAC") -> "ALAC"
-        text.contains("WAV") -> "WAV"
-        text.contains("DSD") || text.contains("DSF") || text.contains("DFF") -> "DSD"
-        text.contains("OPUS") -> "OPUS"
-        text.contains("AAC") || text.contains("M4A") -> "AAC"
-        text.contains("MP3") || text.contains("MPEG") -> "MP3"
-        text.contains("OGG") || text.contains("VORBIS") -> "OGG"
-        text.isNotBlank() && text.length <= 8 -> text
-        else -> "AUDIO"
+        combined.contains("FLAC") -> "FLAC"
+        combined.contains("ALAC") -> "ALAC"
+        combined.contains("WAV") -> "WAV"
+        combined.contains("DSD") || combined.contains(".DSF") || combined.contains(".DFF") -> "DSD"
+        combined.contains("OPUS") || combined.contains(".WEBM") -> "OPUS"
+        combined.contains("M4A") || combined.contains("AAC") -> "AAC"
+        combined.contains("MP3") -> "MP3"
+        combined.contains("OGG") || combined.contains("VORBIS") -> "OGG"
+        else -> "STREAM"
     }
 }
 
 private fun bounzeExtractTelemetryParts(track: TrackEntity?): Triple<List<String>, Boolean, Boolean> {
-    val codec = bounzeFormatTrackCodec(track?.codec)
-    val rawRate = (track?.sampleRateHz as? Number)?.toInt() ?: 44100
+    val codec = bounzeResolveCodecLabel(track?.codec, "")
+    val rawRate = (track?.sampleRateHz as? Number)?.toInt() ?: 48000
     val rateKhz = if (rawRate > 1000) rawRate / 1000f else rawRate.toFloat()
     val depth = (track?.bitDepth as? Number)?.toInt() ?: 16
     val rawBr = (track?.bitrateKbps as? Number)?.toInt() ?: 0
@@ -125,8 +123,8 @@ private fun bounzeExtractTelemetryParts(track: TrackEntity?): Triple<List<String
     val isHiRes = isLossless && (rawRate > 48000 || depth > 16)
     val parts = buildList {
         add(codec)
-        if (depth > 0) add("$depth-bit")
-        if (rateKhz > 0f) add(String.format("%.1f kHz", rateKhz))
+        if (depth > 0 && isLossless) add("$depth-bit")
+        if (rateKhz > 0f) add(String.format(Locale.US, "%.1f kHz", rateKhz))
         if (brKbps > 0) add("$brKbps kbps")
         add("Stereo")
     }
@@ -174,20 +172,6 @@ private fun BounzeWaveIcon(color: Color) {
 }
 
 @Composable
-private fun BounzeMusicNoteVector(color: Color) {
-    Canvas(modifier = Modifier.size(15.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = w * 0.11f
-        drawCircle(color, w * 0.15f, Offset(w * 0.25f, h * 0.76f))
-        drawCircle(color, w * 0.15f, Offset(w * 0.72f, h * 0.68f))
-        drawLine(color, Offset(w * 0.36f, h * 0.74f), Offset(w * 0.36f, h * 0.22f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.83f, h * 0.66f), Offset(w * 0.83f, h * 0.16f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.36f, h * 0.22f), Offset(w * 0.83f, h * 0.16f), stroke * 1.25f, StrokeCap.Round)
-    }
-}
-
-@Composable
 fun BounzeOversizedVinylDeckStage(
     track: TrackEntity?,
     telemetry: Any? = null,
@@ -206,13 +190,13 @@ fun BounzeOversizedVinylDeckStage(
         bounzeSeedPalette("$titleText|$artistText")
     }
     val deepWash = Color(
-        red = (baseWash.red * 0.42f).coerceIn(0.06f, 0.24f),
-        green = (baseWash.green * 0.42f).coerceIn(0.06f, 0.24f),
-        blue = (baseWash.blue * 0.42f).coerceIn(0.07f, 0.26f),
+        red = (baseWash.red * 0.46f).coerceIn(0.06f, 0.22f),
+        green = (baseWash.green * 0.46f).coerceIn(0.06f, 0.22f),
+        blue = (baseWash.blue * 0.48f).coerceIn(0.07f, 0.25f),
         alpha = 1f
     )
     val fgPrimary = remember(deepWash) { bounzeReadableOn(deepWash) }
-    val fgMuted = fgPrimary.copy(alpha = 0.74f)
+    val fgMuted = fgPrimary.copy(alpha = 0.76f)
     val (telemetryParts, isLossless, isHiRes) = remember(track) { bounzeExtractTelemetryParts(track) }
 
     var pressing by remember { mutableStateOf(BounzeVinylPressingMode.PICTURE) }
@@ -224,7 +208,7 @@ fun BounzeOversizedVinylDeckStage(
             withFrameNanos { nowNs ->
                 if (lastNs != 0L) {
                     val dt = (nowNs - lastNs) / 1_000_000_000f
-                    discAngle = (discAngle + dt * 28f * playbackSpeed.coerceIn(0.5f, 2f)) % 360f
+                    discAngle = (discAngle + dt * 26f * playbackSpeed.coerceIn(0.5f, 2f)) % 360f
                 }
                 lastNs = nowNs
             }
@@ -232,9 +216,9 @@ fun BounzeOversizedVinylDeckStage(
     }
 
     val tonearmAngle by animateFloatAsState(
-        targetValue = if (isPlaying) 15f + (progressFraction.coerceIn(0f, 1f) * 13f) else 1.5f,
-        animationSpec = spring(dampingRatio = 0.70f, stiffness = 210f),
-        label = "bounze_oversized_tonearm"
+        targetValue = if (isPlaying) 21f + (progressFraction.coerceIn(0f, 1f) * 14f) else 4f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 210f),
+        label = "bounze_picture_disc_tonearm"
     )
 
     BoxWithConstraints(
@@ -242,18 +226,18 @@ fun BounzeOversizedVinylDeckStage(
             .fillMaxSize()
             .clip(RoundedCornerShape(22.dp))
             .background(
-                Brush.verticalGradient(
-                    colors = listOf(baseWash.copy(alpha = 0.65f), deepWash, Color(0xFF141114))
+                Brush.radialGradient(
+                    colors = listOf(baseWash.copy(alpha = 0.85f), deepWash, Color(0xFF101014))
                 )
             )
             .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
     ) {
-        val discDiameter = maxWidth * 1.36f
+        val discDiameter = maxWidth * 1.18f
 
         Box(
             modifier = Modifier
                 .size(discDiameter)
-                .offset(x = -(discDiameter * 0.34f), y = -(discDiameter * 0.13f))
+                .offset(x = -(discDiameter * 0.26f), y = -(discDiameter * 0.08f))
                 .clickable {
                     val all = BounzeVinylPressingMode.values()
                     pressing = all[(pressing.ordinal + 1) % all.size]
@@ -262,9 +246,9 @@ fun BounzeOversizedVinylDeckStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset(x = 5.dp, y = 7.dp)
+                    .offset(x = 6.dp, y = 7.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC0D0D10))
+                    .background(Color(0xC809090C))
             )
 
             Box(
@@ -286,20 +270,20 @@ fun BounzeOversizedVinylDeckStage(
                     val c = Offset(size.width / 2f, size.height / 2f)
 
                     when (pressing) {
-                        BounzeVinylPressingMode.SHIMMER -> drawCircle(Color(0xA60E0E12), r, c)
+                        BounzeVinylPressingMode.SHIMMER -> drawCircle(Color(0x9A0D0D12), r, c)
                         BounzeVinylPressingMode.METALLIC -> drawCircle(
                             brush = Brush.sweepGradient(
-                                listOf(Color(0x66222228), Color(0x44FFFFFF), Color(0x6616161B), Color(0x44FFFFFF), Color(0x66222228)),
+                                listOf(Color(0x55222228), Color(0x40FFFFFF), Color(0x5516161B), Color(0x40FFFFFF), Color(0x55222228)),
                                 center = c
                             ),
                             radius = r,
                             center = c
                         )
                         BounzeVinylPressingMode.GLITTER -> {
-                            drawCircle(Color(0x55121218), r, c)
-                            for (i in 0 until 40) {
+                            drawCircle(Color(0x44121218), r, c)
+                            for (i in 0 until 44) {
                                 val a = (i * 137.5f) * (PI / 180.0)
-                                val d = r * (0.28f + (i % 10) * 0.066f)
+                                val d = r * (0.24f + (i % 10) * 0.070f)
                                 drawCircle(
                                     Color.White.copy(alpha = 0.36f),
                                     2.2f,
@@ -309,21 +293,21 @@ fun BounzeOversizedVinylDeckStage(
                         }
                         BounzeVinylPressingMode.PINWHEEL -> {
                             for (sector in 0 until 8 step 2) {
-                                drawArc(accentRaw.copy(alpha = 0.26f), sector * 45f, 45f, true, Offset.Zero, size)
+                                drawArc(accentRaw.copy(alpha = 0.24f), sector * 45f, 45f, true, Offset.Zero, size)
                             }
                         }
                         BounzeVinylPressingMode.TRICOLOR -> {
-                            drawArc(accentRaw.copy(alpha = 0.26f), 0f, 120f, true, Offset.Zero, size)
-                            drawArc(Color.White.copy(alpha = 0.16f), 120f, 120f, true, Offset.Zero, size)
-                            drawArc(Color.Black.copy(alpha = 0.34f), 240f, 120f, true, Offset.Zero, size)
+                            drawArc(accentRaw.copy(alpha = 0.24f), 0f, 120f, true, Offset.Zero, size)
+                            drawArc(Color.White.copy(alpha = 0.14f), 120f, 120f, true, Offset.Zero, size)
+                            drawArc(Color.Black.copy(alpha = 0.30f), 240f, 120f, true, Offset.Zero, size)
                         }
                         BounzeVinylPressingMode.PICTURE -> Unit
                     }
 
-                    for (i in 1..26) {
-                        val frac = 0.30f + (i / 26f) * 0.67f
+                    for (i in 1..28) {
+                        val frac = 0.26f + (i / 28f) * 0.71f
                         drawCircle(
-                            color = if (i % 3 == 0) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.24f),
+                            color = if (i % 3 == 0) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.22f),
                             radius = r * frac,
                             center = c,
                             style = Stroke(width = 1.2f)
@@ -332,15 +316,15 @@ fun BounzeOversizedVinylDeckStage(
 
                     drawCircle(
                         brush = Brush.sweepGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent, Color.White.copy(alpha = 0.11f), Color.Transparent),
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.17f), Color.Transparent, Color.White.copy(alpha = 0.12f), Color.Transparent),
                             center = c
                         ),
                         radius = r,
                         center = c
                     )
-                    drawCircle(Color.Black.copy(alpha = 0.58f), r * 0.992f, c, style = Stroke(width = 7f))
-                    drawCircle(Color(0xFF151519), r * 0.078f, c)
-                    drawCircle(Color(0xFFECEAE4), r * 0.026f, c)
+                    drawCircle(Color.Black.copy(alpha = 0.62f), r * 0.992f, c, style = Stroke(width = 7f))
+                    drawCircle(Color(0xFF141418), r * 0.082f, c)
+                    drawCircle(Color(0xFFECEAE4), r * 0.028f, c)
                 }
             }
         }
@@ -348,46 +332,44 @@ fun BounzeOversizedVinylDeckStage(
         Canvas(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 6.dp)
-                .width(126.dp)
-                .height(290.dp)
+                .fillMaxSize()
         ) {
-            val pivot = Offset(size.width * 0.72f, size.height * 0.14f)
+            val pivot = Offset(size.width * 0.87f, size.height * 0.15f)
 
             drawRoundRect(
-                color = Color(0xCC121216),
-                topLeft = Offset(pivot.x - 34f, pivot.y - 38f),
-                size = Size(68f, 112f),
-                cornerRadius = CornerRadius(34f, 34f)
+                color = Color(0xCC111116),
+                topLeft = Offset(pivot.x - 28f, pivot.y - 32f),
+                size = Size(56f, 94f),
+                cornerRadius = CornerRadius(28f, 28f)
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Color(0xFFF5F5F8), Color(0xFFB4B6BE), Color(0xFF565963)),
+                    listOf(Color(0xFFF7F7FA), Color(0xFFB5B8C2), Color(0xFF565A65)),
                     center = pivot,
-                    radius = 28f
+                    radius = 24f
                 ),
-                radius = 26f,
+                radius = 22f,
                 center = pivot
             )
-            drawCircle(Color(0xFF282A30), 8f, pivot)
+            drawCircle(Color(0xFF23252C), 7f, pivot)
 
             rotate(degrees = tonearmAngle, pivot = pivot) {
                 drawRoundRect(
-                    brush = Brush.horizontalGradient(listOf(Color(0xFFB5B8C0), Color(0xFFF7F7FA), Color(0xFF838792))),
-                    topLeft = Offset(pivot.x - 10f, pivot.y - 44f),
-                    size = Size(26f, 34f),
-                    cornerRadius = CornerRadius(7f, 7f)
+                    brush = Brush.horizontalGradient(listOf(Color(0xFFB4B7C0), Color(0xFFF8F8FB), Color(0xFF818590))),
+                    topLeft = Offset(pivot.x - 10f, pivot.y - 38f),
+                    size = Size(22f, 28f),
+                    cornerRadius = CornerRadius(6f, 6f)
                 )
 
-                val elbow = Offset(pivot.x - 8f, size.height * 0.72f)
-                val tip = Offset(pivot.x - 40f, size.height * 0.87f)
+                val elbow = Offset(pivot.x - size.width * 0.04f, size.height * 0.61f)
+                val tip = Offset(pivot.x - size.width * 0.17f, size.height * 0.74f)
 
                 val shadowPath = Path().apply {
                     moveTo(pivot.x + 5f, pivot.y + 7f)
                     lineTo(elbow.x + 5f, elbow.y + 7f)
                     lineTo(tip.x + 5f, tip.y + 7f)
                 }
-                drawPath(shadowPath, Color.Black.copy(alpha = 0.42f), style = Stroke(width = 14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(shadowPath, Color.Black.copy(alpha = 0.44f), style = Stroke(width = 13f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
                 val armPath = Path().apply {
                     moveTo(pivot.x, pivot.y)
@@ -396,90 +378,87 @@ fun BounzeOversizedVinylDeckStage(
                 }
                 drawPath(
                     path = armPath,
-                    brush = Brush.horizontalGradient(listOf(Color(0xFFD0D3DA), Color(0xFFFFFFFF), Color(0xFF9EA2AD))),
-                    style = Stroke(width = 10f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    brush = Brush.horizontalGradient(listOf(Color(0xFFD2D5DC), Color(0xFFFFFFFF), Color(0xFF9EA2AD))),
+                    style = Stroke(width = 9.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
                 val head = Path().apply {
-                    moveTo(elbow.x - 12f, elbow.y + 20f)
-                    lineTo(tip.x + 7f, tip.y - 16f)
-                    lineTo(tip.x - 10f, tip.y + 16f)
-                    lineTo(tip.x - 32f, tip.y + 6f)
+                    moveTo(elbow.x - 8f, elbow.y + 18f)
+                    lineTo(tip.x + 12f, tip.y - 12f)
+                    lineTo(tip.x - 6f, tip.y + 18f)
+                    lineTo(tip.x - 28f, tip.y + 8f)
                     close()
                 }
-                drawPath(head, Color(0xFF17171B))
-                drawPath(head, Color(0xFF3E404A), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
-                drawCircle(Color(0xFFEAECEF), 2.8f, Offset(tip.x - 5f, tip.y - 1f))
-                drawCircle(Color(0xFFEAECEF), 2.8f, Offset(tip.x - 14f, tip.y + 4f))
+                drawPath(head, Color(0xFF15151A))
+                drawPath(head, Color(0xFF424550), style = Stroke(width = 2.2f, join = StrokeJoin.Round))
+                drawCircle(Color(0xFFEAECEF), 2.8f, Offset(tip.x - 4f, tip.y + 1f))
+                drawCircle(Color(0xFFEAECEF), 2.8f, Offset(tip.x - 13f, tip.y + 6f))
 
                 val hook = Path().apply {
-                    moveTo(tip.x - 20f, tip.y + 10f)
-                    quadraticTo(tip.x - 38f, tip.y + 14f, tip.x - 44f, tip.y + 29f)
+                    moveTo(tip.x - 16f, tip.y + 10f)
+                    quadraticTo(tip.x - 32f, tip.y + 14f, tip.x - 38f, tip.y + 27f)
                 }
-                drawPath(hook, Color(0xFFE4E6EB), style = Stroke(width = 4f, cap = StrokeCap.Round))
+                drawPath(hook, Color(0xFFE4E6EB), style = Stroke(width = 3.8f, cap = StrokeCap.Round))
             }
         }
 
-        Column(
+        Box(
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(listOf(Color.Transparent, deepWash.copy(alpha = 0.92f), Color(0xF0141114)))
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onTapOpenLyrics)
-                    .padding(vertical = 3.dp)
-            ) {
-                BounzeMusicNoteVector(fgPrimary.copy(alpha = 0.88f))
-                Spacer(modifier = Modifier.width(7.dp))
-                Text(
-                    text = activeLyricLine.ifBlank { "Just the groove for now" },
-                    color = fgPrimary.copy(alpha = 0.88f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    telemetryParts.take(4).forEachIndexed { idx, item ->
-                        if (idx > 0) {
-                            Spacer(modifier = Modifier.width(5.dp))
-                            BounzeSmallDot(fgMuted)
-                            Spacer(modifier = Modifier.width(5.dp))
-                        }
-                        Text(
-                            text = item,
-                            color = fgMuted,
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                .align(Alignment.TopStart)
+                .padding(12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xCC111114))
+                .border(1.5.dp, Color(0xFFFAF9F6).copy(alpha = 0.25f), RoundedCornerShape(50))
+                .clickable {
+                    val all = BounzeVinylPressingMode.values()
+                    pressing = all[(pressing.ordinal + 1) % all.size]
                 }
-                if (isLossless || isHiRes) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BounzeWaveIcon(accentRaw)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isHiRes) "Hi-Res" else "Lossless",
-                            color = accentRaw,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = pressing.shortLabel,
+                color = accentRaw,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE0111116))))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                telemetryParts.take(4).forEachIndexed { idx, item ->
+                    if (idx > 0) {
+                        Spacer(modifier = Modifier.width(5.dp))
+                        BounzeSmallDot(fgMuted)
+                        Spacer(modifier = Modifier.width(5.dp))
                     }
+                    Text(
+                        text = item,
+                        color = fgPrimary.copy(alpha = 0.88f),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            if (isLossless || isHiRes) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BounzeWaveIcon(accentRaw)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isHiRes) "Hi-Res" else "Lossless",
+                        color = accentRaw,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
                 }
             }
         }
@@ -498,52 +477,32 @@ fun BounzeLpPhotoStage(
 ) {
     val titleText = (track?.title)?.toString().orEmpty().ifBlank { "Now Playing" }
     val artistText = (track?.artist)?.toString().orEmpty()
-    val albumText = (track?.album)?.toString().orEmpty()
     val coverModel: Any? = track?.artUri
     val (baseWash, accentRaw) = remember(titleText, artistText) {
         bounzeSeedPalette("$titleText|$artistText")
     }
     val deepWash = Color(
-        red = (baseWash.red * 0.56f).coerceIn(0.10f, 0.34f),
-        green = (baseWash.green * 0.56f).coerceIn(0.10f, 0.36f),
-        blue = (baseWash.blue * 0.56f).coerceIn(0.12f, 0.38f),
+        red = (baseWash.red * 0.48f).coerceIn(0.08f, 0.28f),
+        green = (baseWash.green * 0.48f).coerceIn(0.08f, 0.28f),
+        blue = (baseWash.blue * 0.50f).coerceIn(0.10f, 0.30f),
         alpha = 1f
     )
     val fgPrimary = remember(deepWash) { bounzeReadableOn(deepWash) }
     val (telemetryParts, isLossless, isHiRes) = remember(track) { bounzeExtractTelemetryParts(track) }
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(22.dp))
             .background(deepWash)
             .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
+            .clickable(onClick = onTapOpenLyrics)
     ) {
-        val artHeight = maxHeight * 0.72f
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(artHeight)
-        ) {
-            BounzeStageCoverArt(
-                model = coverModel,
-                fallbackColor = baseWash,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            0.52f to Color.Transparent,
-                            0.82f to baseWash.copy(alpha = 0.72f),
-                            1.0f to deepWash
-                        )
-                    )
-            )
-        }
+        BounzeStageCoverArt(
+            model = coverModel,
+            fallbackColor = baseWash,
+            modifier = Modifier.fillMaxSize()
+        )
 
         Box(
             modifier = Modifier
@@ -551,9 +510,9 @@ fun BounzeLpPhotoStage(
                 .background(
                     Brush.verticalGradient(
                         0.0f to Color.Transparent,
-                        0.58f to Color.Transparent,
-                        0.84f to deepWash.copy(alpha = 0.88f),
-                        1.0f to Color(0xFF171A1E)
+                        0.60f to Color.Transparent,
+                        0.84f to deepWash.copy(alpha = 0.78f),
+                        1.0f to deepWash.copy(alpha = 0.96f)
                     )
                 )
         )
@@ -563,7 +522,7 @@ fun BounzeLpPhotoStage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -573,20 +532,19 @@ fun BounzeLpPhotoStage(
                 telemetryParts.take(4).forEachIndexed { idx, item ->
                     if (idx > 0) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        BounzeSmallDot(fgPrimary.copy(alpha = 0.75f))
+                        BounzeSmallDot(fgPrimary.copy(alpha = 0.78f))
                         Spacer(modifier = Modifier.width(6.dp))
                     }
                     Text(
                         text = item,
-                        color = fgPrimary.copy(alpha = 0.88f),
+                        color = fgPrimary.copy(alpha = 0.92f),
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
                 }
             }
-
             if (isLossless || isHiRes) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -594,51 +552,12 @@ fun BounzeLpPhotoStage(
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = if (isHiRes) "Hi-Res Lossless" else "Lossless",
-                        color = fgPrimary.copy(alpha = 0.92f),
+                        color = accentRaw,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = titleText,
-                    color = accentRaw,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (artistText.isNotBlank()) {
-                    Text(
-                        text = if (albumText.isNotBlank()) "$artistText" else artistText,
-                        color = accentRaw.copy(alpha = 0.85f),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = activeLyricLine.ifBlank { "Just the groove for now" },
-                color = fgPrimary.copy(alpha = 0.90f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onTapOpenLyrics)
-                    .padding(vertical = 2.dp)
-            )
         }
     }
 }
@@ -675,8 +594,9 @@ fun BounzeCurvedArcCoverStage(
             .clip(RoundedCornerShape(22.dp))
             .background(Brush.verticalGradient(listOf(baseWash.copy(alpha = 0.65f), deepWash, Color(0xFF151215))))
             .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
+            .clickable(onClick = onTapOpenLyrics)
     ) {
-        val arcHeight = maxHeight * 0.56f
+        val arcHeight = maxHeight * 0.66f
 
         Box(
             modifier = Modifier
@@ -725,7 +645,7 @@ fun BounzeCurvedArcCoverStage(
             }
             Text(
                 text = bounzeFormatTime(positionMs),
-                color = fgPrimary.copy(alpha = 0.82f),
+                color = fgPrimary.copy(alpha = 0.85f),
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
@@ -734,7 +654,7 @@ fun BounzeCurvedArcCoverStage(
             )
             Text(
                 text = bounzeFormatTime(durationMs),
-                color = fgPrimary.copy(alpha = 0.82f),
+                color = fgPrimary.copy(alpha = 0.85f),
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
@@ -747,33 +667,22 @@ fun BounzeCurvedArcCoverStage(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .clickable(onClick = onTapOpenLyrics)
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Text(
-                text = activeLyricLine.ifBlank { "Just the groove for now" },
-                color = fgPrimary,
-                fontSize = 20.sp,
-                lineHeight = 27.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
                 text = titleText,
-                color = fgPrimary.copy(alpha = 0.92f),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                color = fgPrimary,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (artistText.isNotBlank()) {
                 Text(
                     text = artistText,
-                    color = fgPrimary.copy(alpha = 0.68f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = fgPrimary.copy(alpha = 0.74f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -795,23 +704,179 @@ fun BounzeTurntableSkinUpgrade(
     onTogglePlay: () -> Unit,
     onSpeedChange: (Float) -> Unit
 ) {
+    val titleText = (track?.title)?.toString().orEmpty()
+    val artistText = (track?.artist)?.toString().orEmpty()
+    val coverModel: Any? = track?.artUri
+    val (accentVinyl, highlightColor) = remember(titleText, artistText) {
+        bounzeSeedPalette("$titleText|$artistText")
+    }
+    var colorVinyl by remember { mutableStateOf(false) }
+    var spinAngle by remember { mutableStateOf(0f) }
+
+    LaunchedEffect(isPlaying, playbackSpeed, reducedMotion) {
+        var lastNs = 0L
+        while (isPlaying && !reducedMotion) {
+            withFrameNanos { nowNs ->
+                if (lastNs != 0L) {
+                    val dt = (nowNs - lastNs) / 1_000_000_000f
+                    spinAngle = (spinAngle + dt * 66f * playbackSpeed.coerceIn(0.5f, 2f)) % 360f
+                }
+                lastNs = nowNs
+            }
+        }
+    }
+
     val playFrac = (positionMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
+    val armAngle by animateFloatAsState(
+        targetValue = if (isPlaying) 24f + playFrac * 18f else 3f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 200f),
+        label = "classic_turntable_arm"
+    )
+
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        BounzeOversizedVinylDeckStage(
-            track = track,
-            isPlaying = isPlaying,
-            progressFraction = playFrac,
-            activeLyricLine = activeLyricLine,
-            playbackSpeed = playbackSpeed,
-            reducedMotion = reducedMotion,
-            onTapOpenLyrics = onTogglePlay,
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(355.dp)
-        )
+                .height(322.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFF22232B), Color(0xFF14151B)))
+                )
+                .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
+                .clickable(onClick = onTogglePlay)
+        ) {
+            val platterSize = minOf(maxWidth - 36.dp, 286.dp)
+            val labelSize = platterSize * 0.42f
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 12.dp)
+                    .size(platterSize)
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val r = size.minDimension / 2f
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    drawCircle(Color(0xFF0A0A0D), r, Offset(c.x + 4f, c.y + 6f))
+                    drawCircle(Color(0xFF3E414C), r, c)
+                    for (dot in 0 until 48) {
+                        val a = (dot * 7.5) * (PI / 180.0)
+                        val dx = c.x + (r * 0.965f * cos(a)).toFloat()
+                        val dy = c.y + (r * 0.965f * sin(a)).toFloat()
+                        drawCircle(Color(0xFFD5D8E0), 2f, Offset(dx, dy))
+                    }
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(platterSize * 0.93f)
+                        .graphicsLayer { rotationZ = spinAngle }
+                        .clip(CircleShape)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val r = size.minDimension / 2f
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        val vinylBase = if (colorVinyl) accentVinyl else Color(0xFF111115)
+                        drawCircle(vinylBase, r, c)
+                        for (g in 1..22) {
+                            val frac = 0.44f + (g / 22f) * 0.53f
+                            drawCircle(
+                                color = if (g % 3 == 0) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.42f),
+                                radius = r * frac,
+                                center = c,
+                                style = Stroke(1.3f)
+                            )
+                        }
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.20f), Color.Transparent, Color.White.copy(alpha = 0.14f), Color.Transparent),
+                                center = c
+                            ),
+                            radius = r,
+                            center = c
+                        )
+                    }
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(labelSize)
+                            .clip(CircleShape)
+                            .border(2.5.dp, Color(0xFF111114), CircleShape)
+                    ) {
+                        BounzeStageCoverArt(
+                            model = coverModel,
+                            fallbackColor = accentVinyl,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Canvas(modifier = Modifier.size(22.dp)) {
+                            drawCircle(Color(0xFF121216), size.minDimension / 2f)
+                            drawCircle(Color(0xFFFAF9F6), size.minDimension * 0.26f)
+                        }
+                    }
+                }
+            }
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val pivot = Offset(size.width * 0.88f, size.height * 0.19f)
+                drawCircle(Color(0xFF0C0C10), 26f, Offset(pivot.x + 3f, pivot.y + 4f))
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(Color(0xFFF3F4F8), Color(0xFF9EA3B0), Color(0xFF454954)), pivot, 26f),
+                    radius = 24f,
+                    center = pivot
+                )
+                drawCircle(Color(0xFF1E2028), 8f, pivot)
+
+                rotate(degrees = armAngle, pivot = pivot) {
+                    val bend = Offset(pivot.x - size.width * 0.03f, size.height * 0.62f)
+                    val stylus = Offset(pivot.x - size.width * 0.16f, size.height * 0.77f)
+
+                    val arm = Path().apply {
+                        moveTo(pivot.x, pivot.y)
+                        quadraticTo(pivot.x + 12f, size.height * 0.42f, bend.x, bend.y)
+                        lineTo(stylus.x, stylus.y)
+                    }
+                    drawPath(arm, Color.Black.copy(alpha = 0.45f), style = Stroke(12f, cap = StrokeCap.Round))
+                    drawPath(
+                        arm,
+                        Brush.horizontalGradient(listOf(Color(0xFFC9CDD6), Color(0xFFFFFFFF), Color(0xFF8C919E))),
+                        style = Stroke(8.5f, cap = StrokeCap.Round)
+                    )
+                    drawRoundRect(
+                        color = Color(0xFF141418),
+                        topLeft = Offset(stylus.x - 16f, stylus.y - 6f),
+                        size = Size(24f, 30f),
+                        cornerRadius = CornerRadius(5f, 5f)
+                    )
+                    drawCircle(highlightColor, 3.5f, Offset(stylus.x - 4f, stylus.y + 18f))
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (colorVinyl) highlightColor else Color(0xFF282934))
+                    .border(2.dp, Color(0xFF111114), RoundedCornerShape(50))
+                    .clickable { colorVinyl = !colorVinyl }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = if (colorVinyl) "COLOR LP" else "180G BLACK",
+                    color = if (colorVinyl) Color(0xFF111114) else Color(0xFFFAF9F6),
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Black
+                )
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

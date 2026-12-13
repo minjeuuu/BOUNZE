@@ -51,18 +51,27 @@ private data class TimedCacheBox<T>(
 object BounzeArtistLogoAndDossierEngine {
 
     private const val POSITIVE_TTL_MS = 30L * 24L * 60L * 60L * 1000L
-    private const val NEGATIVE_TTL_MS = 7L * 24L * 60L * 60L * 1000L
-    private const val USER_AGENT = "Bounze/1.1.0 (Android; https://github.com/minjeuuu/BOUNZE)"
+    private const val NEGATIVE_TTL_MS = 24L * 60L * 60L * 1000L
+    private const val BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+    private const val API_UA = "Bounze/1.1.0 (Android; https://github.com/minjeuuu/BOUNZE)"
 
     private val brandingCache = ConcurrentHashMap<String, TimedCacheBox<ArtistBrandingAssets>>()
     private val dossierCache = ConcurrentHashMap<String, TimedCacheBox<AlbumEditorialDossier>>()
 
-    private val htmlTagRegex = Regex("""<[^>]+>""")
-    private val wikiCitationRegex = Regex("""\[\d+]""")
-    private val lastFmFooterRegex = Regex("""Read more on Last\.fm.*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val whitespaceRegex = Regex("""\s+""")
+    private val htmlTagRegex = Regex("<[^>]+>")
+    private val wikiCitationRegex = Regex("\\[\\d+]")
+    private val lastFmFooterRegex = Regex("Read more on Last\\.fm.*$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val whitespaceRegex = Regex("\\s+")
+    private val serializedServerDataRegex = Regex(
+        "<script[^>]*id=[\"']serialized-server-data[\"'][^>]*>(.*?)</script>",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+    private val directBrandLogoRegex = Regex(
+        "\"(?:brandLogo|artistLogo|logoArtwork|wordmark|logo)\"\\s*:\\s*\\{[^}]{0,400}\"url\"\\s*:\\s*\"(https?:\\/\\/[^\"]+mzstatic\\.com[^\"]+)\"",
+        RegexOption.IGNORE_CASE
+    )
     private val persistentCdnRegex = Regex(
-        """https?://(?:is\d+-ssl\.mzstatic\.com/image/thumb/[^\s"'<>]+|f4\.bcbits\.com/img/a\d+_\d+\.(?:jpg|png)|i\.scdn\.co/image/[A-Za-z0-9]+)""",
+        "https?://(?:is\\d+-ssl\\.mzstatic\\.com/image/thumb/[^\\s\"'<>]+|f4\\.bcbits\\.com/img/a\\d+_\\d+\\.(?:jpg|png)|i\\.scdn\\.co/image/[A-Za-z0-9]+)",
         RegexOption.IGNORE_CASE
     )
 
@@ -72,7 +81,8 @@ object BounzeArtistLogoAndDossierEngine {
         wikidataQid: String? = null,
         fanartApiKey: String? = null
     ): ArtistBrandingAssets = withContext(Dispatchers.IO) {
-        val key = "${artistName.lowercase().trim()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
+        val cleanName = artistName.trim()
+        val key = "${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
         val now = System.currentTimeMillis()
         brandingCache[key]?.let { box ->
             if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
@@ -85,7 +95,16 @@ object BounzeArtistLogoAndDossierEngine {
         var backdropUrl: String? = null
         var bannerUrl: String? = null
 
-        if (!mbid.isNullOrBlank() && !fanartApiKey.isNullOrBlank()) {
+        val appleResult = resolveAppleMusicArtistBrandAssets(cleanName)
+        if (appleResult.first != null) {
+            logoUrl = appleResult.first
+            logoSource = "Apple Music"
+        }
+        if (appleResult.second != null) {
+            backdropUrl = appleResult.second
+        }
+
+        if (logoUrl == null && !mbid.isNullOrBlank() && !fanartApiKey.isNullOrBlank()) {
             val fanartJson = httpGet("https://webservice.fanart.tv/v3.2/music/$mbid?api_key=${enc(fanartApiKey)}")
             if (fanartJson != null) {
                 runCatching {
@@ -96,8 +115,8 @@ object BounzeArtistLogoAndDossierEngine {
                         logoUrl = hdLogo
                         logoSource = "Fanart.tv"
                     }
-                    backdropUrl = firstUrlFromArray(root.optJSONArray("artistbackground"))
-                    bannerUrl = firstUrlFromArray(root.optJSONArray("musicbanner"))
+                    if (backdropUrl == null) backdropUrl = firstUrlFromArray(root.optJSONArray("artistbackground"))
+                    if (bannerUrl == null) bannerUrl = firstUrlFromArray(root.optJSONArray("musicbanner"))
                 }
             }
         }
@@ -106,10 +125,9 @@ object BounzeArtistLogoAndDossierEngine {
             val adbUrl = if (!mbid.isNullOrBlank()) {
                 "https://www.theaudiodb.com/api/v1/json/2/artist-mb.php?i=${enc(mbid)}"
             } else {
-                "https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(artistName)}"
+                "https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(cleanName)}"
             }
-            val adbJson = httpGet(adbUrl)
-            if (adbJson != null) {
+            httpGet(adbUrl)?.let { adbJson ->
                 runCatching {
                     val artists = JSONObject(adbJson).optJSONArray("artists")
                     if (artists != null && artists.length() > 0) {
@@ -131,15 +149,14 @@ object BounzeArtistLogoAndDossierEngine {
             }
         }
 
-        val resolvedQid = wikidataQid ?: findWikidataQidByName(artistName)
+        val resolvedQid = wikidataQid ?: findWikidataQidByName(cleanName)
         if (!resolvedQid.isNullOrBlank()) {
-            val entityJson = httpGet("https://www.wikidata.org/wiki/Special:EntityData/$resolvedQid.json")
-            if (entityJson != null) {
+            httpGet("https://www.wikidata.org/wiki/Special:EntityData/$resolvedQid.json")?.let { entityJson ->
                 runCatching {
-                    val entity = JSONObject(entityJson)
+                    val claims = JSONObject(entityJson)
                         .optJSONObject("entities")
                         ?.optJSONObject(resolvedQid)
-                    val claims = entity?.optJSONObject("claims")
+                        ?.optJSONObject("claims")
                     if (logoUrl == null) {
                         val p154 = extractWikidataStringClaim(claims, "P154")
                         if (!p154.isNullOrBlank()) {
@@ -163,7 +180,7 @@ object BounzeArtistLogoAndDossierEngine {
         }
 
         val result = ArtistBrandingAssets(
-            artistName = artistName,
+            artistName = cleanName,
             mbid = mbid,
             wikidataQid = resolvedQid,
             officialLogoUrl = logoUrl,
@@ -178,6 +195,126 @@ object BounzeArtistLogoAndDossierEngine {
         result
     }
 
+    private fun resolveAppleMusicArtistBrandAssets(artistName: String): Pair<String?, String?> {
+        val artistUrl = findAppleMusicArtistPageUrl(artistName) ?: return null to null
+        val html = httpGet(artistUrl, useBrowserUa = true) ?: return null to null
+
+        var foundLogo: String? = null
+        var foundHero: String? = null
+
+        val scriptMatch = serializedServerDataRegex.find(html)
+        if (scriptMatch != null) {
+            val jsonText = scriptMatch.groupValues[1].trim()
+            runCatching {
+                val root: Any = if (jsonText.startsWith("[")) JSONArray(jsonText) else JSONObject(jsonText)
+                val collector = mutableMapOf<String, String>()
+                scanAppleJsonForArtwork(root, collector)
+                foundLogo = collector["brandLogo"]
+                    ?: collector["artistLogo"]
+                    ?: collector["logoArtwork"]
+                    ?: collector["wordmark"]
+                    ?: collector["logo"]
+                foundHero = collector["bannerUber"]
+                    ?: collector["centeredFullscreenBackground"]
+                    ?: collector["storeFlowcase"]
+            }
+        }
+
+        if (foundLogo == null) {
+            directBrandLogoRegex.find(html)?.let { m ->
+                val raw = m.groupValues[1].replace("\\/", "/")
+                foundLogo = materializeAppleArtworkTemplate(raw, 1200, 400, forcePng = true)
+            }
+        }
+
+        return foundLogo to foundHero
+    }
+
+    private fun findAppleMusicArtistPageUrl(artistName: String): String? {
+        val storefronts = listOf("us", "gb", "ph", "jp", "kr")
+        for (sf in storefronts) {
+            val body = httpGet("https://itunes.apple.com/search?term=${enc(artistName)}&country=$sf&entity=musicArtist&limit=6")
+                ?: continue
+            val matched = runCatching {
+                val results = JSONObject(body).optJSONArray("results") ?: return@runCatching null
+                val targetNorm = artistName.lowercase().replace(Regex("[^a-z0-9]"), "")
+                var fallbackLink: String? = null
+                for (i in 0 until results.length()) {
+                    val obj = results.getJSONObject(i)
+                    val name = obj.optString("artistName")
+                    val link = obj.optString("artistLinkUrl").substringBefore("?")
+                    if (!link.startsWith("https://music.apple.com/")) continue
+                    val norm = name.lowercase().replace(Regex("[^a-z0-9]"), "")
+                    if (norm == targetNorm) return@runCatching link
+                    if (fallbackLink == null && (norm.contains(targetNorm) || targetNorm.contains(norm))) {
+                        fallbackLink = link
+                    }
+                }
+                fallbackLink
+            }.getOrNull()
+            if (matched != null) return matched
+        }
+        return null
+    }
+
+    private fun scanAppleJsonForArtwork(node: Any?, out: MutableMap<String, String>, depth: Int = 0) {
+        if (node == null || depth > 18) return
+        val logoKeys = setOf("brandLogo", "artistLogo", "logoArtwork", "wordmark", "logo")
+        val heroKeys = setOf("bannerUber", "centeredFullscreenBackground", "storeFlowcase")
+        when (node) {
+            is JSONObject -> {
+                val keys = node.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = node.opt(k)
+                    if (k in logoKeys && !out.containsKey(k)) {
+                        extractArtworkUrlFromNode(v, forcePng = true)?.let { out[k] = it }
+                    } else if (k in heroKeys && !out.containsKey(k)) {
+                        extractArtworkUrlFromNode(v, forcePng = false)?.let { out[k] = it }
+                    }
+                    if (v is JSONObject || v is JSONArray) {
+                        scanAppleJsonForArtwork(v, out, depth + 1)
+                    }
+                }
+            }
+            is JSONArray -> {
+                for (i in 0 until node.length()) {
+                    scanAppleJsonForArtwork(node.opt(i), out, depth + 1)
+                }
+            }
+        }
+    }
+
+    private fun extractArtworkUrlFromNode(node: Any?, forcePng: Boolean): String? {
+        if (node is String && node.contains("mzstatic.com")) {
+            return materializeAppleArtworkTemplate(node, 1200, 480, forcePng)
+        }
+        if (node is JSONObject) {
+            val rawUrl = node.optString("url").ifBlank { node.optString("template") }
+            if (rawUrl.contains("mzstatic.com")) {
+                val w = node.optInt("width", if (forcePng) 1200 else 2400).coerceIn(400, 2400)
+                val h = node.optInt("height", if (forcePng) 480 else 1200).coerceIn(160, 2400)
+                return materializeAppleArtworkTemplate(rawUrl, w, h, forcePng)
+            }
+            node.optJSONObject("artwork")?.let { nested ->
+                return extractArtworkUrlFromNode(nested, forcePng)
+            }
+        }
+        return null
+    }
+
+    private fun materializeAppleArtworkTemplate(template: String, w: Int, h: Int, forcePng: Boolean): String {
+        var url = template.replace("\\/", "/").trim()
+        url = url.replace("{w}", w.toString())
+        url = url.replace("{h}", h.toString())
+        url = url.replace("{f}", if (forcePng) "png" else "jpg")
+        url = url.replace("{c}", if (forcePng) "sr" else "bb")
+        if (forcePng && url.endsWith(".jpg", ignoreCase = true)) {
+            url = url.substring(0, url.length - 4) + ".png"
+        }
+        return url
+    }
+
     suspend fun resolveAlbumEditorialDossier(
         albumTitle: String,
         artistName: String,
@@ -188,12 +325,7 @@ object BounzeArtistLogoAndDossierEngine {
     ): AlbumEditorialDossier = withContext(Dispatchers.IO) {
         val cleanLocal = localDescription?.let { sanitizeEditorialText(it) }?.takeIf { it.isNotBlank() }
         if (cleanLocal != null) {
-            return@withContext AlbumEditorialDossier(
-                albumTitle = albumTitle,
-                artistName = artistName,
-                description = cleanLocal,
-                sourceAttribution = "Local Notes"
-            )
+            return@withContext AlbumEditorialDossier(albumTitle, artistName, cleanLocal, "Local Notes")
         }
 
         val key = "${artistName.lowercase().trim()}|${albumTitle.lowercase().trim()}|$languageCode"
@@ -234,21 +366,18 @@ object BounzeArtistLogoAndDossierEngine {
                     }
                     releaseYear = obj.optString("intYearReleased").takeIf { it.isNotBlank() }
                     label = obj.optString("strLabel").takeIf { it.isNotBlank() }
-                    val g = obj.optString("strGenre").takeIf { it.isNotBlank() }
-                    if (g != null) genres = listOf(g)
+                    obj.optString("strGenre").takeIf { it.isNotBlank() }?.let { genres = listOf(it) }
                 }
             }
         }
 
         if (description == null) {
             val wikiLang = languageCode.lowercase().take(2).ifBlank { "en" }
-            val wikiTitle = enc("${albumTitle.trim()} (album)")
-            val wikiJson = httpGet("https://$wikiLang.wikipedia.org/api/rest_v1/page/summary/$wikiTitle")
+            val wikiJson = httpGet("https://$wikiLang.wikipedia.org/api/rest_v1/page/summary/${enc("${albumTitle.trim()} (album)")}")
                 ?: httpGet("https://$wikiLang.wikipedia.org/api/rest_v1/page/summary/${enc(albumTitle.trim())}")
             if (wikiJson != null) {
                 runCatching {
-                    val obj = JSONObject(wikiJson)
-                    val extract = sanitizeEditorialText(obj.optString("extract"))
+                    val extract = sanitizeEditorialText(JSONObject(wikiJson).optString("extract"))
                     if (extract.length >= 30 && extract.contains(artistName, ignoreCase = true)) {
                         description = extract
                         source = "Wikipedia"
@@ -261,45 +390,14 @@ object BounzeArtistLogoAndDossierEngine {
             val lfmUrl = "https://ws.audioscrobbler.com/2.0/?method=album.getinfo&api_key=${enc(lastFmApiKey)}&artist=${enc(artistName)}&album=${enc(albumTitle)}&format=json"
             httpGet(lfmUrl)?.let { body ->
                 runCatching {
-                    val summary = JSONObject(body)
-                        .optJSONObject("album")
-                        ?.optJSONObject("wiki")
-                        ?.optString("summary")
-                        .orEmpty()
-                    val clean = sanitizeEditorialText(summary)
+                    val clean = sanitizeEditorialText(
+                        JSONObject(body).optJSONObject("album")?.optJSONObject("wiki")?.optString("summary").orEmpty()
+                    )
                     if (clean.length >= 24) {
                         description = clean
                         source = "Last.fm"
                     }
                 }
-            }
-        }
-
-        if (description == null && !releaseGroupMbid.isNullOrBlank()) {
-            httpGet("https://critiquebrainz.org/ws/1/review/?entity_id=${enc(releaseGroupMbid)}&entity_type=release_group&limit=1")?.let { body ->
-                runCatching {
-                    val reviews = JSONObject(body).optJSONArray("reviews")
-                    if (reviews != null && reviews.length() > 0) {
-                        val text = sanitizeEditorialText(reviews.getJSONObject(0).optString("text"))
-                        if (text.length >= 30) {
-                            description = text
-                            source = "CritiqueBrainz"
-                        }
-                    }
-                }
-            }
-        }
-
-        if (description == null) {
-            val subdomain = when {
-                artistName.contains("R1SE", ignoreCase = true) -> "cpop"
-                albumTitle.contains("Junior Eurovision", ignoreCase = true) -> "junioreurovision"
-                else -> "kpop"
-            }
-            val fandomText = queryFandomWikiExtract(subdomain, albumTitle)
-            if (!fandomText.isNullOrBlank() && fandomText.length >= 24) {
-                description = fandomText
-                source = "Fandom Wiki"
             }
         }
 
@@ -338,49 +436,7 @@ object BounzeArtistLogoAndDossierEngine {
         }
 
     fun extractPersistentCdnArtUrls(archivedHtml: String): List<String> =
-        persistentCdnRegex.findAll(archivedHtml)
-            .map { it.value }
-            .distinct()
-            .toList()
-
-    suspend fun queryFandomWikiExtract(subdomain: String, pageTitle: String): String? = withContext(Dispatchers.IO) {
-        val url = "https://$subdomain.fandom.com/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=${enc(pageTitle)}&format=json"
-        val body = httpGet(url) ?: return@withContext null
-        runCatching {
-            val pages = JSONObject(body).optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching null
-            val keys = pages.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val page = pages.optJSONObject(k) ?: continue
-                val extract = sanitizeEditorialText(page.optString("extract"))
-                if (extract.isNotBlank()) return@runCatching extract
-            }
-            null
-        }.getOrNull()
-    }
-
-    suspend fun fetchGoogleSheetTrackerRows(sheetId: String): List<List<String>> = withContext(Dispatchers.IO) {
-        val url = "https://docs.google.com/spreadsheets/d/${enc(sheetId)}/gviz/tq?tqx=out:json"
-        val raw = httpGet(url) ?: return@withContext emptyList()
-        val start = raw.indexOf('{')
-        val end = raw.lastIndexOf('}')
-        if (start < 0 || end <= start) return@withContext emptyList()
-        runCatching {
-            val root = JSONObject(raw.substring(start, end + 1))
-            val rows = root.optJSONObject("table")?.optJSONArray("rows") ?: return@runCatching emptyList()
-            val parsed = mutableListOf<List<String>>()
-            for (i in 0 until rows.length()) {
-                val c = rows.optJSONObject(i)?.optJSONArray("c") ?: continue
-                val rowValues = mutableListOf<String>()
-                for (j in 0 until c.length()) {
-                    val cell = c.optJSONObject(j)
-                    rowValues.add(cell?.optString("v").orEmpty())
-                }
-                if (rowValues.any { it.isNotBlank() }) parsed.add(rowValues)
-            }
-            parsed
-        }.getOrDefault(emptyList())
-    }
+        persistentCdnRegex.findAll(archivedHtml).map { it.value }.distinct().toList()
 
     fun sanitizeEditorialText(raw: String): String {
         if (raw.isBlank()) return ""
@@ -414,15 +470,15 @@ object BounzeArtistLogoAndDossierEngine {
     }
 
     private fun findWikidataQidByName(artistName: String): String? {
-        val searchUrl = "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(artistName)}&language=en&limit=3&format=json"
-        val body = httpGet(searchUrl) ?: return null
+        val body = httpGet("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(artistName)}&language=en&limit=3&format=json")
+            ?: return null
         return runCatching {
             val results = JSONObject(body).optJSONArray("search") ?: return@runCatching null
             for (i in 0 until results.length()) {
                 val item = results.getJSONObject(i)
                 val desc = item.optString("description").lowercase()
                 if (desc.contains("singer") || desc.contains("band") || desc.contains("group") ||
-                    desc.contains("musician") || desc.contains("rapper") || desc.contains("artist")
+                    desc.contains("musician") || desc.contains("artist")
                 ) {
                     return@runCatching item.optString("id").takeIf { it.startsWith("Q") }
                 }
@@ -443,8 +499,8 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun resolveWikimediaCommonsFileUrl(filename: String): String? {
         val title = if (filename.startsWith("File:", ignoreCase = true)) filename else "File:$filename"
-        val apiUrl = "https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&format=json"
-        val body = httpGet(apiUrl) ?: return null
+        val body = httpGet("https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&format=json")
+            ?: return null
         return runCatching {
             val pages = JSONObject(body).optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching null
             val keys = pages.keys()
@@ -462,15 +518,17 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
 
-    private fun httpGet(urlStr: String): String? {
+    private fun httpGet(urlStr: String, useBrowserUa: Boolean = false): String? {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 7000
-                readTimeout = 9000
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "application/json")
+                instanceFollowRedirects = true
+                connectTimeout = 8000
+                readTimeout = 10000
+                setRequestProperty("User-Agent", if (useBrowserUa) BROWSER_UA else API_UA)
+                setRequestProperty("Accept", if (useBrowserUa) "text/html,application/xhtml+xml" else "application/json")
+                setRequestProperty("Accept-Language", "en-US,en;q=0.9")
             }
             if (conn.responseCode in 200..299) {
                 BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
