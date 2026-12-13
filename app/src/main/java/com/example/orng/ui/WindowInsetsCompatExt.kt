@@ -82,7 +82,7 @@ data class WindowInsetMetrics(
 
 /**
  * Centralized Edge-to-Edge Window, Display Cutout, Keyboard, and System Bar manager
- * for Android 8–16 (API 26–36) ensuring zero top crop across OEM skins (Pixel, Samsung One UI,
+ * for Android 8-16 (API 26-36) ensuring zero top crop across OEM skins (Pixel, Samsung One UI,
  * Xiaomi HyperOS, OxygenOS, and ColorOS).
  */
 object BounzeWindowCompat {
@@ -161,7 +161,7 @@ object BounzeWindowCompat {
 
     /**
      * Applies Android 11+ (`fitInsetsTypes = 0`, `fitInsetsIgnoringVisibility = true`,
-     * `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) and Android 9–10 (`SHORT_EDGES`) cutout policies.
+     * `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) and Android 9-10 (`SHORT_EDGES`) cutout policies.
      */
     fun applyCutoutAndInsetPolicy(attrs: WindowManager.LayoutParams) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

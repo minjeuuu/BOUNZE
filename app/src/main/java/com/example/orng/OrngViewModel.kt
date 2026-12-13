@@ -438,10 +438,39 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch(safeCoroutineHandler) {
+            com.example.orng.audio.BounzeAudiophileEngine.pendingAutoEqApply.collect { req ->
+                if (req != null) {
+                    val (eqName, bands) = req
+                    prefs.update {
+                        it.copy(
+                            eqEnabled = true,
+                            eqPresetName = eqName,
+                            eqBandsJson = encodeFloatList(bands.take(10))
+                        )
+                    }
+                    com.example.orng.audio.BounzeAudiophileEngine.consumePendingAutoEq()
+                }
+            }
+        }
+
+        viewModelScope.launch(safeCoroutineHandler) {
             combine(playback, telemetry, settings, _isLyricsMode) { pb, tel, st, lyricsActive ->
                 Triple(pb, tel, st) to lyricsActive
             }.collect { (triple, lyricsActive) ->
                 val (pb, tel, st) = triple
+                if (pb.isPlaying) {
+                    com.example.orng.audio.BounzeAudiophileEngine.stepBeatGridAndHaptics(
+                        context = context,
+                        bpm = pb.currentTrack?.bpm?.takeIf { it > 0 } ?: 116,
+                        positionMs = pb.positionMs,
+                        telemetry = tel,
+                        isPlaying = true
+                    )
+                    val ab = com.example.orng.audio.BounzeAudiophileEngine.abLoop.value
+                    if (ab.active && ab.pointAMs >= 0L && ab.pointBMs > ab.pointAMs + 200L && pb.positionMs >= ab.pointBMs) {
+                        seekTo(ab.pointAMs)
+                    }
+                }
                 companionManager.onContextChanged(
                     isPlaying = pb.isPlaying,
                     telemetry = tel,
@@ -1012,7 +1041,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             .trim()
         val rawCandidates = mutableListOf<YtMusicItem>()
 
-        // 1. Primary: Official YouTube Music Radio Mix (`RDAMVM<videoId>`) — true similar-track autoplay queue
+        // 1. Primary: Official YouTube Music Radio Mix (`RDAMVM<videoId>`) | true similar-track autoplay queue
         if (seedVideoId.length == 11) {
             val (_, mixItems) = runCatching {
                 withTimeoutOrNull(5500L) {
@@ -1283,17 +1312,17 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                                         stopBackgroundPlaybackForVideo()
                                         _youtubeFallbackEvent.value = System.nanoTime() to vid
                                     } else {
-                                        showToast("Audio stream interrupted — tap Play to retry")
+                                        showToast("Audio stream interrupted | tap Play to retry")
                                     }
                                 }
                             } else if (StreamPlaybackModeController.isVideoTheaterActive) {
                                 stopBackgroundPlaybackForVideo()
                                 _youtubeFallbackEvent.value = System.nanoTime() to vid
                             } else {
-                                showToast("Audio stream unavailable right now — tap Retry or pick another track")
+                                showToast("Audio stream unavailable right now | tap Retry or pick another track")
                             }
                         } else if (cur.id.startsWith("stream_")) {
-                            showToast("Stream temporarily offline — try another station")
+                            showToast("Stream temporarily offline | try another station")
                         }
                     }
                 })
@@ -2045,7 +2074,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             id = stationObj.id,
             uriString = cleanUrl,
             title = stationObj.name,
-            artist = "LIVE RADIO · ${country.uppercase()}",
+            artist = "LIVE RADIO | ${country.uppercase()}",
             album = genre.ifBlank { "Online Stream" },
             genre = genre.ifBlank { "Radio" },
             durationMs = 0L,
@@ -2573,7 +2602,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 updateArtTintForTrack(ytTrack)
                 ensureOnlineLyricsForTrack(ytTrack)
                 autoEnrichTrackCreditsSilently(ytTrack)
-                showToast("Audio stream unavailable right now — tap Retry or Watch Video")
+                showToast("Audio stream unavailable right now | tap Retry or Watch Video")
             }
         }
     }
@@ -2654,7 +2683,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     removed++
                 }
             }
-            showToast(if (removed > 0) "Cleaned $removed duplicate or broken entries" else "Library is spotless — 0 duplicates found")
+            showToast(if (removed > 0) "Cleaned $removed duplicate or broken entries" else "Library is spotless | 0 duplicates found")
         }
     }
 
@@ -2707,7 +2736,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 showToast(if (downloadVideo) "Video saved offline: ${dl.title}" else "Audio saved offline: ${dl.title}")
             }.onFailure { err ->
-                showToast(err.message ?: "Download failed — check connection")
+                showToast(err.message ?: "Download failed | check connection")
             }
         }
     }
@@ -2744,7 +2773,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun playOfflineDownload(dl: OfflineDownloadItem, onReadyOpenPlayer: (videoMode: Boolean) -> Unit) {
         val file = File(dl.localPath)
         if (!file.exists()) {
-            showToast("Downloaded file missing — refreshing vault")
+            showToast("Downloaded file missing | refreshing vault")
             OfflineMediaDownloader.refreshDownloads(context)
             return
         }
@@ -3062,9 +3091,9 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 db.lyricsDao().upsertLyrics(existing.copy(translationText = ""))
                 _lyricsFetchStatus.value = _lyricsFetchStatus.value.copy(
                     isLoading = false,
-                    message = "English track · 1-line mode"
+                    message = "English track | 1-line mode"
                 )
-                showToast("English track — displaying 1-line lyrics")
+                showToast("English track | displaying 1-line lyrics")
                 return@launch
             }
 
@@ -3267,7 +3296,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 _importProgress.value = prog
             }
             _importProgress.value = null
-            _autoScanStatus.value = "Auto-synced · +${res.audioAdded} audio, +${res.lrcPaired} .lrc"
+            _autoScanStatus.value = "Auto-synced | +${res.audioAdded} audio, +${res.lrcPaired} .lrc"
             if (showFeedback || res.audioAdded > 0 || res.lrcPaired > 0) {
                 showToast("Auto-detected ${res.audioAdded} audio & ${res.lrcPaired} .lrc files")
             }
@@ -3294,7 +3323,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 _importProgress.value = prog
             }
             _importProgress.value = null
-            _autoScanStatus.value = "Folder synced · +$added tracks"
+            _autoScanStatus.value = "Folder synced | +$added tracks"
             showToast("Folder synced: $added added ($skipped skipped) & .lrc paired")
         }
     }
@@ -3311,7 +3340,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             val lrcPaired = importer.autoPairDeviceLrcFiles()
             _importProgress.value = null
-            _autoScanStatus.value = "Auto-synced · +$added audio, +$lrcPaired .lrc"
+            _autoScanStatus.value = "Auto-synced | +$added audio, +$lrcPaired .lrc"
             showToast("Detected $added tracks & paired $lrcPaired .lrc files ($skipped existing)")
         }
     }
@@ -3710,7 +3739,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     nowPlaying.youtubeVideoId.length == 11 -> {
                         val ytItem = YtMusicItem(
                             videoId = nowPlaying.youtubeVideoId,
-                            title = nowPlaying.title.ifBlank { "BOUNZE! Party Track" },
+                            title = nowPlaying.title.ifBlank { "BOUNZE! JAM Track" },
                             artist = nowPlaying.artist.ifBlank { "Party Host" },
                             album = nowPlaying.album,
                             durationSec = (nowPlaying.durationMs / 1000L).coerceAtLeast(0L),
@@ -3726,16 +3755,16 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         val partyTrack = TrackEntity(
                             id = partyTrackId,
                             uriString = streamUrl,
-                            title = nowPlaying.title.ifBlank { "BOUNZE! Party Live" },
+                            title = nowPlaying.title.ifBlank { "BOUNZE! JAM Live" },
                             artist = nowPlaying.artist.ifBlank { "Party Host" },
-                            album = nowPlaying.album.ifBlank { "BOUNZE! Party" },
+                            album = nowPlaying.album.ifBlank { "BOUNZE! JAM" },
                             durationMs = nowPlaying.durationMs,
                             codec = nowPlaying.audioExt.uppercase().ifBlank { "STREAM" },
                             sampleRateHz = 48000,
                             bitDepth = 16,
                             bitrateKbps = 320,
                             artUri = nowPlaying.artUri.ifBlank { null },
-                            folderLabel = "BOUNZE! Party"
+                            folderLabel = "BOUNZE! JAM"
                         )
                         if (!lrcText.isNullOrBlank()) {
                             db.lyricsDao().upsertLyrics(
@@ -3903,7 +3932,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         isLoading = false,
                         message = "Waiting for radio station to broadcast song title..."
                     )
-                    if (!silent) showToast("No song title broadcast yet — use Song Detector!")
+                    if (!silent) showToast("No song title broadcast yet | use Song Detector!")
                     return@launch
                 }
                 exact.title to exact.artist
@@ -3945,7 +3974,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     isLoading = false,
                     lastProviderUsed = result.provider,
                     message = "Loaded from ${result.provider.label}" +
-                        (if (result.isWordSynced) " · Word-Sync" else if (result.isSynced) " · Synced" else " · Plain")
+                        (if (result.isWordSynced) " | Word-Sync" else if (result.isSynced) " | Synced" else " | Plain")
                 )
                 if (!silent) showToast("Lyrics loaded from ${result.provider.label}")
                 pushWidgets()
@@ -3953,7 +3982,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 _lyricsFetchStatus.value = LyricsFetchStatus(
                     isLoading = false,
                     lastProviderUsed = null,
-                    message = "No lyrics found on ${provider.label} — try another provider or manual query"
+                    message = "No lyrics found on ${provider.label} | try another provider or manual query"
                 )
                 if (!silent) showToast("No lyrics matched on ${provider.label}")
             }
@@ -4353,7 +4382,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             title = t?.title ?: "No track loaded",
             artist = t?.artist ?: "Import music to start",
             isPlaying = pb.isPlaying,
-            techBadge = t?.technicalBadge ?: "Offline · Hi-Res Ready",
+            techBadge = t?.technicalBadge ?: "Offline | Hi-Res Ready",
             lyricCurrent = curLine,
             lyricNext = nextLine,
             buddyName = buddy,

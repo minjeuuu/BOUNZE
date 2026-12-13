@@ -399,7 +399,7 @@ object BounzeReplayStoryExporter {
         drawPill(canvas, leftHero.left + 28f, leftHero.top + 28f, "LISTENING TIME", PINK, INK, fonts, 22f)
         canvas.drawText("${data.totalMinutes}", leftHero.left + 30f, leftHero.top + 265f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.display; textSize = 132f })
         canvas.drawText("MINUTES SPUN", leftHero.left + 32f, leftHero.top + 332f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.headline; textSize = 36f; isFakeBoldText = true })
-        canvas.drawText("PEAK HOUR · ${data.peakHourLabel}", leftHero.left + 32f, leftHero.top + 432f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 25f; isFakeBoldText = true })
+        canvas.drawText("PEAK HOUR | ${data.peakHourLabel}", leftHero.left + 32f, leftHero.top + 432f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 25f; isFakeBoldText = true })
 
         val rightArt = RectF(586f, 294f, w - 56f, 796f)
         drawCoverOrVinyl(canvas, rightArt, art.topTrackArt, CYAN)
@@ -431,7 +431,7 @@ object BounzeReplayStoryExporter {
         // Bottom Accent Banner
         val footCard = RectF(56f, 1692f, w - 56f, 1838f)
         drawBrutalCard(canvas, footCard, CYAN, radius = 24f, shadowShift = 10f)
-        canvas.drawText("${data.avgBpm.coerceAtLeast(96)} AVG BPM  ·  ${data.losslessPercent}% HI-RES  ·  ${data.uniqueTracks} TRACKS", footCard.left + 32f, footCard.centerY() + 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
+        canvas.drawText("${data.avgBpm.coerceAtLeast(96)} AVG BPM  |  ${data.losslessPercent}% HI-RES  |  ${data.uniqueTracks} TRACKS", footCard.left + 32f, footCard.centerY() + 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
     }
 
     private fun drawHoloCollectorPoster(
@@ -452,7 +452,7 @@ object BounzeReplayStoryExporter {
         val outerCard = RectF(64f, 84f, w - 64f, h - 84f)
         drawBrutalCard(canvas, outerCard, OBSIDIAN, radius = 42f, shadowShift = 18f, strokeWidth = 9f, strokeColor = INK)
 
-        drawPill(canvas, outerCard.left + 40f, outerCard.top + 42f, "FOIL COLLECTOR · ${data.yearLabel}", ACID, INK, fonts, 24f)
+        drawPill(canvas, outerCard.left + 40f, outerCard.top + 42f, "FOIL COLLECTOR | ${data.yearLabel}", ACID, INK, fonts, 24f)
         canvas.drawText("BOUNZE!", outerCard.right - 44f, outerCard.top + 84f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.display; textSize = 42f; textAlign = Paint.Align.RIGHT })
 
         val artFrame = RectF(outerCard.left + 64f, outerCard.top + 148f, outerCard.right - 64f, outerCard.top + 920f)
@@ -498,7 +498,7 @@ object BounzeReplayStoryExporter {
         // Ticket header band
         canvas.drawRoundRect(RectF(ticket.left + 26f, ticket.top + 26f, ticket.right - 26f, ticket.top + 204f), 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK })
         canvas.drawText("STUDIO ADMIT ONE", ticket.left + 58f, ticket.top + 104f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACID; typeface = fonts.display; textSize = 52f })
-        canvas.drawText("BOUNZE! REPLAY ${data.yearLabel} · ${data.periodLabel}", ticket.left + 58f, ticket.top + 162f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
+        canvas.drawText("BOUNZE! REPLAY ${data.yearLabel} | ${data.periodLabel}", ticket.left + 58f, ticket.top + 162f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CREAM; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
 
         // Featured Album + Quick Stats
         val artBox = RectF(ticket.left + 40f, ticket.top + 246f, ticket.left + 330f, ticket.top + 536f)
@@ -570,7 +570,7 @@ object BounzeReplayStoryExporter {
         // Dynamic 24-hour energy bar chart
         val chartCard = RectF(60f, 254f, w - 60f, 770f)
         drawBrutalCard(canvas, chartCard, 0xFF1C2032.toInt(), radius = 34f, shadowShift = 14f, shadowColor = ACID, strokeColor = ACID)
-        canvas.drawText("LISTENING RHYTHM · PEAK ${data.peakHourLabel}", chartCard.left + 34f, chartCard.top + 58f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CYAN; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
+        canvas.drawText("LISTENING RHYTHM | PEAK ${data.peakHourLabel}", chartCard.left + 34f, chartCard.top + 58f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CYAN; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
         val dist = data.hourlyDistribution.ifEmpty { List(24) { (it * 7 + 5) % 14 + 3 } }
         val maxVal = (dist.maxOrNull() ?: 1).coerceAtLeast(1)
         val barAreaL = chartCard.left + 34f
@@ -592,7 +592,7 @@ object BounzeReplayStoryExporter {
         val perP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.display; textSize = 54f }
         canvas.drawText(ellipsize(data.personaTitle.uppercase(Locale.US), perP, pCard.width() - 220f), pCard.left + 34f, pCard.top + 174f, perP)
         canvas.drawText(ellipsize(data.personaTagline, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.headline; textSize = 32f }, pCard.width() - 220f), pCard.left + 34f, pCard.top + 236f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.headline; textSize = 32f })
-        canvas.drawText("AVG ${data.avgBpm.coerceAtLeast(96)} BPM  ·  ${data.losslessPercent}% HI-RES", pCard.left + 34f, pCard.top + 314f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
+        canvas.drawText("AVG ${data.avgBpm.coerceAtLeast(96)} BPM  |  ${data.losslessPercent}% HI-RES", pCard.left + 34f, pCard.top + 314f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
         drawCornerBounzy(canvas, pCard.right - 110f, pCard.centerY() + 14f, 74f, ACID)
 
         // Top Track + Art Footer
@@ -606,7 +606,7 @@ object BounzeReplayStoryExporter {
         drawPill(canvas, tx, covR.top + 6f, "#1 ANTHEM", PINK, INK, fonts, 22f)
         canvas.drawText(ellipsize(topT?.title ?: "Top Track", Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.display; textSize = 44f }, maxW), tx, covR.top + 148f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.display; textSize = 44f })
         canvas.drawText(ellipsize(topT?.artist ?: "Top Artist", Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.headline; textSize = 34f }, maxW), tx, covR.top + 208f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.headline; textSize = 34f })
-        canvas.drawText("${data.totalMinutes} MINS  ·  ${data.totalPlays} PLAYS", tx, covR.top + 286f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
+        canvas.drawText("${data.totalMinutes} MINS  |  ${data.totalPlays} PLAYS", tx, covR.top + 286f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 26f; isFakeBoldText = true })
         canvas.drawText("BOUNZE! AUDIO STUDIO", botCard.left + 38f, botCard.bottom - 52f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = INK; typeface = fonts.mono; textSize = 28f; isFakeBoldText = true })
     }
 

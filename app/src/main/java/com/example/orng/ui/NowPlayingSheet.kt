@@ -303,7 +303,7 @@ fun NowPlayingSheet(
                                     )
                             )
                             Text(
-                                text = "${track.artist} · ${track.album}",
+                                text = "${track.artist} | ${track.album}",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
@@ -531,7 +531,7 @@ fun NowPlayingSheet(
                 ) {
                     bookmarks.forEach { bm ->
                         OrngPillBadge(
-                            text = "${formatDurationMs(bm.positionMs)} · ${bm.note}",
+                            text = "${formatDurationMs(bm.positionMs)} | ${bm.note}",
                             modifier = Modifier.clickable { onSeekMs(bm.positionMs) }
                         )
                     }
@@ -589,7 +589,7 @@ fun NowPlayingSheet(
 
                         if (track != null) {
                             OrngPillBadge(
-                                text = if (isVideoMode) "VIDEO" else if (track.isHiRes) "HI-RES · ${track.technicalBadge}" else track.technicalBadge,
+                                text = if (isVideoMode) "VIDEO" else if (track.isHiRes) "HI-RES | ${track.technicalBadge}" else track.technicalBadge,
                                 bgColor = if (isVideoMode) Color(0xFF7CD4FF) else Color(0xFF111111),
                                 contentColor = if (isVideoMode) Color(0xFF111111) else Color(0xFFCCFF00),
                                 useMono = true
@@ -721,7 +721,7 @@ fun NowPlayingSheet(
                 Column(modifier = Modifier.fillMaxSize().imePadding()) {
                     BrutalModalTopHeader(
                         title = "UP NEXT QUEUE",
-                        subtitle = "${playback.queue.size} TRACKS · REORDER OR SAVE MIX",
+                        subtitle = "${playback.queue.size} TRACKS | REORDER OR SAVE MIX",
                         headerBg = Color(0xFFFFD84D),
                         onClose = { showQueueDialog = false }
                     )
@@ -819,7 +819,7 @@ fun NowPlayingSheet(
                 Column(modifier = Modifier.fillMaxSize().imePadding()) {
                     BrutalModalTopHeader(
                         title = "BOOKMARK STUDIO",
-                        subtitle = "AT ${formatDurationMs(playback.positionMs)} · ${bookmarks.size} SAVED",
+                        subtitle = "AT ${formatDurationMs(playback.positionMs)} | ${bookmarks.size} SAVED",
                         headerBg = Color(0xFF7CD4FF),
                         onClose = { showBookmarkDialog = false }
                     )

@@ -59,7 +59,7 @@ object AudioAnalysisBus {
  * Zero-distortion pass-through Media3 AudioProcessor attached to the Native Video ExoPlayer.
  * Leaves every PCM sample bit-exact while publishing real-time 32-band FFT + vocal formant
  * telemetry to [AudioAnalysisBus] so Live Video Lyrics, Vocal Sync, and Visualizers hear the
- * exact singing voice of Music Videos (including compensating 5s–45s cinematic MV intros!).
+ * exact singing voice of Music Videos (including compensating 5s-45s cinematic MV intros!).
  */
 @UnstableApi
 class VideoAudioTelemetryProcessor(

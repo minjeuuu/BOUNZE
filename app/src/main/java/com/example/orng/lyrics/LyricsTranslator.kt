@@ -2421,7 +2421,7 @@ object LyricsTranslator {
         TranslationLanguage("ks", "Kashmiri", "کٲشُر", REGION_SOUTH_ASIA),
         TranslationLanguage("lus", "Mizo", "Mizo ṭawng", REGION_SOUTH_ASIA),
         TranslationLanguage("kha", "Khasi", "Ka Ktien Khasi", REGION_SOUTH_ASIA),
-        TranslationLanguage("grt", "Garo", "A·chik", REGION_SOUTH_ASIA),
+        TranslationLanguage("grt", "Garo", "A | chik", REGION_SOUTH_ASIA),
         TranslationLanguage("brx", "Bodo", "बड़ो", REGION_SOUTH_ASIA),
         TranslationLanguage("sat", "Santali", "ᱥᱟᱱᱛᱟᱲᱤ", REGION_SOUTH_ASIA),
         TranslationLanguage("mni-Mtei", "Meiteilon (Manipuri)", "ꯃꯩꯇꯩꯂꯣꯟ", REGION_SOUTH_ASIA),
@@ -3815,11 +3815,11 @@ object LyricsTranslator {
             .replace('(', ',')
             .replace(')', ',')
             .replace(';', ',')
-            .replace('—', ',')
-            .replace('–', ',')
+            .replace('\u2014', ',')
+            .replace('\u2013', ',')
 
         val rawSegments = normalizedLine
-            .split(Regex("[,/|·]"))
+            .split(Regex("[,/|\u00B7]"))
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
@@ -3911,7 +3911,7 @@ object LyricsTranslator {
                 val sec = when {
                     hasNonLatinScript(seg) -> {
                         hasAnySecondary = true
-                        offlinePhoneticTransliterate(seg).ifBlank { seg }
+                        offlinePhoneticTransliterate(seg, songDefaultLang).ifBlank { seg }
                     }
                     isFilipinoLanguage(segLang) -> {
                         hasAnySecondary = true
@@ -4021,19 +4021,32 @@ object LyricsTranslator {
 
         val p = profileScripts(plain)
         // Use CjkPhoneticLexicon disambiguator so Kanji-heavy Japanese lyrics are never misclassified as Chinese
-        val cjkLangHint = if (p.cjk > 0 || p.kana > 0) {
-            runCatching { CjkPhoneticLexicon.detectCjkLanguage(plain) }.getOrNull()
+        val cjkLangHint = if (p.cjk > 0 || p.kana > 0 || p.hangul > 0) {
+            runCatching {
+                CjkPhoneticLexicon.detectCjkLanguage(
+                    line = plain,
+                    fullSongContext = plain,
+                    title = trackContext.title,
+                    artist = trackContext.artist,
+                    album = trackContext.album,
+                    genre = trackContext.genre
+                )
+            }.getOrNull()
         } else null
         val jaScore = when {
             cjkLangHint == "ja" -> (p.kana * 3 + p.cjk).coerceAtLeast(p.cjk + 2)
             p.kana >= 1 -> p.kana * 3 + p.cjk
             else -> 0
         }
-        val zhScore = if (jaScore > 0) 0 else p.cjk
+        val zhCnScore = if (cjkLangHint == "zh-CN") p.cjk else 0
+        val zhTwScore = if (cjkLangHint == "zh-TW") p.cjk else 0
+        val koScore = if (cjkLangHint == "ko") p.hangul.coerceAtLeast(p.cjk) else p.hangul
         val nonLatinCandidates = listOf(
-            "ko" to p.hangul,
+            "ko" to koScore,
             "ja" to jaScore,
-            "zh-CN" to zhScore,
+            "zh-CN" to zhCnScore,
+            "zh-TW" to zhTwScore,
+            "yue" to if (cjkLangHint == "yue") p.cjk else 0,
             "el" to p.greek,
             "hy" to p.armenian,
             "ka" to p.georgian,
@@ -4135,7 +4148,7 @@ object LyricsTranslator {
             val totalHits = rawTokens.count { hints.contains(it) || hints.contains(normalizeLatinToken(it)) }
             val distinctHits = normalizedSet.count { hints.contains(it) } +
                 rawTokens.toSet().count { hints.contains(it) && !normalizedSet.contains(it) }
-            // Require real lexical dictionary evidence (distinctHits >= 2) — never morphology alone
+            // Require real lexical dictionary evidence (distinctHits >= 2) | never morphology alone
             if (distinctHits < 2) continue
             val score = distinctHits * 4 + totalHits +
                 discriminativeBonus(lang, rawTokens, normalizedSet) +
@@ -4387,7 +4400,22 @@ object LyricsTranslator {
                     if (!hasNonLatinScript(orig) && (isUniversalVocalOrOnomatopoeiaLine(orig) || isPureEnglishLine(orig))) {
                         rawLineLangs[orig] = "en"
                     } else {
-                        rawLineLangs[orig] = detectSingleLineLanguage(orig, songDefaultLang)
+                        val hasCjkScript = orig.any {
+                            it.code in 0x3040..0x30FF || it.code in 0x3400..0x4DBF ||
+                                it.code in 0x4E00..0x9FFF || it.code in 0xAC00..0xD7AF
+                        }
+                        rawLineLangs[orig] = if (hasCjkScript) {
+                            CjkPhoneticLexicon.detectCjkLanguage(
+                                line = orig,
+                                fullSongContext = lrcText,
+                                title = enrichedContext.title,
+                                artist = enrichedContext.artist,
+                                album = enrichedContext.album,
+                                genre = enrichedContext.genre
+                            )
+                        } else {
+                            detectSingleLineLanguage(orig, songDefaultLang)
+                        }
                     }
                 }
             }.awaitAll()
@@ -4492,7 +4520,7 @@ object LyricsTranslator {
                         }
 
                         LyricDisplayRule.NON_LATIN_TRILINE -> {
-                            val pronDef = async { romanizeBatchParallel(groupLines) }
+                            val pronDef = async { romanizeBatchParallel(groupLines, lang) }
                             val transDef = if (!sameAsTarget) {
                                 async {
                                     translateBatchParallel(
@@ -4714,6 +4742,7 @@ object LyricsTranslator {
         val parsed = LrcParser.parse(lrcText)
         if (parsed.lines.isEmpty()) return@withContext emptyList()
         val transLrc = translateLrc(lrcText, targetLangCode)
+        val songLanguage = detectSourceLanguageHint(lrcText)
         val parsedWithTrans = LrcParser.parse(lrcText, transLrc)
 
         parsedWithTrans.lines.map { line ->
@@ -5480,7 +5509,8 @@ object LyricsTranslator {
 
         val texts = parsed.lines.map { cleanInputText(it.text) }
         val uniqueLines = texts.filter { it.isNotBlank() }.distinct()
-        val romUnique = romanizeBatchParallel(uniqueLines)
+        val songLanguage = detectSourceLanguageHint(lrcText)
+        val romUnique = romanizeBatchParallel(uniqueLines, songLanguage)
         val romMap = uniqueLines.indices.associate { i -> uniqueLines[i] to romUnique.getOrNull(i).orEmpty().trim() }
 
         val formatted = buildString {
@@ -5509,7 +5539,10 @@ object LyricsTranslator {
         formatted
     }
 
-    private suspend fun romanizeBatchParallel(lines: List<String>): List<String> = coroutineScope {
+    private suspend fun romanizeBatchParallel(
+        lines: List<String>,
+        sourceLanguage: String = "auto"
+    ): List<String> = coroutineScope {
         val chunkSize = 10
         val sem = Semaphore(6)
         val chunks = (0 until lines.size step chunkSize).map { start ->
@@ -5525,7 +5558,7 @@ object LyricsTranslator {
                     if (onlineLines != null && onlineLines.size == slice.size) {
                         slice.indices.map { i ->
                             val candidate = onlineLines[i].trim()
-                            candidate.ifBlank { offlinePhoneticTransliterate(slice[i]) }
+                            candidate.ifBlank { offlinePhoneticTransliterate(slice[i], sourceLanguage) }
                         }
                     } else if (slice.size > 3) {
                         // Retry in halves so one mixed-English line doesn't discard all online romanizations
@@ -5535,14 +5568,14 @@ object LyricsTranslator {
                         val lLines = romanizeViaGtx(left.joinToString("\n"))?.split('\n')
                         val rLines = romanizeViaGtx(right.joinToString("\n"))?.split('\n')
                         val lRes = if (lLines != null && lLines.size == left.size) {
-                            left.indices.map { i -> lLines[i].trim().ifBlank { offlinePhoneticTransliterate(left[i]) } }
-                        } else left.map { offlinePhoneticTransliterate(it) }
+                            left.indices.map { i -> lLines[i].trim().ifBlank { offlinePhoneticTransliterate(left[i], sourceLanguage) } }
+                        } else left.map { offlinePhoneticTransliterate(it, sourceLanguage) }
                         val rRes = if (rLines != null && rLines.size == right.size) {
-                            right.indices.map { i -> rLines[i].trim().ifBlank { offlinePhoneticTransliterate(right[i]) } }
-                        } else right.map { offlinePhoneticTransliterate(it) }
+                            right.indices.map { i -> rLines[i].trim().ifBlank { offlinePhoneticTransliterate(right[i], sourceLanguage) } }
+                        } else right.map { offlinePhoneticTransliterate(it, sourceLanguage) }
                         lRes + rRes
                     } else {
-                        slice.map { offlinePhoneticTransliterate(it) }
+                        slice.map { offlinePhoneticTransliterate(it, sourceLanguage) }
                     }
                 }
             }
@@ -5571,9 +5604,12 @@ object LyricsTranslator {
         }
     }.getOrNull()
 
-    fun offlinePhoneticTransliterate(line: String): String {
+    fun offlinePhoneticTransliterate(line: String, sourceLanguage: String = "auto"): String {
         if (line.isBlank()) return ""
-        val hasKanaContext = line.any { it.code in 0x3040..0x30FF }
+        val cjkLanguage = sourceLanguage.takeIf { it != "auto" }
+            ?: CjkPhoneticLexicon.detectCjkLanguage(line)
+        val hasJapaneseContext = cjkLanguage == "ja" || line.any { it.code in 0x3040..0x30FF }
+        val hasKoreanContext = cjkLanguage == "ko"
 
         val initials = arrayOf("g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s", "ss", "", "j", "jj", "ch", "k", "t", "p", "h")
         val medials = arrayOf("a", "ae", "ya", "yae", "eo", "e", "yeo", "ye", "o", "wa", "wae", "oe", "yo", "u", "wo", "we", "wi", "yu", "eu", "ui", "i")
@@ -5901,7 +5937,11 @@ object LyricsTranslator {
             val normGeo = normalizeGeorgian(ch)
 
             if (code in 0x4E00..0x9FFF) {
-                val compounds = if (hasKanaContext) CjkPhoneticLexicon.japaneseKanjiCompounds else CjkPhoneticLexicon.chineseHanziCompounds
+                val compounds = when {
+                    hasJapaneseContext -> CjkPhoneticLexicon.japaneseKanjiCompounds
+                    hasKoreanContext -> emptyList()
+                    else -> CjkPhoneticLexicon.chineseHanziCompounds
+                }
                 var matchedCompound = false
                 for ((word, reading) in compounds) {
                     if (line.startsWith(word, i)) {
@@ -5996,14 +6036,13 @@ object LyricsTranslator {
                     out.append(initials[ini]).append(medials[med]).append(finals[fin])
                 }
                 code in 0x4E00..0x9FFF -> {
-                    val reading = if (hasKanaContext) {
-                        CjkPhoneticLexicon.japaneseSingleKanjiMap[ch]
-                            ?: CjkPhoneticLexicon.chineseHanziPinyinMap[ch]
+                    val reading = when {
+                        hasJapaneseContext -> CjkPhoneticLexicon.japaneseSingleKanjiMap[ch]
                             ?: CjkPhoneticLexicon.transliterateHanViaIcu(ch.toString()).takeIf { it.isNotBlank() }
-                    } else {
-                        CjkPhoneticLexicon.chineseHanziPinyinMap[ch]
+                        hasKoreanContext -> CjkPhoneticLexicon.koreanHanjaMap[ch]
                             ?: CjkPhoneticLexicon.transliterateHanViaIcu(ch.toString()).takeIf { it.isNotBlank() }
-                            ?: CjkPhoneticLexicon.japaneseSingleKanjiMap[ch]
+                        else -> CjkPhoneticLexicon.chineseHanziPinyinMap[ch]
+                            ?: CjkPhoneticLexicon.transliterateHanViaIcu(ch.toString()).takeIf { it.isNotBlank() }
                     }
                     if (reading != null) {
                         changed = true

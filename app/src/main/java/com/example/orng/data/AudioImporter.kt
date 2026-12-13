@@ -124,7 +124,7 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
 
             val raw = track.linerNotes.trim()
             if (raw.isNotBlank()) {
-                raw.split(" · ").map { it.trim() }.filter { it.isNotBlank() }.forEach { token ->
+                raw.split(" \u00B7 ").map { it.trim() }.filter { it.isNotBlank() }.forEach { token ->
                     val colonIdx = token.indexOf(':')
                     if (colonIdx > 0) {
                         val key = token.substring(0, colonIdx).trim().lowercase(Locale.US)
@@ -154,7 +154,7 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
                 isrc = isrc,
                 copyright = copyright,
                 releaseDate = releaseDate,
-                userNotes = freeNotes.joinToString(" · ")
+                userNotes = freeNotes.joinToString(" | ")
             )
         }
     }
@@ -1104,7 +1104,7 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
         // Smart filename fallback ("01. Artist - Song Title") when artist tag is still Unknown
         if (artist == "Unknown Artist") {
             val stripped = rawBaseName.replace(leadingTrackRegex, "").trim()
-            val dashSplit = stripped.split(" - ", " — ", " – ", limit = 2)
+            val dashSplit = stripped.split(" - ", " \u2014 ", " \u2013 ", limit = 2)
             if (dashSplit.size == 2 && dashSplit[0].isNotBlank() && dashSplit[1].isNotBlank()) {
                 artist = dashSplit[0].trim()
                 if (title == rawBaseName || title == "Untitled") {
@@ -1673,7 +1673,7 @@ object AlbumFolderCoverRegistry {
 
     /**
      * Copies a SAF or MediaStore image URI into app-private covers storage so Album/CD views
-     * can display folder artwork reliably across app restarts & Android 10–15 Scoped Storage
+     * can display folder artwork reliably across app restarts & Android 10-15 Scoped Storage
      */
     fun registerFolderCoverUri(
         context: Context,
@@ -1753,7 +1753,7 @@ object AlbumFolderCoverRegistry {
         for (trk in albumTracks.take(2)) {
             val uri = runCatching { Uri.parse(trk.uriString) }.getOrNull() ?: continue
 
-            // Strategy 1: Android 10–15 Scoped Storage MediaStore.Images query matching RELATIVE_PATH
+            // Strategy 1: Android 10-15 Scoped Storage MediaStore.Images query matching RELATIVE_PATH
             if (uri.scheme == "content" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val relPath = runCatching {
                     context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.RELATIVE_PATH), null, null, null)?.use { c ->

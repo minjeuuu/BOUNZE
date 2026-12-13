@@ -179,8 +179,8 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 enum class ExploreDestination(val title: String) {
-    BOUNZE_PARTY("BOUNZE! Party"),
-    BOUNZE_IT("BOUNZE! It"),
+    BOUNZE_PARTY("BOUNZE! JAM"),
+    BOUNZE_IT("BOUNZE! BEAM"),
     YOUTUBE_MUSIC("Video & Stream"),
     LIVE_TV("Live TV"),
     RADIO("World Radio"),
@@ -571,8 +571,8 @@ fun ExploreStudioHub(
         } else {
             val openBounzeDrop = LocalOpenBounzeDrop.current
             val socialFeaturedTiles = listOf(
-                StudioTile(ExploreDestination.BOUNZE_PARTY, "BOUNZE! Party", "Zero-IP live jam room & shared queue", "LIVE JAM", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
-                StudioTile(ExploreDestination.BOUNZE_IT, "BOUNZE! It", "Send audio, full tags, cover & LRC fast", "FAST THROW", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
+                StudioTile(ExploreDestination.BOUNZE_PARTY, "BOUNZE! JAM", "Zero-IP live jam room & shared queue", "LIVE JAM", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
+                StudioTile(ExploreDestination.BOUNZE_IT, "BOUNZE! BEAM", "Send audio, full tags, cover & LRC fast", "FAST THROW", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
             )
             val tiles = listOf(
                 StudioTile(ExploreDestination.YOUTUBE_MUSIC, "Music & Video", "Stream audio, MVs, artists & albums", "STREAM", Icons.Rounded.OndemandVideo, "tile_ytmusic", Color(0xFF7CD4FF)),
@@ -697,9 +697,9 @@ fun ExploreStudioHub(
                             )
                             Text(
                                 text = if (account.isSignedIn) {
-                                    "${account.displayName.uppercase(Locale.US)} · ${tracks.size} TRACKS · ${lyrics.size} LRC"
+                                    "${account.displayName.uppercase(Locale.US)} | ${tracks.size} TRACKS | ${lyrics.size} LRC"
                                 } else {
-                                    "${tracks.size} TRACKS · ${lyrics.size} LRC · TAP TO SIGN IN"
+                                    "${tracks.size} TRACKS | ${lyrics.size} LRC | TAP TO SIGN IN"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
@@ -831,7 +831,7 @@ fun ExploreStudioHub(
                     }
                 }
 
-                // Featured Social Row: BOUNZE! Party & BOUNZE! It side-by-side on both phones and tablets
+                // Featured Social Row: BOUNZE! JAM & BOUNZE! BEAM side-by-side on both phones and tablets
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1036,7 +1036,7 @@ fun ExploreStudioHub(
 }
 
 /**
- * Country & Territory Picker with Vertical Side A–Z Letter Slider (zero horizontal scroll).
+ * Country & Territory Picker with Vertical Side A-Z Letter Slider (zero horizontal scroll).
  */
 @Composable
 private fun WorldwideCountryPickerModal(
@@ -1054,7 +1054,7 @@ private fun WorldwideCountryPickerModal(
     var railHeightPx by remember { mutableIntStateOf(1) }
 
     val allCountries = remember { BounzeOnlineService.allCountriesAndDependencies }
-    val railLetters = remember { listOf('★') + ('A'..'Z').toList() }
+    val railLetters = remember { listOf('\u2605') + ('A'..'Z').toList() }
 
     fun normalizedFirstChar(name: String): Char {
         val norm = Normalizer.normalize(name, Normalizer.Form.NFD)
@@ -1078,7 +1078,7 @@ private fun WorldwideCountryPickerModal(
     val letterToIndex = remember(filtered) {
         val map = mutableMapOf<Char, Int>()
         filtered.forEachIndexed { idx, opt ->
-            val key = if (opt.code == "ALL") '★' else normalizedFirstChar(opt.name)
+            val key = if (opt.code == "ALL") '' else normalizedFirstChar(opt.name)
             if (!map.containsKey(key)) map[key] = idx
         }
         map
@@ -1089,7 +1089,7 @@ private fun WorldwideCountryPickerModal(
         val idxInRail = (frac * railLetters.size).toInt().coerceIn(0, railLetters.lastIndex)
         val letter = railLetters[idxInRail]
         scrubbedLetter = letter
-        val targetIdx = if (letter == '★') {
+        val targetIdx = if (letter == '') {
             0
         } else {
             letterToIndex[letter] ?: run {
@@ -1116,7 +1116,7 @@ private fun WorldwideCountryPickerModal(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "SELECT COUNTRY",
-                    subtitle = "${(allCountries.size - 1).coerceAtLeast(0)} REGIONS · A-Z SLIDER",
+                    subtitle = "${(allCountries.size - 1).coerceAtLeast(0)} REGIONS | A-Z SLIDER",
                     headerBg = Color(0xFFCCFF00),
                     onClose = onDismiss
                 )
@@ -1655,7 +1655,7 @@ private fun LiveWebRadioScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             streamHealth?.takeIf { it.isReachable }?.let { health ->
                                 OrngPillBadge(
-                                    text = "${health.latencyMs}MS${if (health.icyBitrateKbps > 0) " · ${health.icyBitrateKbps}K" else ""}",
+                                    text = "${health.latencyMs}MS${if (health.icyBitrateKbps > 0) " | ${health.icyBitrateKbps}K" else ""}",
                                     bgColor = Color(0xFF7CD4FF),
                                     contentColor = Color(0xFF111111),
                                     useMono = true
@@ -1710,8 +1710,8 @@ private fun LiveWebRadioScreen(
                             )
                             Text(
                                 text = exactSongHeader?.let { "NOW AIRING: $it" }
-                                    ?: if (isStreamActive) "CONNECTED · TAP DETECT SONG FOR EXACT ID"
-                                    else "${selectedCountry.name.uppercase(Locale.US)} · LIVE BROADCASTS",
+                                    ?: if (isStreamActive) "CONNECTED | TAP DETECT SONG FOR EXACT ID"
+                                    else "${selectedCountry.name.uppercase(Locale.US)} | LIVE BROADCASTS",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Bold
@@ -2061,7 +2061,7 @@ private fun LiveWebRadioScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "GENRES & STREAM URL · $activeGenreLabel",
+                                text = "GENRES & STREAM URL | $activeGenreLabel",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black,
@@ -2414,7 +2414,7 @@ private fun LiveWebRadioScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${station.country} · ${station.genre.uppercase(Locale.US)} · ${station.codec} ${station.bitrateKbps}K",
+                                text = "${station.country} | ${station.genre.uppercase(Locale.US)} | ${station.codec} ${station.bitrateKbps}K",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = if (isActive) Color(0xFF282433) else tokens.palette.inkMuted,
                                 maxLines = 2,
@@ -2717,10 +2717,10 @@ private fun AestheticLiveTvScreen(
                                     modifier = Modifier.fillMaxWidth().bounzeMarquee()
                                 )
                                 val healthTag = activeChannelHealth?.let { h ->
-                                    if (h.isReachable) " · ${h.latencyMs}MS OK" else " · TRY NEXT CH"
+                                    if (h.isReachable) " | ${h.latencyMs}MS OK" else " | TRY NEXT CH"
                                 }.orEmpty()
                                 Text(
-                                    text = "${ch.countryCode} · ${ch.category.uppercase(Locale.US)}$healthTag",
+                                    text = "${ch.countryCode} | ${ch.category.uppercase(Locale.US)}$healthTag",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = Color(0xFFCCFF00),
                                     maxLines = 1,
@@ -2930,7 +2930,7 @@ private fun AestheticLiveTvScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "CATEGORIES & URL · $activeCategoryLabel",
+                                text = "CATEGORIES & URL | $activeCategoryLabel",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black,
@@ -3185,7 +3185,7 @@ private fun AestheticLiveTvScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${ch.countryCode} · ${ch.category.uppercase(Locale.US)}${if (isSecureHls) " · HD" else ""}",
+                                text = "${ch.countryCode} | ${ch.category.uppercase(Locale.US)}${if (isSecureHls) " | HD" else ""}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = if (isSelected) Color(0xFF282433) else tokens.palette.inkMuted,
                                 maxLines = 2,

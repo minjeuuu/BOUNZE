@@ -332,7 +332,7 @@ fun DuolingoCartoonStage(
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "${scene.title} · Switch",
+                    text = "${scene.title} | Switch",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color(0xFF1A1526)
                 )
@@ -345,7 +345,7 @@ fun DuolingoCartoonStage(
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (isPlaying) "$bpm BPM · GROOVING" else "TAP TO PLAY",
+                    text = if (isPlaying) "$bpm BPM | GROOVING" else "TAP TO PLAY",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.ExtraBold),
                     color = Color(0xFF1A1526)
                 )

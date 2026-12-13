@@ -131,7 +131,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFFFF4F9A),
             tertiaryAccent = Color(0xFF5CE1FF),
             inkOnBg = Color(0xFFFAF7F0),
-            marqueeText = "BOUNZE! REPLAY  ★  ZERO SKIPS  ★  PURE DECIBELS  ★  CERTIFIED ROTATION  ★  "
+            marqueeText = "BOUNZE! REPLAY   ZERO SKIPS   PURE DECIBELS   CERTIFIED ROTATION   "
         ),
         ReplayVisualPalette(
             editionLabel = "SOLAR RISO",
@@ -171,7 +171,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFF6EF5B5),
             tertiaryAccent = Color(0xFFFF6B57),
             inkOnBg = Color(0xFFF5FAF7),
-            marqueeText = "AUDIOPHILE TAPE  ■  HI-RES ARCHIVE  ■  TOP ROTATION  ■  BOUNZE! STUDIO  ■  "
+            marqueeText = "AUDIOPHILE TAPE   HI-RES ARCHIVE   TOP ROTATION   BOUNZE! STUDIO   "
         ),
         ReplayVisualPalette(
             editionLabel = "ELECTRIC COBALT",
@@ -208,21 +208,21 @@ object BounzeReplayCreativeBrain {
         return when {
             data.totalMinutes >= 20_000L -> ReplayListeningPersona(
                 archetypeTitle = "THE SONIC ARCHITECT",
-                badgeCode = "TIER S+ • AUDIOPHILE",
+                badgeCode = "TIER S+ | AUDIOPHILE",
                 wittyMascotQuote = "$topArtist owes you royalties. ${data.totalMinutes} mins on repeat is legendary.",
                 rotatingHeadlines = listOf("UNSTOPPABLE.", "PURE DECIBELS.", "HALL OF FAME."),
                 auraTag = "HIGH VOLTAGE"
             )
             data.totalMinutes >= 5_000L -> ReplayListeningPersona(
                 archetypeTitle = "THE LOOP ALCHEMIST",
-                badgeCode = "TIER A+ • NO SKIPS",
-                wittyMascotQuote = "You spun \"$topTrack\" like it was paying rent—elite taste.",
+                badgeCode = "TIER A+ | NO SKIPS",
+                wittyMascotQuote = "You spun \"$topTrack\" like it was paying rent - elite taste.",
                 rotatingHeadlines = listOf("ZERO SKIPS.", "ELITE TASTE.", "LOUD & CLEAR."),
                 auraTag = "MAIN CHARACTER"
             )
             data.uniqueArtistsCount >= 25 -> ReplayListeningPersona(
                 archetypeTitle = "THE GENRE VOYAGER",
-                badgeCode = "CURATOR • ${data.uniqueArtistsCount} ARTISTS",
+                badgeCode = "CURATOR | ${data.uniqueArtistsCount} ARTISTS",
                 wittyMascotQuote = "Stamped across ${data.uniqueArtistsCount} artists with zero filler in the queue.",
                 rotatingHeadlines = listOf("BORDERLESS.", "CURATED.", "ALWAYS FRESH."),
                 auraTag = "CURATOR AURA"
@@ -327,7 +327,7 @@ fun BounzeReplayGrandFinaleSlide(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${summary.editionTitle.uppercase()} • COLLECTOR POSTER",
+                            text = "${summary.editionTitle.uppercase()} | COLLECTOR POSTER",
                             color = palette.primaryAccent,
                             fontFamily = monoFont,
                             fontWeight = FontWeight.Black,
@@ -571,7 +571,7 @@ private fun ReplayFullBleedPosterPreview(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "${persona.archetypeTitle}  •  ${persona.badgeCode}",
+                        text = "${persona.archetypeTitle}  |  ${persona.badgeCode}",
                         color = if (surfaceBg.luminance() > 0.45f) hardInk else accentA,
                         fontFamily = monoFont,
                         fontWeight = FontWeight.Black,
@@ -611,7 +611,7 @@ private fun ReplayFullBleedPosterPreview(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "SONIC SPECTRUM SIGNATURE • ${summary.topGenre.uppercase()}",
+                            text = "SONIC SPECTRUM SIGNATURE | ${summary.topGenre.uppercase()}",
                             color = accentA,
                             fontFamily = monoFont,
                             fontWeight = FontWeight.Black,
@@ -641,7 +641,7 @@ private fun ReplayFullBleedPosterPreview(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("0${idx + 1}", color = accentA, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 11.sp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("$t — $a", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("$t | $a", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -669,7 +669,7 @@ private fun ReplayFullBleedPosterPreview(
             ) {
                 Column {
                     Text("BOUNZE! OFFICIAL PRESSING", color = surfaceInk, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp)
-                    Text("${summary.periodSubtitle.uppercase()} • ${persona.auraTag}", color = surfaceInk.copy(alpha = 0.72f), fontFamily = monoFont, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
+                    Text("${summary.periodSubtitle.uppercase()} | ${persona.auraTag}", color = surfaceInk.copy(alpha = 0.72f), fontFamily = monoFont, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     listOf(3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3).forEach { w ->

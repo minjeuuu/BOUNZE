@@ -703,7 +703,7 @@ object OfflineMediaDownloader {
                                     mapped,
                                     String.format(
                                         Locale.US,
-                                        "HD %s · %.1f/%.1f MB (%d KB/s)",
+                                        "HD %s | %.1f/%.1f MB (%d KB/s)",
                                         chosenAdaptive.label,
                                         done / (1024f * 1024f),
                                         total / (1024f * 1024f),
@@ -717,7 +717,7 @@ object OfflineMediaDownloader {
                             } else {
                                 updateTask(
                                     -1f,
-                                    String.format(Locale.US, "HD %s · %.1f MB (%d KB/s)", chosenAdaptive.label, done / (1024f * 1024f), speedKbps),
+                                    String.format(Locale.US, "HD %s | %.1f MB (%d KB/s)", chosenAdaptive.label, done / (1024f * 1024f), speedKbps),
                                     done,
                                     -1L,
                                     speedKbps,
@@ -1094,7 +1094,7 @@ object OfflineMediaDownloader {
                 val mbTotal = total / (1024f * 1024f)
                 onProgress(
                     mapped,
-                    String.format(Locale.US, "%s · %.1f/%.1f MB (%d KB/s)", phaseLabel, mbDone, mbTotal, speedKbps),
+                    String.format(Locale.US, "%s | %.1f/%.1f MB (%d KB/s)", phaseLabel, mbDone, mbTotal, speedKbps),
                     copied,
                     total,
                     speedKbps,
@@ -1104,7 +1104,7 @@ object OfflineMediaDownloader {
                 val mbDone = copied / (1024f * 1024f)
                 onProgress(
                     -1f,
-                    String.format(Locale.US, "%s · %.1f MB (%d KB/s)", phaseLabel, mbDone, speedKbps),
+                    String.format(Locale.US, "%s | %.1f MB (%d KB/s)", phaseLabel, mbDone, speedKbps),
                     copied,
                     -1L,
                     speedKbps,

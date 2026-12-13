@@ -45,7 +45,7 @@ data class ImportedBounzePack(
 )
 
 /**
- * BOUNZE! Drop — Share Local Audio Track Files + Synced LRC Lyrics to Other Users
+ * BOUNZE! Drop | Share Local Audio Track Files + Synced LRC Lyrics to Other Users
  *
  * Supports TWO real-world sharing workflows:
  * 1. [shareTrackAndLrcFiles]: Sends BOTH the actual local audio file (MP3/FLAC/M4A/WAV)

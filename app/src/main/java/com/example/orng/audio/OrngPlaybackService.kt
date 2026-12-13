@@ -279,7 +279,7 @@ class OrngPlaybackService : MediaSessionService() {
             }
             val resolvedArtist = if (isRadio && icyTitleSnap != null) {
                 val icyArt = liveIcySongArtist?.takeIf { it.isNotBlank() }
-                if (icyArt != null) "$icyArt · $baseTitle" else baseTitle
+                if (icyArt != null) "$icyArt | $baseTitle" else baseTitle
             } else {
                 baseArtist
             }
@@ -917,7 +917,7 @@ class OrngPlaybackService : MediaSessionService() {
                     if (entry is IcyInfo) {
                         val rawTitle = entry.title?.trim().orEmpty()
                         if (rawTitle.isNotBlank() && !looksLikeRadioJingle(rawTitle)) {
-                            val parts = rawTitle.split(" - ", " — ", " – ", limit = 2)
+                            val parts = rawTitle.split(" - ", " \u2014 ", " \u2013 ", limit = 2)
                             val icyArtist = if (parts.size == 2) parts[0].trim() else null
                             val icyTrack = if (parts.size == 2) parts[1].trim() else rawTitle
                             if (icyTrack != liveIcySongTitle || icyArtist != liveIcySongArtist) {
@@ -1143,7 +1143,7 @@ class OrngPlaybackService : MediaSessionService() {
     }
 
     /**
-     * Publishes interactive custom buttons to the Android 13–15+ SystemUI Media Player
+     * Publishes interactive custom buttons to the Android 13-15+ SystemUI Media Player
      * (Lock Screen & Quick Settings shade) for Karaoke, Playback Speed, Shuffle, and Repeat.
      */
     private fun syncSessionCustomLayout() {
@@ -1298,9 +1298,9 @@ class OrngPlaybackService : MediaSessionService() {
         }
         val displayArtist = if (isRadio && icyTitleSnap != null) {
             val icyArt = liveIcySongArtist?.takeIf { it.isNotBlank() }
-            if (icyArt != null) "$icyArt · $baseTitle" else baseTitle
+            if (icyArt != null) "$icyArt | $baseTitle" else baseTitle
         } else if (albumTitle.isNotBlank() && !albumTitle.equals(baseTitle, ignoreCase = true)) {
-            "$baseArtist · $albumTitle"
+            "$baseArtist | $albumTitle"
         } else {
             baseArtist
         }
@@ -1353,9 +1353,9 @@ class OrngPlaybackService : MediaSessionService() {
 
         val richSubText = buildString {
             append("BOUNZE!")
-            if (subStatus.isNotBlank()) append(" · ").append(subStatus)
-            if (karaokeActive) append(" · KARAOKE")
-            if (speedActive) append(" · ").append(String.format(Locale.US, "%.2gx", p.playbackParameters.speed))
+            if (subStatus.isNotBlank()) append(" | ").append(subStatus)
+            if (karaokeActive) append(" | KARAOKE")
+            if (speedActive) append(" | ").append(String.format(Locale.US, "%.2gx", p.playbackParameters.speed))
         }
         builder.setSubText(richSubText)
 
@@ -1473,7 +1473,7 @@ class OrngPlaybackService : MediaSessionService() {
         if (p.shuffleModeEnabled) parts.add("SHUFFLE")
         if (p.repeatMode == Player.REPEAT_MODE_ONE) parts.add("REPEAT 1")
         else if (p.repeatMode == Player.REPEAT_MODE_ALL) parts.add("REPEAT ALL")
-        return parts.take(2).joinToString(" · ")
+        return parts.take(2).joinToString(" | ")
     }
 
     private fun ensureNotificationIcons() {

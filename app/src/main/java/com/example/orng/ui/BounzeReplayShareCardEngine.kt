@@ -86,7 +86,7 @@ object BounzeReplayShareCardEngine {
         pMono.color = inkBlack
         pMono.textSize = 30f
         canvas.drawText(
-            "★ BOUNZE! ${edition.label} ★ ${summary.editionTitle.uppercase()} ★ ZERO SKIPS ★",
+            "BOUNZE! ${edition.label} ${summary.editionTitle.uppercase()} ZERO SKIPS",
             42f,
             122f,
             pMono
@@ -102,7 +102,7 @@ object BounzeReplayShareCardEngine {
 
         pMono.color = if (isBright(bgInt)) inkBlack else accentA
         pMono.textSize = 28f
-        canvas.drawText("${summary.periodSubtitle.uppercase()}  •  ${persona.badgeCode}", margin, 340f, pMono)
+        canvas.drawText("${summary.periodSubtitle.uppercase()}  |  ${persona.badgeCode}", margin, 340f, pMono)
 
         drawVectorMascotStamp(canvas, RectF(width - margin - 168f, 196f, width - margin, 364f), accentA, accentB, accentC, inkBlack)
 
@@ -163,7 +163,7 @@ object BounzeReplayShareCardEngine {
             drawBrutalCard(canvas, dnaRect, cardInt, inkBlack, 26f, 12f)
             pMono.color = accentA
             pMono.textSize = 28f
-            canvas.drawText("AUDIO DNA SPECTRUM  •  ${summary.topGenre.uppercase()}", dnaRect.left + 32f, dnaRect.top + 64f, pMono)
+            canvas.drawText("AUDIO DNA SPECTRUM  |  ${summary.topGenre.uppercase()}", dnaRect.left + 32f, dnaRect.top + 64f, pMono)
 
             val bars = floatArrayOf(0.45f, 0.88f, 0.62f, 1.0f, 0.78f, 0.56f, 0.94f, 0.72f, 0.86f, 0.50f, 0.80f, 0.65f, 0.90f, 0.58f)
             val barColors = intArrayOf(accentA, accentB, accentC)
@@ -190,7 +190,7 @@ object BounzeReplayShareCardEngine {
                 canvas.drawText("0${idx + 1}", dnaRect.left + 36f, y, pMono)
                 pText.color = inkCard
                 pText.textSize = 32f
-                canvas.drawText(truncateText("$t — $a", dnaRect.width() - 140f, pText), dnaRect.left + 104f, y, pText)
+                canvas.drawText(truncateText("$t | $a", dnaRect.width() - 140f, pText), dnaRect.left + 104f, y, pText)
                 y += 74f
             }
         } else {
@@ -218,7 +218,7 @@ object BounzeReplayShareCardEngine {
         pMono.color = inkCard
         pMono.textSize = 24f
         canvas.drawText(
-            "${persona.auraTag}  •  ${summary.peakHourLabel}  •  ${summary.streakDays}D STREAK",
+            "${persona.auraTag}  |  ${summary.peakHourLabel}  |  ${summary.streakDays}D STREAK",
             footRect.left + 32f,
             footRect.top + 132f,
             pMono

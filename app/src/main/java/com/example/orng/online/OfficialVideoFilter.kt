@@ -104,7 +104,7 @@ object OfficialVideoFilter {
     fun isTopicStaticAudio(item: YtMusicItem): Boolean {
         val ch = item.artist.trim().lowercase(Locale.US)
         return ch.endsWith("- topic") ||
-            ch.endsWith("– topic") ||
+            ch.endsWith("- topic") ||
             ch.endsWith(" -  topic") ||
             ch.contains(" - topic")
     }
@@ -115,7 +115,7 @@ object OfficialVideoFilter {
     ): Boolean {
         val rawLow = channelName.trim().lowercase(Locale.US)
         if (rawLow.isBlank()) return false
-        if (rawLow.endsWith("- topic") || rawLow.endsWith("– topic") || rawLow.contains(" - topic")) {
+        if (rawLow.endsWith("- topic") || rawLow.endsWith("\u2013 topic") || rawLow.contains(" - topic")) {
             return false
         }
         // Reject fan/lyric/tekst/sub/cover channels even if they slap "Official" or "Music" in their name
@@ -125,7 +125,7 @@ object OfficialVideoFilter {
         if (ch.isBlank()) return false
         val art = norm(
             expectedArtist.replace(
-                Regex("""\s*[-– - ]\s*Topic$""", RegexOption.IGNORE_CASE),
+                Regex("""\s*[-\u2013\u2014]\s*Topic$""", RegexOption.IGNORE_CASE),
                 ""
             )
         )

@@ -635,7 +635,7 @@ private class LookAheadMasteringLimiter {
  *
  * Signal Chain:
  * 1. Smooth De-Clicked Preamp & Loudness Gain
- * 2. 10-Band Click-Free 64-Bit Stereo Peaking Equalizer (31 Hz – 16 kHz)
+ * 2. 10-Band Click-Free 64-Bit Stereo Peaking Equalizer (31 Hz - 16 kHz)
  * 3. Sub-Bass Low-Shelf + Warm Psychoacoustic Sub-Harmonic Generator + Air Clarity Shelf
  * 4. Bass-Safe Mid-Side Stereo Imager (Mono-Maker below 120 Hz) + Constant-Power L/R Balance
  * 5. Dual-Axis Circular 8D Binaural Auto-Pan (ITD Fractional Delay + ILD + Elevation Head-Shadow)

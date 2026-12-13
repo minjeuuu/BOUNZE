@@ -458,7 +458,7 @@ fun NativeStreamTheaterOverlay(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHlsStream) "$displayArtist · HLS M3U8" else displayArtist,
+                                text = if (isHlsStream) "$displayArtist | HLS M3U8" else displayArtist,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontSize = 10.sp
@@ -896,7 +896,7 @@ fun NativeStreamTheaterOverlay(
                                     append(displayArtist)
                                     val variants = session.resolvedStreams?.videoVariants.orEmpty()
                                     if (variants.isNotEmpty()) {
-                                        append(" · MAX ${variants.first().label}")
+                                        append(" | MAX ${variants.first().label}")
                                     }
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
@@ -1098,7 +1098,7 @@ fun NativeStreamTheaterOverlay(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${if (isAudioItem) "AUDIO" else "VIDEO"} · ${item.artist}${if (item.durationSec > 0L) " · ${formatDurationMs(item.durationSec * 1000L)}" else ""}",
+                            text = "${if (isAudioItem) "AUDIO" else "VIDEO"} | ${item.artist}${if (item.durationSec > 0L) " | ${formatDurationMs(item.durationSec * 1000L)}" else ""}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = if (isActive) Color(0xFF282433) else tokens.palette.inkMuted,
                             maxLines = 1,
@@ -1178,7 +1178,7 @@ fun NativeStreamTheaterOverlay(
                     )
                     Column {
                         Text(
-                            text = if (theaterVideoPlaying) "VIDEO STILL PLAYING · FULL LYRICS" else "VIDEO PAUSED · FULL LYRICS",
+                            text = if (theaterVideoPlaying) "VIDEO STILL PLAYING | FULL LYRICS" else "VIDEO PAUSED | FULL LYRICS",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -1281,7 +1281,7 @@ fun NativeStreamTheaterOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OrngPillBadge(
-                        text = if (parsedTheaterLyrics.isSynced) "LIVE VIDEO-SYNCED · ${theaterLyricsSource.ifBlank { "SYNC" }}" else "FULL LYRICS",
+                        text = if (parsedTheaterLyrics.isSynced) "LIVE VIDEO-SYNCED | ${theaterLyricsSource.ifBlank { "SYNC" }}" else "FULL LYRICS",
                         bgColor = Color(0xFFFFD84D),
                         contentColor = Color(0xFF111111),
                         useMono = true
@@ -1430,7 +1430,7 @@ fun NativeLiveRadioConsole(
                             )
                             if (health != null && health.isReachable) {
                                 OrngPillBadge(
-                                    text = "${health.latencyMs}MS · ${health.icyBitrateKbps.takeIf { it > 0 } ?: activeStation?.bitrateKbps ?: 128}K",
+                                    text = "${health.latencyMs}MS | ${health.icyBitrateKbps.takeIf { it > 0 } ?: activeStation?.bitrateKbps ?: 128}K",
                                     bgColor = Color(0xFF7CD4FF),
                                     contentColor = Color(0xFF111111),
                                     useMono = true
@@ -1484,7 +1484,7 @@ fun NativeLiveRadioConsole(
 
                     Text(
                         text = icy?.let { "NOW AIRING: ${it.artist} | ${it.title}" }
-                            ?: activeStation?.let { "${it.genre.uppercase()} · ${it.country} · ${it.bitrateKbps} kbps" }
+                            ?: activeStation?.let { "${it.genre.uppercase()} | ${it.country} | ${it.bitrateKbps} kbps" }
                             ?: "Global FM stations + live ICY track detection",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
@@ -1656,7 +1656,7 @@ fun NativeLiveRadioConsole(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${station.genre.uppercase()} · ${station.country} · ${station.bitrateKbps} KBPS",
+                            text = "${station.genre.uppercase()} | ${station.country} | ${station.bitrateKbps} KBPS",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = if (isCurrent) Color(0xFF282433) else tokens.palette.inkMuted,
                             maxLines = 1,

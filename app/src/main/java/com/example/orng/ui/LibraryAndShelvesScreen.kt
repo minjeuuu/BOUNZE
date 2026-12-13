@@ -817,7 +817,7 @@ fun LibraryAndShelvesScreen(
                             val emptyInk = AlbumArtPastelExtractor.ensureReadableInk(Color(0xFF141218), tokens.palette.cardHighlight)
                             OrngCard(
                                 containerColor = tokens.palette.cardHighlight,
-                                windowTitle = "LIBRARY · EMPTY",
+                                windowTitle = "LIBRARY | EMPTY",
                                 onClick = if (hasAudioPermission) onAutoRescan else onScanDevice,
                                 modifier = Modifier.testTag("empty_library_mascot")
                             ) {
@@ -1481,9 +1481,9 @@ fun LibraryAndShelvesScreen(
                                         )
                                         val runtimeStr = formatTotalRuntime(currentTrackListForActions)
                                         val subLine = if (selectedArtistAlbumKey != null) {
-                                            "${selectedGroupKey ?: ""} · ${currentTrackListForActions.size} tracks · $runtimeStr"
+                                            "${selectedGroupKey ?: ""} | ${currentTrackListForActions.size} tracks | $runtimeStr"
                                         } else {
-                                            "${currentTrackListForActions.size} songs · $runtimeStr"
+                                            "${currentTrackListForActions.size} songs | $runtimeStr"
                                         }
                                         Text(
                                             text = subLine,
@@ -1762,7 +1762,7 @@ fun LibraryAndShelvesScreen(
                                             Spacer(Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(name, style = MaterialTheme.typography.titleMedium, color = tokens.palette.ink)
-                                                Text("Smart Playlist · ${list.size} tracks", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                                                Text("Smart Playlist | ${list.size} tracks", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                                             }
                                             OrngPillBadge(text = "Play", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                         }
@@ -1780,7 +1780,7 @@ fun LibraryAndShelvesScreen(
                                             Spacer(Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(pl.name, style = MaterialTheme.typography.titleMedium, color = tokens.palette.ink)
-                                                Text("${plTracks.size} tracks · ${formatTotalRuntime(plTracks)}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                                                Text("${plTracks.size} tracks | ${formatTotalRuntime(plTracks)}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                                             }
                                             OrngPillBadge(text = "Play", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
                                         }
@@ -1800,7 +1800,7 @@ fun LibraryAndShelvesScreen(
                                     tracksViewMode = activeTracksViewMode,
                                     isTablet = isTablet,
                                     isLargeTablet = isLargeTablet,
-                                    subtitleFor = { list -> "${list.first().artist} · ${list.size} tracks" },
+                                    subtitleFor = { list -> "${list.first().artist} | ${list.size} tracks" },
                                     query = query,
                                     currentTrackId = currentTrackId,
                                     lyricsByTrack = lyricsByTrack,
@@ -1875,7 +1875,7 @@ fun LibraryAndShelvesScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             OrngPillBadge(
-                                                text = "${artistAlbums.size} ALBUMS · ${artistTracks.size} SONGS",
+                                                text = "${artistAlbums.size} ALBUMS | ${artistTracks.size} SONGS",
                                                 bgColor = Color(0xFFCCFF00),
                                                 contentColor = Color(0xFF111111),
                                                 useMono = true
@@ -1945,7 +1945,7 @@ fun LibraryAndShelvesScreen(
                                             items((albumEntries).distinctBy { "art_alb_${it.key}" }, key = { "art_alb_${it.key}" }) { (albName, albList) ->
                                                 PastelGroupListRow(
                                                     title = albName,
-                                                    subtitle = "${albList.firstOrNull()?.year?.takeIf { it > 0 } ?: "Album"} · ${albList.size} tracks",
+                                                    subtitle = "${albList.firstOrNull()?.year?.takeIf { it > 0 } ?: "Album"} | ${albList.size} tracks",
                                                     countText = "${albList.size}",
                                                     albumTracks = albList,
                                                     compact = albumsViewMode == "COMPACT",
@@ -2025,7 +2025,7 @@ fun LibraryAndShelvesScreen(
                                         tracksViewMode = activeTracksViewMode,
                                         isTablet = isTablet,
                                         isLargeTablet = isLargeTablet,
-                                        subtitleFor = { list -> "${list.map { it.album }.distinct().size} albums · ${list.size} tracks" },
+                                        subtitleFor = { list -> "${list.map { it.album }.distinct().size} albums | ${list.size} tracks" },
                                         query = query,
                                         currentTrackId = currentTrackId,
                                         lyricsByTrack = lyricsByTrack,
@@ -2062,7 +2062,7 @@ fun LibraryAndShelvesScreen(
                                     tracksViewMode = activeTracksViewMode,
                                     isTablet = isTablet,
                                     isLargeTablet = isLargeTablet,
-                                    subtitleFor = { list -> "${list.size} tracks · ${formatTotalRuntime(list)}" },
+                                    subtitleFor = { list -> "${list.size} tracks | ${formatTotalRuntime(list)}" },
                                     query = query,
                                     currentTrackId = currentTrackId,
                                     lyricsByTrack = lyricsByTrack,
@@ -2093,7 +2093,7 @@ fun LibraryAndShelvesScreen(
                                     tracksViewMode = activeTracksViewMode,
                                     isTablet = isTablet,
                                     isLargeTablet = isLargeTablet,
-                                    subtitleFor = { list -> "${list.size} tracks · ${formatTotalRuntime(list)}" },
+                                    subtitleFor = { list -> "${list.size} tracks | ${formatTotalRuntime(list)}" },
                                     query = query,
                                     currentTrackId = currentTrackId,
                                     lyricsByTrack = lyricsByTrack,
@@ -2125,7 +2125,7 @@ fun LibraryAndShelvesScreen(
                                     tracksViewMode = activeTracksViewMode,
                                     isTablet = isTablet,
                                     isLargeTablet = isLargeTablet,
-                                    subtitleFor = { list -> "${list.size} files · ${list.count { it.isHiRes }} Hi-Res" },
+                                    subtitleFor = { list -> "${list.size} files | ${list.count { it.isHiRes }} Hi-Res" },
                                     query = query,
                                     currentTrackId = currentTrackId,
                                     lyricsByTrack = lyricsByTrack,
@@ -2338,7 +2338,7 @@ fun LibraryAndShelvesScreen(
                             color = Color(0xFF111111)
                         )
                         Text(
-                            "Auto-DJ · Stream · Creative Export Lab",
+                            "Auto-DJ | Stream | Creative Export Lab",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = Color(0xFF282534)
                         )
@@ -2479,7 +2479,7 @@ fun LibraryAndShelvesScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     LibraryModalHeader(
                         title = "LIBRARY OPTIONS",
-                        subtitle = "LAYOUT · SORT · CATEGORIES",
+                        subtitle = "LAYOUT | SORT | CATEGORIES",
                         headerBg = Color(0xFFCCFF00),
                         onClose = { showListOptionsDialog = false }
                     )
@@ -2590,7 +2590,7 @@ fun LibraryAndShelvesScreen(
                                 "CATEGORIES" -> {
                                     item {
                                         Text(
-                                            "TAP TO SHOW/HIDE · ARROWS TO REORDER",
+                                            "TAP TO SHOW/HIDE | ARROWS TO REORDER",
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                             color = tokens.palette.inkMuted
                                         )
@@ -2873,7 +2873,7 @@ fun LibraryAndShelvesScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     LibraryModalHeader(
                         title = "LIBRARY SWEEPER",
-                        subtitle = "${duplicateGroups.size} DUPES · ${missingArt.size} NO ART · ${untagged.size} UNTAGGED · $missingLyricsCount NO LRC",
+                        subtitle = "${duplicateGroups.size} DUPES | ${missingArt.size} NO ART | ${untagged.size} UNTAGGED | $missingLyricsCount NO LRC",
                         headerBg = Color(0xFFFF9DE2),
                         onClose = { showSweeperDialog = false }
                     )
@@ -2926,7 +2926,7 @@ fun LibraryAndShelvesScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(lead.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${lead.artist} · ${grp.size} copies", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                                                Text("${lead.artist} | ${grp.size} copies", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                                             }
                                             OrngPillBadge(text = "INSPECT", useMono = true, bgColor = Color(0xFFFFD84D), contentColor = Color(0xFF111111))
                                         }
@@ -2948,7 +2948,7 @@ fun LibraryAndShelvesScreen(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(tr.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(
-                                                    "${tr.artist} · ${if (tr.artUri.isNullOrBlank()) "Missing Art" else "Missing Genre"}",
+                                                    "${tr.artist} | ${if (tr.artUri.isNullOrBlank()) "Missing Art" else "Missing Genre"}",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = tokens.palette.inkMuted
                                                 )
@@ -3445,7 +3445,7 @@ private fun LibrarySongDetectorModal(
                                     GenerativeAlbumCover(track = track, size = 46.dp, cornerRadius = 8.dp)
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(track.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${track.artist} · ${track.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${track.artist} | ${track.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                             OrngPillBadge(text = "$confidence% MATCH", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                             OrngPillBadge(
@@ -3511,7 +3511,7 @@ private fun LibrarySongDetectorModal(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${item.artist} · ${item.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${item.artist} | ${item.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     OrngPillBadge(text = "STREAM", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                 }
@@ -3893,7 +3893,7 @@ private fun FastAlphabetScroller(
                 }
             }
 
-            // Sleek Neo-Brutalist tactile A–Z pill capsule with crisp ink shadow
+            // Sleek Neo-Brutalist tactile A-Z pill capsule with crisp ink shadow
             Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
                 Box(
                     modifier = Modifier
@@ -4342,7 +4342,7 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${allShelfTracks.size} BOOKS · ${items.size.coerceAtLeast(allShelfTracks.map { it.album }.distinct().size)} EDITIONS · ${shelf.category.uppercase(Locale.US)}",
+                        text = "${allShelfTracks.size} BOOKS | ${items.size.coerceAtLeast(allShelfTracks.map { it.album }.distinct().size)} EDITIONS | ${shelf.category.uppercase(Locale.US)}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
@@ -4595,7 +4595,7 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = if (isPulled) "SPIN ▶ ${trk.title}" else trk.title,
+                                        text = if (isPulled) "SPIN ${trk.title}" else trk.title,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = tokens.displayFont,
                                             fontSize = 8.5.sp,
@@ -4836,7 +4836,7 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
-                                                    text = if (isPulled) "SPIN ▶" else "LIVE",
+                                                    text = if (isPulled) "SPIN" else "LIVE",
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         fontFamily = tokens.monoFont,
                                                         fontWeight = FontWeight.Black,
@@ -4930,7 +4930,7 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                 ) {
                     decor.forEach { d ->
                         OrngPillBadge(
-                            text = if (d.isUnlocked) "ON · ${d.label}" else d.label,
+                            text = if (d.isUnlocked) "ON | ${d.label}" else d.label,
                             modifier = Modifier.clickable { onUnlockDecor(d) },
                             bgColor = if (d.isUnlocked) tokens.palette.accent2 else tokens.palette.surface2
                         )
@@ -4973,7 +4973,7 @@ private fun ShelfInspectionModal(
             Column(modifier = Modifier.fillMaxSize()) {
                 LibraryModalHeader(
                     title = item.title.uppercase(Locale.US),
-                    subtitle = "${item.artist} · ${item.year} · ${albumTracks.size} TRACKS",
+                    subtitle = "${item.artist} | ${item.year} | ${albumTracks.size} TRACKS",
                     headerBg = Color(0xFFFFD84D),
                     onClose = onDismiss
                 )
@@ -5518,7 +5518,7 @@ internal fun TrackRowCard(
                     baseColor = rowInk
                 )
                 Text(
-                    text = "${track.artist} · ${track.album}",
+                    text = "${track.artist} | ${track.album}",
                     style = MaterialTheme.typography.labelSmall,
                     color = rowMuted,
                     maxLines = 1,
@@ -5536,7 +5536,7 @@ internal fun TrackRowCard(
                             if (showRawSpecs) {
                                 RawTechSpecBadgeRow(track = track, hasSyncedLyrics = hasSyncedLyrics)
                             } else {
-                                OrngPillBadge(text = if (track.isHiRes) "Hi-Res · ${track.codec}" else track.codec, useMono = true)
+                                OrngPillBadge(text = if (track.isHiRes) "Hi-Res | ${track.codec}" else track.codec, useMono = true)
                             }
                         }
                         Text(
@@ -5621,7 +5621,7 @@ internal fun TrackRowCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${track.artist} · ${formatDurationMs(track.durationMs)}",
+                            text = "${track.artist} | ${formatDurationMs(track.durationMs)}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = Color(0xFF282433),
                             maxLines = 1,
@@ -5651,7 +5651,7 @@ internal fun TrackRowCard(
                 ) {
                     buildList {
                         if (track.isLocalFile && openBounzeDrop != null) {
-                            add(Triple("BOUNZE! It (Throw / Share + Tags & LRC)", Icons.Rounded.SendToMobile, Color(0xFFCCFF00)) to {
+                            add(Triple("BOUNZE! BEAM (Throw / Share + Tags & LRC)", Icons.Rounded.SendToMobile, Color(0xFFCCFF00)) to {
                                 menuOpen = false
                                 openBounzeDrop(track)
                             })
@@ -5925,7 +5925,7 @@ private fun CdCoverShowcaseGrid(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${lead.artist} · ${albumTracks.size} tracks",
+                                    text = "${lead.artist} | ${albumTracks.size} tracks",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
@@ -5998,7 +5998,7 @@ private fun PhotoBookShowcaseSpread(
                             modifier = Modifier.fillMaxWidth().height(112.dp)
                         )
                         Text(
-                            text = "PG.${String.format(Locale.US, "%02d", pageIdx + 1)} · ${lead.year}",
+                            text = "PG.${String.format(Locale.US, "%02d", pageIdx + 1)} | ${lead.year}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -6018,7 +6018,7 @@ private fun PhotoBookShowcaseSpread(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         OrngPillBadge(
-                            text = if (isActive) "NOW SPINNING" else "${albumTracks.size} TRACKS · ${lead.genre.take(10).uppercase(Locale.US)}",
+                            text = if (isActive) "NOW SPINNING" else "${albumTracks.size} TRACKS | ${lead.genre.take(10).uppercase(Locale.US)}",
                             useMono = true,
                             bgColor = pageTint,
                             contentColor = Color(0xFF141218)
@@ -6193,7 +6193,7 @@ private fun VinylFlipDeck3D(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${lead.artist} · ${albumTracks.size} tracks",
+                                text = "${lead.artist} | ${albumTracks.size} tracks",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
@@ -6225,7 +6225,7 @@ private fun VinylFlipDeck3D(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${lead.artist} · ${albumTracks.size} tracks",
+                                text = "${lead.artist} | ${albumTracks.size} tracks",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = Color(0xFF2E2A38),
                                 maxLines = 1,

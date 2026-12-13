@@ -318,7 +318,7 @@ fun CompanionAndArcadeScreen(
                                         .background(if (isPlaying) Color(0xFFCCFF00) else Color(0xFFFFD84D))
                                 )
                                 Text(
-                                    text = if (isPlaying) "BPM SYNCED · $activeBpm BPM" else "READY TO JAM · $activeBpm BPM",
+                                    text = if (isPlaying) "BPM SYNCED | $activeBpm BPM" else "READY TO JAM | $activeBpm BPM",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black,
@@ -338,7 +338,7 @@ fun CompanionAndArcadeScreen(
                                 softWrap = true
                             )
                             Text(
-                                text = "${tracks.size} library tracks · ${lyrics.size} synced lyric sheets",
+                                text = "${tracks.size} library tracks | ${lyrics.size} synced lyric sheets",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.5.sp),
                                 color = Color(0xFFB4B9C9),
                                 softWrap = true

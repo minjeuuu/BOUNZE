@@ -428,8 +428,8 @@ private fun BrutalFramedCoverSkin(
                         val isRadioTrack = track?.id?.startsWith("stream_") == true
                         Text(
                             text = when {
-                                isRadioTrack && isPlaying -> "ON AIR · RADIO"
-                                isPlaying -> "PLAYING · ${track?.bitDepth ?: 24}-BIT"
+                                isRadioTrack && isPlaying -> "ON AIR | RADIO"
+                                isPlaying -> "PLAYING | ${track?.bitDepth ?: 24}-BIT"
                                 else -> "STANDBY"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
@@ -444,7 +444,7 @@ private fun BrutalFramedCoverSkin(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         OrngPillBadge(
-                            text = "${track?.codec ?: "HI-RES"} · ${track?.bpm ?: 120} BPM",
+                            text = "${track?.codec ?: "HI-RES"} | ${track?.bpm ?: 120} BPM",
                             bgColor = Color(0xFFFFD84D),
                             contentColor = Color(0xFF111111),
                             useMono = true
@@ -626,7 +626,7 @@ private fun StationeryCardSkin(
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "${track?.codec ?: "HI-RES"} · $pomodoroText",
+                        text = "${track?.codec ?: "HI-RES"} | $pomodoroText",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -671,7 +671,7 @@ private fun StationeryCardSkin(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "BASS ${(envelope.bass * 100).toInt()}% · MID ${(envelope.mid * 100).toInt()}% · HIGH ${(envelope.treble * 100).toInt()}%",
+                        text = "BASS ${(envelope.bass * 100).toInt()}% | MID ${(envelope.mid * 100).toInt()}% | HIGH ${(envelope.treble * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                         color = Color(0xFFCCFF00)
                     )
@@ -894,7 +894,7 @@ private fun NeobrutalCreamSkin(
                             overflow = TextOverflow.Ellipsis
                         )
                         OrngPillBadge(
-                            text = "${track?.codec ?: "HI-RES"} · ${track?.bpm ?: 120} BPM",
+                            text = "${track?.codec ?: "HI-RES"} | ${track?.bpm ?: 120} BPM",
                             bgColor = activeFrame,
                             contentColor = Color(0xFF111111),
                             useMono = true
@@ -2331,7 +2331,7 @@ private fun CassetteDeckSkin(
                         GenerativeAlbumCover(track = track, size = 38.dp, cornerRadius = 6.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "SIDE A · ${track?.title ?: "CASSETTE"}",
+                                text = "SIDE A | ${track?.title ?: "CASSETTE"}",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black
@@ -2341,7 +2341,7 @@ private fun CassetteDeckSkin(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${track?.artist ?: "BOUNZE!"} · TYPE II CHROME · ${(frac * 100).toInt()}%",
+                                text = "${track?.artist ?: "BOUNZE!"} | TYPE II CHROME | ${(frac * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold),
                                 color = Color(0xFF474352),
                                 maxLines = 1,
@@ -2443,7 +2443,7 @@ private fun CassetteDeckSkin(
                     ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFB5BAC6)).border(1.dp, Color(0xFF111111), CircleShape))
                         Text(
-                            "CASSETTE · ${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
+                            "CASSETTE | ${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                             color = Color.White.copy(alpha = 0.92f),
                             maxLines = 1,
@@ -2554,7 +2554,7 @@ private fun CdDiscmanSkin(
                             .border(1.4.dp, tokens.palette.borderColor, CircleShape)
                     )
                     OrngPillBadge(
-                        text = if (lidOpen) "LID OPEN" else if (espEnabled) "CD-DA · ESP 45S" else "CD-DA DIRECT",
+                        text = if (lidOpen) "LID OPEN" else if (espEnabled) "CD-DA | ESP 45S" else "CD-DA DIRECT",
                         bgColor = if (lidOpen) Color(0xFFFFD84D) else Color(0xFFC7B8FF),
                         contentColor = Color(0xFF111111),
                         useMono = true,
@@ -2864,7 +2864,7 @@ private fun MiniDiscSkin(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "HI-MD · ${track?.codec ?: "ATRAC"}",
+                                    "HI-MD | ${track?.codec ?: "ATRAC"}",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
                                     color = Color(0xFF8BE5C9),
                                     maxLines = 1,
@@ -3003,7 +3003,7 @@ private fun BookSpreadSkin(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Color(0xFFFF6B57), modifier = Modifier.size(18.dp))
                     Text(
-                        text = if (showBackSpread) "PG. 03-04 · CREDITS" else "PG. 01-02 · COVER",
+                        text = if (showBackSpread) "PG. 03-04 | CREDITS" else "PG. 01-02 | COVER",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = ink,
                         maxLines = 1,
@@ -3059,7 +3059,7 @@ private fun BookSpreadSkin(
                             GenerativeAlbumCover(track, size = 116.dp, cornerRadius = 8.dp)
                         }
                         Text(
-                            text = "${track?.album?.ifBlank { "SINGLE" } ?: "EDITION"} · ${track?.year ?: 2026}",
+                            text = "${track?.album?.ifBlank { "SINGLE" } ?: "EDITION"} | ${track?.year ?: 2026}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
@@ -3138,7 +3138,7 @@ private fun BookSpreadSkin(
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
-                            text = "${track?.codec ?: "FLAC"} · ${track?.bitDepth ?: 24}-BIT · ${track?.bpm ?: 120} BPM",
+                            text = "${track?.codec ?: "FLAC"} | ${track?.bitDepth ?: 24}-BIT | ${track?.bpm ?: 120} BPM",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                             color = tokens.palette.accent,
                             maxLines = 1
@@ -3240,7 +3240,7 @@ private fun EditorialGallerySkin(
                     softWrap = false
                 )
                 Text(
-                    "${track?.year ?: 2026} · ${track?.codec ?: "HI-RES"}",
+                    "${track?.year ?: 2026} | ${track?.codec ?: "HI-RES"}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color.White,
                     maxLines = 1,

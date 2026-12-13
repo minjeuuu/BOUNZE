@@ -118,59 +118,29 @@ object CjkPhoneticLexicon {
         "七里香", "稻香", "告白气球", "简单爱", "安静", "彩虹", "蒲公英", "珊瑚海", "龙卷风"
     )
 
-    fun detectCjkLanguage(line: String, fullSongContext: String = ""): String {
+    fun detectCjkLanguage(
+        line: String,
+        fullSongContext: String = "",
+        title: String = "",
+        artist: String = "",
+        album: String = "",
+        genre: String = ""
+    ): String {
         val hasLineKana = line.any { it.code in 0x3040..0x30FF }
         if (hasLineKana) return "ja"
+        if (line.any { it.code in 0xAC00..0xD7AF }) return "ko"
+        if (fullSongContext.any { it.code in 0xAC00..0xD7AF }) return "ko"
 
-        val hasLineHangul = line.any { it.code in 0xAC00..0xD7AF }
-        if (hasLineHangul) return "ko"
+        if (line.count { it in strictCantoneseChars } >= 2) return "yue"
 
-        val hasSongKana = fullSongContext.any { it.code in 0x3040..0x30FF }
-        val hasSongHangul = fullSongContext.any { it.code in 0xAC00..0xD7AF }
-
-        var jaScore = if (hasSongKana) 25 else 0
-        var zhCnScore = 0
-        var zhTwScore = 0
-        var yueScore = 0
-        var koScore = if (hasSongHangul) 18 else 0
-
-        for (ch in line) {
-            if (strictCantoneseChars.contains(ch)) yueScore += 8
-            if (strictSimplifiedChineseHanzi.contains(ch)) zhCnScore += 6
-            if (strictJapaneseKanji.contains(ch)) jaScore += 5
-            if (japaneseExclusiveKanji.contains(ch)) jaScore += 2
-        }
-
-        for (comp in japaneseLyricCompoundSignals) {
-            if (line.contains(comp)) jaScore += 6
-        }
-        for (comp in chineseLyricCompoundSignals) {
-            if (line.contains(comp)) zhCnScore += 7
-        }
-
-        if (jaScore == 0 && zhCnScore == 0 && yueScore == 0 && fullSongContext.isNotBlank()) {
-            var ctxYue = 0
-            var ctxSimp = 0
-            var ctxJa = 0
-            for (ch in fullSongContext) {
-                if (strictCantoneseChars.contains(ch)) ctxYue++
-                if (strictSimplifiedChineseHanzi.contains(ch)) ctxSimp++
-                if (strictJapaneseKanji.contains(ch)) ctxJa++
-            }
-            if (ctxYue >= 3) yueScore += 10
-            if (ctxSimp >= 4) zhCnScore += 10
-            if (ctxJa >= 4 && ctxSimp == 0) jaScore += 8
-        }
-
-        return when {
-            yueScore >= 8 && yueScore >= zhCnScore -> "yue"
-            jaScore > zhCnScore && jaScore >= koScore && jaScore > 0 -> "ja"
-            koScore > zhCnScore && koScore > jaScore -> "ko"
-            zhCnScore > 0 -> "zh-CN"
-            zhTwScore > 0 -> "zh-TW"
-            hasSongKana -> "ja"
-            else -> "zh-CN"
-        }
+        return JapaneseKanjiGuard.resolveCjkLanguage(
+            line = line,
+            fullLyrics = fullSongContext,
+            title = title,
+            artist = artist,
+            album = album,
+            genre = genre
+        ) ?: "zh-CN"
     }
 
     // 2. japanese kanji compounds (ordered longest-first for greedy matching)

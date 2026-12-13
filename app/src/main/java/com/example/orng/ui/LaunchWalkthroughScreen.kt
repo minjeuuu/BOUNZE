@@ -185,7 +185,7 @@ fun LaunchWalkthroughScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "SETUP · 0${step + 1} / 0$totalSteps",
+                            text = "SETUP | 0${step + 1} / 0$totalSteps",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -664,7 +664,7 @@ private fun WalkthroughThemeAndBackdropStep(
                     Icon(Icons.Rounded.Schedule, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(18.dp))
                     Column {
                         Text(
-                            text = "Time-of-Day Detect · ${timeRecommendation.first}",
+                            text = "Time-of-Day Detect | ${timeRecommendation.first}",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = tokens.palette.ink
                         )
@@ -735,7 +735,7 @@ private fun WalkthroughThemeAndBackdropStep(
                     softWrap = true
                 )
                 Text(
-                    text = "LIVE PREVIEW · ${settings.paperBackdropStyle.replace('_', ' ')}",
+                    text = "LIVE PREVIEW \u00B7 ${settings.paperBackdropStyle.replace('_', ' ')}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted,
                     softWrap = true
@@ -918,7 +918,7 @@ private fun WalkthroughSeekbarStep(
                     buddyId = "mochi_cat",
                     isPlaying = demoPlaying,
                     beatPulse = 0.45f,
-                    codecBadge = "FLAC · 24-BIT",
+                    codecBadge = "FLAC | 24-BIT",
                     onSeekFraction = onSeekDemo
                 )
             }
@@ -1145,8 +1145,8 @@ private fun WalkthroughReadyStep(
                 "PALETTE MATCH" to if (settings.albumArtTintEnabled) "ALBUM-ART AUTO" else "FIXED",
                 "BACKDROP" to settings.paperBackdropStyle.replace('_', ' '),
                 "SEEKBAR" to seekbarLabel,
-                "AUDIO ENGINE" to "${settings.audioOutputPlugin} · ${settings.bitDepth}-BIT",
-                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO" else "MANUAL"} · ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}"
+                "AUDIO ENGINE" to "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
+                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}"
             ).forEach { (k, v) ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

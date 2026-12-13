@@ -200,7 +200,7 @@ object OnlineTheaterWindowCompat {
     /**
      * Enters native Android Picture-in-Picture mode with clamped valid aspect ratios
      * (Android throws IllegalArgumentException outside [1:2.39 .. 2.39:1]), seamless resize,
-     * and optional source rect hint on API 26–36.
+     * and optional source rect hint on API 26-36.
      */
     fun enterAspectSafePictureInPicture(
         activity: Activity?,

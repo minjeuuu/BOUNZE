@@ -649,7 +649,7 @@ object GoogleAuthManager {
 
         val clientId = getOptionalStringResource(appCtx, "default_web_client_id").trim()
 
-        // Prefer native in-app Android Google Account Picker when Web Client ID is not bundled — ZERO browser opening!
+        // Prefer native in-app Android Google Account Picker when Web Client ID is not bundled | ZERO browser opening!
         if (clientId.isBlank()) {
             if (onRequestNativeAccountPicker != null) {
                 onRequestNativeAccountPicker()

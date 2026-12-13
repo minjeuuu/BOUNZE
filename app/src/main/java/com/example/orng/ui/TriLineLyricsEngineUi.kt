@@ -317,11 +317,66 @@ object TriLineLyricsResolver {
             )
         }
 
+        val enrichedItems = mutableListOf<TriLineLyricItem>()
+        if (parsed.isSynced && items.isNotEmpty()) {
+            val firstTs = items.first().timestampMs
+            if (firstTs >= 6_500L) {
+                enrichedItems += TriLineLyricItem(
+                    index = 0,
+                    timestampMs = 0L,
+                    endTimestampMs = (firstTs - 400L).coerceAtLeast(1_000L),
+                    line1Original = "...",
+                    line2Secondary = "",
+                    line3Translation = "",
+                    line2Tag = "",
+                    line3Tag = "",
+                    rule = LyricDisplayRule.ENGLISH_ONLY
+                )
+            }
+            items.forEachIndexed { idx, cur ->
+                enrichedItems += cur.copy(index = enrichedItems.size)
+                val next = items.getOrNull(idx + 1)
+                if (next != null) {
+                    val gapMs = next.timestampMs - cur.timestampMs
+                    if (gapMs >= 7_500L && cur.line1Original != "...") {
+                        val breakStart = cur.timestampMs + 3_200L
+                        val breakEnd = (next.timestampMs - 500L).coerceAtLeast(breakStart + 1_200L)
+                        if (breakEnd - breakStart >= 2_400L) {
+                            enrichedItems += TriLineLyricItem(
+                                index = enrichedItems.size,
+                                timestampMs = breakStart,
+                                endTimestampMs = breakEnd,
+                                line1Original = "...",
+                                line2Secondary = "",
+                                line3Translation = "",
+                                line2Tag = "",
+                                line3Tag = "",
+                                rule = LyricDisplayRule.ENGLISH_ONLY
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            enrichedItems.addAll(items)
+        }
+
+        val finalParsed = if (parsed.isSynced && enrichedItems.size != parsed.lines.size) {
+            parsed.copy(
+                lines = enrichedItems.map { item ->
+                    com.example.orng.lyrics.LyricLine(
+                        timestampMs = item.timestampMs,
+                        text = item.line1Original
+                    )
+                }
+            )
+        } else parsed
+
         return TriLineParsedBundle(
-            parsed = parsed,
+            parsed = finalParsed,
             rule = songRule,
             detectedSourceCode = detectedCode,
-            items = items
+            items = enrichedItems
         )
     }
 
@@ -1103,7 +1158,7 @@ fun TriLineLyricRowCard(
             if (isActive && voiceSyncEnabled && activePlan != null && vocalSnapshot != null && syncGranularity != VoiceSyncGranularity.LINE) {
                 VoiceSyncedSyllableLine(
                     plan = activePlan,
-                    fallbackText = item.line1Original.ifBlank { "♪" },
+                    fallbackText = item.line1Original.ifBlank { "" },
                     snapshot = vocalSnapshot,
                     granularity = syncGranularity,
                     isActiveLine = true,
@@ -1117,7 +1172,7 @@ fun TriLineLyricRowCard(
                 )
             } else {
                 Text(
-                    text = item.line1Original.ifBlank { "♪" },
+                    text = item.line1Original.ifBlank { "" },
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = tokens.displayFont,
                         fontWeight = FontWeight.Black,
@@ -1249,7 +1304,7 @@ private fun RadioAutoPositionStrip(
                 )
             }
             Text(
-                text = if (userManuallyAnchored) "MANUAL SYNC LOCKED · VOICE TRACKING ACTIVE" else lock.statusLabel,
+                text = if (userManuallyAnchored) "MANUAL SYNC LOCKED | VOICE TRACKING ACTIVE" else lock.statusLabel,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Black,
@@ -1500,7 +1555,7 @@ fun RadioTriLineLyricsCard(
                     Icon(Icons.Rounded.Radio, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(16.dp))
                     Column {
                         Text(
-                            text = "LIVE RADIO LYRICS · ${bundle.items.size} LINES",
+                            text = "LIVE RADIO LYRICS | ${bundle.items.size} LINES",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -1736,7 +1791,7 @@ fun RadioTriLineLyricsCard(
                 Column(modifier = Modifier.fillMaxSize()) {
                     TriLineModalTopBar(
                         title = songTitle.ifBlank { stationName }.uppercase(Locale.US),
-                        subtitle = "$songArtist · ${bundle.items.size} COMPLETE LINES",
+                        subtitle = "$songArtist | ${bundle.items.size} COMPLETE LINES",
                         headerBg = Color(0xFFCCFF00),
                         onClose = { showFullModal = false },
                         trailing = {

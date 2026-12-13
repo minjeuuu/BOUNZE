@@ -450,7 +450,7 @@ private class DcBlocker {
  * **Zero Robotic / Glitchy Artifacts:** 75% overlap (`N = 2048, HOP = 512`) with exact
  *   `sqrt(Hann)` analysis/synthesis (`0.5f` COLA normalization) eliminates frame-edge time-aliasing.
  * **Zero-Voice Deep Center Null:** Uses complex phase coherence + unconditional center-null
- *   across the vocal band (`145 Hz – 7,800 Hz`) so vocals drop by -50 dB+ even in dense mixes.
+ *   across the vocal band (`145 Hz - 7,800 Hz`) so vocals drop by -50 dB+ even in dense mixes.
  * **Full-Volume, Crystal-Clear Instrumentals:** Preserves sub-bass (`< 125 Hz`), studio air
  *   (`> 9,600 Hz`), percussive snare/clap transients, and full stereo width with smooth 2.15x
  *   RMS loudness matching.
@@ -642,37 +642,15 @@ class KaraokeVocalRemovalProcessor : BaseAudioProcessor() {
     private var wasBypassed = true
 
     override fun queueInput(inputBuffer: ByteBuffer) {
-        if ((lastVocalSuppressionGain.toFloat() > 0.01f) && inputAudioFormat.channelCount == 2 && inputAudioFormat.encoding == androidx.media3.common.C.ENCODING_PCM_16BIT) {
-            val remBytes = inputBuffer.remaining()
-            if (remBytes >= 4) {
-                val sampleCount = remBytes / 2
-                if (scratchPcmShorts.size < sampleCount) scratchPcmShorts = ShortArray(sampleCount)
-                val lim = inputBuffer.limit()
-                inputBuffer.order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(scratchPcmShorts, 0, sampleCount)
-                inputBuffer.position(lim)
-
-                masteringEngine.strength = lastVocalSuppressionGain.toFloat().coerceIn(0f, 1f)
-                masteringEngine.mode = KaraokeStudioMasteringEngine.VocalMode.FULL_INSTRUMENTAL
-                masteringEngine.processStereoShortInPlace(scratchPcmShorts, sampleCount)
-
-                val outBuf = replaceOutputBuffer(remBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                outBuf.asShortBuffer().put(scratchPcmShorts, 0, sampleCount)
-                outBuf.position(0)
-                outBuf.limit(remBytes)
-                return
-            }
-        } else {
-            masteringEngine.mode = KaraokeStudioMasteringEngine.VocalMode.OFF
-        }
-
         val remaining = inputBuffer.remaining()
         if (remaining == 0) return
 
         val cfg = configRef.get()
+        val stem = BounzeAudiophileEngine.stemMix.value
         val targetStrength = cfg.strength.coerceIn(0f, 1f)
 
-        // True zero-latency bit-exact bypass when Karaoke is OFF
-        if (targetStrength <= 0.004f && smoothedStrength <= 0.004f) {
+        // True zero-latency bit-exact bypass when Karaoke is OFF and 4-Stem Mixer is neutral
+        if (targetStrength <= 0.004f && smoothedStrength <= 0.004f && stem.isNeutral) {
             wasBypassed = true
             val out = replaceOutputBuffer(remaining)
             out.put(inputBuffer)
@@ -850,7 +828,7 @@ class KaraokeVocalRemovalProcessor : BaseAudioProcessor() {
         val binHz = sampleRate / FFT_SIZE.toFloat()
         // Studio-calibrated anti-muffle crossover boundaries:
         // Keep 100% punchy kick & sub-bassline below ~135 Hz
-        // Complete zero-voice null across human vocal fundamental + formants + sibilance (165 Hz – 7.4 kHz)
+        // Complete zero-voice null across human vocal fundamental + formants + sibilance (165 Hz - 7.4 kHz)
         // Preserve crystal hi-hats, acoustic guitar shimmer & studio air above 8.4 kHz (ELIMINATES muffled blanket!)
         val subHz = cfg.subCrossoverHz.coerceIn(95f, 165f)
         val lowMidHz = cfg.lowMidCrossoverHz.coerceIn(150f, 300f)
@@ -1155,13 +1133,31 @@ class KaraokeVocalRemovalProcessor : BaseAudioProcessor() {
             val sRe = lRe * kRotS - rRe * kRotC
             val sIm = lIm * kRotS - rIm * kRotC
 
+            val stem = BounzeAudiophileEngine.stemMix.value
+            val effBass = stem.effectiveGain("bass").coerceIn(0f, 1.5f)
+            val effDrums = stem.effectiveGain("drums").coerceIn(0f, 1.5f)
+            val effVocals = stem.effectiveGain("vocals").coerceIn(0f, 1.5f)
+            val effOther = stem.effectiveGain("other").coerceIn(0f, 1.5f)
+
             val subBoost = if (mode == KaraokeEngineMode.INSTRUMENTAL && freq < subHz) {
                 1f + s * (bassKeep * 0.16f)
             } else {
                 1f
             }
-            val mg = smoothMidMask[k] * subBoost
-            val sg = smoothSideMask[k] * subBoost
+            val transientWeight = perBinTransient[k].coerceIn(0f, 1f)
+            val stemMidMul = when {
+                stem.isNeutral -> 1f
+                freq < 180f -> effBass
+                freq in 180f..7400f -> effVocals * (1f - transientWeight * 0.45f) + effDrums * (transientWeight * 0.45f)
+                else -> effOther * (1f - transientWeight * 0.55f) + effDrums * (transientWeight * 0.55f)
+            }
+            val stemSideMul = when {
+                stem.isNeutral -> 1f
+                freq < 180f -> effBass
+                else -> effOther * (1f - transientWeight * 0.35f) + effDrums * (transientWeight * 0.35f)
+            }
+            val mg = (smoothMidMask[k] * subBoost * stemMidMul).coerceIn(0f, 1.65f)
+            val sg = (smoothSideMask[k] * subBoost * stemSideMul).coerceIn(0f, 1.65f)
 
             val mOutRe = mRe * mg; val mOutIm = mIm * mg
             val sOutRe = sRe * sg; val sOutIm = sIm * sg

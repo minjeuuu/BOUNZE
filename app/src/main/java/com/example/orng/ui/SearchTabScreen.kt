@@ -953,7 +953,7 @@ fun SearchTabScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "UNIVERSAL AUDIO · VIDEO · CATALOG",
+                                    text = "UNIVERSAL AUDIO | VIDEO | CATALOG",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black,
@@ -1093,7 +1093,7 @@ fun SearchTabScreen(
                                         Text(
                                             text = buildString {
                                                 append(task.status)
-                                                if (etaText.isNotBlank()) append(" · $etaText")
+                                                if (etaText.isNotBlank()) append(" | $etaText")
                                             },
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = tokens.monoFont,
@@ -2391,7 +2391,7 @@ fun SearchTabScreen(
                                     AlbumMultiCoverArtwork(albumTracks = list, size = 48.dp, cornerRadius = 8.dp)
                                     Column(Modifier.weight(1f)) {
                                         Text(album, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text("${list.first().artist} · ${list.size} tracks", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("${list.first().artist} | ${list.size} tracks", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                     OrngPillBadge(text = "PLAY", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                 }
@@ -2415,7 +2415,7 @@ fun SearchTabScreen(
                                     Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.palette.accent)
                                     Column(Modifier.weight(1f)) {
                                         Text(artist, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text("${list.map { it.album }.distinct().size} albums · ${list.size} songs", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                                        Text("${list.map { it.album }.distinct().size} albums | ${list.size} songs", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                                     }
                                     OrngPillBadge(text = "PLAY", bgColor = Color(0xFFC7B8FF), contentColor = Color(0xFF111111), useMono = true)
                                 }
@@ -2719,7 +2719,7 @@ fun SearchTabScreen(
                                     cleanAlbum.equals(item.title, ignoreCase = true) ||
                                     cleanAlbum.equals(item.artist, ignoreCase = true)
                                 if (!isPlaceholder) {
-                                    append(" · ")
+                                    append(" | ")
                                     append(cleanAlbum)
                                 }
                             },
@@ -3063,7 +3063,7 @@ private fun OnlineTrackResultRow(
                     )
                     Text(
                         text = if (item.album.isNotBlank() && !item.album.equals("Official Audio", ignoreCase = true)) {
-                            "${item.artist} · ${item.album}"
+                            "${item.artist} | ${item.album}"
                         } else {
                             item.artist
                         },
@@ -3126,7 +3126,7 @@ private fun OnlineTrackResultRow(
                     Text(
                         text = buildString {
                             append(activeTask.status.uppercase(Locale.US))
-                            if (etaText.isNotBlank()) append(" · ${etaText.uppercase(Locale.US)}")
+                            if (etaText.isNotBlank()) append(" | ${etaText.uppercase(Locale.US)}")
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
@@ -3300,9 +3300,9 @@ private fun SearchTopStreamSpotlightCard(
                         text = buildString {
                             append(item.artist)
                             if (item.album.isNotBlank() && !item.album.equals("Official Audio", ignoreCase = true)) {
-                                append(" · ${item.album}")
+                                append(" | ${item.album}")
                             }
-                            if (item.viewsText.isNotBlank()) append(" · ${item.viewsText}")
+                            if (item.viewsText.isNotBlank()) append(" | ${item.viewsText}")
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,

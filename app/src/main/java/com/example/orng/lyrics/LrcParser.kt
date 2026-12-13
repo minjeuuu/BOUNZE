@@ -190,7 +190,7 @@ object LrcParser {
                 }
                 if (cleanText.isEmpty()) return@forEach
 
-                val isInstr = cleanText == "♪" || cleanText == "♫" || cleanText == "..." || cleanText == "•••"
+                val isInstr = cleanText == "" || cleanText == "" || cleanText == "..." || cleanText == " |  |  | "
 
                 timeMatches.forEach { tm ->
                     val ts = matchToMs(tm)

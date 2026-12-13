@@ -744,7 +744,7 @@ fun YouTubeMusicHubScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "OFFICIAL AUDIO · MUSIC VIDEOS · DISCOGRAPHIES",
+                                text = "OFFICIAL AUDIO | MUSIC VIDEOS | DISCOGRAPHIES",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Bold,
@@ -894,7 +894,7 @@ fun YouTubeMusicHubScreen(
                                         Text(
                                             text = when {
                                                 personalLib.connected ->
-                                                    "${personalLib.likedTracks.size} Liked · ${personalLib.playlists.size} Playlists · ${personalLib.subscribedArtists.size} Artists"
+                                                    "${personalLib.likedTracks.size} Liked | ${personalLib.playlists.size} Playlists | ${personalLib.subscribedArtists.size} Artists"
                                                 googleAccount.isSignedIn ->
                                                     "Signed in as ${googleAccount.displayName}. Tap LINK YT once to sync your real playlists & likes."
                                                 else ->
@@ -989,7 +989,7 @@ fun YouTubeMusicHubScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "ALGORITHM ENGINE · ${selectedForYouMode.replace('_', ' ')}",
+                                        text = "ALGORITHM ENGINE \u00B7 ${selectedForYouMode.replace('_', ' ')}",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = tokens.monoFont,
                                             fontWeight = FontWeight.Black,
@@ -999,7 +999,7 @@ fun YouTubeMusicHubScreen(
                                     )
                                     Text(
                                         text = if (seedArtists.isNotEmpty()) {
-                                            "Tuned to: ${seedArtists.take(3).joinToString(" · ")}"
+                                            "Tuned to: ${seedArtists.take(3).joinToString(" | ")}"
                                         } else {
                                             "Tuned to trending Hi-Fi & global discovery"
                                         },
@@ -2178,7 +2178,7 @@ fun YouTubeMusicHubScreen(
                 if (displayedItems.isNotEmpty()) {
                     item {
                         Text(
-                            text = "QUICK PICKS · ${selectedMood.uppercase(Locale.US)}",
+                            text = "QUICK PICKS | ${selectedMood.uppercase(Locale.US)}",
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                             color = tokens.palette.ink
                         )
@@ -2218,7 +2218,7 @@ fun YouTubeMusicHubScreen(
                     )
                 }
                 item {
-                    OrngPillBadge(text = "CURATED PLAYLIST · ${selectedCurated.uppercase(Locale.US)}", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
+                    OrngPillBadge(text = "CURATED PLAYLIST | ${selectedCurated.uppercase(Locale.US)}", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
                 }
             }
 
@@ -2399,7 +2399,7 @@ private fun PersonalPlaylistCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${playlist.itemCount} TRACKS · ${playlist.privacyStatus.uppercase(Locale.US)}",
+                    text = "${playlist.itemCount} TRACKS | ${playlist.privacyStatus.uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted,
                     maxLines = 1
@@ -2592,7 +2592,7 @@ private fun FeaturedStreamHeroCard(
                     Text(
                         text = buildString {
                             append(item.artist)
-                            if (item.viewsText.isNotBlank()) append(" · ${item.viewsText}")
+                            if (item.viewsText.isNotBlank()) append(" | ${item.viewsText}")
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
@@ -2761,11 +2761,11 @@ private fun OfflineVaultStreamCard(
                 Text(
                     text = buildString {
                         append(item.artist)
-                        append(" · ")
+                        append(" | ")
                         append(item.qualityLabel)
-                        append(" · ")
+                        append(" | ")
                         append(OfflineMediaDownloader.formatBytes(item.sizeBytes))
-                        if (item.hasSyncedLyrics) append(" · LRC")
+                        if (item.hasSyncedLyrics) append(" | LRC")
                     },
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                     color = tokens.palette.inkMuted,
@@ -2931,7 +2931,7 @@ fun YouTubeMusicTrackCard(
                         text = buildString {
                             append(item.artist)
                             if (item.durationSec > 0L) {
-                                append(" · ${formatDurationMs(item.durationSec * 1000L)}")
+                                append(" | ${formatDurationMs(item.durationSec * 1000L)}")
                             }
                         },
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
@@ -3147,7 +3147,7 @@ private fun InAppYouTubeOAuthDialog(
         ) {
             BrutalModalTopHeader(
                 title = "LINK YOUTUBE MUSIC",
-                subtitle = "IN-APP GOOGLE SIGN-IN · NO EXTERNAL BROWSER",
+                subtitle = "IN-APP GOOGLE SIGN-IN | NO EXTERNAL BROWSER",
                 headerBg = Color(0xFFCCFF00),
                 onClose = onDismiss
             )

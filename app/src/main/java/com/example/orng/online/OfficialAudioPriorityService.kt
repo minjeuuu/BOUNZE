@@ -251,7 +251,7 @@ object OfficialAudioPriorityService {
             enriched?.producer?.takeIf { it.isNotBlank() }?.let { add("Producer: $it") }
             enriched?.isrc?.takeIf { it.isNotBlank() }?.let { add("ISRC: $it") }
             enriched?.label?.takeIf { it.isNotBlank() }?.let { add("Label: $it") }
-        }.joinToString(" · ")
+        }.joinToString(" | ")
 
         TrackEntity(
             id = "yt_${officialAudioItem.videoId}",

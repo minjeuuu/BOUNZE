@@ -209,7 +209,7 @@ fun ListeningAnalyticsDashboard(
             hiResPercent >= 50 -> Triple("HI-RES ARCHIVIST", "$hiResPercent% of your vault is lossless Hi-Res audio.", Color(0xFFCCFF00))
             avgBpm >= 124 -> Triple("HIGH-BPM SPRINTER", "High-energy rotation averaging $avgBpm BPM.", Color(0xFFFF9DE2))
             currentStreak >= 3 -> Triple("DAILY VINYL RITUAL", "$currentStreak consecutive days of active listening.", Color(0xFFFFD84D))
-            else -> Triple("CURATED SOUND EXPLORER", "Balanced rotation across ${topGenres.size.coerceAtLeast(1)} genres · $avgBpm BPM avg.", Color(0xFF7CD4FF))
+            else -> Triple("CURATED SOUND EXPLORER", "Balanced rotation across ${topGenres.size.coerceAtLeast(1)} genres | $avgBpm BPM avg.", Color(0xFF7CD4FF))
         }
     }
 
@@ -280,7 +280,7 @@ fun ListeningAnalyticsDashboard(
                             color = Color(0xFF111111)
                         )
                         Text(
-                            text = "8 animated story slides · Top Songs, Artists, Audio DNA & Poster",
+                            text = "8 animated story slides | Top Songs, Artists, Audio DNA & Poster",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFF1E293B)
                         )
@@ -444,7 +444,7 @@ fun ListeningAnalyticsDashboard(
                             useMono = true
                         )
                         OrngPillBadge(
-                            text = if (selectedEntry != null) "${selectedEntry.first} · ${selectedEntry.second} MIN" else "TAP BAR TO INSPECT",
+                            text = if (selectedEntry != null) "${selectedEntry.first} | ${selectedEntry.second} MIN" else "TAP BAR TO INSPECT",
                             bgColor = Color(0xFF111111),
                             contentColor = Color(0xFFCCFF00),
                             useMono = true
@@ -631,7 +631,7 @@ fun ListeningAnalyticsDashboard(
                         }
                         if (selDay != null) {
                             OrngPillBadge(
-                                text = "${selDay.third.takeLast(5)} · ${selDay.second} MIN",
+                                text = "${selDay.third.takeLast(5)} | ${selDay.second} MIN",
                                 bgColor = Color(0xFF111111),
                                 contentColor = Color(0xFFCCFF00),
                                 useMono = true

@@ -74,13 +74,13 @@ data class TrackEntity(
     val technicalBadge: String
         get() = buildString {
             append(codec.uppercase())
-            append(" · ")
+            append(" | ")
             append("${bitDepth}-bit")
-            append(" · ")
+            append(" | ")
             val khz = if (sampleRateHz % 1000 == 0) "${sampleRateHz / 1000} kHz"
             else String.format("%.1f kHz", sampleRateHz / 1000f)
             append(khz)
-            if (bitrateKbps > 0) append(" · $bitrateKbps kbps")
+            if (bitrateKbps > 0) append(" | $bitrateKbps kbps")
         }
 }
 

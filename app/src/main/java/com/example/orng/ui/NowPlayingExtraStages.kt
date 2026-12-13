@@ -454,7 +454,7 @@ fun NeoBrutalArtStudioStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${String.format(Locale.US, "%02d", safeIdx + 1)}/${boards.size} · ${boards[safeIdx].uppercase(Locale.US)}",
+                    text = "${String.format(Locale.US, "%02d", safeIdx + 1)}/${boards.size} | ${boards[safeIdx].uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
                     maxLines = 1,
@@ -1766,7 +1766,7 @@ fun NeoBrutalArtStudioStage(
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (mid > 0.35f) pal.spotE else Color(0xFF44485A)))
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (treble > 0.35f) pal.spotA else Color(0xFF44485A)))
                     Text(
-                        text = "${if (isPlaying) "$bpm BPM" else "PAUSED"} · $trackTitle",
+                        text = "${if (isPlaying) "$bpm BPM" else "PAUSED"} | $trackTitle",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
@@ -1892,7 +1892,7 @@ fun NeoBrutalCanvasVisualizerStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "FX ${String.format(Locale.US, "%02d", safeIdx + 1)}/24 · ${styles[safeIdx].uppercase(Locale.US)}",
+                    text = "FX ${String.format(Locale.US, "%02d", safeIdx + 1)}/24 | ${styles[safeIdx].uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
                     maxLines = 1,
@@ -2240,7 +2240,7 @@ fun RetroRadioBrutalStage(
         Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 OrngPillBadge(
-                    text = "$bandText · STEREO",
+                    text = "$bandText | STEREO",
                     bgColor = Color(0xFF111111),
                     contentColor = Color(0xFFCCFF00),
                     useMono = true,
@@ -2334,7 +2334,7 @@ fun ReelToReelBrutalStage(
         Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OrngPillBadge(
-                    text = if (highSpeedIps) "REEL-TO-REEL · 15 IPS" else "REEL-TO-REEL · 7.5 IPS",
+                    text = if (highSpeedIps) "REEL-TO-REEL | 15 IPS" else "REEL-TO-REEL | 7.5 IPS",
                     bgColor = Color(0xFF111111),
                     contentColor = Color(0xFF7CD4FF),
                     useMono = true,
@@ -2494,13 +2494,13 @@ fun DrumMachineBrutalStage(
         Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OrngPillBadge(
-                    text = if (bankB) "MPC-16 · BANK B" else "MPC-16 · BANK A",
+                    text = if (bankB) "MPC-16 | BANK B" else "MPC-16 | BANK A",
                     bgColor = Color(0xFFCCFF00),
                     contentColor = Color(0xFF111111),
                     useMono = true,
                     modifier = Modifier.clickable { bankB = !bankB }
                 )
-                OrngPillBadge(text = if (isPlaying) "STEP ${step + 1}/16 · $bpm BPM" else "TAP PADS", bgColor = Color(0xFFC7B8FF), contentColor = Color(0xFF111111), useMono = true)
+                OrngPillBadge(text = if (isPlaying) "STEP ${step + 1}/16 | $bpm BPM" else "TAP PADS", bgColor = Color(0xFFC7B8FF), contentColor = Color(0xFF111111), useMono = true)
             }
             Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (r in 0 until 4) {
@@ -2575,7 +2575,7 @@ fun CrtMonitorBrutalStage(
         Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OrngPillBadge(
-                    text = "CRT-90 · $phosphorName",
+                    text = "CRT-90 | $phosphorName",
                     bgColor = Color(0xFF111111),
                     contentColor = phosphor,
                     useMono = true,
@@ -2726,7 +2726,7 @@ fun HolographicPhotocardStage(
                             .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp))
                     )
                     Text(
-                        text = "TAP TO FLIP · ${track.artist}",
+                        text = "TAP TO FLIP | ${track.artist}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
@@ -2752,8 +2752,8 @@ fun HolographicPhotocardStage(
                         Text(track.title.uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("ARTIST // ${track.artist}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFFF9DE2), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("ALBUM // ${track.album}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFC7B8FF), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("SPEC // ${track.codec} · ${track.bitDepth}-BIT · ${track.bitrateKbps} KBPS", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00))
-                        Text("TEMPO // ${track.bpm} BPM · ${track.genre.uppercase(Locale.US)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFFFD84D))
+                        Text("SPEC // ${track.codec} | ${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00))
+                        Text("TEMPO // ${track.bpm} BPM | ${track.genre.uppercase(Locale.US)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFFFD84D))
                     }
                     val photocardBarcode = remember(track.id, track.title, track.artist) {
                         val ytId = Regex("yt_([A-Za-z0-9_-]{11})").find(track.id)?.groupValues?.getOrNull(1)
@@ -2904,7 +2904,7 @@ fun PolaroidInstantFilmStage(
                             Text("PROD: ${unpacked.producer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
-                            text = unpacked.userNotes.ifBlank { "${track.codec} · ${track.bitDepth}-BIT · ${track.bpm} BPM" },
+                            text = unpacked.userNotes.ifBlank { "${track.codec} | ${track.bitDepth}-BIT | ${track.bpm} BPM" },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF4A4656),
                             maxLines = 3,
@@ -2984,7 +2984,7 @@ fun HandheldDotMatrixStage(
                     }
                 }
                 Text(
-                    text = "${track.codec} · ${track.bpm} BPM · ${if (scopeView) "SCOPE" else "8-BIT EQ"}",
+                    text = "${track.codec} | ${track.bpm} BPM | ${if (scopeView) "SCOPE" else "8-BIT EQ"}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.sp),
                     color = Color(0xFF0F380F)
                 )
@@ -3050,7 +3050,7 @@ fun AnalogVuConsoleStage(
                 GenerativeAlbumCover(track = track, size = 48.dp, cornerRadius = 8.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${track.artist} · ${track.bitrateKbps} kbps", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${track.artist} | ${track.bitrateKbps} kbps", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -3084,7 +3084,7 @@ fun ClearShellWalkmanStage(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OrngPillBadge(text = "CLEAR WALKMAN", bgColor = Color(0xFF111111), contentColor = Color(0xFF7CD4FF), useMono = true)
                 OrngPillBadge(
-                    text = if (sideB) "AUTO-REV · B" else "MEGA BASS · A",
+                    text = if (sideB) "AUTO-REV | B" else "MEGA BASS | A",
                     bgColor = Color(0xFFFF9DE2),
                     contentColor = Color(0xFF111111),
                     useMono = true,
@@ -3127,7 +3127,7 @@ fun ClearShellWalkmanStage(
                 }
             }
             Text(
-                text = "SIDE ${if (sideB) "B" else "A"} · ${track.title.uppercase(Locale.US)}",
+                text = "SIDE ${if (sideB) "B" else "A"} | ${track.title.uppercase(Locale.US)}",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                 color = Color(0xFF111111),
                 maxLines = 1,
@@ -3264,7 +3264,7 @@ fun SwissBrutalPosterStage(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${track.codec.uppercase(Locale.US)} · ${track.bpm} BPM",
+                        text = "${track.codec.uppercase(Locale.US)} | ${track.bpm} BPM",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black
@@ -3274,7 +3274,7 @@ fun SwissBrutalPosterStage(
                         softWrap = false
                     )
                     Text(
-                        text = "${track.bitDepth}-BIT · ${track.bitrateKbps} KBPS",
+                        text = "${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Bold
@@ -3329,8 +3329,8 @@ fun DualDjDeckStage(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OrngPillBadge(text = "DUAL DJ CONSOLE · SYNC", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
-                OrngPillBadge(text = "$safeBpm BPM · XF ${(faderPos * 100).toInt()}%", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
+                OrngPillBadge(text = "DUAL DJ CONSOLE | SYNC", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
+                OrngPillBadge(text = "$safeBpm BPM | XF ${(faderPos * 100).toInt()}%", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
             }
 
             // Dual Touch-Scratchable Jog Platters + Center Dual-Channel Stereo VU Meter
@@ -3535,7 +3535,7 @@ fun NeonJukeboxStage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            OrngPillBadge(text = "JUKEBOX 45 RPM · TAP THEME", bgColor = curColors[0], contentColor = Color.White, useMono = true)
+            OrngPillBadge(text = "JUKEBOX 45 RPM | TAP THEME", bgColor = curColors[0], contentColor = Color.White, useMono = true)
             Box(
                 modifier = Modifier
                     .size(164.dp)
@@ -3624,7 +3624,7 @@ fun BauhausKineticGridStage(
                     color = ink
                 )
                 Text(
-                    text = "${track.bpm.coerceIn(60, 200)} BPM · ${track.codec.uppercase(Locale.US)}",
+                    text = "${track.bpm.coerceIn(60, 200)} BPM | ${track.codec.uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,
@@ -3851,7 +3851,7 @@ fun RisographHalftoneDeckStage(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            "RISO PRESS · 2-INK",
+                            "RISO PRESS | 2-INK",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
@@ -3927,7 +3927,7 @@ fun RisographHalftoneDeckStage(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${track.artist} · TAP TO SWAP INK",
+                        text = "${track.artist} | TAP TO SWAP INK",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Bold,

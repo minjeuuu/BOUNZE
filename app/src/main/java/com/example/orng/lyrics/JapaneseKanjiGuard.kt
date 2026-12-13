@@ -41,7 +41,6 @@ object JapaneseKanjiGuard {
         '现', '实', '时', '间', '世', '界', '永', '远', '开', '关', '门', '窗', '灯'
     )
 
-    // Exclusively Simplified Chinese chars that do NOT exist as standard Joyo Kanji
     private val strictSimplifiedOnly = setOf(
         '们', '这', '吗', '没', '说', '给', '让', '为', '与', '么', '样', '个', '过',
         '还', '会', '着', '你', '谁', '怎', '哪', '爱', '泪', '梦', '听', '见', '风',
@@ -49,6 +48,15 @@ object JapaneseKanjiGuard {
         '经', '历', '现', '时', '间', '开', '关', '门', '灯', '写', '画', '唱', '响',
         '闪', '亮', '蓝', '绿', '红', '黄', '黑', '银', '错', '对', '难', '简', '单',
         '总', '拥', '抱', '牵', '手', '眼', '睛', '脸', '庞', '温', '暖', '阳', '光'
+    )
+
+    internal val strictTraditionalOnly = setOf(
+        '們', '這', '嗎', '沒', '說', '給', '讓', '為', '與', '麼', '樣', '個', '過',
+        '還', '會', '著', '嗎', '誰', '怎', '哪', '聽', '見', '風', '飛', '雲', '電', '話',
+        '歡', '樂', '顏', '邊', '遠', '離', '傷', '記', '憶', '經', '歷', '現', '開',
+        '關', '門', '燈', '寫', '畫', '唱', '響', '閃', '藍', '綠', '紅', '黃', '銀',
+        '錯', '難', '簡', '總', '擁', '牽', '眼', '睛', '臉', '龐', '溫', '暖', '陽',
+        '體', '繁', '國', '語', '龍', '鳳', '變', '轉', '認', '識', '實', '際', '靜', '熱', '堅', '強'
     )
 
     private val jpMetadataHints = listOf(
@@ -60,7 +68,7 @@ object JapaneseKanjiGuard {
         "bump of chicken", "spitz", "back number", "sekai no owari", "yorushika",
         "zutomayo", "eve", "mafumafu", "natori", "imase", "tuki", "creepy nuts",
         "chanmina", "kaze", "produce 101 japan", "me:i", "is:sue", "number_i",
-        "japanese ver", "jp ver", "日本語"
+        "japanese", "j-pop", "j-rock", "japanese ver", "jp ver", "日本語"
     )
 
     fun containsKana(text: String): Boolean =
@@ -73,48 +81,49 @@ object JapaneseKanjiGuard {
         fullLyrics: String = "",
         title: String = "",
         artist: String = "",
-        album: String = ""
+        album: String = "",
+        genre: String = ""
     ): Boolean {
         if (containsKana(fullLyrics) || containsKana(title) || containsKana(artist) || containsKana(album)) {
             return true
         }
-        val meta = "$title $artist $album".lowercase(Locale.US)
+        val meta = "$title $artist $album $genre".lowercase(Locale.US)
         if (jpMetadataHints.any { meta.contains(it) }) return true
 
         // If fullLyrics has CJK and zero strict simplified Chinese chars, inspect particle balance
         if (fullLyrics.isNotBlank() && containsCjk(fullLyrics)) {
             val strictCnCount = fullLyrics.count { it in strictSimplifiedOnly }
+            val strictTwCount = fullLyrics.count { it in strictTraditionalOnly }
             val jpShinjitaiCount = fullLyrics.count { it in japaneseKanjiHints }
-            if (strictCnCount == 0 && jpShinjitaiCount >= 2) return true
+            if (strictCnCount == 0 && strictTwCount == 0 && jpShinjitaiCount >= 2) return true
         }
         return false
     }
 
-    /**
-     * Authoritative language resolver for any CJK-bearing line.
-     * Returns "ja", "zh", or null if the line contains no CJK characters.
-     */
     fun resolveCjkLanguage(
         line: String,
         fullLyrics: String = "",
         title: String = "",
         artist: String = "",
-        album: String = ""
+        album: String = "",
+        genre: String = ""
     ): String? {
         if (containsKana(line)) return "ja"
         if (!containsCjk(line)) return null
 
-        // Song-level Japanese lock: a Kanji-only line inside a Japanese song is ALWAYS Kanji ("ja")
-        if (isJapaneseSongContext(fullLyrics, title, artist, album)) {
-            return "ja"
-        }
+        if (fullLyrics.any { it.code in 0xAC00..0xD7AF } || line.any { it.code in 0xAC00..0xD7AF }) return "ko"
+        if (isJapaneseSongContext(fullLyrics, title, artist, album, genre)) return "ja"
 
-        // Line-level disambiguation when no song context was supplied
-        val strictCn = line.count { it in strictSimplifiedOnly }
-        if (strictCn >= 1) return "zh"
+        val simplifiedCount = line.count { it in strictSimplifiedOnly }
+        val traditionalCount = line.count { it in strictTraditionalOnly }
+        if (simplifiedCount > traditionalCount) return "zh-CN"
+        if (traditionalCount > simplifiedCount) return "zh-TW"
+        if (simplifiedCount > 0) return "zh-CN"
+        if (traditionalCount > 0) return "zh-TW"
 
-        val cnMarkers = line.count { it in chineseExclusiveMarkers }
-        val jpHints = line.count { it in japaneseKanjiHints }
-        return if (cnMarkers > jpHints + 1) "zh" else "ja"
+        val chineseMarkers = line.count { it in chineseExclusiveMarkers }
+        val japaneseHints = line.count { it in japaneseKanjiHints }
+        if (chineseMarkers > japaneseHints + 1) return "zh-CN"
+        return "ja"
     }
 }

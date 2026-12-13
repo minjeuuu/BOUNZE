@@ -93,7 +93,7 @@ object BounzeAppShortcutsManager {
                 }
                 val shortLabel = lastTrackTitle.take(22)
                 val longLabel = if (!lastTrackArtist.isNullOrBlank()) {
-                    "Play $lastTrackTitle · $lastTrackArtist".take(42)
+                    "Play $lastTrackTitle | $lastTrackArtist".take(42)
                 } else {
                     "Play $lastTrackTitle".take(42)
                 }

@@ -976,7 +976,7 @@ private fun RetroMuseRootApp(
         if (results[audioPerm] == true) {
             vm.refreshAudioPermissionAndAutoScan()
         } else {
-            vm.showToast("Audio permission denied — use Sync Folder or Files / Drive instead")
+            vm.showToast("Audio permission denied | use Sync Folder or Files / Drive instead")
         }
     }
 
@@ -1162,7 +1162,7 @@ private fun RetroMuseRootApp(
         trackTitle = playback.currentTrack?.title ?: ""
     )
 
-    // BOUNZE! PARTY live collaborative listening session wiring (Host + Guest real-time audio/LRC sync!)
+    // BOUNZE! JAM live collaborative listening session wiring (Host + Guest real-time audio/LRC sync!)
     val partyState by com.example.orng.party.BounzePartyEngine.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(pendingPartyInvite?.first) {
@@ -1176,7 +1176,7 @@ private fun RetroMuseRootApp(
             guestName = account.displayName.ifBlank { "Party Guest" },
             moodKey = "UPBEAT_PARTY_JUMP"
         )
-        vm.showToast("Joining BOUNZE! Party...")
+        vm.showToast("Joining BOUNZE! JAM...")
         onPartyInviteConsumed()
     }
 
@@ -2682,7 +2682,7 @@ private fun RetroMuseRootApp(
                                 isNowPlayingOpen = true
                             }
                         } else {
-                            vm.showToast("Detected: ${detected.title} — ${detected.artist}")
+                            vm.showToast("Detected: ${detected.title} | ${detected.artist}")
                         }
                     },
                     onOpenDetectedLyrics = { detected ->
@@ -2695,7 +2695,7 @@ private fun RetroMuseRootApp(
                 )
             }
 
-            // BOUNZE! IT — Swipe-Up Audio + Complete Tags + Art + Synced LRC Thrower & Catcher
+            // BOUNZE! BEAM | Swipe-Up Audio + Complete Tags + Art + Synced LRC Thrower & Catcher
             if (showBounzeDropModal) {
                 val targetDropTrack = bounzeDropTrack ?: playback.currentTrack
                 val dropLyrics = remember(targetDropTrack?.id, allLyrics) {
@@ -2828,9 +2828,9 @@ private fun TabletDockedStudioDeckPane(
                 ) {
                     Text(
                         text = when {
-                            isLiveRadio && isPlaying -> "● ON AIR · RADIO"
-                            isPlaying -> "▶ STUDIO DECK · PLAYING"
-                            else -> "STUDIO DECK · READY"
+                            isLiveRadio && isPlaying -> "ON AIR | RADIO"
+                            isPlaying -> "STUDIO DECK | PLAYING"
+                            else -> "STUDIO DECK | READY"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
@@ -2926,7 +2926,7 @@ private fun TabletDockedStudioDeckPane(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${track.artist} · ${track.album}",
+                    text = "${track.artist} | ${track.album}",
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted,
                     maxLines = 1,

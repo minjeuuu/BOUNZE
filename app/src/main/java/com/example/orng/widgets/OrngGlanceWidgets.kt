@@ -142,7 +142,7 @@ data class BounzeWidgetRenderState(
     val isFavorite: Boolean = false,
     val shuffleOn: Boolean = false,
     val progressFrac: Float = 0.42f,
-    val techBadge: String = "FLAC · 24-bit · 48 kHz",
+    val techBadge: String = "FLAC | 24-bit | 48 kHz",
     val lyricCurrent: String = "Synced lyric lines highlight live right on your home screen.",
     val lyricNext: String = "",
     val timerText: String = "25:00",
@@ -401,7 +401,7 @@ object WidgetSyncManager {
             title = sp.getString("title", "Midnight Velvet") ?: "Midnight Velvet",
             artist = sp.getString("artist", "BOUNZE Studio") ?: "BOUNZE Studio",
             isPlaying = sp.getBoolean("playing", false),
-            techBadge = sp.getString("badge", "FLAC · 24-bit · 48 kHz") ?: "FLAC · 24-bit · 48 kHz",
+            techBadge = sp.getString("badge", "FLAC | 24-bit | 48 kHz") ?: "FLAC | 24-bit | 48 kHz",
             lyricCurrent = sp.getString("lyric1", "Synced lyric lines highlight live right on your home screen.")
                 ?: "Synced lyric lines highlight live right on your home screen.",
             lyricNext = sp.getString("lyric2", "") ?: "",
@@ -754,7 +754,7 @@ object WidgetSyncManager {
             title = title,
             artist = artist,
             isPlaying = isPlaying,
-            techBadge = sp.getString("badge", "FLAC · 24-bit · 48 kHz") ?: "FLAC · 24-bit · 48 kHz",
+            techBadge = sp.getString("badge", "FLAC | 24-bit | 48 kHz") ?: "FLAC | 24-bit | 48 kHz",
             lyricCurrent = liveLyricCurrent.ifBlank {
                 sp.getString("lyric1", "Synced lyric lines highlight live right on your home screen.")
                     ?: "Synced lyric lines highlight live right on your home screen."
@@ -961,7 +961,7 @@ private fun readWidgetRenderState(prefs: Preferences): BounzeWidgetRenderState {
         isFavorite = prefs[WidgetKeys.IS_FAVORITE] ?: false,
         shuffleOn = prefs[WidgetKeys.SHUFFLE_ON] ?: false,
         progressFrac = (prefs[WidgetKeys.PROGRESS_FRAC] ?: 0.42f).coerceIn(0f, 1f),
-        techBadge = prefs[WidgetKeys.TECH_BADGE]?.takeIf { it.isNotBlank() } ?: "FLAC · 24-bit · 48 kHz",
+        techBadge = prefs[WidgetKeys.TECH_BADGE]?.takeIf { it.isNotBlank() } ?: "FLAC | 24-bit | 48 kHz",
         lyricCurrent = sanitizeWidgetLyric(prefs[WidgetKeys.LYRIC_CURRENT].orEmpty())
             .ifBlank { "Synced lyric lines highlight live right on your home screen." },
         lyricNext = sanitizeWidgetLyric(prefs[WidgetKeys.LYRIC_NEXT].orEmpty()),
@@ -1065,7 +1065,7 @@ object BounzeWidgetArtRenderer {
         val rawW = launcherSize?.width?.value?.takeIf { it >= 56f } ?: designW
         val rawH = launcherSize?.height?.value?.takeIf { it >= 56f } ?: designH
 
-        // High-DPI crisp Neo-Brutal canvas budget (~168,000 px = ~672 KB max) — razor sharp on home screen & studio previews while staying well under Binder IPC limits
+        // High-DPI crisp Neo-Brutal canvas budget (~168,000 px = ~672 KB max) | razor sharp on home screen & studio previews while staying well under Binder IPC limits
         val maxPxBudget = 168_000f
         val idealPxPerDp = sqrt(maxPxBudget / (rawW * rawH)).coerceIn(1.40f, 2.25f)
         val wPx = (rawW * idealPxPerDp).roundToInt().coerceIn(240, 740)
@@ -1897,7 +1897,7 @@ object BounzeWidgetArtRenderer {
             textSize = (statusH * 0.56f).coerceIn(m.sp(7.2f), m.sp(9.5f))
             color = 0xFF0F172A.toInt()
         }
-        c.drawText(if (st.isPlaying) "▶ Now Playing" else "❚❚ Paused", lcdRect.left + m.dp(6f), statusRect.centerY() + statusTp.textSize * 0.35f, statusTp)
+        c.drawText(if (st.isPlaying) "Now Playing" else "Paused", lcdRect.left + m.dp(6f), statusRect.centerY() + statusTp.textSize * 0.35f, statusTp)
 
         // Authentic green battery with terminal nub
         val battW = m.dp(14.5f); val battH = m.dp(7.2f)
@@ -2024,7 +2024,7 @@ object BounzeWidgetArtRenderer {
         c.restore()
 
         val statusTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(7.8f); color = 0xFF0F172A.toInt() }
-        c.drawText(if (st.isPlaying) "▶ iPod · Now Playing" else "❚❚ iPod · Paused", lcdRect.left + m.dp(6f), statusRect.centerY() + m.dp(2.6f), statusTp)
+        c.drawText(if (st.isPlaying) "iPod | Now Playing" else "iPod | Paused", lcdRect.left + m.dp(6f), statusRect.centerY() + m.dp(2.6f), statusTp)
 
         val lcdPad = m.dp(6f)
         val pBarH = m.dp(5f)
@@ -2120,7 +2120,7 @@ object BounzeWidgetArtRenderer {
         val artistTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bodyTf(context); textSize = m.sp(10.5f); color = 0xFF5A524C.toInt() }
 
         if (!m.isCompactHeight) {
-            drawEllipsizedText(c, "33 RPM · VINYL DECK", textX, cy - m.dp(15f), textMaxW, tagTp)
+            drawEllipsizedText(c, "33 RPM | VINYL DECK", textX, cy - m.dp(15f), textMaxW, tagTp)
             drawEllipsizedText(c, st.title, textX, cy + m.dp(5f), textMaxW, titleTp)
             drawEllipsizedText(c, st.artist, textX, cy + m.dp(21f), textMaxW, artistTp)
         } else {
@@ -2207,7 +2207,7 @@ object BounzeWidgetArtRenderer {
         drawBrutalCard(c, winRect, m.dp(5f), 0xFF282433.toInt(), ink, m.dp(1.8f))
         val statusTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9f); color = acidLime }
         drawEllipsizedText(
-            c, if (st.isPlaying) "PLAYING ▸" else "PAUSED ❚❚",
+            c, if (st.isPlaying) "PLAYING" else "PAUSED",
             winRect.centerX(), winRect.centerY() + m.dp(3.2f), winRect.width() - m.dp(8f), statusTp, centered = true
         )
 
@@ -2331,7 +2331,7 @@ object BounzeWidgetArtRenderer {
         val bodyMidY = (outer.top + hdrH + barTop) * 0.5f
 
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(13.5f); color = deepPlum }
-        drawEllipsizedText(c, "${st.title} — ${st.artist}", outer.left + pad, bodyMidY + m.dp(5f), outer.width() - pad * 2f, titleTp)
+        drawEllipsizedText(c, "${st.title} | ${st.artist}", outer.left + pad, bodyMidY + m.dp(5f), outer.width() - pad * 2f, titleTp)
 
         val barRect = RectF(outer.left + pad, barTop, outer.right - pad, barTop + barH)
         drawBrutalCard(c, barRect, barH * 0.45f, android.graphics.Color.WHITE, deepPlum, m.dp(1.9f))
@@ -2443,7 +2443,7 @@ object BounzeWidgetArtRenderer {
         val pad = m.dp(13f)
         val hdrTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9.5f); color = accent }
         val hdrBase = outer.top + pad + m.dp(10f)
-        drawEllipsizedText(c, "LYRICS · ${st.title.uppercase(Locale.US)}", outer.left + pad, hdrBase, outer.width() - pad * 2f, hdrTp)
+        drawEllipsizedText(c, "LYRICS | ${st.title.uppercase(Locale.US)}", outer.left + pad, hdrBase, outer.width() - pad * 2f, hdrTp)
 
         val cardRect = RectF(outer.left + pad, hdrBase + m.dp(8f), outer.right - pad, outer.bottom - pad)
         drawBrutalCard(c, cardRect, m.dp(11f), surface, border, m.dp(1.9f))
@@ -2500,7 +2500,7 @@ object BounzeWidgetArtRenderer {
         )
 
         val signTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9.5f); color = 0xFF282433.toInt() }
-        drawEllipsizedText(c, "— ${st.artist} · ${st.title}", outer.left + pad, outer.bottom - pad - m.dp(1f), outer.width() - pad * 2f, signTp)
+        drawEllipsizedText(c, "- ${st.artist} | ${st.title}", outer.left + pad, outer.bottom - pad - m.dp(1f), outer.width() - pad * 2f, signTp)
     }
 
     // 14. Study Focus Timer (COMPANION_TIMER)
@@ -2547,7 +2547,7 @@ object BounzeWidgetArtRenderer {
         if (!m.isCompactHeight) {
             drawEllipsizedText(
                 c,
-                if (st.timerRunning) "FOCUS SESSION · LIVE" else "STUDY FOCUS TIMER",
+                if (st.timerRunning) "FOCUS SESSION | LIVE" else "STUDY FOCUS TIMER",
                 outer.left + pad,
                 outer.centerY() - m.dp(18f),
                 leftMaxW,
@@ -2592,7 +2592,7 @@ object BounzeWidgetArtRenderer {
             color = Color(hdrInk).copy(alpha = 0.76f).toArgb()
         }
         val hdrBase = outer.top + pad + m.dp(10f)
-        drawEllipsizedText(c, "ALBUM SHELF · QUICK PLAY", outer.left + pad, hdrBase, outer.width() - pad * 2f, hdrTp)
+        drawEllipsizedText(c, "ALBUM SHELF | QUICK PLAY", outer.left + pad, hdrBase, outer.width() - pad * 2f, hdrTp)
 
         val spines = st.shelfAlbums.take(4).ifEmpty { listOf("Vinyl", "Lo-Fi", "Synth", "Tape") }
         val gap = m.dp(7f)
@@ -2631,7 +2631,7 @@ object BounzeWidgetArtRenderer {
         }
     }
 
-    // 16. CD Jewel Case / Discman (CD_JEWEL_CASE) — Iridescent Disc + Clear Case Spine + Specular Glaze
+    // 16. CD Jewel Case / Discman (CD_JEWEL_CASE) | Iridescent Disc + Clear Case Spine + Specular Glaze
     private fun drawCdJewelCase(
         context: Context, c: AndroidCanvas, m: WidgetCanvasMetrics, st: BounzeWidgetRenderState
     ) {
@@ -2720,7 +2720,7 @@ object BounzeWidgetArtRenderer {
         val tagTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(8.0f); color = cyan }
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(14.2f); color = android.graphics.Color.WHITE }
         val artistTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bodyTf(context); textSize = m.sp(10.2f); color = 0xFFCBD5E1.toInt() }
-        val badgeText = if (st.isPlaying) "● SPINNING · ${st.techBadge.take(14)}" else "◌ DISC READY · 24-BIT"
+        val badgeText = if (st.isPlaying) "SPINNING | ${st.techBadge.take(14)}" else "◌ DISC READY | 24-BIT"
         drawEllipsizedText(c, badgeText, tx, cy - m.dp(16f), tw, tagTp)
         drawEllipsizedText(c, st.title, tx, cy + m.dp(2f), tw, titleTp)
         drawEllipsizedText(c, st.artist, tx, cy + m.dp(16f), tw, artistTp)
@@ -2734,7 +2734,7 @@ object BounzeWidgetArtRenderer {
         c.drawRoundRect(RectF(railRect.left, railRect.top, railRect.left + progW, railRect.bottom), railH / 2f, railH / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cyan })
     }
 
-    // 17. Retro Walkman TPS Deck (WALKMAN_DECK) — Brushed Metallic Blue + Live Dual Tape Reels + LED
+    // 17. Retro Walkman TPS Deck (WALKMAN_DECK) | Brushed Metallic Blue + Live Dual Tape Reels + LED
     private fun drawWalkmanDeck(
         context: Context, c: AndroidCanvas, m: WidgetCanvasMetrics, st: BounzeWidgetRenderState
     ) {
@@ -2760,7 +2760,7 @@ object BounzeWidgetArtRenderer {
 
         val pad = m.dp(12f)
         val tagTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(8.6f); color = 0xFF0F172A.toInt() }
-        c.drawText("STEREO WALKMAN · TPS-L2", outer.left + pad, outer.top + m.dp(15.5f), tagTp)
+        c.drawText("STEREO WALKMAN | TPS-L2", outer.left + pad, outer.top + m.dp(15.5f), tagTp)
         // Glowing BATT / OPERATION LED
         val ledCx = outer.right - pad - m.dp(4f)
         val ledCy = outer.top + m.dp(12f)
@@ -2814,11 +2814,11 @@ object BounzeWidgetArtRenderer {
         }
 
         val stTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(8.8f); color = cyan }
-        val statusLabel = if (st.isPlaying) "CHROME TYPE II ▸" else "PAUSED ❚❚"
+        val statusLabel = if (st.isPlaying) "CHROME TYPE II" else "PAUSED"
         drawEllipsizedText(c, statusLabel, deckRect.centerX(), deckRect.centerY() + m.dp(3.2f), (rightReelX - leftReelX - reelR * 2.6f).coerceAtLeast(m.dp(30f)), stTp, centered = true)
     }
 
-    // 18. Frosted Glass Studio Pill (FROSTED_PILL) — Ambient Halo + Specular Rim + Live Scrubber
+    // 18. Frosted Glass Studio Pill (FROSTED_PILL) | Ambient Halo + Specular Rim + Live Scrubber
     private fun drawFrostedPill(
         context: Context, c: AndroidCanvas, m: WidgetCanvasMetrics, st: BounzeWidgetRenderState
     ) {
@@ -2882,7 +2882,7 @@ object BounzeWidgetArtRenderer {
         c.drawCircle(fillRight, railRect.centerY(), m.dp(3.5f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
     }
 
-    // 19. Karaoke Lyric Stage (KARAOKE_STAGE) — Dual Stage Spotlights + Live Lyric Glow + Beat Dots
+    // 19. Karaoke Lyric Stage (KARAOKE_STAGE) | Dual Stage Spotlights + Live Lyric Glow + Beat Dots
     private fun drawKaraokeStage(
         context: Context, c: AndroidCanvas, m: WidgetCanvasMetrics, st: BounzeWidgetRenderState
     ) {
@@ -2909,8 +2909,8 @@ object BounzeWidgetArtRenderer {
         val pad = m.dp(13f)
         val hdrTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(8.6f); color = pink }
         val hdrY = outer.top + pad + m.dp(9f)
-        val statusIcon = if (st.isPlaying) "● LIVE KARAOKE" else "◌ KARAOKE STAGE"
-        drawEllipsizedText(c, "$statusIcon · ${st.title.uppercase(Locale.US)}", outer.left + pad, hdrY, outer.width() - pad * 2f - m.dp(30f), hdrTp)
+        val statusIcon = if (st.isPlaying) "LIVE KARAOKE" else "◌ KARAOKE STAGE"
+        drawEllipsizedText(c, "$statusIcon | ${st.title.uppercase(Locale.US)}", outer.left + pad, hdrY, outer.width() - pad * 2f - m.dp(30f), hdrTp)
 
         // Pulsing beat equalizer dots on top-right
         val beatPhase = ((st.revision + (st.progressFrac * 24f).toInt()) % 4)
@@ -3048,7 +3048,7 @@ object BounzeWidgetArtRenderer {
         val mono = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(8.5f); color = teal }
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(13.5f); color = android.graphics.Color.WHITE }
         val artTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bodyTf(context); textSize = m.sp(10f); color = silver }
-        drawEllipsizedText(c, "MD · ATRAC HI-RES", tx, outer.centerY() - m.dp(15f), tw, mono)
+        drawEllipsizedText(c, "MD | ATRAC HI-RES", tx, outer.centerY() - m.dp(15f), tw, mono)
         drawEllipsizedText(c, st.title, tx, outer.centerY() + m.dp(3f), tw, titleTp)
         drawEllipsizedText(c, st.artist, tx, outer.centerY() + m.dp(18f), tw, artTp)
     }
@@ -3069,7 +3069,7 @@ object BounzeWidgetArtRenderer {
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(12.5f); color = lcdDark }
         val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9.2f); color = 0xFF306230.toInt() }
         val tx = lcdR.left + m.dp(10f); val tw = (lcdR.width() - m.dp(20f)).coerceAtLeast(m.dp(32f))
-        drawEllipsizedText(c, if (st.isPlaying) "▶ DMG-01 SOUND" else "❚❚ DMG-01 PAUSED", tx, lcdR.top + m.dp(16f), tw, sub)
+        drawEllipsizedText(c, if (st.isPlaying) "DMG-01 SOUND" else "DMG-01 PAUSED", tx, lcdR.top + m.dp(16f), tw, sub)
         drawEllipsizedText(c, st.title.uppercase(Locale.US), tx, lcdR.centerY() + m.dp(4f), tw, tp)
         drawEllipsizedText(c, st.artist.uppercase(Locale.US), tx, lcdR.bottom - m.dp(10f), tw, sub)
     }
@@ -3144,7 +3144,7 @@ object BounzeWidgetArtRenderer {
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(13.5f); color = cream }
         val subTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9.5f); color = 0xFFFFB58A.toInt() }
         drawEllipsizedText(c, st.title, outer.left + pad, dialR.bottom + m.dp(20f), outer.width() - pad * 2f, titleTp)
-        drawEllipsizedText(c, "FM 104.5 · ${st.artist}", outer.left + pad, dialR.bottom + m.dp(35f), outer.width() - pad * 2f, subTp)
+        drawEllipsizedText(c, "FM 104.5 | ${st.artist}", outer.left + pad, dialR.bottom + m.dp(35f), outer.width() - pad * 2f, subTp)
     }
 
     // 28. Analog Studio Twin VU Console Widget (VU_CONSOLE)
@@ -3246,7 +3246,7 @@ object BounzeWidgetArtRenderer {
         }
         c.drawPath(wavePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = phos; style = Paint.Style.STROKE; strokeWidth = m.dp(2.2f) })
         val mono = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(11f); color = phos }
-        drawEllipsizedText(c, "${if (st.isPlaying) "●" else "○"} ${st.title} — ${st.artist}", screen.left + m.dp(10f), screen.bottom - m.dp(8f), screen.width() - m.dp(20f), mono)
+        drawEllipsizedText(c, "${if (st.isPlaying) "" else "○"} ${st.title} | ${st.artist}", screen.left + m.dp(10f), screen.bottom - m.dp(8f), screen.width() - m.dp(20f), mono)
     }
 
     // 32. Neon 45 RPM Arch Jukebox Widget (NEON_JUKEBOX)
@@ -3325,7 +3325,7 @@ object BounzeWidgetArtRenderer {
         c.drawPath(starPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFBF0.toInt() })
         c.drawPath(starPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; style = Paint.Style.STROKE; strokeWidth = m.dp(1.2f) })
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(10.8f); color = ink }
-        drawEllipsizedText(c, "★ ${st.title}", outer.centerX(), outer.bottom - m.dp(13f), outer.width() - pad * 2f, titleTp, centered = true)
+        drawEllipsizedText(c, "${st.title}", outer.centerX(), outer.bottom - m.dp(13f), outer.width() - pad * 2f, titleTp, centered = true)
     }
 
     // 35. 3D Vinyl Coverflow Stack Widget (COVERFLOW_3D)
@@ -3352,7 +3352,7 @@ object BounzeWidgetArtRenderer {
         c.drawRoundRect(RectF(tx, barY, tx + tw * st.progressFrac.coerceIn(0.08f, 1f), barY + m.dp(4.5f)), m.dp(2.2f), m.dp(2.2f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = lime })
     }
 
-    // 36. Live Authentic Bounzy Mascot Widget (BOUNZY_MASCOT) — Faithful Matthew Corpuz Bounzy!
+    // 36. Live Authentic Bounzy Mascot Widget (BOUNZY_MASCOT) | Faithful Matthew Corpuz Bounzy!
     private fun drawBounzyMascotWidget(context: Context, c: AndroidCanvas, m: WidgetCanvasMetrics, st: BounzeWidgetRenderState) {
         val bg = 0xFFFFFBF0.toInt(); val ink = 0xFF111111.toInt(); val lime = 0xFFCCFF00.toInt(); val pink = 0xFFFF4D9E.toInt()
         val stroke = m.dp(2.6f); val sh = m.dp(4.2f); val outer = safeOuterRect(m, stroke, sh)
@@ -3488,7 +3488,7 @@ private fun resolveNativeWidgetTheme(widgetId: String, state: BounzeWidgetRender
         "RISO_PRINT" -> NativeWidgetThemeSpec(ink, Color(0xFFFFF4F8), Color(0xFFFFCCE0), ink, Color(0xFF6B2148), Color(0xFFFF48B0), Color.White, "RISO", "COVER")
         "COVERFLOW_3D" -> NativeWidgetThemeSpec(ink, Color(0xFF121829), Color(0xFF1E293B), Color.White, Color(0xFF93C5FD), Color(0xFF7CD4FF), ink, "3D FLOW", "VINYL")
         "POLAROID_CARD" -> NativeWidgetThemeSpec(ink, Color(0xFFFFFDF7), Color(0xFFF3EFE6), ink, Color(0xFF475569), Color(0xFFFFD84D), ink, "INSTANT", "COVER")
-        "PHOTOCARD_HOLO" -> NativeWidgetThemeSpec(ink, Color(0xFFFFE4F4), Color(0xFFFFC2E7), ink, Color(0xFF6B2148), Color(0xFFCCFF00), ink, "HOLO ★", "COVER")
+        "PHOTOCARD_HOLO" -> NativeWidgetThemeSpec(ink, Color(0xFFFFE4F4), Color(0xFFFFC2E7), ink, Color(0xFF6B2148), Color(0xFFCCFF00), ink, "HOLO", "COVER")
         "BOUNZY_MASCOT" -> NativeWidgetThemeSpec(ink, Color(0xFFCCFF00), Color(0xFF141622), ink, Color(0xFF1E293B), Color(0xFFFF4D9E), Color.White, "BOUNZY!", "BOUNZY")
         "FROSTED_PILL" -> NativeWidgetThemeSpec(ink, Color(0xFF161A28), Color(0xFF23293F), Color.White, Color(0xFF7CD4FF), Color(0xFF7CD4FF), ink, "STUDIO", "COVER")
         "SPECTRUM_BARS" -> NativeWidgetThemeSpec(ink, Color(0xFF10131D), Color(0xFF1A2030), Color.White, Color(0xFF7CD4FF), Color(0xFFCCFF00), ink, "60Hz EQ", "SPECTRUM")
@@ -3505,7 +3505,7 @@ private fun resolveNativeWidgetTheme(widgetId: String, state: BounzeWidgetRender
 /**
  * Ultra-lightweight (< 48 KB!) live animated mini thumbnail renderer (128×128 px) for native Glance widgets:
  * Renders spinning Vinyl/CD, live moving EQ spectrum bars, spinning Cassette reels, bouncing Bounzy mascot,
- * or crisp rounded ink-framed Album Art — 15x smaller IPC payload than full-widget bitmaps -> zero LAG
+ * or crisp rounded ink-framed Album Art | 15x smaller IPC payload than full-widget bitmaps -> zero LAG
  */
 private fun renderLightweightWidgetThumb(
     context: Context,

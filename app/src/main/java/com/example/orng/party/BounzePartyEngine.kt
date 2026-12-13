@@ -136,7 +136,7 @@ interface BounzePartyGuestCallbacks {
 }
 
 /**
- * BOUNZE! PARTY | Real Live Collaborative Listening Jam Engine (like Spotify Jam, built for BOUNZE!).
+ * BOUNZE! JAM | Real Live Collaborative Listening Jam Engine (like Spotify Jam, built for BOUNZE!).
  *
  * Works with zero accounts or subscriptions over local Wi-Fi / Hotspot via an embedded zero-dependency
  * HTTP/JSON + Local Audio Streamer ServerSocket:
@@ -499,7 +499,7 @@ object BounzePartyEngine {
             sharedQueue = queueList.toList(),
             reactions = emptyList(),
             isConnected = true,
-            statusMessage = "GLOBAL + WI-FI PARTY LIVE · CODE $code"
+            statusMessage = "GLOBAL + WI-FI PARTY LIVE | CODE $code"
         )
 
         // Start Global Cross-Network Cloud Relay (lets friends join from ANY Wi-Fi, 4G, or 5G network!)
@@ -847,7 +847,7 @@ object BounzePartyEngine {
             inviteDeepLink = "$SHARE_SITE_BASE?party=$roomHint",
             myName = cleanName,
             myMoodKey = moodKey,
-            statusMessage = if (useCloudFirst) "CONNECTING VIA GLOBAL RELAY · $roomHint..." else "JOINING PARTY $roomHint...",
+            statusMessage = if (useCloudFirst) "CONNECTING VIA GLOBAL RELAY | $roomHint..." else "JOINING PARTY $roomHint...",
             isConnected = false
         )
 
@@ -996,7 +996,7 @@ object BounzePartyEngine {
                         reactions = reacts,
                         isConnected = true,
                         lastSyncDriftMs = rtt / 2L,
-                        statusMessage = if (fetchedViaCloud) "GLOBAL PARTY SYNCED · ${mems.size.coerceAtLeast(1)} LISTENING" else "WI-FI PARTY SYNCED · ${mems.size.coerceAtLeast(1)} LISTENING"
+                        statusMessage = if (fetchedViaCloud) "GLOBAL PARTY SYNCED | ${mems.size.coerceAtLeast(1)} LISTENING" else "WI-FI PARTY SYNCED | ${mems.size.coerceAtLeast(1)} LISTENING"
                     )
 
                     if (np.trackId.isNotBlank()) {
@@ -1025,7 +1025,7 @@ object BounzePartyEngine {
         runCatching {
             val st = _state.value
             if (st.role != BounzePartyRole.GUEST || st.hostEndpoint.isBlank()) {
-                error("Join a BOUNZE! Party first.")
+                error("Join a BOUNZE! JAM first.")
             }
             val np = st.nowPlaying
             if (!np.isLocalStreamable || np.title.isBlank()) {

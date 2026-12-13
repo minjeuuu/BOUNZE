@@ -97,7 +97,7 @@ object LyricsTranslatorProEngine {
     ): Boolean {
         val src = sourceLine.trim()
         val tr = translation.trim()
-        if (src.isBlank() || src == "♪" || src == "♫") return false
+        if (src.isBlank() || src == "\u266A" || src == "\u266B") return false
         if (tr.isBlank()) return true
         if (!targetLang.startsWith("en", ignoreCase = true)) return false
         if (hasGarbledMelismaBabble(tr)) return true
@@ -141,7 +141,7 @@ object LyricsTranslatorProEngine {
         if (!targetLang.startsWith("en", ignoreCase = true)) return false
         val srcLines = lrcText.lines().map {
             it.replace(Regex("""\[[^\]]*\]"""), "").replace(Regex("""<[^>]*>"""), "").trim()
-        }.filter { it.isNotBlank() && it != "♪" && it != "♫" }
+        }.filter { it.isNotBlank() && it != "" && it != "" }
         val trLines = translationText.lines().map { raw ->
             val stripped = raw.replace(Regex("""\[[^\]]*\]"""), "").trim()
             if (stripped.contains("|||")) stripped.substringAfter("|||").trim() else stripped
@@ -377,7 +377,13 @@ object LyricsTranslatorProEngine {
         // Script-level detection handles mixed-language songs (Armenian/English, Konglish, J-Pop/English, etc.)
         if (hangul >= 1) return DetectedLyricLanguage("ko", "Korean", "Hangul", true)
         if (kana >= 1) return DetectedLyricLanguage("ja", "Japanese", "Kana/Kanji", true)
-        if (cjk >= 1) return DetectedLyricLanguage("zh-CN", "Chinese", "Hanzi", true)
+        if (cjk >= 1) {
+            return when (CjkPhoneticLexicon.detectCjkLanguage(text, text)) {
+                "ja" -> DetectedLyricLanguage("ja", "Japanese", "Kanji", true)
+                "zh-TW" -> DetectedLyricLanguage("zh-TW", "Chinese (Traditional)", "Hanzi", true)
+                else -> DetectedLyricLanguage("zh-CN", "Chinese (Simplified)", "Hanzi", true)
+            }
+        }
         if (georgian >= 1) return DetectedLyricLanguage("ka", "Georgian", "Mkhedruli", true)
         if (armenian >= 1) return DetectedLyricLanguage("hy", "Armenian", "Armenian", true)
         if (cyrillic >= 2) {
@@ -1031,7 +1037,7 @@ object LyricsTranslatorProEngine {
         sourceLang: String = "auto"
     ): String = withContext(Dispatchers.IO) {
         val clean = line.trim()
-        if (clean.isBlank() || clean == "♪" || clean == "♫") return@withContext clean
+        if (clean.isBlank() || clean == "" || clean == "") return@withContext clean
 
         val resolvedSource = if (sourceLang == "auto") detectLanguageAndScript(clean).isoCode else sourceLang
         // Same-language & English-to-English guard: never translate a line already in target language
@@ -1127,7 +1133,7 @@ object LyricsTranslatorProEngine {
             val normClean = clean.lowercase(Locale.US).replace(Regex("""[.!?։՜]+$"""), "").replace(Regex("""\s+"""), " ").trim()
             val exactArm = if (targetLang.startsWith("en", ignoreCase = true)) exactArmenianPhrases[normClean] else null
             when {
-                clean.isBlank() || clean == "♪" || clean == "♫" -> results[idx] = ""
+                clean.isBlank() || clean == "" || clean == "" -> results[idx] = ""
                 targetLang.startsWith("en", ignoreCase = true) &&
                     !clean.any { it.code > 0x024F && it.isLetter() } &&
                     LyricsMultilingualBrain.isDefinitelyEnglishLine(clean) -> results[idx] = ""

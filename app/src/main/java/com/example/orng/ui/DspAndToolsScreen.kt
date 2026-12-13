@@ -284,7 +284,7 @@ fun DspAndToolsScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                             Text(
-                                                text = "ACTIVE DSP PROFILE · ${settings.bitDepth}-BIT FLOAT",
+                                                text = "ACTIVE DSP PROFILE | ${settings.bitDepth}-BIT FLOAT",
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = tokens.monoFont,
                                                     fontWeight = FontWeight.Black,
@@ -475,7 +475,7 @@ fun DspAndToolsScreen(
                                             }
                                         }
                                         Text(
-                                            text = if (telemetry.isClipping) "CLIP!" else "${settings.bitDepth}-BIT FLOAT · L${(telemetry.leftVu * 100).toInt()} R${(telemetry.rightVu * 100).toInt()}",
+                                            text = if (telemetry.isClipping) "CLIP!" else "${settings.bitDepth}-BIT FLOAT | L${(telemetry.leftVu * 100).toInt()} R${(telemetry.rightVu * 100).toInt()}",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = tokens.monoFont,
                                                 fontWeight = FontWeight.Black,
@@ -523,7 +523,7 @@ fun DspAndToolsScreen(
                                     )
 
                                     Text(
-                                        text = "SPIN KNOBS IN A CIRCLE · DOUBLE-TAP TO RESET",
+                                        text = "SPIN KNOBS IN A CIRCLE | DOUBLE-TAP TO RESET",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontFamily = tokens.monoFont,
                                             fontWeight = FontWeight.Black,
@@ -608,7 +608,7 @@ fun DspAndToolsScreen(
                                                 color = tokens.palette.ink
                                             )
                                             Text(
-                                                text = "${settings.audioOutputPlugin} · ${if (settings.sampleRateHz == 0) "Native kHz" else "${settings.sampleRateHz / 1000}kHz"} · ${settings.bitDepth}-bit",
+                                                text = "${settings.audioOutputPlugin} | ${if (settings.sampleRateHz == 0) "Native kHz" else "${settings.sampleRateHz / 1000}kHz"} | ${settings.bitDepth}-bit",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                 color = tokens.palette.inkMuted
                                             )
@@ -837,7 +837,7 @@ fun DspAndToolsScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = String.format(Locale.US, "NULL -%.1fdB · CTR %d%% · MAKEUP +%.1fdB", kSnap.vocalSuppressionDb, (kSnap.centerCorrelation * 100f).toInt(), kSnap.makeupGainDb),
+                                                    text = String.format(Locale.US, "NULL -%.1fdB | CTR %d%% | MAKEUP +%.1fdB", kSnap.vocalSuppressionDb, (kSnap.centerCorrelation * 100f).toInt(), kSnap.makeupGainDb),
                                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
                                                     color = Color(0xFFCCFF00),
                                                     softWrap = true,
@@ -1011,7 +1011,7 @@ fun DspAndToolsScreen(
                                                         softWrap = true
                                                     )
                                                     Text(
-                                                        text = "Streak: ${playback.pomodoroSessionsCompleted} sessions · ${totalRefSec / 60}m block",
+                                                        text = "Streak: ${playback.pomodoroSessionsCompleted} sessions | ${totalRefSec / 60}m block",
                                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                         color = tokens.palette.inkMuted,
                                                         softWrap = true
@@ -1349,7 +1349,7 @@ fun DspAndToolsScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "BOUNZE ZEN · $focusTag",
+                                                text = "BOUNZE ZEN | $focusTag",
                                                 style = MaterialTheme.typography.labelLarge.copy(
                                                     fontFamily = tokens.monoFont,
                                                     fontWeight = FontWeight.Black,
@@ -1968,7 +1968,7 @@ private fun EqPresetManagerOverlay(
                             softWrap = true
                         )
                         Text(
-                            text = "${customPresets.size} custom · ${EqPresets.builtIn.size} studio curves",
+                            text = "${customPresets.size} custom | ${EqPresets.builtIn.size} studio curves",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = tokens.palette.inkMuted
                         )
@@ -2155,7 +2155,7 @@ private fun EqPresetManagerOverlay(
                             val selected = activePresetName.equals(preset.name, ignoreCase = true)
                             NeoPresetRowCard(
                                 title = preset.name,
-                                badgeText = "CUSTOM · PRE ${String.format(Locale.US, "%+.1f", preset.preampDb)} dB",
+                                badgeText = "CUSTOM | PRE ${String.format(Locale.US, "%+.1f", preset.preampDb)} dB",
                                 badgeColor = Color(0xFFC59BFF),
                                 bands = pBands,
                                 isSelected = selected,
@@ -2183,7 +2183,7 @@ private fun EqPresetManagerOverlay(
                         val selected = activePresetName.equals(spec.name, ignoreCase = true)
                         NeoPresetRowCard(
                             title = spec.name,
-                            badgeText = "STUDIO · PRE ${String.format(Locale.US, "%+.1f", spec.preampDb)} dB",
+                            badgeText = "STUDIO | PRE ${String.format(Locale.US, "%+.1f", spec.preampDb)} dB",
                             badgeColor = Color(0xFF7CD4FF),
                             bands = spec.bandsDb,
                             isSelected = selected,

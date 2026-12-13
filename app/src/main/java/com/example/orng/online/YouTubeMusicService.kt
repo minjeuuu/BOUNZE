@@ -893,7 +893,7 @@ object YouTubeMusicService {
             .replace(trailingPipeNoiseRegex, "")
             .trim()
 
-        val dashParts = title.split(" - ", " | ", " – ", limit = 2)
+        val dashParts = title.split(" - ", " | ", " \u2013 ", limit = 2)
         if (dashParts.size == 2) {
             val left = dashParts[0].trim()
             val right = dashParts[1].trim()
@@ -1334,7 +1334,7 @@ object YouTubeMusicService {
         seedTitles: List<String>
     ): List<YtMusicItem> = withContext(Dispatchers.IO) {
         val cleanArtists = seedArtists
-            .map { it.split("·", "•", ",").firstOrNull()?.trim().orEmpty() }
+            .map { it.split("\u00B7", "\u2022", ",").firstOrNull()?.trim().orEmpty() }
             .filter {
                 it.length >= 2 &&
                     !it.equals("Unknown Artist", ignoreCase = true) &&
@@ -3765,7 +3765,7 @@ fun AdFreeYouTubeVideoStage(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "BOUNZE PLAYER · ${resolvedStreams?.sourceClient?.ifBlank { "DIRECT" } ?: "LIVE"}",
+                        text = "BOUNZE PLAYER | ${resolvedStreams?.sourceClient?.ifBlank { "DIRECT" } ?: "LIVE"}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -3972,7 +3972,7 @@ fun AdFreeYouTubeVideoStage(
                                 if (inFullscreen) {
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = "$cleanTitle · $cleanArtist",
+                                        text = "$cleanTitle | $cleanArtist",
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontFamily = tokens.displayFont,
                                             fontWeight = FontWeight.Black

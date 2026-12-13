@@ -497,7 +497,7 @@ fun RhythmTapGame(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${notes.size} notes · $difficulty · ${scrollSpeed}x",
+                        text = "${notes.size} notes | $difficulty | ${scrollSpeed}x",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
                         maxLines = 1
@@ -591,7 +591,7 @@ fun RhythmTapGame(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("SONG CLEAR!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
                     Text(
-                        text = "SCORE $score · ACC $accPct% · MAX COMBO ${bestCombo}x",
+                        text = "SCORE $score | ACC $accPct% | MAX COMBO ${bestCombo}x",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
@@ -799,7 +799,7 @@ fun RhythmTapGame(
                 }
             }
             Text(
-                text = "TAP DIRECTLY ON THE 4 LANES · MULTI-TOUCH CHORDS & HOLDS SUPPORTED",
+                text = "TAP DIRECTLY ON THE 4 LANES | MULTI-TOUCH CHORDS & HOLDS SUPPORTED",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center,
@@ -1053,7 +1053,7 @@ fun GuessTheTrackGame(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("QUIZ COMPLETE!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                     Text(
-                        text = "SCORE $score · $correctCount/$totalRounds ($accPct%) · BEST STREAK ${bestStreak}x",
+                        text = "SCORE $score | $correctCount/$totalRounds ($accPct%) | BEST STREAK ${bestStreak}x",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
@@ -1413,7 +1413,7 @@ fun LyricFillBlankGame(
                         color = Color(0xFF111111)
                     )
                     Text(
-                        text = "CORRECT: $correct / ${questions.size} ($accPct%) · BEST STREAK: ${bestStreak}x",
+                        text = "CORRECT: $correct / ${questions.size} ($accPct%) | BEST STREAK: ${bestStreak}x",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
@@ -1536,7 +1536,7 @@ fun LyricFillBlankGame(
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "STARTS WITH '$firstLetter' · ${q.answer.length} LETTERS",
+                                text = "STARTS WITH '$firstLetter' | ${q.answer.length} LETTERS",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                 color = Color(0xFF111111)
                             )
@@ -1608,7 +1608,7 @@ fun LyricFillBlankGame(
     }
 }
 
-// 4. BEAT CATCHER PRO (Zero Controllers · Magnet + Shield + Star + 45s Rush / Endless)
+// 4. BEAT CATCHER PRO (Zero Controllers | Magnet + Shield + Star + 45s Rush / Endless)
 
 @Composable
 fun BeatCatcherGame(
@@ -1852,7 +1852,7 @@ fun BeatCatcherGame(
             OrngCard(containerColor = Color(0xFF8CFF9B)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("RUN COMPLETE!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
-                    Text("SCORE $score · BEST COMBO ${bestCombo}x", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                    Text("SCORE $score | BEST COMBO ${bestCombo}x", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrutalMechanicalButton(
                             onClick = ::restartCatcher,
@@ -1973,7 +1973,7 @@ fun BeatCatcherGame(
                 )
             }
             Text(
-                text = "DRAG OR TAP TO CATCH BEATS, STARS & MAGNETS · DODGE RED GLITCHES",
+                text = "DRAG OR TAP TO CATCH BEATS, STARS & MAGNETS | DODGE RED GLITCHES",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center,
@@ -2135,7 +2135,7 @@ fun AlbumMemoryMatchGame(
             OrngCard(containerColor = Color(0xFFCCFF00)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "CLEARED IN $moves MOVES · ${elapsedSec}S!",
+                        "CLEARED IN $moves MOVES | ${elapsedSec}S!",
                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111),
                         maxLines = 1,

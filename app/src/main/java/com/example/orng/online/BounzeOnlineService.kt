@@ -395,7 +395,7 @@ object BounzeOnlineService {
 
     /**
      * Complete global directory: Worldwide first, followed by every country & territory
-     * strictly sorted A–Z (accent-normalized).
+     * strictly sorted A-Z (accent-normalized).
      */
     val allCountriesAndDependencies: List<RadioCountryOption> = listOf(
         RadioCountryOption("ALL", "Worldwide")
@@ -766,7 +766,7 @@ object BounzeOnlineService {
             .ifBlank { title.trim() }
         val cleanArtist = artist
             .replace(artistCleanupRegex, "")
-            .split("·", "•", ",", "feat.", "ft.")
+            .split("\u00B7", "\u2022", ",", "feat.", "ft.")
             .firstOrNull()
             ?.trim()
             .orEmpty()
@@ -1252,7 +1252,7 @@ object BounzeOnlineService {
                     add(
                         OnlineRadioStation(
                             id = "somafm_live_$id",
-                            name = "SomaFM · $title",
+                            name = "SomaFM | $title",
                             streamUrl = "https://ice1.somafm.com/$id-128-mp3",
                             genre = genre.lowercase(Locale.US),
                             country = "US",
@@ -1294,7 +1294,7 @@ object BounzeOnlineService {
                     add(
                         OnlineRadioStation(
                             id = "nightride_live_${id.ifBlank { i.toString() }}",
-                            name = "Nightride FM · $name",
+                            name = "Nightride FM | $name",
                             streamUrl = stream,
                             genre = "synthwave",
                             country = "US",
@@ -1332,7 +1332,7 @@ object BounzeOnlineService {
                     add(
                         OnlineRadioStation(
                             id = "rp_live_$streamName",
-                            name = "Radio Paradise · $title",
+                            name = "Radio Paradise | $title",
                             streamUrl = streamUrl,
                             genre = if (title.contains("rock", true)) "rock" else if (title.contains("mellow", true)) "lofi" else "pop",
                             country = "US",
@@ -1369,7 +1369,7 @@ object BounzeOnlineService {
                     add(
                         OnlineRadioStation(
                             id = "flux_live_${i}_${title.hashCode()}",
-                            name = if (title.startsWith("Flux", true)) title else "FluxFM · $title",
+                            name = if (title.startsWith("Flux", true)) title else "FluxFM | $title",
                             streamUrl = stream,
                             genre = title.lowercase(Locale.US),
                             country = "DE",
@@ -2149,7 +2149,7 @@ object BounzeOnlineService {
                 }
                 if (rawTitle.isBlank()) return@withContext null
 
-                val parts = rawTitle.split(" - ", " | ", " – ", " | ", limit = 2)
+                val parts = rawTitle.split(" - ", " | ", " \u2013 ", " | ", limit = 2)
                 val artist = if (parts.size == 2) parts[0].trim() else stationName.ifBlank { "Live Broadcast" }
                 val title = if (parts.size == 2) parts[1].trim() else rawTitle
 
@@ -2962,7 +2962,7 @@ object BounzeOnlineService {
     suspend fun fetchArtistBio(artist: String): ArtistBioInfo? = withContext(Dispatchers.IO) {
         val clean = artist
             .replace(artistCleanupRegex, "")
-            .split("·", "•", ",", "&", "feat.", "ft.")
+            .split("\u00B7", "\u2022", ",", "&", "feat.", "ft.")
             .firstOrNull()
             ?.trim()
             .orEmpty()
@@ -3005,7 +3005,7 @@ object BounzeOnlineService {
                     val thumb = artObj.optString("strArtistThumb").trim().takeIf { it.startsWith("http") }
                     if (bioText.isBlank() && thumb == null) return@runCatching null
                     val genres = listOf(genre, style).filter { it.isNotBlank() }.distinct()
-                    val tagline = listOf(genre, country).filter { it.isNotBlank() }.joinToString(" · ")
+                    val tagline = listOf(genre, country).filter { it.isNotBlank() }.joinToString(" \u00B7 ")
                     ArtistBioInfo(
                         name = artObj.optString("strArtist").ifBlank { clean },
                         tagline = tagline,

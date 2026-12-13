@@ -367,7 +367,7 @@ fun SimonBeatsGame(
         if (gameOver) {
             ArcadeGameOverCard(
                 title = "BEAT DROPPED!",
-                subtitle = "SCORE $score · REACHED ROUND $round",
+                subtitle = "SCORE $score | REACHED ROUND $round",
                 accentColor = Color(0xFFFF9DE2),
                 onPlayAgain = ::resetGame,
                 onExit = onExit
@@ -678,7 +678,7 @@ fun Beat2048Game(
         if (gameOver) {
             ArcadeGameOverCard(
                 title = "GRID LOCKED!",
-                subtitle = "SCORE $score · HIGHEST TILE $maxTile",
+                subtitle = "SCORE $score | HIGHEST TILE $maxTile",
                 accentColor = Color(0xFFFFD84D),
                 onPlayAgain = ::resetGame,
                 onExit = onExit
@@ -800,7 +800,7 @@ fun Beat2048Game(
     }
 }
 
-// 11. synth snake (zero controllers · 60/120 fps smooth glide + wall-wrap + shield & fever orbs)
+// 11. synth snake (zero controllers | 60/120 fps smooth glide + wall-wrap + shield & fever orbs)
 
 @Composable
 fun SynthSnakeGame(
@@ -1086,7 +1086,7 @@ fun SynthSnakeGame(
         if (gameOver) {
             ArcadeGameOverCard(
                 title = "SIGNAL CRASHED!",
-                subtitle = "SCORE $score · LENGTH ${snake.size}",
+                subtitle = "SCORE $score | LENGTH ${snake.size}",
                 accentColor = Color(0xFF7AE7DF),
                 onPlayAgain = ::resetGame,
                 onExit = onExit
@@ -1248,8 +1248,8 @@ fun SynthSnakeGame(
             }
 
             Text(
-                text = if (wallWrapMode) "SWIPE OR TAP TO STEER · EDGES WRAP SAFELY · GRAB GOLD SHIELDS"
-                else "SWIPE OR TAP TO STEER · CLASSIC WALLS MODE ACTIVE",
+                text = if (wallWrapMode) "SWIPE OR TAP TO STEER | EDGES WRAP SAFELY | GRAB GOLD SHIELDS"
+                else "SWIPE OR TAP TO STEER | CLASSIC WALLS MODE ACTIVE",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center,
@@ -1343,8 +1343,8 @@ fun TempoTapperGame(
 
         if (finished) {
             ArcadeGameOverCard(
-                title = "GRADE $finalGrade · $measuredBpm BPM",
-                subtitle = "TARGET $safeTarget BPM · SCORE $finalScore",
+                title = "GRADE $finalGrade | $measuredBpm BPM",
+                subtitle = "TARGET $safeTarget BPM | SCORE $finalScore",
                 accentColor = Color(0xFFCCFF00),
                 onPlayAgain = ::resetGame,
                 onExit = onExit
@@ -1486,7 +1486,7 @@ fun TempoTapperGame(
                 }
             }
             Text(
-                text = "TAP 10 TIMES IN RHYTHM · TURN GUIDE OFF FOR +150 BLIND BONUS",
+                text = "TAP 10 TIMES IN RHYTHM | TURN GUIDE OFF FOR +150 BLIND BONUS",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center

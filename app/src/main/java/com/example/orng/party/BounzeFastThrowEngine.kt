@@ -277,7 +277,7 @@ object BounzeFastThrowEngine {
                 isCatchingMode = true,
                 myName = cleanName,
                 myEndpoint = endpoint,
-                transferStatus = "RADAR LIVE · READY TO CATCH AS $cleanName"
+                transferStatus = "RADAR LIVE | READY TO CATCH AS $cleanName"
             )
 
             runCatching {
@@ -717,7 +717,7 @@ object BounzeFastThrowEngine {
             _state.value = _state.value.copy(
                 isTransferring = false,
                 transferProgress = 1f,
-                transferStatus = "READY TO CATCH ANYWHERE · CODE $code",
+                transferStatus = "READY TO CATCH ANYWHERE | CODE $code",
                 activeCloudTicket = ticket
             )
             Result.success(ticket)

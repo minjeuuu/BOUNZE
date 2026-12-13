@@ -129,8 +129,10 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -257,7 +259,7 @@ private fun resolveDedicatedTrackCredits(track: TrackEntity): StructuredTrackCre
 
     val raw = track.linerNotes.trim()
     if (raw.isNotBlank()) {
-        raw.split(Regex("""\s*(?:·|\||;|\r?\n)+\s*"""))
+        raw.split(Regex("""\s*(?:\u00B7|\||;|\r?\n)+\s*"""))
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .forEach { seg ->
@@ -477,6 +479,10 @@ fun PlayerTabScreen(
     var showSkinPickerSheet by remember { mutableStateOf(false) }
     var showStageGridSheet by remember { mutableStateOf(false) }
     var showTrackMenuSheet by remember { mutableStateOf(false) }
+    var showSignalPathDialog by remember { mutableStateOf(false) }
+    var showProAudioLabDialog by remember { mutableStateOf(false) }
+    var showLyricStoryStudio by remember { mutableStateOf(false) }
+    var showLyricsTimingDialog by remember { mutableStateOf(false) }
     var showAddPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var sparkleBurstKey by remember { mutableIntStateOf(0) }
@@ -2129,7 +2135,60 @@ fun PlayerTabScreen(
             onOpenFullDsp = onOpenFullDsp,
             onSetAbLoop = onSetAbLoop,
             onOpenQuickJump = onOpenQuickJump,
-            onOpenSettings = onOpenSettings
+            onOpenSettings = onOpenSettings,
+            onOpenSignalPath = { showSignalPathDialog = true },
+            onOpenProLab = { showProAudioLabDialog = true },
+            onOpenLyricStory = { showLyricStoryStudio = true },
+            onOpenLyricsStudio = { showLyricsTimingDialog = true }
+        )
+    }
+
+    if (showSignalPathDialog) {
+        BounzeSignalPathDialog(
+            track = track,
+            eqActive = settings.eqEnabled,
+            karaokeActive = settings.karaokeStrength > 0.05f,
+            onDismiss = { showSignalPathDialog = false }
+        )
+    }
+
+    if (showProAudioLabDialog) {
+        BounzeAudiophileProLabDialog(
+            track = track,
+            positionMs = playback.positionMs,
+            durationMs = playback.durationMs,
+            onApplyAutoEqBands = { eqName, bands10 ->
+                com.example.orng.audio.BounzeAudiophileEngine.requestAutoEqApply(eqName, bands10)
+            },
+            onShowToast = onShowToast,
+            onDismiss = { showProAudioLabDialog = false }
+        )
+    }
+
+    if (showLyricStoryStudio && track != null) {
+        BounzeLyricStoryStudioDialog(
+            track = track,
+            rawLyrics = safeLrcText,
+            initialHighlightLine = activeLyricLine,
+            onDismiss = { showLyricStoryStudio = false },
+            onToast = onShowToast
+        )
+    }
+
+    if (showLyricsTimingDialog && track != null) {
+        val rawLyricLines = remember(safeLrcText) {
+            val parsed = LrcParser.parse(safeLrcText)
+            if (parsed.lines.isNotEmpty()) parsed.lines.map { it.text }.filter { it.isNotBlank() && it != "..." }
+            else safeLrcText.lines().map { it.trim() }.filter { it.isNotBlank() }
+        }
+        BounzeLyricsTimingAndVocabDialog(
+            track = track,
+            rawLines = rawLyricLines,
+            currentPositionMs = playback.positionMs,
+            onOffsetUpdated = { nextOff -> onSetLyricsOffsetMs(track.id, nextOff) },
+            onCustomLrcSaved = { lrc -> onSaveLyrics(track.id, lrc, effectiveLyricsEntity?.offsetMs ?: 0L) },
+            onShowToast = onShowToast,
+            onDismiss = { showLyricsTimingDialog = false }
         )
     }
 
@@ -2640,7 +2699,7 @@ private fun PlayerQueueManageOverlay(
             ) {
                 BrutalModalTopHeader(
                     title = "MANAGE UP NEXT",
-                    subtitle = "${playback.queue.size} TRACKS · REORDER OR SAVE MIX",
+                    subtitle = "${playback.queue.size} TRACKS | REORDER OR SAVE MIX",
                     headerBg = Color(0xFFFFD84D),
                     onClose = onDismiss
                 )
@@ -2949,7 +3008,7 @@ private fun PlayerLyricsModePanel(
                             .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
                     )
                     Text(
-                        text = "${track?.artist ?: "Tap Library"} · Tap to return",
+                        text = "${track?.artist ?: "Tap Library"} | Tap to return",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = stageMuted,
                         maxLines = 1,
@@ -3108,7 +3167,7 @@ private fun PlayerLyricsModePanel(
                         )
                         if (settings.karaokeStrength > 0.04f) {
                             Text(
-                                text = String.format(Locale.US, "NULL -%.1fdB · CTR %d%%", liveKaraokeTelemetry.vocalSuppressionDb, (liveKaraokeTelemetry.centerCorrelation * 100f).toInt()),
+                                text = String.format(Locale.US, "NULL -%.1fdB | CTR %d%%", liveKaraokeTelemetry.vocalSuppressionDb, (liveKaraokeTelemetry.centerCorrelation * 100f).toInt()),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
                                 color = tokens.palette.accent
                             )
@@ -3589,7 +3648,7 @@ private fun PlayerVideoModePanel(
                         GenerativeAlbumCover(track = nextTrk, size = 40.dp, cornerRadius = 8.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = nextTrk.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = "${nextTrk.artist} · ${formatDurationMs(nextTrk.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "${nextTrk.artist} | ${formatDurationMs(nextTrk.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Box(
                             modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF7CD4FF)).border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp)),
@@ -3680,7 +3739,7 @@ private fun PlayerEqModePanel(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "DRAG KNOBS · TAP TO RESET", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.5.sp), color = tokens.palette.inkMuted)
+            Text(text = "DRAG KNOBS | TAP TO RESET", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.5.sp), color = tokens.palette.inkMuted)
             NeoBrutalOptionPill(
                 label = "10-Band EQ",
                 trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -3779,7 +3838,11 @@ private fun PlayerTrackMenuBottomSheet(
     onOpenFullDsp: () -> Unit,
     onSetAbLoop: (Long?, Long?) -> Unit,
     onOpenQuickJump: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenSignalPath: () -> Unit = {},
+    onOpenProLab: () -> Unit = {},
+    onOpenLyricStory: () -> Unit = {},
+    onOpenLyricsStudio: () -> Unit = {}
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
@@ -3816,7 +3879,7 @@ private fun PlayerTrackMenuBottomSheet(
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(text = track.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = "${track.artist} · ${formatDurationMs(track.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF282433), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = "${track.artist} | ${formatDurationMs(track.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF282433), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (track.isFavorite) Color(0xFFFF9DE2) else Color.White).border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).bouncyClick { onToggleFavorite(track) },
@@ -3844,8 +3907,8 @@ private fun PlayerTrackMenuBottomSheet(
                     }
                     val rows = buildList {
                         add(
-                            Triple(Icons.Rounded.Groups, "BOUNZE! Party") { onDismiss(); onCollapse(); onOpenParty() } to
-                                Triple(Icons.Rounded.SendToMobile, "BOUNZE! It") { onDismiss(); openBounzeDrop?.invoke(track); Unit }
+                            Triple(Icons.Rounded.Groups, "BOUNZE! JAM") { onDismiss(); onCollapse(); onOpenParty() } to
+                                Triple(Icons.Rounded.SendToMobile, "BOUNZE! BEAM") { onDismiss(); openBounzeDrop?.invoke(track); Unit }
                         )
                         add(
                             Triple(Icons.Rounded.Lyrics, "Lyrics") { onDismiss(); onSetMode("LYRICS") } to
@@ -3866,6 +3929,14 @@ private fun PlayerTrackMenuBottomSheet(
                         add(
                             Triple(Icons.Rounded.Equalizer, "10-Band EQ") { onDismiss(); onCollapse(); onOpenFullDsp() } to
                                 Triple(Icons.Rounded.AudioFile, "Save Audio") { onDismiss(); onDownloadCurrentTrack(false) }
+                        )
+                        add(
+                            Triple(Icons.Rounded.Verified, "Signal Path") { onDismiss(); onOpenSignalPath() } to
+                                Triple(Icons.Rounded.Tune, "AutoEQ & Stems") { onDismiss(); onOpenProLab() }
+                        )
+                        add(
+                            Triple(Icons.Rounded.PhotoCamera, "Lyric Story") { onDismiss(); onOpenLyricStory() } to
+                                Triple(Icons.Rounded.Translate, "Sync & Vocab") { onDismiss(); onOpenLyricsStudio() }
                         )
                     }
                     rows.forEach { (left, right) ->
@@ -3962,7 +4033,7 @@ private fun PlayerSeekbarStudioDialog(
                         OrngCard(containerColor = tokens.palette.surface) {
                             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(text = "ACTIVE PREVIEW · ${activeSeekbar.label.uppercase(Locale.US)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)
+                                    Text(text = "ACTIVE PREVIEW | ${activeSeekbar.label.uppercase(Locale.US)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)
                                     OrngPillBadge(text = "LIVE", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                 }
                                 BounzeMultiStyleScrubber(
@@ -4168,7 +4239,7 @@ private fun PlayerBookmarkStudioDialog(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "BOOKMARK STUDIO",
-                    subtitle = "TIMESTAMP: ${formatDurationMs(positionMs)} · ${bookmarks.size} SAVED",
+                    subtitle = "TIMESTAMP: ${formatDurationMs(positionMs)} | ${bookmarks.size} SAVED",
                     headerBg = Color(0xFF7CD4FF),
                     onClose = onDismiss
                 )
@@ -4391,7 +4462,7 @@ private fun PlayerTrackInfoModePanel(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${track?.album?.ifBlank { "Single" } ?: " - "}${if ((track?.year ?: 0) > 0) " · ${track?.year}" else ""}",
+                        text = "${track?.album?.ifBlank { "Single" } ?: " - "}${if ((track?.year ?: 0) > 0) " | ${track?.year}" else ""}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
@@ -4449,7 +4520,7 @@ private fun PlayerTrackInfoModePanel(
                             overflow = TextOverflow.Ellipsis
                         )
                         OrngPillBadge(
-                            text = "${settings.audioOutputPlugin} · ${settings.bitDepth}-BIT",
+                            text = "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
                             bgColor = Color(0xFF7CD4FF),
                             contentColor = Color(0xFF111111),
                             useMono = true
@@ -4529,11 +4600,11 @@ private fun PlayerTrackInfoModePanel(
 
             val khz = String.format(Locale.US, "%.1f kHz", track.sampleRateHz / 1000f)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoMetricTile("FORMAT", "${track.codec.uppercase()} · ${track.bitDepth}-BIT", Color(0xFFCCFF00), Modifier.weight(1f))
-                InfoMetricTile("SAMPLE RATE", "$khz · ${track.bitrateKbps} kbps", Color(0xFF7CD4FF), Modifier.weight(1f))
+                InfoMetricTile("FORMAT", "${track.codec.uppercase()} | ${track.bitDepth}-BIT", Color(0xFFCCFF00), Modifier.weight(1f))
+                InfoMetricTile("SAMPLE RATE", "$khz | ${track.bitrateKbps} kbps", Color(0xFF7CD4FF), Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoMetricTile("TEMPO & LENGTH", "${track.bpm} BPM · ${formatDurationMs(track.durationMs)}", Color(0xFFFFD84D), Modifier.weight(1f))
+                InfoMetricTile("TEMPO & LENGTH", "${track.bpm} BPM | ${formatDurationMs(track.durationMs)}", Color(0xFFFFD84D), Modifier.weight(1f))
                 InfoMetricTile("GENRE", track.genre.ifBlank { "Music" }.uppercase(), Color(0xFFFF9DE2), Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4569,7 +4640,7 @@ private fun PlayerTrackInfoModePanel(
                 "ISRC" to (track.isrc.ifBlank { unpackedCredits?.isrc.orEmpty() }.ifBlank { " - " }),
                 "Release Date" to (track.releaseDate.ifBlank { unpackedCredits?.releaseDate.orEmpty() }.ifBlank { track.year.takeIf { it > 1900 }?.toString() ?: " - " }),
                 "Musical Key" to track.musicalKey.ifBlank { " - " },
-                "Track / Disc" to "#${track.trackNumber} · Disc ${track.discNumber.ifBlank { "1" }}",
+                "Track / Disc" to "#${track.trackNumber} | Disc ${track.discNumber.ifBlank { "1" }}",
                 "Copyright" to (track.copyright.ifBlank { unpackedCredits?.copyright.orEmpty() }.ifBlank { " - " }),
                 "Personal Notes" to (unpackedCredits?.userNotes?.ifBlank { " - " } ?: " - ")
             )
@@ -5152,7 +5223,7 @@ private fun PlayerPersistentVideoSlot(
                         .background(if (videoIsLivePlaying) Color(0xFFCCFF00) else Color(0xFFFFD84D))
                 )
                 Text(
-                    text = if (videoIsLivePlaying) "VIDEO PLAYING · FULL LYRICS" else "VIDEO PAUSED",
+                    text = if (videoIsLivePlaying) "VIDEO PLAYING | FULL LYRICS" else "VIDEO PAUSED",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,
@@ -6156,12 +6227,12 @@ private fun PlayerTabletSidePanel(
                                 color = Color(0xFFCCFF00)
                             )
                             Text(
-                                text = "${track?.codec?.uppercase(Locale.US) ?: "PCM"} · ${track?.bitDepth ?: 24}-BIT · ${(track?.sampleRateHz ?: 48000) / 1000} kHz · ${track?.bitrateKbps ?: 320} kbps",
+                                text = "${track?.codec?.uppercase(Locale.US) ?: "PCM"} | ${track?.bitDepth ?: 24}-BIT | ${(track?.sampleRateHz ?: 48000) / 1000} kHz | ${track?.bitrateKbps ?: 320} kbps",
                                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                 color = Color.White
                             )
                             Text(
-                                text = "ALBUM: ${track?.album?.ifBlank { "Single" } ?: " - "}  ·  ${track?.bpm ?: 110} BPM",
+                                text = "ALBUM: ${track?.album?.ifBlank { "Single" } ?: " - "}  |  ${track?.bpm ?: 110} BPM",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = Color(0xFF7CD4FF)
                             )

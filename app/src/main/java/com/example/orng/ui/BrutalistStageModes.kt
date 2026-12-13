@@ -163,7 +163,7 @@ fun ZinePosterStage(
                         color = Color(0xFFCCFF00)
                     )
                     Text(
-                        text = "${track.bpm} BPM · ${track.codec.uppercase()}",
+                        text = "${track.bpm} BPM | ${track.codec.uppercase()}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -499,7 +499,7 @@ fun DotMatrixOscilloscopeStage(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "BASS ${(telemetry.bassEnergy * 100).toInt()}% · MID ${(telemetry.midEnergy * 100).toInt()}% · HI ${(telemetry.trebleEnergy * 100).toInt()}%",
+                    text = "BASS ${(telemetry.bassEnergy * 100).toInt()}% | MID ${(telemetry.midEnergy * 100).toInt()}% | HI ${(telemetry.trebleEnergy * 100).toInt()}%",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,

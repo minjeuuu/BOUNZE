@@ -96,24 +96,10 @@ enum class WatchDeviceProfile(
     val supportsUnicodeExtendedScripts: Boolean,
     val applyOledControlScrim: Boolean
 ) {
-    SAMSUNG_GALAXY_FIT3(
-        id = "samsung_fit3",
-        displayName = "Samsung Standard Media",
-        screenSpec = "1.6\" AMOLED · 256×402",
-        artWidthPx = 256,
-        artHeightPx = 256,
-        maxArtBytes = 46_000,
-        maxTitleChars = 34,
-        maxArtistChars = 30,
-        maxAlbumChars = 28,
-        minBlePushIntervalMs = 750L,
-        supportsUnicodeExtendedScripts = false,
-        applyOledControlScrim = true
-    ),
     SAMSUNG_GALAXY_WATCH(
         id = "samsung_galaxy_watch",
-        displayName = "Samsung Galaxy Watch",
-        screenSpec = "Super AMOLED · 450×450",
+        displayName = "Galaxy Watch",
+        screenSpec = "Super AMOLED | 450x450",
         artWidthPx = 384,
         artHeightPx = 384,
         maxArtBytes = 140_000,
@@ -127,7 +113,7 @@ enum class WatchDeviceProfile(
     WEAR_OS_WATCH(
         id = "wear_os",
         displayName = "Wear OS Smartwatch",
-        screenSpec = "AMOLED · 384×384",
+        screenSpec = "AMOLED | 384x384",
         artWidthPx = 384,
         artHeightPx = 384,
         maxArtBytes = 140_000,
@@ -141,7 +127,7 @@ enum class WatchDeviceProfile(
     FITNESS_BAND_COMPACT(
         id = "fitness_band",
         displayName = "Smart Fitness Band",
-        screenSpec = "Compact OLED · 192×192",
+        screenSpec = "Compact OLED | 192x192",
         artWidthPx = 192,
         artHeightPx = 192,
         maxArtBytes = 28_000,
@@ -155,7 +141,7 @@ enum class WatchDeviceProfile(
     BLE_AVRCP_GENERIC(
         id = "avrcp_generic",
         displayName = "Bluetooth Media Display",
-        screenSpec = "AVRCP 1.6 · 320×320",
+        screenSpec = "AVRCP 1.6 | 320x320",
         artWidthPx = 320,
         artHeightPx = 320,
         maxArtBytes = 90_000,
@@ -169,7 +155,7 @@ enum class WatchDeviceProfile(
 
     companion object {
         fun byId(id: String): WatchDeviceProfile =
-            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SAMSUNG_GALAXY_FIT3
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: WEAR_OS_WATCH
     }
 }
 
@@ -197,17 +183,17 @@ enum class WatchDisplayMode(val id: String, val label: String, val description: 
 }
 
 data class WatchBridgeConfig(
-    val enabled: Boolean = true,
-    val forceActive: Boolean = true,
+    val enabled: Boolean = false,
+    val forceActive: Boolean = false,
     val autoDetectWatch: Boolean = true,
-    val manualProfile: WatchDeviceProfile = WatchDeviceProfile.SAMSUNG_GALAXY_FIT3,
-    val displayMode: WatchDisplayMode = WatchDisplayMode.LIVE_LYRICS_SYNC,
-    val renderLyricsOnArt: Boolean = true,
-    val showVisualizerBars: Boolean = true,
-    val stripTitleNoise: Boolean = true,
-    val oledContrastBoost: Boolean = true,
-    val oledControlScrim: Boolean = true,
-    val rtosFontSafeTransliteration: Boolean = true,
+    val manualProfile: WatchDeviceProfile = WatchDeviceProfile.WEAR_OS_WATCH,
+    val displayMode: WatchDisplayMode = WatchDisplayMode.ALBUM_ART_PRO,
+    val renderLyricsOnArt: Boolean = false,
+    val showVisualizerBars: Boolean = false,
+    val stripTitleNoise: Boolean = false,
+    val oledContrastBoost: Boolean = false,
+    val oledControlScrim: Boolean = false,
+    val rtosFontSafeTransliteration: Boolean = false,
     val sendLegacyAvrcpBroadcasts: Boolean = true,
     val showPlaybackStatusBadge: Boolean = true
 )
@@ -256,7 +242,7 @@ object SmartwatchLiveLyricBus {
 data class WatchConnectionState(
     val isWatchConnected: Boolean = false,
     val connectedDeviceName: String = "",
-    val activeProfile: WatchDeviceProfile = WatchDeviceProfile.SAMSUNG_GALAXY_FIT3,
+    val activeProfile: WatchDeviceProfile = WatchDeviceProfile.WEAR_OS_WATCH,
     val samsungWearableInstalled: Boolean = false,
     val lastSyncedTitle: String = "",
     val lastSyncedArtist: String = "",
@@ -602,15 +588,15 @@ object WatchMetadataFormatter {
                 } else ""
                 if (activeLyric.isNotBlank()) {
                     // Put live lyric directly in TITLE (Line 1 big text on Samsung Standard Media Media Controller)
-                    finalTitle = ellipsizeSmart("♪ $activeLyric", profile.maxTitleChars + 14)
+                    finalTitle = ellipsizeSmart("$activeLyric", profile.maxTitleChars + 14)
                     val secondLine = when {
                         nextLyric.isNotBlank() && visualMeter.isNotBlank() -> "$visualMeter $nextLyric"
                         nextLyric.isNotBlank() -> "› $nextLyric"
                         visualMeter.isNotBlank() -> "$visualMeter $safeTitle"
-                        else -> "$safeTitle · $safeArtist"
+                        else -> "$safeTitle | $safeArtist"
                     }
                     finalArtist = ellipsizeSmart(secondLine, profile.maxArtistChars + 12)
-                    finalAlbum = ellipsizeSmart("$safeTitle · $safeArtist", profile.maxAlbumChars + 8)
+                    finalAlbum = ellipsizeSmart("$safeTitle | $safeArtist", profile.maxAlbumChars + 8)
                 } else {
                     finalTitle = ellipsizeSmart(
                         if (statusPrefix.isNotBlank()) "$statusPrefix $safeTitle" else safeTitle,
@@ -636,7 +622,7 @@ object WatchMetadataFormatter {
         val subtitle = buildString {
             append(finalArtist)
             if (finalAlbum.isNotBlank() && !finalAlbum.equals(finalTitle, ignoreCase = true)) {
-                append(" · ").append(finalAlbum)
+                append(" | ").append(finalAlbum)
             }
         }
 
@@ -728,7 +714,7 @@ object WatchMetadataFormatter {
         val cut = clean.substring(0, maxChars - 1)
         val lastSpace = cut.lastIndexOf(' ')
         return if (lastSpace >= maxChars / 2) {
-            cut.substring(0, lastSpace).trimEnd(',', '-', '·') + "…"
+            cut.substring(0, lastSpace).trimEnd(',', '-', '\u00B7') + "…"
         } else {
             cut.trimEnd() + "…"
         }
@@ -749,8 +735,7 @@ object SmartwatchDisplayBridge {
         "com.samsung.android.geargplugin",
         "com.samsung.android.waterplugin",
         "com.samsung.android.heartplugin",
-        "com.samsung.android.modenaplugin",
-        "com.samsung.wearable.fit3plugin"
+        "com.samsung.android.modenaplugin"
     )
 
     private val _config = MutableStateFlow(WatchBridgeConfig())
@@ -800,17 +785,17 @@ object SmartwatchDisplayBridge {
             val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             if (!sp.contains("enabled")) return
             val restored = WatchBridgeConfig(
-                enabled = sp.getBoolean("enabled", true),
-                forceActive = sp.getBoolean("forceActive", true),
+                enabled = sp.getBoolean("enabled", false),
+                forceActive = sp.getBoolean("forceActive", false),
                 autoDetectWatch = sp.getBoolean("autoDetectWatch", true),
-                manualProfile = WatchDeviceProfile.byId(sp.getString("manualProfile", WatchDeviceProfile.SAMSUNG_GALAXY_FIT3.id).orEmpty()),
-                displayMode = WatchDisplayMode.byId(sp.getString("displayMode", WatchDisplayMode.LIVE_LYRICS_SYNC.id).orEmpty()),
-                renderLyricsOnArt = sp.getBoolean("renderLyricsOnArt", true),
-                showVisualizerBars = sp.getBoolean("showVisualizerBars", true),
-                stripTitleNoise = sp.getBoolean("stripTitleNoise", true),
-                oledContrastBoost = sp.getBoolean("oledContrastBoost", true),
-                oledControlScrim = sp.getBoolean("oledControlScrim", true),
-                rtosFontSafeTransliteration = sp.getBoolean("rtosFontSafeTransliteration", true),
+                manualProfile = WatchDeviceProfile.byId(sp.getString("manualProfile", WatchDeviceProfile.WEAR_OS_WATCH.id).orEmpty()),
+                displayMode = WatchDisplayMode.byId(sp.getString("displayMode", WatchDisplayMode.ALBUM_ART_PRO.id).orEmpty()),
+                renderLyricsOnArt = sp.getBoolean("renderLyricsOnArt", false),
+                showVisualizerBars = sp.getBoolean("showVisualizerBars", false),
+                stripTitleNoise = sp.getBoolean("stripTitleNoise", false),
+                oledContrastBoost = sp.getBoolean("oledContrastBoost", false),
+                oledControlScrim = sp.getBoolean("oledControlScrim", false),
+                rtosFontSafeTransliteration = sp.getBoolean("rtosFontSafeTransliteration", false),
                 sendLegacyAvrcpBroadcasts = sp.getBoolean("sendLegacyAvrcpBroadcasts", true),
                 showPlaybackStatusBadge = sp.getBoolean("showPlaybackStatusBadge", true)
             )
@@ -1081,8 +1066,7 @@ object SmartwatchDisplayBridge {
 
     private fun isLikelyWatchDeviceName(name: String): Boolean {
         val low = name.lowercase(Locale.US)
-        return low.contains("fit3") || low.contains("fit 3") || low.contains("fit2") ||
-            low.contains("galaxy watch") || low.contains("gear s") || low.contains("pixel watch") ||
+        return low.contains("galaxy watch") || low.contains("gear s") || low.contains("pixel watch") ||
             low.contains("watch") || low.contains("band") || low.contains("garmin") ||
             low.contains("amazfit") || low.contains("xiaomi smart") || low.contains("huawei gt") ||
             low.contains("ticwatch")
@@ -1091,10 +1075,9 @@ object SmartwatchDisplayBridge {
     private fun classifyProfileByName(name: String): WatchDeviceProfile {
         val low = name.lowercase(Locale.US)
         return when {
-            low.contains("fit3") || low.contains("fit 3") || low.contains("fit2") -> WatchDeviceProfile.SAMSUNG_GALAXY_FIT3
             low.contains("galaxy watch") || low.contains("gear") -> WatchDeviceProfile.SAMSUNG_GALAXY_WATCH
             low.contains("pixel watch") || low.contains("ticwatch") || low.contains("wear") -> WatchDeviceProfile.WEAR_OS_WATCH
-            low.contains("band") || low.contains("amazfit") || low.contains("garmin") || low.contains("fit") -> WatchDeviceProfile.FITNESS_BAND_COMPACT
+            low.contains("band") || low.contains("amazfit") || low.contains("garmin") -> WatchDeviceProfile.FITNESS_BAND_COMPACT
             else -> WatchDeviceProfile.BLE_AVRCP_GENERIC
         }
     }
@@ -1154,7 +1137,7 @@ fun SmartwatchDisplaySettingsCard(
                         color = tokens.palette.ink
                     )
                     Text(
-                        text = "${profile.displayName} · ${profile.screenSpec}",
+                        text = "${profile.displayName} | ${profile.screenSpec}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.5.sp),
                         color = tokens.palette.inkMuted
                     )
@@ -1228,12 +1211,12 @@ fun SmartwatchDisplaySettingsCard(
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val previewLine1 = if (cfg.displayMode == WatchDisplayMode.LIVE_LYRICS_SYNC && liveLyric.currentLine.isNotBlank()) {
-                            "♪ ${liveLyric.currentLine}"
+                            liveLyric.currentLine
                         } else {
                             WatchMetadataFormatter.cleanWatchTitle(previewTitle)
                         }
                         val previewLine2 = if (cfg.displayMode == WatchDisplayMode.LIVE_LYRICS_SYNC) {
-                            liveLyric.nextLine.ifBlank { "▂▄▆█▆ ${WatchMetadataFormatter.cleanWatchTitle(previewTitle)}" }
+                            liveLyric.nextLine.ifBlank { WatchMetadataFormatter.cleanWatchTitle(previewTitle) }
                         } else {
                             WatchMetadataFormatter.cleanWatchArtist(previewArtist)
                         }
@@ -1311,10 +1294,10 @@ fun SmartwatchDisplaySettingsCard(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                WatchDeviceProfile.SAMSUNG_GALAXY_FIT3 to "FIT3",
-                WatchDeviceProfile.SAMSUNG_GALAXY_WATCH to "WATCH",
                 WatchDeviceProfile.WEAR_OS_WATCH to "WEAR OS",
-                WatchDeviceProfile.FITNESS_BAND_COMPACT to "BAND"
+                WatchDeviceProfile.SAMSUNG_GALAXY_WATCH to "GALAXY",
+                WatchDeviceProfile.FITNESS_BAND_COMPACT to "BAND",
+                WatchDeviceProfile.BLE_AVRCP_GENERIC to "AVRCP"
             ).forEach { (prof, shortLabel) ->
                 val active = profile == prof
                 Box(
@@ -1338,9 +1321,9 @@ fun SmartwatchDisplaySettingsCard(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             WatchTogglePill(
-                label = "FORCE FIT3",
-                active = cfg.forceActive,
-                onClick = { SmartwatchDisplayBridge.updateConfig { it.copy(forceActive = !it.forceActive) } },
+                label = "WATCH SYNC",
+                active = cfg.enabled,
+                onClick = { SmartwatchDisplayBridge.updateConfig { it.copy(enabled = !it.enabled) } },
                 modifier = Modifier.weight(1f)
             )
             WatchTogglePill(

@@ -8,7 +8,7 @@ import java.util.Locale
  * zero FIR DFA heap bloat) and indexed lazily into an O(1) HashMap across 23+ major languages.
  */
 internal object BounzeGlobalLyricIdiomBank {
-    private val cleanPunct = Regex("""[.,!?;:~"'()\[\]{}…♪♫♬★☆♥♡•·—–-]+""")
+    private val cleanPunct = Regex("""[.,!?;:~"'()\[\]{}…\u266A\u266B♬\u2605\u2606♥\u2661\u2022\u00B7\u2014\u2013-]+""")
 
     private val exactLookup: Map<String, String> by lazy {
         val map = HashMap<String, String>(4600)

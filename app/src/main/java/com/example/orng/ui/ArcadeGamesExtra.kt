@@ -355,7 +355,7 @@ fun BlockBlastGame(
     var combo by remember { mutableIntStateOf(0) }
     var clearedLinesTotal by remember { mutableIntStateOf(0) }
     var blastBanner by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf("Wave 1 · Drag blocks onto the 8×8 grid") }
+    var statusText by remember { mutableStateOf("Wave 1 | Drag blocks onto the 8×8 grid") }
     var gameOver by remember { mutableStateOf(false) }
 
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
@@ -497,7 +497,7 @@ fun BlockBlastGame(
             score += 500
             val candidateWave = generateBlockBlastWaveBoard()
             workingBoard = candidateWave
-            blastBanner = "ALL CLEAR! +500 · WAVE $wave"
+            blastBanner = "ALL CLEAR! +500 | WAVE $wave"
             statusText = "Board cleared! Fresh Wave $wave blocks dropped!"
             triggerBoardShake(14f)
         } else if (cleared > 0 && remainingFilled <= 6) {
@@ -634,7 +634,7 @@ fun BlockBlastGame(
                             softWrap = false
                         )
                         Text(
-                            "SCORE $score · WAVE $wave · LINES $clearedLinesTotal · BEST ${bestCombo}x",
+                            "SCORE $score | WAVE $wave | LINES $clearedLinesTotal | BEST ${bestCombo}x",
                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111)
                         )
@@ -917,7 +917,7 @@ fun BlockBlastGame(
     }
 }
 
-// 7. pastel tetris (10x18 | zero controllers · pure silky touch + 500ms lock delay)
+// 7. pastel tetris (10x18 | zero controllers | pure silky touch + 500ms lock delay)
 
 private data class TetrisPiece(val id: Int, val cells: List<Pair<Int, Int>>, val colorIdx: Int)
 
@@ -1247,7 +1247,7 @@ fun PastelTetrisGame(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 ExtraGamePill("PTS $score", Color(0xFFFFD84D))
-                ExtraGamePill("L$level · ${lines}LN", Color(0xFF00E5FF))
+                ExtraGamePill("L$level | ${lines}LN", Color(0xFF00E5FF))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 BrutalMechanicalButton(
@@ -1271,7 +1271,7 @@ fun PastelTetrisGame(
             OrngCard(containerColor = Color(0xFFC7B8FF)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("STACK OVERFLOW!", style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
-                    Text("SCORE $score · LINES $lines · LEVEL $level", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                    Text("SCORE $score | LINES $lines | LEVEL $level", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrutalMechanicalButton(
                             onClick = ::resetGame,
@@ -1545,7 +1545,7 @@ fun PastelTetrisGame(
             }
 
             Text(
-                text = "TAP ROTATE · SLIDE L/R · DRAG DOWN SOFT · FLICK DOWN SLAM · SWIPE UP HOLD",
+                text = "TAP ROTATE | SLIDE L/R | DRAG DOWN SOFT | FLICK DOWN SLAM | SWIPE UP HOLD",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center,
@@ -1892,7 +1892,7 @@ fun BeatBrickBreakerGame(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 ExtraGamePill("PTS $score", Color(0xFFFFD84D))
-                ExtraGamePill("W$wave · HP $lives", Color(0xFFFF4D9E))
+                ExtraGamePill("W$wave | HP $lives", Color(0xFFFF4D9E))
                 if (fireballSecLeft > 0f) ExtraGamePill("FIRE", Color(0xFFFF7A3D))
                 if (shieldActive) ExtraGamePill("SHIELD", Color(0xFF00E5FF))
                 if (wideSecLeft > 0f) ExtraGamePill("WIDE", Color(0xFFCCFF00))
@@ -2086,7 +2086,7 @@ fun BeatBrickBreakerGame(
                 )
             }
             Text(
-                text = "DRAG OR TAP ANYWHERE TO STEER BUMPER · CATCH FIREBALL, MULTI & SHIELD",
+                text = "DRAG OR TAP ANYWHERE TO STEER BUMPER | CATCH FIREBALL, MULTI & SHIELD",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                 color = tokens.palette.inkMuted,
                 textAlign = TextAlign.Center,

@@ -194,7 +194,7 @@ fun RetroD3VisualizerStage(
                             .background(if (isPlaying) Color(0xFFFF3B5C) else Color(0xFF111111))
                     )
                     Text(
-                        text = "RETRO D3 · ${trackTitle.ifBlank { "NATIVE AUDIO" }.uppercase(Locale.US)}",
+                        text = "RETRO D3 | ${trackTitle.ifBlank { "NATIVE AUDIO" }.uppercase(Locale.US)}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -206,7 +206,7 @@ fun RetroD3VisualizerStage(
                     )
                 }
                 Text(
-                    text = "$bpm BPM · L${(telemetry.leftVu * 100).toInt()} R${(telemetry.rightVu * 100).toInt()}",
+                    text = "$bpm BPM | L${(telemetry.leftVu * 100).toInt()} R${(telemetry.rightVu * 100).toInt()}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,

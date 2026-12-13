@@ -88,7 +88,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * BOUNZE! IT | Instant Track Throw & Complete Tag + Art + LRC Dropper
+ * BOUNZE! BEAM | Instant Track Throw & Complete Tag + Art + LRC Dropper
  *
  * Swipe/Flick the vinyl track card UPWARD to bounce the complete fully-tagged audio file
  * (with embedded ID3v2.3 / FLAC tags + Cover Art + Synced LRC) straight to a nearby friend
@@ -248,7 +248,7 @@ fun BounzeDropModalScreen(
                     }
                     Column {
                         Text(
-                            text = "BOUNZE! IT",
+                            text = "BOUNZE! BEAM",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
@@ -615,7 +615,7 @@ fun BounzeDropModalScreen(
                                         color = Color(0xFFCCFF00)
                                     )
                                     Text(
-                                        text = "Tell your friend to open BOUNZE! It -> CATCH BOUNZE and enter this code (works across ANY Wi-Fi / 4G / 5G!).",
+                                        text = "Tell your friend to open BOUNZE! BEAM -> CATCH BOUNZE and enter this code (works across ANY Wi-Fi / 4G / 5G!).",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFCBD5E1)
                                     )
@@ -644,7 +644,7 @@ fun BounzeDropModalScreen(
                                                         type = "text/plain"
                                                         putExtra(
                                                             android.content.Intent.EXTRA_TEXT,
-                                                            "Catch \"${ticket.title}\" by ${ticket.artist} (full audio + embedded tags + HD cover + synced .lrc) in BOUNZE!\nOpen BOUNZE! It -> CATCH BOUNZE -> Enter Code: ${ticket.dropCode}"
+                                                            "Catch \"${ticket.title}\" by ${ticket.artist} (full audio + embedded tags + HD cover + synced .lrc) in BOUNZE!\nOpen BOUNZE! BEAM -> CATCH BOUNZE -> Enter Code: ${ticket.dropCode}"
                                                         )
                                                     }
                                                     context.startActivity(android.content.Intent.createChooser(share, "Share BOUNZE! Drop Code"))
@@ -841,7 +841,7 @@ fun BounzeDropModalScreen(
                             }
 
                             Text(
-                                text = if (dropState.isCatchingMode) "RADAR OPEN · READY TO CATCH" else "TAP BELOW TO OPEN CATCH RADAR",
+                                text = if (dropState.isCatchingMode) "RADAR OPEN | READY TO CATCH" else "TAP BELOW TO OPEN CATCH RADAR",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black

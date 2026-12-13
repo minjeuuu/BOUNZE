@@ -162,7 +162,7 @@ object AcousticSignalConditioner {
     }
 
     /**
-     * Room-noise rejecting vocal & melodic bandpass (260 Hz – 3,800 Hz):
+     * Room-noise rejecting vocal & melodic bandpass (260 Hz - 3,800 Hz):
      * Suppresses AC hum, crowd rumble, and phone mic hiss so melody & vocals cut cleanly through noisy environments.
      */
     fun applyVocalBandpass(samples: FloatArray, sampleRate: Int): FloatArray {

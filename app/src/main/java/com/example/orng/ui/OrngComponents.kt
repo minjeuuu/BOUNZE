@@ -801,7 +801,7 @@ fun WorlyCurvedHeaderCard(
                     mascotContent()
                     Column {
                         Text(
-                            text = "Tap buddy to pet · Tap card for Wardrobe",
+                            text = "Tap buddy to pet | Tap card for Wardrobe",
                             style = MaterialTheme.typography.labelSmall,
                             color = tokens.palette.inkMuted
                         )
@@ -1071,7 +1071,7 @@ object LibraryArtistPortraitCache {
     suspend fun resolvePortraitUrl(context: android.content.Context, artistName: String): String? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val clean = artistName
-                .split("feat.", "ft.", "·", "•", ",", "&", ";")
+                .split("feat.", "ft.", "\u00B7", "\u2022", ",", "&", ";")
                 .firstOrNull()
                 ?.trim()
                 .orEmpty()
@@ -1508,7 +1508,7 @@ fun AppleMusicGlassSeekbar(
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "Lossless · $codecBadge",
+                text = "Lossless | $codecBadge",
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 10.sp),
                 color = tokens.palette.ink
             )
@@ -1779,7 +1779,7 @@ fun PowerampRotaryKnob(
 
 // 5. floating mini player bar & live audio EQ
 
-/** App-wide hook to launch the unified BOUNZE! IT share & instant Wi-Fi throw sheet. */
+/** App-wide hook to launch the unified BOUNZE! BEAM share & instant Wi-Fi throw sheet. */
 val LocalOpenBounzeDrop = staticCompositionLocalOf<((TrackEntity?) -> Unit)?> { null }
 
 @Composable
@@ -2052,7 +2052,7 @@ fun MiniPlayerBar(
                                         }
                                         Icon(
                                             imageVector = Icons.Rounded.Groups,
-                                            contentDescription = "BOUNZE! Party",
+                                            contentDescription = "BOUNZE! JAM",
                                             tint = if (isPartyActive) Color(0xFF111111) else tokens.palette.ink,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -2161,9 +2161,9 @@ fun MiniPlayerBar(
                         }
                         Text(
                             text = if (isLiveRadio) {
-                                "${if (isPlaying) "LIVE RADIO" else "PAUSED"} · ${track.artist}"
+                                "${if (isPlaying) "LIVE RADIO" else "PAUSED"} | ${track.artist}"
                             } else if (track.album.isNotBlank() && !track.album.equals(track.title, ignoreCase = true)) {
-                                "${track.artist} · ${track.album}"
+                                "${track.artist} | ${track.album}"
                             } else {
                                 track.artist
                             },
@@ -2429,7 +2429,7 @@ fun CuteMoodAndStudyStrip(
             modifier = Modifier.bouncyClick { onCycleMood() }
         )
         OrngPillBadge(
-            text = if (pomodoroRunning) "STUDY · $pomodoroText" else "TIMER · $pomodoroText",
+            text = if (pomodoroRunning) "STUDY | $pomodoroText" else "TIMER | $pomodoroText",
             bgColor = if (pomodoroRunning) tokens.palette.accent2.copy(alpha = 0.65f) else tokens.palette.surface,
             useMono = true,
             modifier = Modifier.bouncyClick { onOpenTimer() }

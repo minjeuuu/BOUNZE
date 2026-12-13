@@ -160,7 +160,7 @@ object StreamPlaybackModeController {
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> StreamErrorDiagnosis(
                 errorCode = error.errorCode,
                 shortLabel = "CONTAINER / M3U8",
-                userMessage = "Stream format header mismatch — switching to forced HLS (.m3u8) parser.",
+                userMessage = "Stream format header mismatch | switching to forced HLS (.m3u8) parser.",
                 recommendedAction = StreamRecoveryAction.RETRY_FORCE_HLS_MIME,
                 isRecoverable = true
             )
@@ -168,7 +168,7 @@ object StreamPlaybackModeController {
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> StreamErrorDiagnosis(
                 errorCode = error.errorCode,
                 shortLabel = "HTTP STATUS",
-                userMessage = "CDN rejected request — rotating stream headers & refreshing URL.",
+                userMessage = "CDN rejected request | rotating stream headers & refreshing URL.",
                 recommendedAction = StreamRecoveryAction.RETRY_ROTATE_HEADERS,
                 isRecoverable = true
             )
@@ -176,7 +176,7 @@ object StreamPlaybackModeController {
             PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> StreamErrorDiagnosis(
                 errorCode = error.errorCode,
                 shortLabel = "LIVE WINDOW",
-                userMessage = "Live stream fell behind buffer — snapping back to live edge.",
+                userMessage = "Live stream fell behind buffer | snapping back to live edge.",
                 recommendedAction = StreamRecoveryAction.SEEK_TO_LIVE_EDGE,
                 isRecoverable = true
             )
@@ -187,7 +187,7 @@ object StreamPlaybackModeController {
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> StreamErrorDiagnosis(
                 errorCode = error.errorCode,
                 shortLabel = "NETWORK RETRY",
-                userMessage = "Connection hiccup — reconnecting stream buffer...",
+                userMessage = "Connection hiccup | reconnecting stream buffer...",
                 recommendedAction = if (isHlsCandidate) {
                     StreamRecoveryAction.RETRY_FORCE_HLS_MIME
                 } else {
@@ -199,7 +199,7 @@ object StreamPlaybackModeController {
             else -> StreamErrorDiagnosis(
                 errorCode = error.errorCode,
                 shortLabel = "STREAM ERROR",
-                userMessage = error.localizedMessage ?: "Playback interrupted — tap Retry or Next.",
+                userMessage = error.localizedMessage ?: "Playback interrupted | tap Retry or Next.",
                 recommendedAction = StreamRecoveryAction.RETRY_BACKOFF,
                 isRecoverable = true
             )

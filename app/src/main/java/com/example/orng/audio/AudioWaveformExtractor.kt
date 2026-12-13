@@ -154,7 +154,7 @@ object AudioWaveformExtractor {
 
             val rawPeaks = FloatArray(buckets)
             val info = MediaCodec.BufferInfo()
-            // Sample 48 evenly distributed acoustic windows across the song (~150–250 ms total runtime!)
+            // Sample 48 evenly distributed acoustic windows across the song (~150-250 ms total runtime!)
             val samplePoints = min(buckets, 48)
 
             for (pt in 0 until samplePoints) {

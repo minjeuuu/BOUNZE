@@ -29,7 +29,7 @@ import com.example.ui.theme.LocalOrngTokens
 import kotlin.math.floor
 
 /**
- * Pure-Kotlin ISO/IEC 15417 Code-128B (1D) & ISO/IEC 18004 QR Code (2D, Versions 1–4 EC-L)
+ * Pure-Kotlin ISO/IEC 15417 Code-128B (1D) & ISO/IEC 18004 QR Code (2D, Versions 1-4 EC-L)
  * encoder so every barcode & QR code across BOUNZE! (Receipts, Photocards, Zine Posters,
  * Lyric Exports, Replay Collector Cards) is 100% scannable by real cameras and barcode scanners.
  */

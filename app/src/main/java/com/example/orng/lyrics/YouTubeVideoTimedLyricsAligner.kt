@@ -476,7 +476,7 @@ object YouTubeVideoTimedLyricsAligner {
     private fun parseMusicStartTimestampFromDescription(desc: String): Long {
         if (desc.isBlank()) return 0L
         val musicLineRegex = Regex(
-            """(?m)^.*?(\d{1,2}):(\d{2})\s*[-–—|]?\s*(song|music|track|start|intro end|performance|verse|chorus|audio|m/v).*$""",
+            """(?m)^.*?(\d{1,2}):(\d{2})\s*[-- - |]?\s*(song|music|track|start|intro end|performance|verse|chorus|audio|m/v).*$""",
             RegexOption.IGNORE_CASE
         )
         val match = musicLineRegex.find(desc) ?: return 0L
@@ -924,8 +924,8 @@ object YouTubeVideoTimedLyricsAligner {
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace(Regex("<[^>]+>"), " ")
-        .replace('♪', ' ')
-        .replace('♫', ' ')
+        .replace('\u266A', ' ')
+        .replace('\u266B', ' ')
         .replace(Regex("""\s+"""), " ")
         .trim()
 

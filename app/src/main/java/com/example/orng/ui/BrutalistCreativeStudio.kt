@@ -837,7 +837,7 @@ fun BrutalistCreativeStudioScreen(
                                                     ) {
                                                         GenerativeAlbumCover(track = trk, size = 20.dp, cornerRadius = 4.dp)
                                                         Text(
-                                                            text = "${trk.title} · ${trk.artist}",
+                                                            text = "${trk.title} | ${trk.artist}",
                                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                                                             color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
                                                             maxLines = 1,
@@ -947,7 +947,7 @@ private fun ReceiptAndTicketGeneratorTab(
         )
     }
     val paperBg = paperTints[paperTintIdx].second
-    val dateStr = remember { SimpleDateFormat("MMM dd, yyyy · HH:mm", Locale.US).format(Date()) }
+    val dateStr = remember { SimpleDateFormat("MMM dd, yyyy | HH:mm", Locale.US).format(Date()) }
     val totalMs = topTracks.sumOf { it.durationMs.coerceAtLeast(180_000L) }
     val totalMin = (totalMs / 60_000L).coerceAtLeast(1L)
     val headliner = topTracks.firstOrNull()
@@ -998,7 +998,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Text(
-                                    text = "ORDER #BNZ-${(totalEvents + 409)} · $dateStr",
+                                    text = "ORDER #BNZ-${(totalEvents + 409)} | $dateStr",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = Color(0xFF444444),
                                     textAlign = TextAlign.Center,
@@ -1053,7 +1053,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("TOTAL RUNTIME:", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                                    Text("$totalMin MIN · HI-FI", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                    Text("$totalMin MIN | HI-FI", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                 }
                                 val receiptCode = remember(topTracks.size, totalMin, totalEvents) {
                                     "BNZ-${topTracks.size}T-${totalMin}M-${totalEvents.coerceAtLeast(1)}"
@@ -1093,7 +1093,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                         cornerRadius = 4.dp
                                     )
                                 }
-                                Text("THANK YOU FOR LISTENING · BOUNZE! HI-FI", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp), color = Color(0xFF444444), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                                Text("THANK YOU FOR LISTENING | BOUNZE! HI-FI", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp), color = Color(0xFF444444), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                             }
                             Canvas(modifier = Modifier.fillMaxWidth().height(10.dp)) {
                                 val teeth = 28
@@ -1125,7 +1125,7 @@ private fun ReceiptAndTicketGeneratorTab(
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     OrngPillBadge(text = "ADMIT ONE // VIP", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
-                                    Text("BPM ${headliner?.bpm ?: 120} · ${headliner?.codec ?: "FLAC"}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                    Text("BPM ${headliner?.bpm ?: 120} | ${headliner?.codec ?: "FLAC"}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     GenerativeAlbumCover(track = headliner, size = 78.dp, cornerRadius = 10.dp)
@@ -1144,7 +1144,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column {
                                         Text("SETLIST", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF333333))
-                                        Text("${topTracks.size} SONGS · $totalMin MIN", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                        Text("${topTracks.size} SONGS | $totalMin MIN", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                     }
                                     Box(
                                         modifier = Modifier
@@ -1176,7 +1176,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("BOUNZE! AIR · SOUND PASS", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                    Text("BOUNZE! AIR | SOUND PASS", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                     Text("FLT BNZ-24", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                 }
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1234,8 +1234,8 @@ private fun ReceiptAndTicketGeneratorTab(
                                     }
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("VHS HI-FI STEREO · E-180", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00))
-                                    Text("BE KIND · REWIND", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFFF9DE2))
+                                    Text("VHS HI-FI STEREO | E-180", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00))
+                                    Text("BE KIND | REWIND", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFFF9DE2))
                                 }
                                 Column(
                                     modifier = Modifier
@@ -1254,7 +1254,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "RECORDED: $dateStr · ${topTracks.size} TRACKS · $totalMin MIN",
+                                        text = "RECORDED: $dateStr | ${topTracks.size} TRACKS | $totalMin MIN",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                         color = Color(0xFF333333)
                                     )
@@ -1576,7 +1576,7 @@ private fun SwissPosterStudioTab(
                         }
                         Box(Modifier.fillMaxWidth().height(2.dp).background(fgCol))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${heroTrack?.codec ?: "FLAC"} · ${heroTrack?.bitDepth ?: 24}-BIT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = fgCol)
+                            Text("${heroTrack?.codec ?: "FLAC"} | ${heroTrack?.bitDepth ?: 24}-BIT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = fgCol)
                             Text("${heroTrack?.bpm ?: 120} BPM", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = fgCol)
                         }
                     }
@@ -1693,7 +1693,7 @@ private fun PolaroidZineStudioTab(
                             )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(selectedTrack?.artist ?: "Artist", style = MaterialTheme.typography.labelSmall, color = frameInk.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
-                                Text("$today · ${selectedTrack?.bpm ?: 120} BPM", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = frameInk.copy(alpha = 0.72f))
+                                Text("$today | ${selectedTrack?.bpm ?: 120} BPM", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = frameInk.copy(alpha = 0.72f))
                             }
                         }
                     }
@@ -2112,7 +2112,7 @@ private fun RisographFilterStudioTab(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "${active.name.uppercase(Locale.US)} · GRAIN ${(grainIntensity * 100).toInt()}%",
+                        text = "${active.name.uppercase(Locale.US)} | GRAIN ${(grainIntensity * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                         color = Color(0xFFCCFF00)
                     )
@@ -2397,7 +2397,7 @@ private fun CdBookletStudioTab(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = if (isLoadingAlbumTracks) "SYNCING FULL ALBUM..." else "BACK INSERT · ${fullTracklist.size} TRACKS",
+                                                text = if (isLoadingAlbumTracks) "SYNCING FULL ALBUM..." else "BACK INSERT | ${fullTracklist.size} TRACKS",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                                                 color = Color(0xFFCCFF00)
                                             )
@@ -2516,7 +2516,7 @@ private fun CdBookletStudioTab(
                                         }
                                     }
                                     Text(
-                                        text = "DIGITAL AUDIO · ${selectedTrack?.codec ?: "FLAC"} ${selectedTrack?.bitDepth ?: 24}-BIT · ${selectedTrack?.artist?.uppercase(Locale.US).orEmpty()}",
+                                        text = "DIGITAL AUDIO | ${selectedTrack?.codec ?: "FLAC"} ${selectedTrack?.bitDepth ?: 24}-BIT | ${selectedTrack?.artist?.uppercase(Locale.US).orEmpty()}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
                                         color = Color.White.copy(alpha = 0.68f),
                                         maxLines = 1,
@@ -2573,7 +2573,7 @@ private fun MixtapeSideABBuilderTab(
 ) {
     val tokens = LocalOrngTokens.current
     var tapeName by remember { mutableStateOf("NIGHT DRIVE VOL. 1") }
-    var linerNotes by remember { mutableStateOf("Recorded on CrO2 tape · Side A for dusk, Side B for 2AM.") }
+    var linerNotes by remember { mutableStateOf("Recorded on CrO2 tape | Side A for dusk, Side B for 2AM.") }
     var tapeLengthMin by remember { mutableIntStateOf(45) }
     var shellIdx by remember { mutableIntStateOf(0) }
     val shells = remember {
@@ -2605,7 +2605,7 @@ private fun MixtapeSideABBuilderTab(
             OrngCard(containerColor = shells[shellIdx].second) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("MIXTAPE J-CARD · C-$tapeLengthMin", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                        Text("MIXTAPE J-CARD | C-$tapeLengthMin", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf(45, 60, 90).forEach { len ->
                                 Box(
@@ -2687,7 +2687,7 @@ private fun MixtapeSideABBuilderTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OrngPillBadge(text = "$sideLabel · ${sideList.size} TRACKS", bgColor = badgeCol, contentColor = Color(0xFF111111), useMono = true)
+                            OrngPillBadge(text = "$sideLabel | ${sideList.size} TRACKS", bgColor = badgeCol, contentColor = Color(0xFF111111), useMono = true)
                             Text(
                                 text = "${formatDurationMs(dur)} / ${formatDurationMs(sideLimitMs)} ${if (overLimit) "OVER" else "OK"}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),

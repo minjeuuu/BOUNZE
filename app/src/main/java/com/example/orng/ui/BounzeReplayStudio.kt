@@ -284,11 +284,11 @@ object BounzeReplayAnalyzer {
         val peakHour = if (hasHourlyData) hours.indices.maxByOrNull { hours[it] } ?: -1 else -1
         val peakHourLabel = when {
             !hasHourlyData -> "No sessions logged yet"
-            peakHour == 0 -> "12 AM · Midnight"
-            peakHour < 12 -> "$peakHour AM · Morning"
-            peakHour == 12 -> "12 PM · Midday"
-            peakHour < 18 -> "${peakHour - 12} PM · Afternoon"
-            else -> "${peakHour - 12} PM · Night"
+            peakHour == 0 -> "12 AM | Midnight"
+            peakHour < 12 -> "$peakHour AM | Morning"
+            peakHour == 12 -> "12 PM | Midday"
+            peakHour < 18 -> "${peakHour - 12} PM | Afternoon"
+            else -> "${peakHour - 12} PM | Night"
         }
 
         val (personaTitle, personaTagline) = when {
@@ -417,7 +417,7 @@ object BounzeReplayAutoPopupScheduler {
         val maxDayOfMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val weekOfYear = cal.get(Calendar.WEEK_OF_YEAR)
 
-        // 1. Yearly Replay window: Dec 1–31 (current year) or Jan 1–15 (previous year)
+        // 1. Yearly Replay window: Dec 1-31 (current year) or Jan 1-15 (previous year)
         if (month == Calendar.DECEMBER) {
             return ReadyReplayTrigger(ReplayPeriod.YEARLY, "yearly_$year", year)
         }
@@ -901,7 +901,7 @@ fun BounzeReplayStoryOverlay(
                     ) {
                         Text(
                             text = if (packState == "STORY_OPEN") {
-                                "BOUNZE! REPLAY ${data.yearLabel} · ${slideIndex + 1}/$totalSlides"
+                                "BOUNZE! REPLAY ${data.yearLabel} | ${slideIndex + 1}/$totalSlides"
                             } else {
                                 "BOUNZE! REPLAY ${data.yearLabel}"
                             },
@@ -1219,7 +1219,7 @@ private fun WrappedBoosterPackIntro(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OrngPillBadge(
-                text = "★ ${periodSpec.editionName} · ${data.yearLabel}",
+                text = "${periodSpec.editionName} | ${data.yearLabel}",
                 bgColor = Color(0xFF111111),
                 contentColor = periodSpec.headerPillInk,
                 useMono = true
@@ -1406,7 +1406,7 @@ private fun WrappedBoosterPackIntro(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OrngPillBadge(text = "★★★ ${data.yearLabel} HOLO", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
+                            OrngPillBadge(text = "${data.yearLabel} HOLO", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
                             OrngPillBadge(text = "${data.totalMinutes}M", bgColor = Color(0xFFFFFBF0), contentColor = Color(0xFF111111), useMono = true)
                         }
                         if (topTrack != null && !topTrack.artUri.isNullOrBlank()) {
@@ -1432,7 +1432,7 @@ private fun WrappedBoosterPackIntro(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${data.totalPlays} REAL PLAYS · ${data.uniqueArtists} ARTISTS",
+                            text = "${data.totalPlays} REAL PLAYS | ${data.uniqueArtists} ARTISTS",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111)
                         )
@@ -1516,7 +1516,7 @@ private fun WrappedBoosterPackIntro(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             OrngPillBadge(text = data.yearLabel, bgColor = periodSpec.packBadgeA, contentColor = Color(0xFF111111), useMono = true)
-                            OrngPillBadge(text = "8 CARDS · HOLO", bgColor = periodSpec.packBadgeB, contentColor = Color(0xFF111111), useMono = true)
+                            OrngPillBadge(text = "8 CARDS | HOLO", bgColor = periodSpec.packBadgeB, contentColor = Color(0xFF111111), useMono = true)
                         }
 
                         Box(
@@ -1545,7 +1545,7 @@ private fun WrappedBoosterPackIntro(
                                 color = Color(0xFF111111)
                             )
                             Text(
-                                text = "${data.totalMinutes} MIN · ${data.totalPlays} REAL SPINS",
+                                text = "${data.totalMinutes} MIN | ${data.totalPlays} REAL SPINS",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black
@@ -2426,7 +2426,7 @@ private fun WrappedTopArtistsSlide(
                         }
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        OrngPillBadge(text = "★ #1 TOP ARTIST", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
+                        OrngPillBadge(text = "#1 TOP ARTIST", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
                         Text(
                             text = leadArtist.first,
                             style = MaterialTheme.typography.headlineSmall.copy(
@@ -2624,7 +2624,7 @@ private fun WrappedAudioAuraSlide(
                 val colors = listOf(Color(0xFFCCFF00), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFFFD84D), Color(0xFF9EFFC3))
                 genres.forEachIndexed { i, (g, cnt) ->
                     OrngPillBadge(
-                        text = "${g.uppercase(Locale.US)} · ${cnt}×",
+                        text = "${g.uppercase(Locale.US)} | ${cnt}×",
                         bgColor = colors[i % colors.size],
                         contentColor = Color(0xFF111111),
                         useMono = true

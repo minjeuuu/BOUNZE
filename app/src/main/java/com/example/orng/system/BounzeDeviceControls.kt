@@ -41,7 +41,7 @@ object BounzeSystemActions {
 }
 
 /**
- * Android Quick Settings Shade Tile ("Detect Song · BOUNZE!").
+ * Android Quick Settings Shade Tile ("Detect Song | BOUNZE!").
  * Lets users launch BOUNZE!'s Acoustic Song Detector from anywhere on their phone
  * with a single pull-down tap
  */

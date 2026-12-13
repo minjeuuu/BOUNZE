@@ -111,7 +111,7 @@ private fun moodFromKey(key: String): BounzyMood =
     runCatching { BounzyMood.valueOf(key) }.getOrDefault(BounzyMood.UPBEAT_PARTY_JUMP)
 
 /**
- * BOUNZE! PARTY | Real Live Collaborative Listening Jam Screen (like Spotify Jam, powered by BOUNZE!).
+ * BOUNZE! JAM | Real Live Collaborative Listening Jam Screen (like Spotify Jam, powered by BOUNZE!).
  * Supports responsive Phone stacked flow AND Tablet 2-Pane Editorial Split (>= 720dp),
  * Scannable QR Invites, Shared Live Queue, Live Bounzy Crew, Floating Reactions,
  * AND 1-Tap Local Track + Synced LRC File Sharing & Wi-Fi Receiving
@@ -157,7 +157,7 @@ fun BounzePartyScreen(
         val horizPad = if (isTablet) 24.dp else 14.dp
 
         if (partyState.role == BounzePartyRole.IDLE) {
-            // LOBBY: Start a BOUNZE! Party OR Join a Friend's Party + Share Local Track + LRC Card
+            // LOBBY: Start a BOUNZE! JAM OR Join a Friend's Party + Share Local Track + LRC Card
             val scrollState = rememberScrollState()
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Column(
@@ -203,7 +203,7 @@ fun BounzePartyScreen(
                                     useMono = true
                                 )
                                 Text(
-                                    text = "BOUNZE! PARTY",
+                                    text = "BOUNZE! JAM",
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black
@@ -276,7 +276,7 @@ fun BounzePartyScreen(
                                     useMono = true
                                 )
                                 Text(
-                                    text = "Start a BOUNZE! Party",
+                                    text = "Start a BOUNZE! JAM",
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black
@@ -301,7 +301,7 @@ fun BounzePartyScreen(
                                             initialLrc = currentLrcText,
                                             initialOffsetMs = currentLrcOffsetMs
                                         )
-                                        onShowToast("BOUNZE! Party started! Share your QR or invite link.")
+                                        onShowToast("BOUNZE! JAM started! Share your QR or invite link.")
                                     },
                                     containerColor = Color(0xFFCCFF00),
                                     modifier = Modifier.fillMaxWidth(),
@@ -386,7 +386,7 @@ fun BounzePartyScreen(
                                                 )
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
-                                                        text = "${nearby.hostName} · ${nearby.roomCode}",
+                                                        text = "${nearby.hostName} | ${nearby.roomCode}",
                                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                                         color = Color.White,
                                                         softWrap = true
@@ -436,7 +436,7 @@ fun BounzePartyScreen(
                                             moodKey = selectedMoodKey
                                         )
                                         if (ok) {
-                                            onShowToast("Joining BOUNZE! Party...")
+                                            onShowToast("Joining BOUNZE! JAM...")
                                         } else {
                                             onShowToast("Enter a nearby Party Code (e.g. BNZ-4821) or paste a Party invite link.")
                                         }
@@ -479,7 +479,7 @@ fun BounzePartyScreen(
                 }
             }
         } else {
-            // LIVE ACTIVE BOUNZE! PARTY ROOM (Host or Guest) | Responsive 2-Pane Split on Tablets
+            // LIVE ACTIVE BOUNZE! JAM ROOM (Host or Guest) | Responsive 2-Pane Split on Tablets
             val leftStageContent: @Composable (Modifier) -> Unit = { mod ->
                 Column(
                     modifier = mod,
@@ -497,7 +497,7 @@ fun BounzePartyScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 OrngPillBadge(
-                                    text = if (partyState.role == BounzePartyRole.HOST) "HOST · ${partyState.roomCode}" else "GUEST · ${partyState.roomCode}",
+                                    text = if (partyState.role == BounzePartyRole.HOST) "HOST | ${partyState.roomCode}" else "GUEST | ${partyState.roomCode}",
                                     bgColor = Color(0xFFCCFF00),
                                     contentColor = Color(0xFF111111),
                                     useMono = true
@@ -509,7 +509,7 @@ fun BounzePartyScreen(
                                         .border(2.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
                                         .bouncyClick {
                                             BounzePartyEngine.leaveOrEndParty()
-                                            onShowToast("Left BOUNZE! Party.")
+                                            onShowToast("Left BOUNZE! JAM.")
                                         }
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
@@ -592,7 +592,7 @@ fun BounzePartyScreen(
                                                         type = "text/plain"
                                                         putExtra(Intent.EXTRA_TEXT, shareMsg)
                                                     }
-                                                    context.startActivity(Intent.createChooser(share, "Invite Friends to BOUNZE! Party"))
+                                                    context.startActivity(Intent.createChooser(share, "Invite Friends to BOUNZE! JAM"))
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                                         ) {
@@ -1004,7 +1004,7 @@ fun BounzePartyScreen(
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(qItem.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${qItem.artist} · Added by ${qItem.addedBy}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${qItem.artist} | Added by ${qItem.addedBy}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

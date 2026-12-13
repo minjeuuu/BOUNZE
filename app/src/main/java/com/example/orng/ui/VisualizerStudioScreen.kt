@@ -169,7 +169,7 @@ fun VisualizerTunerSheetContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "${VisualizerRegistry.totalCombinations} live combos · 26 Brutal Engines",
+                                "${VisualizerRegistry.totalCombinations} live combos | 26 Brutal Engines",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
@@ -438,7 +438,7 @@ fun VisualizerTunerSheetContent(
                                         )
                                     }
                                 },
-                                label = { Text("FAV · ${fav.name}") }
+                                label = { Text("FAV | ${fav.name}") }
                             )
                         }
                     }
@@ -970,7 +970,7 @@ fun PowerampFullScreenVisualizerDialog(
                     maxLines = 1
                 )
                 Text(
-                    text = "${track?.artist ?: "Swipe left/right to change preset"} · $activeGeoName",
+                    text = "${track?.artist ?: "Swipe left/right to change preset"} | $activeGeoName",
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont),
                     color = Color(0xFFCBD5E1),
                     maxLines = 1
@@ -1004,7 +1004,7 @@ fun PowerampFullScreenVisualizerDialog(
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = "VIS · ${activeGeoName.uppercase()}",
+                                text = "VIS | ${activeGeoName.uppercase()}",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black,

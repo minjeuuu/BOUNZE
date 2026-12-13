@@ -23,7 +23,7 @@ object VocalSyncMasterEngine {
         'â', 'ê', 'î', 'ô', 'û', 'ä', 'ë', 'ï', 'ö', 'ü', 'ā', 'ē', 'ī', 'ō', 'ū'
     )
 
-    private val breathPunctuation = setOf(',', ';', '—', '–', '…', '.', '!', '?')
+    private val breathPunctuation = setOf(',', ';', '\u2014', '\u2013', '…', '.', '!', '?')
 
     private val smallKanaOrProlong = setOf(
         'ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'っ', 'ゎ',

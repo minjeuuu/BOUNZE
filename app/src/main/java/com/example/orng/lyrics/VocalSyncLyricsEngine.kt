@@ -21,16 +21,16 @@ enum class VoiceSyncGranularity(val id: String, val label: String) {
 }
 
 enum class SyllableOnsetClass {
-    PLOSIVE,       // p, b, t, d, k, g, ch — sharp transient attack
-    SIBILANT,      // s, sh, z, f, v, th — high-frequency fricative energy
-    NASAL_LIQUID,  // m, n, l, r, y, w — smooth resonant transition
-    VOWEL_ONSET    // a, e, i, o, u — pure F1/F2 vocal swell
+    PLOSIVE,       // p, b, t, d, k, g, ch | sharp transient attack
+    SIBILANT,      // s, sh, z, f, v, th | high-frequency fricative energy
+    NASAL_LIQUID,  // m, n, l, r, y, w | smooth resonant transition
+    VOWEL_ONSET    // a, e, i, o, u | pure F1/F2 vocal swell
 }
 
 enum class VowelFormantClass {
-    FRONT_BRIGHT,  // i, e, y — high F2/F1 ratio
-    OPEN_CENTRAL,  // a — balanced strong F1 + F2
-    BACK_ROUND     // o, u — strong F1, lower F2
+    FRONT_BRIGHT,  // i, e, y | high F2/F1 ratio
+    OPEN_CENTRAL,  // a | balanced strong F1 + F2
+    BACK_ROUND     // o, u | strong F1, lower F2
 }
 
 enum class VocalFrameState {
@@ -72,12 +72,12 @@ data class VocalAcousticFeatures(
 )
 
 enum class ExactPhonemeManner {
-    VOWEL_PURE,        // a, e, i, o, u, 아, あ — immediate F1/F2 bloom
-    LIQUID_LATERAL,    // l, r, ㄹ, ら-row, ლ/რ — smooth resonant dip -> bright vowel bloom ("la", "ra")
-    NASAL_RESONANT,    // m, n, ng, ㅁ/ㄴ, ま/な-row — low F1 nasal murmur -> vowel bloom ("ma", "na")
-    SIBILANT_FRICATIVE,// s, sh, z, ch, j, f, v, ㅅ/ㅆ/ㅈ/ㅊ, さ-row — 4.5–9 kHz fricative burst -> vowel
-    STOP_PLOSIVE,      // p, b, t, d, k, g, ㅂ/ㄷ/ㄱ, か/た/ぱ-row — silence closure -> sharp broadband burst
-    GLIDE_ASPIRATE     // h, w, y, ㅎ, は/わ/や-row — breathy glide into vowel
+    VOWEL_PURE,        // a, e, i, o, u, 아, あ | immediate F1/F2 bloom
+    LIQUID_LATERAL,    // l, r, ㄹ, ら-row, ლ/რ | smooth resonant dip -> bright vowel bloom ("la", "ra")
+    NASAL_RESONANT,    // m, n, ng, ㅁ/ㄴ, ま/な-row | low F1 nasal murmur -> vowel bloom ("ma", "na")
+    SIBILANT_FRICATIVE,// s, sh, z, ch, j, f, v, ㅅ/ㅆ/ㅈ/ㅊ, さ-row | 4.5-9 kHz fricative burst -> vowel
+    STOP_PLOSIVE,      // p, b, t, d, k, g, ㅂ/ㄷ/ㄱ, か/た/ぱ-row | silence closure -> sharp broadband burst
+    GLIDE_ASPIRATE     // h, w, y, ㅎ, は/わ/や-row | breathy glide into vowel
 }
 
 enum class ExactVowelTarget(
@@ -432,7 +432,7 @@ internal data class SongVocalFingerprint(
 
             parsed.lines.forEachIndexed { idx, line ->
                 val text = line.text.trim()
-                if (text.isEmpty() || text == "♪" || text.startsWith("[")) return@forEachIndexed
+                if (text.isEmpty() || text == "" || text.startsWith("[")) return@forEachIndexed
                 val startMs = line.timestampMs.coerceAtLeast(0L)
                 val nextStartMs = parsed.lines.getOrNull(idx + 1)?.timestampMs ?: (startMs + 4_200L)
                 val rawSpan = (nextStartMs - startMs).coerceAtLeast(500L)
@@ -693,7 +693,7 @@ class AutoLrcOffsetCalibrator {
 
         val firstLyricLine = parsed.lines.firstOrNull { line ->
             val t = line.text.trim()
-            t.isNotEmpty() && t != "♪" && !t.startsWith("[")
+            t.isNotEmpty() && t != "" && !t.startsWith("[")
         } ?: return 0L
 
         val sig = parsed.lines.size * 31 + firstLyricLine.timestampMs.hashCode() + firstLyricLine.text.hashCode()
@@ -1265,7 +1265,7 @@ object VocalSyncLyricsEngine {
     private fun hasTrailingPausePunctuation(syllable: String): Boolean {
         val t = syllable.trimEnd()
         return t.endsWith(",") || t.endsWith(";") || t.endsWith(".") ||
-            t.endsWith("!") || t.endsWith("?") || t.endsWith("—") || t.endsWith("…")
+            t.endsWith("!") || t.endsWith("?") || t.endsWith(" - ") || t.endsWith("…")
     }
 
     private fun syllablePhoneticWeight(
@@ -1282,7 +1282,7 @@ object VocalSyncLyricsEngine {
             when {
                 syllable.endsWith(",") || syllable.endsWith(";") -> w += 0.50f
                 syllable.endsWith(".") || syllable.endsWith("!") || syllable.endsWith("?") -> w += 0.68f
-                syllable.endsWith("—") || syllable.endsWith("-") -> w += 0.40f
+                syllable.endsWith(" - ") || syllable.endsWith("-") -> w += 0.40f
             }
         }
         if (isLastInLine) w *= 1.30f
@@ -1539,7 +1539,7 @@ object VocalSyncLyricsEngine {
  *
  * Example:
  * "la" / "라" / "ら" / "ლა" -> LIQUID_LATERAL + OPEN_LOW_A (F2/F1 ≈ 1.38, smooth liquid dip -> open /a/ bloom)
- * "sa" / "사" / "さ" / "სა" -> SIBILANT_FRICATIVE + OPEN_LOW_A (4.5–9 kHz fricative burst -> open /a/)
+ * "sa" / "사" / "さ" / "სა" -> SIBILANT_FRICATIVE + OPEN_LOW_A (4.5-9 kHz fricative burst -> open /a/)
  * "li" / "리" / "り" / "ლი" -> LIQUID_LATERAL + FRONT_HIGH_I (F2/F1 ≈ 2.25, high bright F2)
  * "lo" / "로" / "ろ" / "ლო" -> LIQUID_LATERAL + BACK_MID_O (F2/F1 ≈ 0.88, warm low F2)
  */
@@ -1887,7 +1887,7 @@ private class OnlinePhoneticViterbiAligner {
         // 2. Exact Consonant Onset Manner Match
         val onsetScore = when (profile.onsetManner) {
             ExactPhonemeManner.SIBILANT_FRICATIVE -> {
-                // "sa / sha / si / ch": strong high-frequency fricative energy (4.5–9 kHz) or sibilant flux
+                // "sa / sha / si / ch": strong high-frequency fricative energy (4.5-9 kHz) or sibilant flux
                 (features.sibilantEnergy * 2.4f + features.sibilantFlux * 3.0f).coerceIn(0f, 1f)
             }
             ExactPhonemeManner.LIQUID_LATERAL -> {

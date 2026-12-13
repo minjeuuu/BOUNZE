@@ -253,7 +253,7 @@ private val audiophileDspProfiles = listOf(
     AudiophileDspProfile(
         id = "BIT_PERFECT",
         label = "BIT-PERFECT",
-        summary = "AAudio · Native kHz · 32-bit Float · SoX VHQ · Gapless",
+        summary = "AAudio | Native kHz | 32-bit Float | SoX VHQ | Gapless",
         badgeBg = Color(0xFFCCFF00),
         apply = { s ->
             s.copy(
@@ -274,7 +274,7 @@ private val audiophileDspProfiles = listOf(
     AudiophileDspProfile(
         id = "CLUB_DVC",
         label = "CLUB DVC",
-        summary = "Hi-Res Direct · 96 kHz · DVC -4.5 dB · 3.5s Crossfade",
+        summary = "Hi-Res Direct | 96 kHz | DVC -4.5 dB | 3.5s Crossfade",
         badgeBg = Color(0xFFFF785A),
         apply = { s ->
             s.copy(
@@ -294,7 +294,7 @@ private val audiophileDspProfiles = listOf(
     AudiophileDspProfile(
         id = "NIGHT_PODCAST",
         label = "NIGHT VOICE",
-        summary = "Loudness Norm · Skip Silence · Track Gain · 2.0s Crossfade",
+        summary = "Loudness Norm | Skip Silence | Track Gain | 2.0s Crossfade",
         badgeBg = Color(0xFF7CD4FF),
         apply = { s ->
             s.copy(
@@ -310,7 +310,7 @@ private val audiophileDspProfiles = listOf(
     AudiophileDspProfile(
         id = "BATTERY_SAVER",
         label = "ECO MODE",
-        summary = "AudioTrack · 44.1 kHz · 16-bit · SW Fast Resampler",
+        summary = "AudioTrack | 44.1 kHz | 16-bit | SW Fast Resampler",
         badgeBg = Color(0xFFFFD84D),
         apply = { s ->
             s.copy(
@@ -328,10 +328,10 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("App Icon (16 Styles)", "Acid Mascot, Obsidian, Vinyl, Cyber & more", "LOOK", "Look & Feel", Color(0xFFD2F56F), "icon launcher alias mascot obsidian vinyl"),
     DirectSettingIndexEntry("Auto Time-of-Day Theme", "Switch Daylight, Evening & Night themes", "LOOK", "Look & Feel", Color(0xFFD2F56F), "time daylight night evening theme schedule"),
     DirectSettingIndexEntry("Seekbar Style", "Wave, Squiggle, ECG Pulse, Pixel & Cassette", "LOOK", "Look & Feel", Color(0xFFD2F56F), "seekbar progress bar wave squiggle ecg pixel"),
-    DirectSettingIndexEntry("Font Pairing & Scale", "Display/mono fonts and scale (85%–130%)", "LOOK", "Look & Feel", Color(0xFFD2F56F), "font typography size scale"),
+    DirectSettingIndexEntry("Font Pairing & Scale", "Display/mono fonts and scale (85%-130%)", "LOOK", "Look & Feel", Color(0xFFD2F56F), "font typography size scale"),
     DirectSettingIndexEntry("Paper & Grid Backdrop", "Graph, Checker, Dot Matrix, Notebook", "LOOK", "Look & Feel", Color(0xFFD2F56F), "paper grid checker dot notebook background"),
     DirectSettingIndexEntry("Audio Output Engine", "AAudio, Hi-Res Direct, OpenSL, AudioTrack", "AUDIO", "Audio", Color(0xFFFF785A), "aaudio opensl audiotrack hi-res output"),
-    DirectSettingIndexEntry("Target Sample Rate", "Native or upsampled 44.1 – 192 kHz", "AUDIO", "Audio", Color(0xFFFF785A), "sample rate 44.1 48 96 192 khz"),
+    DirectSettingIndexEntry("Target Sample Rate", "Native or upsampled 44.1 - 192 kHz", "AUDIO", "Audio", Color(0xFFFF785A), "sample rate 44.1 48 96 192 khz"),
     DirectSettingIndexEntry("Float DSP Bit Depth", "16-bit, 24-bit Hi-Res, or 32-bit Float", "AUDIO", "Audio", Color(0xFFFF785A), "bit depth 16 24 32 float"),
     DirectSettingIndexEntry("DVC & Headroom Gain", "Bypass system compressor for cleaner bass", "AUDIO", "Audio", Color(0xFFFF785A), "dvc direct volume headroom gain"),
     DirectSettingIndexEntry("ReplayGain & Preamp", "Track/Album loudness & peak protection", "AUDIO", "Audio", Color(0xFFFF785A), "replaygain preamp loudness"),
@@ -460,7 +460,7 @@ object BounzeAppIconManager {
 
 /**
  * Unpacks every structured credit cleanly from both dedicated TrackEntity columns AND any
- * legacy packed linerNotes (supporting `·`, `\n`, `|`, and `;` separators), leaving `userNotes`
+ * legacy packed linerNotes (supporting ` | `, `\n`, `|`, and `;` separators), leaving `userNotes`
  * strictly for personal user comments.
  */
 private fun unpackAllTrackCredits(track: TrackEntity): StructuredTrackCredits {
@@ -477,7 +477,7 @@ private fun unpackAllTrackCredits(track: TrackEntity): StructuredTrackCredits {
     val rawNotes = track.linerNotes.trim()
     if (rawNotes.isNotBlank()) {
         val segments = rawNotes
-            .split(Regex("""\s*(?:·|\||;|\r?\n)+\s*"""))
+            .split(Regex("""\s*(?:\u00B7|\||;|\r?\n)+\s*"""))
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
@@ -536,7 +536,7 @@ fun rememberSafeEdgeTopPadding(): Dp {
 }
 
 /**
- * True 100% Zero-Crop Edge-to-Edge Full-Screen Dialog wrapper for Android 8–16:
+ * True 100% Zero-Crop Edge-to-Edge Full-Screen Dialog wrapper for Android 8-16:
  * Explicitly configures `fitInsetsTypes = 0` and `setFitInsetsIgnoringVisibility(true)` on API 30+
  * so the Android WindowManager never insets or cuts off the top of the dialog below the status bar.
  */
@@ -1041,7 +1041,7 @@ fun SettingsFullScreen(
                 "audio output aaudio opensl sample rate bit depth resampler sox dvc headroom replaygain crossfade gapless silence loudness mono volume steps duck"
             ),
             SettingsCategorySpec(
-                "EQ", "Equalizer", "Parametric, 10–31 band, Tone", "8 opts",
+                "EQ", "Equalizer", "Parametric, 10-31 band, Tone", "8 opts",
                 Icons.Rounded.Equalizer, Color(0xFFB39CFF),
                 "equalizer eq parametric graphic tone bass treble frequency ramp limiter auto assign"
             ),
@@ -1745,7 +1745,7 @@ private fun SettingsLiveQuickSwitchDeck(
             onTap = {
                 val next = if (settings.karaokeStrength > 0.1f) 0f else 1.0f
                 onUpdateSettings { it.copy(karaokeStrength = next) }
-                onFeedback(if (next > 0.1f) "STUDIO KARAOKE VOCAL REMOVER ON (100%)" else "KARAOKE OFF · FULL VOCALS")
+                onFeedback(if (next > 0.1f) "STUDIO KARAOKE VOCAL REMOVER ON (100%)" else "KARAOKE OFF | FULL VOCALS")
             }
         ),
         LiveQuickSwitch(
@@ -2204,7 +2204,7 @@ private fun LookAndFeelSettingsPage(
                         val ok = BounzeAppIconManager.applyAppIcon(context, "acid_wink")
                         selectedIconId = BounzeAppIconManager.getSelectedIconId(context)
                         iconStatusText = if (ok) {
-                            "Restored Acid Mascot | launcher updates in 1–3s"
+                            "Restored Acid Mascot | launcher updates in 1-3s"
                         } else {
                             "Could not switch icon alias"
                         }
@@ -3213,7 +3213,7 @@ private fun HeadsetBluetoothSettingsPage(
                             android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "SPEAKER"
                             else -> null
                         }
-                        kind?.let { "$it · ${dev.productName}" }
+                        kind?.let { "$it | ${dev.productName}" }
                     }
                     .distinct()
                     .take(4)
@@ -3900,7 +3900,7 @@ fun AudioSignalInfoDialog(
                                             softWrap = true
                                         )
                                         Text(
-                                            text = "${track.album}${if (track.year > 1900) " · ${track.year}" else ""}",
+                                            text = "${track.album}${if (track.year > 1900) " | ${track.year}" else ""}",
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                             color = Color(0xFFCBD5E1),
                                             softWrap = true
@@ -3962,12 +3962,12 @@ fun AudioSignalInfoDialog(
                                     InfoKeyValueRow("Album Artist", resolvedAlbumArtist.ifBlank { track.artist })
                                     InfoKeyValueRow("Genre", track.genre)
                                     InfoKeyValueRow("Release Date", resolvedReleaseDate.ifBlank { track.year.toString() })
-                                    InfoKeyValueRow("Track / Disc", "#${track.trackNumber} · Disc ${track.discNumber.ifBlank { "1" }}")
+                                    InfoKeyValueRow("Track / Disc", "#${track.trackNumber} | Disc ${track.discNumber.ifBlank { "1" }}")
                                     InfoKeyValueRow("Duration", formatDurationMs(track.durationMs))
-                                    InfoKeyValueRow("Audio Format", "${track.codec} · ${track.bitDepth}-bit · ${track.sampleRateHz} Hz · ${track.channels}ch")
+                                    InfoKeyValueRow("Audio Format", "${track.codec} | ${track.bitDepth}-bit | ${track.sampleRateHz} Hz | ${track.channels}ch")
                                     InfoKeyValueRow("Source Folder", track.folderLabel.ifBlank { "Local Library" })
                                     if (track.moodTags.isNotBlank()) InfoKeyValueRow("Mood Tags", track.moodTags)
-                                    if (track.rating > 0) InfoKeyValueRow("Rating", "${"★".repeat(track.rating)}${"☆".repeat((5 - track.rating).coerceAtLeast(0))} (${track.rating}/5)")
+                                    if (track.rating > 0) InfoKeyValueRow("Rating", "${"".repeat(track.rating)}${"".repeat((5 - track.rating).coerceAtLeast(0))} (${track.rating}/5)")
                                 }
 
                                 SettingsGroupCard("Credits & IDs", Color(0xFFFFD84D)) {
@@ -4156,39 +4156,39 @@ fun AudioSignalInfoDialog(
 
                         "SIGNAL" -> {
                             SignalStageBlock(
-                                step = "01 · SOURCE",
+                                step = "01 | SOURCE",
                                 detail = if (track != null) {
-                                    "${track.codec} · ${track.bitDepth}-bit · ${track.sampleRateHz / 1000f} kHz · ${track.bitrateKbps} kbps · ${track.channels}ch"
+                                    "${track.codec} | ${track.bitDepth}-bit | ${track.sampleRateHz / 1000f} kHz | ${track.bitrateKbps} kbps | ${track.channels}ch"
                                 } else "Standby | import or play a local file",
                                 badgeBg = Color(0xFFCCFF00)
                             )
                             SignalStageBlock(
-                                step = "02 · RESAMPLER",
-                                detail = "${settings.resamplerQuality.replace('_', ' ')} · $sampleOut",
+                                step = "02 | RESAMPLER",
+                                detail = "${settings.resamplerQuality.replace('_', ' ')} \u00B7 $sampleOut",
                                 badgeBg = Color(0xFF7CD4FF)
                             )
                             SignalStageBlock(
-                                step = "03 · ${settings.bitDepth}-BIT DSP",
+                                step = "03 | ${settings.bitDepth}-BIT DSP",
                                 detail = buildString {
                                     append(if (settings.eqEnabled) "EQ ${settings.eqMode.replace('_', ' ')} (${settings.eqPresetName})" else "EQ Bypass")
-                                    append(" · Tone ")
+                                    append(" | Tone ")
                                     append(if (settings.toneEnabled) "ON" else "OFF")
-                                    append(" · Limiter ")
+                                    append(" | Limiter ")
                                     append(if (settings.limiterEnabled) "ON" else "OFF")
                                     if (settings.karaokeStrength > 0.02f) {
-                                        append(" · Karaoke ${(settings.karaokeStrength * 100).toInt()}%")
+                                        append(" | Karaoke ${(settings.karaokeStrength * 100).toInt()}%")
                                     }
                                 },
                                 badgeBg = Color(0xFFC7B8FF)
                             )
                             SignalStageBlock(
-                                step = "04 · GAIN & DVC",
-                                detail = "RG: ${settings.replayGainMode} (${String.format(Locale.US, "%+.1f", settings.replayGainPreampDb)} dB) · DVC: ${if (settings.directVolumeControl) "ON (${String.format(Locale.US, "%.1f", settings.dvcHeadroomDb)} dB)" else "OFF"}",
+                                step = "04 | GAIN & DVC",
+                                detail = "RG: ${settings.replayGainMode} (${String.format(Locale.US, "%+.1f", settings.replayGainPreampDb)} dB) | DVC: ${if (settings.directVolumeControl) "ON (${String.format(Locale.US, "%.1f", settings.dvcHeadroomDb)} dB)" else "OFF"}",
                                 badgeBg = Color(0xFFFFD84D)
                             )
                             SignalStageBlock(
-                                step = "05 · OUTPUT",
-                                detail = "${settings.audioOutputPlugin} · ${settings.volumeSteps} Vol Steps · ${if (settings.gaplessPlayback) "Gapless" else "Standard"}",
+                                step = "05 | OUTPUT",
+                                detail = "${settings.audioOutputPlugin} | ${settings.volumeSteps} Vol Steps | ${if (settings.gaplessPlayback) "Gapless" else "Standard"}",
                                 badgeBg = Color(0xFFFF9DE2)
                             )
 
@@ -4443,7 +4443,7 @@ fun QueueManagerFullScreen(
                             color = Color(0xFF111111)
                         )
                         Text(
-                            text = "${playback.queue.size} tracks · ${formatDurationMs(remainingMs)} left (${formatDurationMs(totalMs)})",
+                            text = "${playback.queue.size} tracks | ${formatDurationMs(remainingMs)} left (${formatDurationMs(totalMs)})",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold),
                             color = Color(0xFF282433),
                             softWrap = true
@@ -4612,7 +4612,7 @@ fun QueueManagerFullScreen(
                                         softWrap = true
                                     )
                                     Text(
-                                        text = "${trk.artist} · ${trk.codec} · ${formatDurationMs(trk.durationMs)}",
+                                        text = "${trk.artist} | ${trk.codec} | ${formatDurationMs(trk.durationMs)}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                         color = if (isCurrent) Color(0xFF282433) else tokens.palette.inkMuted,
                                         softWrap = true
@@ -4779,7 +4779,7 @@ fun TrackTagEditorDialog(
             ) {
                 BrutalModalTopHeader(
                     title = "EDIT TAGS",
-                    subtitle = "${track.codec.uppercase(Locale.US)} · ${track.bitDepth}-BIT · ${track.bitrateKbps} KBPS",
+                    subtitle = "${track.codec.uppercase(Locale.US)} | ${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS",
                     headerBg = Color(0xFFFFD84D),
                     onClose = onDismiss,
                     mascotMood = BounzyMood.PAINTING_STUDIO,
@@ -5019,7 +5019,7 @@ fun TrackTagEditorDialog(
                                                 softWrap = true
                                             )
                                             Text(
-                                                text = "${match.artist} · ${match.album} (${match.year})",
+                                                text = "${match.artist} | ${match.album} (${match.year})",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                 color = tokens.palette.inkMuted,
                                                 softWrap = true
@@ -5172,7 +5172,7 @@ fun TrackTagEditorDialog(
                             listOf("Chill", "Hype", "Late Night", "Focus", "Dreamy", "Retro").forEach { tag ->
                                 val alreadyHas = moodTags.contains(tag, ignoreCase = true)
                                 NeoBrutalOptionPill(
-                                    label = if (alreadyHas) "ON · $tag" else "+ $tag",
+                                    label = if (alreadyHas) "ON | $tag" else "+ $tag",
                                     selected = alreadyHas,
                                     selectedColor = Color(0xFFCCFF00),
                                     leadingIcon = if (alreadyHas) Icons.Rounded.Check else null,
@@ -5310,7 +5310,7 @@ fun QuickJumpPaletteDialog(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "QUICK JUMP",
-                    subtitle = "TRACKS · THEMES · TABS",
+                    subtitle = "TRACKS | THEMES | TABS",
                     headerBg = Color(0xFFCCFF00),
                     onClose = onDismiss,
                     mascotMood = BounzyMood.SEARCH_DETECTIVE
@@ -5664,7 +5664,7 @@ fun ExportWavClipFullScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 BrutalModalTopHeader(
                     title = "EXPORT WAV CLIP",
-                    subtitle = "${track.title.uppercase(Locale.US)} · 24-BIT PCM",
+                    subtitle = "${track.title.uppercase(Locale.US)} | 24-BIT PCM",
                     headerBg = Color(0xFFFF9DE2),
                     onClose = onDismiss,
                     mascotMood = BounzyMood.CASSETTE_BOOGIE
@@ -5713,7 +5713,7 @@ fun ExportWavClipFullScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             OrngPillBadge(text = "IN ${formatDurationMs(startMs)}", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                             OrngPillBadge(
-                                text = "${formatDurationMs((endMs - startMs).coerceAtLeast(0L))} · ${String.format(Locale.US, "%.1f", estWavMb)}MB",
+                                text = "${formatDurationMs((endMs - startMs).coerceAtLeast(0L))} | ${String.format(Locale.US, "%.1f", estWavMb)}MB",
                                 bgColor = Color(0xFFFFD84D),
                                 contentColor = Color(0xFF111111),
                                 useMono = true

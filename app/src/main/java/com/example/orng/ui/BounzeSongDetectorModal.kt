@@ -489,7 +489,7 @@ fun BounzeSongDetectorModal(
 
                                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 OrngPillBadge(
-                                                    text = "${result.confidencePercent}% MATCH · ${result.matchSource.uppercase(Locale.US)}",
+                                                    text = "${result.confidencePercent}% MATCH | ${result.matchSource.uppercase(Locale.US)}",
                                                     bgColor = Color(0xFFCCFF00),
                                                     contentColor = Color(0xFF111111),
                                                     useMono = true
@@ -511,7 +511,7 @@ fun BounzeSongDetectorModal(
                                                     softWrap = true
                                                 )
                                                 Text(
-                                                    text = "${result.album} · ${result.releaseYear}",
+                                                    text = "${result.album} | ${result.releaseYear}",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                     color = tokens.palette.inkMuted,
                                                     softWrap = true
@@ -582,7 +582,7 @@ fun BounzeSongDetectorModal(
                                             }
                                         }
 
-                                        // Action Buttons: Play Song · Open Lyrics · Copy Info
+                                        // Action Buttons: Play Song | Open Lyrics | Copy Info
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -618,7 +618,7 @@ fun BounzeSongDetectorModal(
                                                     val copyStr = buildString {
                                                         append("${result.title} | ${result.artist}")
                                                         if (result.album.isNotBlank()) append(" (${result.album})")
-                                                        if (result.isrc.isNotBlank()) append(" · ISRC: ${result.isrc}")
+                                                        if (result.isrc.isNotBlank()) append(" | ISRC: ${result.isrc}")
                                                     }
                                                     clipboard.setText(AnnotatedString(copyStr))
                                                     copiedFeedback = true

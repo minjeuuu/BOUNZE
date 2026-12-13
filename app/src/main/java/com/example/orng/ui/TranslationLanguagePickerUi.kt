@@ -126,7 +126,7 @@ fun GlobalTranslationLanguageSelectorBlock(
                     color = tokens.palette.ink
                 )
                 Text(
-                    text = "${allGlobalMajors.size} global major · $totalCount total languages",
+                    text = "${allGlobalMajors.size} global major | $totalCount total languages",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted
                 )
@@ -190,7 +190,7 @@ fun GlobalTranslationLanguageSelectorBlock(
                             if (activeEntry.nativeName.isNotBlank() &&
                                 !activeEntry.nativeName.equals(activeEntry.label, ignoreCase = true)
                             ) {
-                                append(" · ${activeEntry.nativeName}")
+                                append(" | ${activeEntry.nativeName}")
                             }
                         },
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -316,7 +316,7 @@ fun TranslationLanguagePickerModal(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "TRANSLATION LANGUAGE",
-                    subtitle = "${LyricsTranslator.targetLanguages.size} WORLD LANGUAGES · ${LyricsTranslator.globalMajorLanguages.size} GLOBAL MAJOR",
+                    subtitle = "${LyricsTranslator.targetLanguages.size} WORLD LANGUAGES | ${LyricsTranslator.globalMajorLanguages.size} GLOBAL MAJOR",
                     headerBg = Color(0xFFCCFF00),
                     onClose = onDismiss
                 )
@@ -593,10 +593,10 @@ fun TranslationLanguagePickerModal(
                                                 !lang.nativeName.equals(lang.label, ignoreCase = true)
                                             ) {
                                                 append(lang.nativeName)
-                                                append(" · ")
+                                                append(" | ")
                                             }
                                             append(lang.region.uppercase(Locale.US))
-                                            if (lang.isGlobalMajor) append(" · MAJOR")
+                                            if (lang.isGlobalMajor) append(" | MAJOR")
                                         }
                                         Text(
                                             text = subLine,

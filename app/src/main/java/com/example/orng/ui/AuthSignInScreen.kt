@@ -273,7 +273,7 @@ fun AuthSignInDialog(
                         subtitle = if (account.isSignedIn) {
                             if (cloudConfigured) "CLOUD SYNC ACTIVE" else "LOCAL VAULT ACTIVE"
                         } else {
-                            if (cloudConfigured) "GOOGLE OR EMAIL · CLOUD SYNC" else "GOOGLE, EMAIL OR LOCAL VAULT"
+                            if (cloudConfigured) "GOOGLE OR EMAIL | CLOUD SYNC" else "GOOGLE, EMAIL OR LOCAL VAULT"
                         },
                         headerBg = if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFFFFD84D),
                         onClose = onDismiss

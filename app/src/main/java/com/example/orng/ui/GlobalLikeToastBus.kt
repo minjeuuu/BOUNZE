@@ -97,9 +97,9 @@ fun GlobalTopLikeToastOverlay(modifier: Modifier = Modifier) {
                 )
                 Text(
                     text = if (current.liked) {
-                        "LIKED • ${current.trackTitle.take(28)}"
+                        "LIKED | ${current.trackTitle.take(28)}"
                     } else {
-                        "REMOVED FROM LIKED • ${current.trackTitle.take(24)}"
+                        "REMOVED FROM LIKED | ${current.trackTitle.take(24)}"
                     },
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = tokens.monoFont,

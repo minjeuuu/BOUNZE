@@ -909,7 +909,7 @@ private fun LiveThemePreviewStage(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "LIVE STAGE · ${palette.name}",
+                        text = "LIVE STAGE | ${palette.name}",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = stageInk,
                         softWrap = true
@@ -1116,7 +1116,7 @@ private fun WidgetStudioSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OrngCard(windowTitle = "HOME SCREEN WIDGET STUDIO · ${homeWidgetSpecs.size} DECKS") {
+        OrngCard(windowTitle = "HOME SCREEN WIDGET STUDIO | ${homeWidgetSpecs.size} DECKS") {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1130,7 +1130,7 @@ private fun WidgetStudioSection(
                             color = tokens.palette.ink
                         )
                         Text(
-                            text = "${selectedSpec.gridSize} · ${selectedSpec.subtitle}",
+                            text = "${selectedSpec.gridSize} | ${selectedSpec.subtitle}",
                             style = MaterialTheme.typography.labelSmall,
                             color = tokens.palette.inkMuted
                         )
@@ -1177,7 +1177,7 @@ private fun WidgetStudioSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OrngPillBadge(
-                                text = "HOME SCREEN PREVIEW · 1:1 LIVE",
+                                text = "HOME SCREEN PREVIEW | 1:1 LIVE",
                                 bgColor = Color(0xFF111111),
                                 contentColor = Color(0xFFCCFF00),
                                 useMono = true
@@ -1334,7 +1334,7 @@ private fun WidgetStudioSection(
                                 color = tokens.palette.ink
                             )
                             Text(
-                                text = "${spec.gridSize} · ${spec.subtitle}",
+                                text = "${spec.gridSize} | ${spec.subtitle}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.palette.inkMuted
                             )
@@ -1385,7 +1385,7 @@ private fun WidgetStudioSection(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${layout.name} · ${layout.sizePreset}", style = MaterialTheme.typography.bodyMedium, color = tokens.palette.ink)
+                            Text("${layout.name} | ${layout.sizePreset}", style = MaterialTheme.typography.bodyMedium, color = tokens.palette.ink)
                             TextButton(onClick = {
                                 selectedWidgetId = layout.widgetType
                                 transparency = layout.opacity
@@ -1517,7 +1517,7 @@ private fun WidgetLivePreviewCard(
                 isPlaying = playback.isPlaying,
                 isFavorite = track?.isFavorite == true,
                 progressFrac = liveProgress,
-                techBadge = track?.technicalBadge?.ifBlank { "FLAC · 24-bit · 48 kHz" } ?: "FLAC · 24-bit · 48 kHz",
+                techBadge = track?.technicalBadge?.ifBlank { "FLAC | 24-bit | 48 kHz" } ?: "FLAC | 24-bit | 48 kHz",
                 lyricCurrent = activeLyricLine.ifBlank { "Synced lyric lines highlight live right on your home screen." },
                 lyricNext = com.example.orng.widgets.WidgetSyncManager.liveLyricNext,
                 timerText = liveTimerText,
@@ -1697,7 +1697,7 @@ private fun CustomThemeBuilderFullScreen(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "CUSTOM THEME STUDIO",
-                    subtitle = "WCAG CONTRAST ${String.format(Locale.US, "%.1f", contrast)}:1 · ${if (contrast >= 4.5f) "AA PASS" else "AUTO-GUARD"}",
+                    subtitle = "WCAG CONTRAST ${String.format(Locale.US, "%.1f", contrast)}:1 | ${if (contrast >= 4.5f) "AA PASS" else "AUTO-GUARD"}",
                     headerBg = Color(0xFFCCFF00),
                     onClose = onDismiss,
                     trailingAction = {

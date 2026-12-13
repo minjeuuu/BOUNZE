@@ -168,7 +168,7 @@ object BounzeCastManager {
                     CastDeviceItem(
                         id = "disp_${disp.displayId}",
                         name = disp.name.ifBlank { "TV / Wireless Display" },
-                        description = "Secondary TV Stage · Live Stage Style & Lyrics",
+                        description = "Secondary TV Stage | Live Stage Style & Lyrics",
                         isConnected = activePresentation?.display?.displayId == disp.displayId,
                         isPresentationDisplay = true
                     )
@@ -579,7 +579,7 @@ private class TvStageCanvasView(context: Context) : View(context) {
 
         var y = h * 0.17f
         val cleanStageLabel = payload.stageStyleId.replace('_', ' ').uppercase(Locale.US)
-        y = drawWrappedText(canvas, "BOUNZE! TV · $cleanStageLabel", artistPaint, textLeft, y, textMaxW, 1) + 18f
+        y = drawWrappedText(canvas, "BOUNZE! TV | $cleanStageLabel", artistPaint, textLeft, y, textMaxW, 1) + 18f
         y = drawWrappedText(canvas, payload.trackTitle, titlePaint, textLeft, y, textMaxW, 2) + 10f
         y = drawWrappedText(canvas, payload.trackArtist, artistPaint, textLeft, y, textMaxW, 1) + 34f
 
@@ -688,7 +688,7 @@ fun BounzeCastPickerSheet(
                             color = tokens.palette.ink
                         )
                         Text(
-                            text = if (isCasting) "Connected to $connectedName · Stage: $stageStyleId" else "Projects chosen Stage Style + Lyrics or Video to TV",
+                            text = if (isCasting) "Connected to $connectedName | Stage: $stageStyleId" else "Projects chosen Stage Style + Lyrics or Video to TV",
                             style = MaterialTheme.typography.labelSmall,
                             color = tokens.palette.inkMuted
                         )
@@ -723,7 +723,7 @@ fun BounzeCastPickerSheet(
                         color = tokens.palette.ink
                     )
                     Text(
-                        text = "Tap OPEN CAST SETTINGS below to connect your Chromecast, Smart TV, or Wireless Display — BOUNZE! will automatically mirror your chosen Stage Style ($stageStyleId) and synced lyrics to your TV!",
+                        text = "Tap OPEN CAST SETTINGS below to connect your Chromecast, Smart TV, or Wireless Display | BOUNZE! will automatically mirror your chosen Stage Style ($stageStyleId) and synced lyrics to your TV!",
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.palette.inkMuted
                     )

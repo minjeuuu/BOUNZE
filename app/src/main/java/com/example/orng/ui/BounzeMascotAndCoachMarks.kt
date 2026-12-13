@@ -3221,7 +3221,7 @@ fun BounzeCoachMarkOverlay(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "${step.badge} · ${stepIndex.coerceIn(0, activeSteps.lastIndex) + 1}/${activeSteps.size}",
+                                    text = "${step.badge} | ${stepIndex.coerceIn(0, activeSteps.lastIndex) + 1}/${activeSteps.size}",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black,

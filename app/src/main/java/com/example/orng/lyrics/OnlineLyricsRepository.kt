@@ -35,16 +35,25 @@ import kotlin.math.max
 enum class LyricsProvider(val id: String, val label: String, val badge: String) {
     AUTO("auto", "Auto Best", "AUTO"),
     APPLE_MUSIC("apple_music", "Apple Music", "APPLE"),
+    LRC_RED("lrc_red", "lrc.red TTML", "LRC.RED"),
+    AMLL_TTML("amll_ttml", "AMLL TTML DB", "AMLL"),
+    SPICY_LYRICS("spicy_lyrics", "Spicy Lyrics", "SPICY"),
+    UNISON("unison", "Unison TTML", "UNISON"),
+    BETTER_LYRICS("better_lyrics", "Better Lyrics", "BETTER"),
+    BINILYRICS("binilyrics", "BiniLyrics", "BINI"),
     MUSIXMATCH("musixmatch", "Musixmatch", "MXM"),
     SPOTIFY("spotify", "Spotify Synced", "SPOTIFY"),
-    BETTER_LYRICS("better_lyrics", "Better Lyrics", "BETTER"),
     LRCLIB("lrclib", "LRCLIB", "LRCLIB"),
-    NETEASE("netease", "NetEase", "163"),
-    QQ_MUSIC("qq_music", "QQ Music", "QQ"),
-    KUGOU("kugou", "KuGou", "KUGOU"),
+    SIMPMUSIC("simpmusic", "SimpMusic", "SIMP"),
+    NETEASE("netease", "NetEase YRC", "163"),
+    QQ_MUSIC("qq_music", "QQ Music QRC", "QQ"),
+    KUGOU("kugou", "KuGou KRC", "KUGOU"),
+    PETIT_LYRICS("petit_lyrics", "PetitLyrics WSY", "PETIT"),
+    ALSONG("alsong", "ALSong Korea", "ALSONG"),
+    MEGALOBIZ("megalobiz", "Megalobiz", "MEGA"),
     LYRIST("lyrist", "Lyrist (Genius)", "GENIUS"),
     LYRICS_OVH("lyrics_ovh", "lyrics.ovh", "OVH"),
-    YOUTUBE_AI_CAPTIONS("youtube_ai_captions", "Auto-Generated AI Sync", "AI-SYNC");
+    YOUTUBE_AI_CAPTIONS("youtube_ai_captions", "Auto-Generated Sync", "AUTO-SYNC");
 
     companion object {
         fun byId(id: String): LyricsProvider = entries.firstOrNull { it.id == id } ?: AUTO
@@ -103,7 +112,7 @@ data class LiveRadioIcyEvent(
 /**
  * Shared real-time bridge so synced lyrics fetched in Live Web Radio (in-stream ExoPlayer ICY,
  * HTTP fallback, manual search, or Song Detector timecode) appear immediately and stay synced
- * across Player Tab, Explore Radio Card, Widgets, and Galaxy Fit3.
+ * across Player Tab, Explore Radio Card, and Home Widgets.
  */
 object LiveRadioLyricsBus {
     private val _state = MutableStateFlow(LiveRadioSyncedLyricsState())
@@ -243,7 +252,7 @@ object OnlineLyricsRepository {
 
     // Patterns that identify radio station names, jingles, or non-song broadcasts
     private val radioStationNoisePatterns = listOf(
-        "somafm", "groove salad", "drone zone", "deep space one", "fip ", "fip·",
+        "somafm", "groove salad", "drone zone", "deep space one", "fip ", "fip | ",
         "nts radio", "kexp", "npr ", "bbc ", "radio france", "france musique",
         "france info", "esc radio", "nightride fm", "big b radio", "asia dream",
         "tsf jazz", "live broadcast", "live radio", "on air", "now airing",
@@ -289,11 +298,11 @@ object OnlineLyricsRepository {
         val combinedLow = "${t.lowercase(Locale.US)} ${a.lowercase(Locale.US)} ${alb.lowercase(Locale.US)}"
         if (t.startsWith("http://", ignoreCase = true) || t.startsWith("https://", ignoreCase = true)) return true
         if (fmFrequencyRegex.containsMatchIn(combinedLow)) return true
-        if (alb.equals("Live Radio", ignoreCase = true) && !t.contains(" - ") && !t.contains(" — ") && !t.contains(" – ")) {
+        if (alb.equals("Live Radio", ignoreCase = true) && !t.contains(" - ") && !t.contains(" \u2014 ") && !t.contains(" \u2013 ")) {
             return true
         }
         if (a.equals("Live Radio", ignoreCase = true) || a.equals("Live Broadcast", ignoreCase = true)) {
-            if (!t.contains(" - ") && !t.contains(" — ") && !t.contains(" – ")) return true
+            if (!t.contains(" - ") && !t.contains(" \u2014 ") && !t.contains(" \u2013 ")) return true
         }
         return radioStationNoisePatterns.any { kw -> combinedLow.contains(kw) }
     }
@@ -317,7 +326,7 @@ object OnlineLyricsRepository {
         if (isRadioOrNonSongMetadata(rawTitle, rawArtist)) return null
 
         // If ICY StreamTitle contains "Artist - Song Title", split it cleanly
-        val separators = listOf(" - ", " — ", " – ", " | ")
+        val separators = listOf(" - ", " \u2014 ", " \u2013 ", " | ")
         for (sep in separators) {
             val idx = rawTitle.indexOf(sep)
             if (idx > 0) {
@@ -358,7 +367,7 @@ object OnlineLyricsRepository {
     /**
      * Dedicated Radio Lyrics entry point:
      * Strictly verifies the exact live song playing on the radio stream BEFORE querying
-     * any lyrics provider—never falls back to searching the radio station's name.
+     * any lyrics provider - never falls back to searching the radio station's name.
      */
     suspend fun fetchLyricsForRadioStream(
         icyRawTitle: String,
@@ -486,7 +495,7 @@ object OnlineLyricsRepository {
         }
 
         if (preferredProvider == LyricsProvider.AUTO) {
-            // FAST PARALLEL TIER 1: Combined LyricsPlus (Apple/Musixmatch/Spotify in 1 call) + LRCLIB + BetterLyrics
+            // FAST PARALLEL TIER 1: Combined LyricsPlus + LRCLIB + BetterLyrics + Tier 1-6 Super-Aggregator Race
             onTryingProvider(LyricsProvider.APPLE_MUSIC)
             val tier1Results: List<OnlineLyricsResult> = withTimeoutOrNull(4_800L) {
                 coroutineScope {
@@ -505,6 +514,30 @@ object OnlineLyricsRepository {
                         },
                         async {
                             runCatching { fetchBetterLyrics(cleanTitle, cleanArtist) }.getOrNull()
+                        },
+                        async {
+                            runCatching {
+                                BounzeLyricsSuperAggregator.fetchBestLyrics(
+                                    title = cleanTitle,
+                                    artist = cleanArtist,
+                                    album = album,
+                                    durationSec = (durationMs / 1000L).toInt()
+                                )?.let { u ->
+                                    val mappedProvider = LyricsProvider.entries.firstOrNull {
+                                        u.providerId.startsWith(it.id, ignoreCase = true)
+                                    } ?: LyricsProvider.LRC_RED
+                                    OnlineLyricsResult(
+                                        provider = mappedProvider,
+                                        lrcText = u.rawLrc,
+                                        translationText = u.translationLrc,
+                                        isSynced = u.precision.rank >= LyricsSyncPrecision.LINE.rank,
+                                        isWordSynced = u.precision.rank >= LyricsSyncPrecision.WORD.rank,
+                                        matchedTitle = cleanTitle,
+                                        matchedArtist = cleanArtist,
+                                        confidenceScore = u.confidence
+                                    )
+                                }
+                            }.getOrNull()
                         }
                     ).mapNotNull { runCatching { it.await() }.getOrNull() }
                 }
@@ -553,6 +586,33 @@ object OnlineLyricsRepository {
                     LyricsProvider.APPLE_MUSIC -> fetchViaLyricsPlus(cleanTitle, cleanArtist, album, durationMs, "apple,lyricsplus", LyricsProvider.APPLE_MUSIC)
                     LyricsProvider.MUSIXMATCH -> fetchViaLyricsPlus(cleanTitle, cleanArtist, album, durationMs, "musixmatch,musixmatch-word", LyricsProvider.MUSIXMATCH)
                     LyricsProvider.SPOTIFY -> fetchViaLyricsPlus(cleanTitle, cleanArtist, album, durationMs, "spotify", LyricsProvider.SPOTIFY)
+                    LyricsProvider.LRC_RED,
+                    LyricsProvider.AMLL_TTML,
+                    LyricsProvider.SPICY_LYRICS,
+                    LyricsProvider.UNISON,
+                    LyricsProvider.BINILYRICS,
+                    LyricsProvider.SIMPMUSIC,
+                    LyricsProvider.PETIT_LYRICS,
+                    LyricsProvider.ALSONG,
+                    LyricsProvider.MEGALOBIZ -> {
+                        BounzeLyricsSuperAggregator.fetchBestLyrics(
+                            title = cleanTitle,
+                            artist = cleanArtist,
+                            album = album,
+                            durationSec = (durationMs / 1000L).toInt()
+                        )?.let { u ->
+                            OnlineLyricsResult(
+                                provider = preferredProvider,
+                                lrcText = u.rawLrc,
+                                translationText = u.translationLrc,
+                                isSynced = u.precision.rank >= LyricsSyncPrecision.LINE.rank,
+                                isWordSynced = u.precision.rank >= LyricsSyncPrecision.WORD.rank,
+                                matchedTitle = cleanTitle,
+                                matchedArtist = cleanArtist,
+                                confidenceScore = u.confidence
+                            )
+                        }
+                    }
                     LyricsProvider.BETTER_LYRICS -> fetchBetterLyrics(cleanTitle, cleanArtist)
                     LyricsProvider.LRCLIB -> fetchLrclib(cleanTitle, cleanArtist, album, durationMs)
                     LyricsProvider.NETEASE -> fetchNetEase(cleanTitle, cleanArtist, durationMs)
@@ -1155,7 +1215,7 @@ object OnlineLyricsRepository {
         val capRoot = runCatching { JSONObject(capBody) }.getOrNull() ?: return null
         val events = capRoot.optJSONArray("events") ?: return null
 
-        val noisePattern = Regex("^\\s*[\\[\\(](music|applause|laughter|cheering|instrumental|♪+|♫+|silence)[\\]\\)]\\s*$", RegexOption.IGNORE_CASE)
+        val noisePattern = Regex("^\\s*[\\[\\(](music|applause|laughter|cheering|instrumental|\u266A+|\u266B+|silence)[\\]\\)]\\s*$", RegexOption.IGNORE_CASE)
         val sb = StringBuilder()
         var lastLineStartMs = -1L
         var validLines = 0
@@ -1173,8 +1233,8 @@ object OnlineLyricsRepository {
                 val seg = segs.optJSONObject(j) ?: continue
                 val rawUtf8 = seg.optString("utf8")
                     .replace("\n", " ")
-                    .replace("♪", "")
-                    .replace("♫", "")
+                    .replace("\u266A", "")
+                    .replace("\u266B", "")
                 val cleaned = rawUtf8.replace(Regex("\\s+"), " ").trim()
                 if (cleaned.isBlank()) continue
                 val offMs = seg.optLong("tOffsetMs", 0L).coerceAtLeast(0L)
@@ -1356,7 +1416,7 @@ object OnlineLyricsRepository {
 
     private fun cleanArtistQuery(raw: String): String = raw
         .replace(Regex("\\s*-\\s*Topic$", RegexOption.IGNORE_CASE), "")
-        .split(",", "·", "•", "&", "feat.", "ft.", "featuring")
+        .split(",", "\u00B7", "\u2022", "&", "feat.", "ft.", "featuring")
         .firstOrNull()
         ?.trim()
         .orEmpty()

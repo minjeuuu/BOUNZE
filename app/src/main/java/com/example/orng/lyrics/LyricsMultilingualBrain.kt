@@ -33,7 +33,7 @@ data class TrackLanguageContext(
 
 object LyricsMultilingualBrain {
 
-    private val smartPunctuationRegex = Regex("[’‘ʼ`´“”„«»—–―…♪♫♬♩★☆♥♡•·°™®©]+")
+    private val smartPunctuationRegex = Regex("[’‘ʼ`´“”„«»\u2014\u2013―…\u266A\u266B♬♩\u2605\u2606♥\u2661\u2022\u00B7°™®©]+")
     private val allowedEnglishAccentedLoanwords = setOf(
         "café", "cafe", "déjà", "deja", "rosé", "rose", "naïve", "naive",
         "fiancé", "fiance", "fiancée", "cliché", "cliche", "résumé", "resume",
@@ -444,7 +444,7 @@ object LyricsMultilingualBrain {
             "güzel", "guzel", "yalnız", "yalniz", "karanlık", "aydınlık", "sıcak", "soğuk"
         ),
         "ko" to setOf(
-            // High-confidence Romanized Korean (K-Pop) — zero English homographs
+            // High-confidence Romanized Korean (K-Pop) | zero English homographs
             "sarang", "saranghae", "saranghaeyo", "saranghanda", "saranghe", "saranghago",
             "bogosipeo", "bogoshipeo", "bogo", "sipeo", "shipeo", "gomawo", "gamsahamnida",
             "mianhae", "mianhe", "mianhaeyo", "gwaenchana", "gwenchana", "hajima", "gajima",
@@ -471,7 +471,7 @@ object LyricsMultilingualBrain {
             "daebak", "hwaiting", "oppa", "unnie", "noona", "hyung", "chingu", "yeoja", "namja"
         ),
         "ja" to setOf(
-            // High-confidence Romanized Japanese (J-Pop / Anime) — zero English homographs
+            // High-confidence Romanized Japanese (J-Pop / Anime) | zero English homographs
             "aishiteru", "aishite", "aisuru", "daisuki", "suki", "sukida", "sukidayo",
             "arigatou", "arigato", "gomen", "gomennasai", "sumimasen", "sayonara", "sayounara",
             "matane", "oyasumi", "ohayou", "konnichiwa", "konbanwa", "daijoubu", "daijobu",
@@ -591,11 +591,11 @@ object LyricsMultilingualBrain {
             .replace('`', '\'')
             .replace('“', '"')
             .replace('”', '"')
-            .replace('—', '-')
-            .replace('–', '-')
+            .replace('\u2014', '-')
+            .replace('\u2013', '-')
             .replace('…', ' ')
-            .replace("♪", " ")
-            .replace("♫", " ")
+            .replace("\u266A", " ")
+            .replace("\u266B", " ")
             .replace("♬", " ")
             .replace("♩", " ")
 
@@ -656,7 +656,7 @@ object LyricsMultilingualBrain {
 
     /**
      * Extracts weighted language priors from Track Metadata (ISRC country prefix, genre, artist, title, album).
-     * Used strictly to break ties between similar languages (es/pt/it, id/ms/tl, ko/ja/zh, ru/uk) —
+     * Used strictly to break ties between similar languages (es/pt/it, id/ms/tl, ko/ja/zh, ru/uk) -
      * never overrides a pure English track
      */
     fun inferLanguagePriorsFromMetadata(ctx: TrackLanguageContext): Map<String, Int> {

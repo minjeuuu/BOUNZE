@@ -208,7 +208,7 @@ fun CatalogFloatingNowPlayingBar(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "NOW PLAYING · TAP TO OPEN",
+                    text = "NOW PLAYING | TAP TO OPEN",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,
@@ -691,7 +691,7 @@ object YouTubeCatalogService {
     }
 
     suspend fun resolveArtistForTrack(track: YtMusicItem): YtArtistItem = withContext(Dispatchers.IO) {
-        val cleanArtist = track.artist.split("·", "•", ",", "feat.", "ft.").firstOrNull()?.trim()
+        val cleanArtist = track.artist.split("\u00B7", "\u2022", ",", "feat.", "ft.").firstOrNull()?.trim()
             .orEmpty().ifBlank { track.artist }
         val hits = searchArtists(cleanArtist)
         hits.firstOrNull { it.name.equals(cleanArtist, ignoreCase = true) }
@@ -908,7 +908,7 @@ object YouTubeCatalogService {
             if (normFull == normArtist) return true
             // Split multi-artist credits cleanly ("Artist A, Artist B", "Artist A & Artist B", "Artist A feat. Artist B")
             val parts = cleaned
-                .split(Regex("""\s*(?:,|&|•|·|/|\bx\b|\bfeat\.?\b|\bft\.?\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE))
+                .split(Regex("""\s*(?:,|&|\u2022|\u00B7|/|\bx\b|\bfeat\.?\b|\bft\.?\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE))
                 .map { normalizeText(it) }
                 .filter { it.isNotBlank() }
             return parts.any { it == normArtist }
@@ -1074,8 +1074,8 @@ object YouTubeCatalogService {
                     if (!seenKeys.add(key)) return
 
                     // Strict music-industry Album vs EP vs Single classification by real track count:
-                    // Single: 1–3 tracks (or explicit Single with ≤3 tracks)
-                    // EP: 4–6 tracks (or explicit EP / Mini-Album with ≤6 tracks)
+                    // Single: 1-3 tracks (or explicit Single with ≤3 tracks)
+                    // EP: 4-6 tracks (or explicit EP / Mini-Album with ≤6 tracks)
                     // Album: 7+ tracks (or from YT Albums shelf when track count unavailable and not labeled EP/Single)
                     val tLow = item.title.lowercase(Locale.US)
                     val rtLow = item.releaseType.lowercase(Locale.US)
@@ -1821,7 +1821,7 @@ object YouTubeCatalogService {
 
         for (part in col1Runs) {
             val cleanPart = part.trim()
-            if (cleanPart.isBlank() || cleanPart == "•" || cleanPart == "·") continue
+            if (cleanPart.isBlank() || cleanPart == " | " || cleanPart == " | ") continue
             when {
                 cleanPart.equals("Song", ignoreCase = true) || cleanPart.equals("Video", ignoreCase = true) -> Unit
                 cleanPart.matches(Regex("^\\d{1,2}:\\d{2}(:\\d{2})?$")) -> durSec = parseClockToSec(cleanPart)
@@ -2177,7 +2177,7 @@ object YouTubeCatalogService {
                         val cols = item.optJSONArray("flexColumns")
                         val title = extractFlexColText(cols, 0).trim()
                         val subtitle = extractFlexColText(cols, 1).trim()
-                        val subParts = subtitle.split("•", "·").map { it.trim() }.filter { it.isNotBlank() }
+                        val subParts = subtitle.split("\u2022", "\u00B7").map { it.trim() }.filter { it.isNotBlank() }
                         val year = subParts.lastOrNull { it.matches(Regex("^\\d{4}$")) }.orEmpty()
                         val artist = subParts.firstOrNull {
                             !it.equals("Album", ignoreCase = true) &&
@@ -2542,7 +2542,7 @@ fun StreamTrackLongPressSheet(
                                 cleanAlbum.equals(track.title, ignoreCase = true) ||
                                 cleanAlbum.equals(track.artist, ignoreCase = true)
                             if (!isPlaceholderAlbum) {
-                                append(" · ")
+                                append(" | ")
                                 append(cleanAlbum)
                             }
                         },
@@ -3550,7 +3550,7 @@ fun StreamArtistDetailScreen(
                             val subInfo = buildString {
                                 if (resolvedArtist.subscribersText.isNotBlank()) append(resolvedArtist.subscribersText.uppercase(Locale.US))
                                 if (!data?.monthlyListenersText.isNullOrBlank()) {
-                                    if (isNotEmpty()) append(" · ")
+                                    if (isNotEmpty()) append(" | ")
                                     append(data!!.monthlyListenersText.uppercase(Locale.US))
                                 }
                             }
@@ -4250,7 +4250,7 @@ fun StreamArtistDetailScreen(
                                     text = buildString {
                                         append(video.artist)
                                         val d = formatCatalogDuration(video.durationSec)
-                                        if (d.isNotBlank()) append(" · $d")
+                                        if (d.isNotBlank()) append(" | $d")
                                     },
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = Color(0xFFCCFF00),
@@ -4339,11 +4339,11 @@ private fun ArtistTrackListRow(
                         cleanAlbum.equals(track.title, ignoreCase = true) ||
                         cleanAlbum.equals(artistLabel, ignoreCase = true)
                     if (!isPlaceholderAlbum) {
-                        append(" · ")
+                        append(" | ")
                         append(cleanAlbum)
                     }
                     val d = formatCatalogDuration(track.durationSec)
-                    if (d.isNotBlank()) append(" · $d")
+                    if (d.isNotBlank()) append(" | $d")
                 },
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                 color = tokens.palette.inkMuted,
@@ -4403,7 +4403,7 @@ private fun CatalogAlbumGridCard(
         Text(
             text = buildString {
                 append(album.releaseType.uppercase(Locale.US))
-                if (album.year.isNotBlank()) append(" · ${album.year}")
+                if (album.year.isNotBlank()) append(" | ${album.year}")
             },
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.5.sp),
             color = tokens.palette.inkMuted,
@@ -4452,7 +4452,7 @@ fun CatalogAlbumCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = if (album.year.isNotBlank()) "${album.releaseType} · ${album.year}" else album.artist.ifBlank { album.releaseType },
+            text = if (album.year.isNotBlank()) "${album.releaseType} | ${album.year}" else album.artist.ifBlank { album.releaseType },
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.5.sp),
             color = tokens.palette.inkMuted,
             minLines = 1,

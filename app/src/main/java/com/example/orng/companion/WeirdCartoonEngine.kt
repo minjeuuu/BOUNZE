@@ -66,7 +66,7 @@ import kotlin.math.sin
 
 /**
  * Authentic Neo-Brutalist graphic art stamps & poster styles inspired by print zines,
- * brutalist posters, pop-art decals, and wireframe tech badges — zero dancing stick figures.
+ * brutalist posters, pop-art decals, and wireframe tech badges | zero dancing stick figures.
  */
 enum class WeirdCartoonCast(val id: String, val label: String, val tagline: String) {
     WORLY_BLOB("worly_blob", "Brutal Smiley", "Hand-inked pop-art smiley stamp, sparkle & thick ink"),
@@ -90,7 +90,7 @@ enum class CartoonEpisode(
 ) {
     WORLY_BOUNCE(
         "worly_bounce",
-        "BOARD 01 · BRUTALISME STICKER SHEET",
+        "BOARD 01 | BRUTALISME STICKER SHEET",
         "Warm cream canvas, sunny ink smiley, peace stamp & bold borders",
         WeirdCartoonCast.WORLY_BLOB,
         0xFFFDF8F2,
@@ -98,7 +98,7 @@ enum class CartoonEpisode(
     ),
     DINER_DROP(
         "diner_drop",
-        "BOARD 02 · ACID POP-ART STARBURST",
+        "BOARD 02 | ACID POP-ART STARBURST",
         "Acid lime print plate with jagged comic starburst & violet shadow",
         WeirdCartoonCast.DINER_BURGER,
         0xFFD2F56F,
@@ -106,7 +106,7 @@ enum class CartoonEpisode(
     ),
     STARBURST_SKATE(
         "starburst_skate",
-        "BOARD 03 · BRUTALISM FEST POSTER",
+        "BOARD 03 | BRUTALISM FEST POSTER",
         "Stacked high-contrast cobalt, coral & sunny festival grid blocks",
         WeirdCartoonCast.STARBURST_SNEAKS,
         0xFFFFE14D,
@@ -114,7 +114,7 @@ enum class CartoonEpisode(
     ),
     ALIEN_FRIES_ARCADE(
         "alien_fries_arcade",
-        "BOARD 04 · SECTOR TECH WIREFRAME",
+        "BOARD 04 | SECTOR TECH WIREFRAME",
         "Obsidian technical schematic with signal-lime crosshairs & bars",
         WeirdCartoonCast.ALIEN_FRIES,
         0xFF141418,
@@ -122,7 +122,7 @@ enum class CartoonEpisode(
     ),
     CLOUD_TURNTABLE(
         "cloud_turntable",
-        "BOARD 05 · KRAFT VINYL ZINE STAMP",
+        "BOARD 05 | KRAFT VINYL ZINE STAMP",
         "Editorial kraft paper press with spinning 33 RPM graphic disc",
         WeirdCartoonCast.CLOUD_DRIFTER,
         0xFFE7D3B3,
@@ -222,7 +222,7 @@ fun CartoonTransitionOverlay(
 }
 
 /**
- * Live Neo-Brutalist Zine & Visual Art Canvas reacting smoothly to audio energy — zero cheesy dancing characters.
+ * Live Neo-Brutalist Zine & Visual Art Canvas reacting smoothly to audio energy | zero cheesy dancing characters.
  */
 @Composable
 fun AutoPlayCartoonTheater(
@@ -294,7 +294,7 @@ fun AutoPlayCartoonTheater(
                     }
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (motionPlaying) "LIVE · NEO-BRUTAL VISUALS" else "STILL · NEO-BRUTAL VISUALS",
+                        text = if (motionPlaying) "LIVE | NEO-BRUTAL VISUALS" else "STILL | NEO-BRUTAL VISUALS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black
@@ -324,7 +324,7 @@ fun AutoPlayCartoonTheater(
             }
             Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(ink))
 
-            // Neo-Brutalist Graphic Poster Stage — fills remaining height cleanly when fillStage=true
+            // Neo-Brutalist Graphic Poster Stage | fills remaining height cleanly when fillStage=true
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

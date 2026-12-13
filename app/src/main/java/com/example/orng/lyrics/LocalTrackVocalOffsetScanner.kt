@@ -32,11 +32,11 @@ data class LocalVocalOffsetScanResult(
  *
  * Why this exists:
  * Real-time vocal sync only hears audio as it plays, so if a local MP3/FLAC/M4A file has an LRC
- * that is 5s–30s too early or too late (e.g. album version vs. music video rip, silent intro, or
+ * that is 5s-30s too early or too late (e.g. album version vs. music video rip, silent intro, or
  * mis-timed LRC download), real-time tracking has to wait for phrases to pass.
  *
  * This scanner asynchronously decodes up to the first ~82 seconds of the local file via hardware
- * [MediaExtractor] + [MediaCodec], isolates the center-panned human vocal band (320 Hz – 3,100 Hz
+ * [MediaExtractor] + [MediaCodec], isolates the center-panned human vocal band (320 Hz - 3,100 Hz
  * IIR biquad bandpass on Mid `(L+R)/2` with stereo Side `|L-R|` instrument suppression), and runs a
  * full-span normalized cross-correlation (vocal activity + vocal onset + silence pauses) against
  * [SongVocalFingerprint] across [-30,000 ms .. +45,000 ms] with parabolic sub-bucket interpolation
@@ -95,7 +95,7 @@ object LocalTrackVocalOffsetScanner {
 
     /**
      * Decodes up to [MAX_SCAN_DURATION_MS] of local audio into 100ms vocal-prominence buckets
-     * using a center-channel (Mid minus Side) 320–3100 Hz IIR bandpass filter.
+     * using a center-channel (Mid minus Side) 320-3100 Hz IIR bandpass filter.
      */
     private fun decodeVocalEnvelope(
         context: Context,
@@ -150,7 +150,7 @@ object LocalTrackVocalOffsetScanner {
             val bucketFullSum = DoubleArray(totalBuckets)
             val bucketCounts = IntArray(totalBuckets)
 
-            // 2nd-order Biquad Bandpass centered on human lead vocal formants (~1150 Hz, Q = 0.72 -> ~340–3200 Hz)
+            // 2nd-order Biquad Bandpass centered on human lead vocal formants (~1150 Hz, Q = 0.72 -> ~340-3200 Hz)
             var b0 = 0.0; var b1 = 0.0; var b2 = 0.0; var a1 = 0.0; var a2 = 0.0
             var decStride = if (sampleRate >= 40_000) 2 else 1
             fun configureBiquad(sr: Int) {
@@ -457,7 +457,7 @@ object LocalTrackVocalOffsetScanner {
         }
         val firstLyricBucket = parsedLyrics.lines.firstOrNull { line ->
             val t = line.text.trim()
-            t.isNotEmpty() && t != "♪" && !t.startsWith("[")
+            t.isNotEmpty() && t != "" && !t.startsWith("[")
         }?.let { (it.timestampMs / BUCKET_MS).toInt() } ?: -1
 
         val scores = FloatArray(totalLags) { -1f }

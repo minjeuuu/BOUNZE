@@ -362,7 +362,7 @@ fun BrutalistCommandPaletteOverlay(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Icon(Icons.Rounded.Equalizer, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(14.dp))
-                            Text("EQ · SLEEP · CREATIVE LAB", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)
+                            Text("EQ | SLEEP | CREATIVE LAB", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             filteredActions.forEach { act ->

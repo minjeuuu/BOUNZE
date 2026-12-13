@@ -284,7 +284,7 @@ data class NotifBrutalRenderOptions(
 /**
  * High-DPI Neo-Brutalist Notification Controls & Seekbar Renderer for Android RemoteViews.
  * Intentionally leaves the device's original Now Playing notification background, card chrome,
- * and system Light/Dark title typography untouched—styling strictly the transport buttons and seekbar.
+ * and system Light/Dark title typography untouched - styling strictly the transport buttons and seekbar.
  */
 object NeoBrutalNotificationArtFactory {
 

@@ -311,7 +311,7 @@ private fun computeMotionScale(motionId: String, phase: Float, energy: Float): F
     else -> 1.0f
 }
 
-// 1. BRUTAL EQ BARS — Thick ink outlines, hard offset drop shadows, comic gloss stripes & gravity peak caps
+// 1. BRUTAL EQ BARS | Thick ink outlines, hard offset drop shadows, comic gloss stripes & gravity peak caps
 private fun DrawScope.drawBrutalBars(
     bins: List<Float>,
     peaks: List<Float>,
@@ -375,7 +375,7 @@ private fun DrawScope.drawBrutalBars(
     }
 }
 
-// 2. NEW: BRUTAL BLOCK STACK — Stacked Neo-Brutal Lego bricks with thick borders & peak red caps
+// 2. NEW: BRUTAL BLOCK STACK | Stacked Neo-Brutal Lego bricks with thick borders & peak red caps
 private fun DrawScope.drawBrutalBlockStack(
     bins: List<Float>,
     peaks: List<Float>,
@@ -419,7 +419,7 @@ private fun DrawScope.drawBrutalBlockStack(
     }
 }
 
-// 3. NEW: BOOMBOX SUB-WOOFER — Twin heavy-ink speakers pumping on every bass hit with comic sound lines
+// 3. NEW: BOOMBOX SUB-WOOFER | Twin heavy-ink speakers pumping on every bass hit with comic sound lines
 private fun DrawScope.drawBoomboxWoofer(
     bins: List<Float>,
     colors: List<Color>,
@@ -483,7 +483,7 @@ private fun DrawScope.drawBoomboxWoofer(
     }
 }
 
-// 4. NEW: ZINE HALFTONE BURST — Pop-art concentric halftone dots with thick ink outlines
+// 4. NEW: ZINE HALFTONE BURST | Pop-art concentric halftone dots with thick ink outlines
 private fun DrawScope.drawZineHalftoneBurst(
     bins: List<Float>,
     colors: List<Color>,
@@ -514,7 +514,7 @@ private fun DrawScope.drawZineHalftoneBurst(
     drawCircle(BrutalInk, coreR, center, style = Stroke(3.5f))
 }
 
-// 5. NEW: COMIC SHOCKWAVE RINGS — Jagged comic starburst polygons pulsing out from center
+// 5. NEW: COMIC SHOCKWAVE RINGS | Jagged comic starburst polygons pulsing out from center
 private fun DrawScope.drawComicShockwaves(
     bins: List<Float>,
     colors: List<Color>,
@@ -553,7 +553,7 @@ private fun DrawScope.drawComicShockwaves(
     }
 }
 
-// 6. NEO-BRUTAL WAVE RIBBONS — Chunky ink-bordered cartoon ribbons with hard drop shadows
+// 6. NEO-BRUTAL WAVE RIBBONS | Chunky ink-bordered cartoon ribbons with hard drop shadows
 private fun DrawScope.drawBrutalWaveRibbons(
     bins: List<Float>,
     colors: List<Color>,
@@ -597,7 +597,7 @@ private fun DrawScope.drawBrutalWaveRibbons(
     }
 }
 
-// 7. SUNBURST SPIKE HALO — Bold outlined circular burst with heavy ink center ring
+// 7. SUNBURST SPIKE HALO | Bold outlined circular burst with heavy ink center ring
 private fun DrawScope.drawSunburstSpikeHalo(
     bins: List<Float>,
     colors: List<Color>,
@@ -626,7 +626,7 @@ private fun DrawScope.drawSunburstSpikeHalo(
     drawCircle(BrutalInk, radius = ringR * 0.54f, center = center, style = Stroke(width = 3.2f))
 }
 
-// 8. STICKER CONSTELLATION — Connected Neo-Brutal geometric nodes with hard shadows
+// 8. STICKER CONSTELLATION | Connected Neo-Brutal geometric nodes with hard shadows
 private fun DrawScope.drawStickerConstellation(
     bins: List<Float>,
     colors: List<Color>,
@@ -665,7 +665,7 @@ private fun DrawScope.drawStickerConstellation(
     }
 }
 
-// 9. BRUTAL KALEIDOSCOPE — Symmetric outlined pop petals + center ink stamp
+// 9. BRUTAL KALEIDOSCOPE | Symmetric outlined pop petals + center ink stamp
 private fun DrawScope.drawBrutalKaleidoscope(
     bins: List<Float>,
     colors: List<Color>,
@@ -691,7 +691,7 @@ private fun DrawScope.drawBrutalKaleidoscope(
     drawCircle(BrutalInk, 22f, center, style = Stroke(3.5f))
 }
 
-// 10. PRINT RIBBON MESH — Stacked jagged risograph zine waves with heavy ink borders
+// 10. PRINT RIBBON MESH | Stacked jagged risograph zine waves with heavy ink borders
 private fun DrawScope.drawPrintRibbonMesh(
     bins: List<Float>,
     colors: List<Color>,
@@ -714,7 +714,7 @@ private fun DrawScope.drawPrintRibbonMesh(
     }
 }
 
-// 11. POP FLOWER RINGS — Concentric outlined Neo-Brutal pop blossoms
+// 11. POP FLOWER RINGS | Concentric outlined Neo-Brutal pop blossoms
 private fun DrawScope.drawPopFlowerRings(
     bins: List<Float>,
     colors: List<Color>,
@@ -739,7 +739,7 @@ private fun DrawScope.drawPopFlowerRings(
     }
 }
 
-// 12. CRT INK OSCILLOSCOPE — Heavy outlined electric waveform + horizontal calibration ticks + node stamps
+// 12. CRT INK OSCILLOSCOPE | Heavy outlined electric waveform + horizontal calibration ticks + node stamps
 private fun DrawScope.drawCrtInkOscilloscope(
     waveform: List<Float>,
     colors: List<Color>,
@@ -771,7 +771,7 @@ private fun DrawScope.drawCrtInkOscilloscope(
     drawPath(path, BrutalCream, style = Stroke(2f, cap = StrokeCap.Round))
 }
 
-// 13. COMIC POP BUBBLES — Outlined rising comic circles with hard shadow & bright white crescent highlight
+// 13. COMIC POP BUBBLES | Outlined rising comic circles with hard shadow & bright white crescent highlight
 private fun DrawScope.drawComicPopBubbles(
     bins: List<Float>,
     colors: List<Color>,
@@ -794,7 +794,7 @@ private fun DrawScope.drawComicPopBubbles(
     }
 }
 
-// 14. 3D BRUTAL CUBES — True 3-face extruded Neo-Brutal isometric cubes jumping with FFT bins
+// 14. 3D BRUTAL CUBES | True 3-face extruded Neo-Brutal isometric cubes jumping with FFT bins
 private fun DrawScope.drawBrutal3DCubes(
     bins: List<Float>,
     colors: List<Color>,
@@ -828,7 +828,7 @@ private fun DrawScope.drawBrutal3DCubes(
     }
 }
 
-// 15. SPEEDLINE HYPERWARP — Manga action speedlines bursting from center with thick ink borders
+// 15. SPEEDLINE HYPERWARP | Manga action speedlines bursting from center with thick ink borders
 private fun DrawScope.drawSpeedlineHyperwarp(
     bins: List<Float>,
     colors: List<Color>,
@@ -850,7 +850,7 @@ private fun DrawScope.drawSpeedlineHyperwarp(
     }
 }
 
-// 16. ZINE TOPO RIDGES — Joy-Division-meets-Neo-Brutalism filled mountain bands with bold ink ridges
+// 16. ZINE TOPO RIDGES | Joy-Division-meets-Neo-Brutalism filled mountain bands with bold ink ridges
 private fun DrawScope.drawZineTopoRidges(
     bins: List<Float>,
     colors: List<Color>,
@@ -880,7 +880,7 @@ private fun DrawScope.drawZineTopoRidges(
     }
 }
 
-// 17. CUTOUT POLYGONS — Paper-cutout rotating polygons with thick black outlines & offset drop shadows
+// 17. CUTOUT POLYGONS | Paper-cutout rotating polygons with thick black outlines & offset drop shadows
 private fun DrawScope.drawCutoutPolygons(
     bins: List<Float>,
     colors: List<Color>,
@@ -914,7 +914,7 @@ private fun DrawScope.drawCutoutPolygons(
     }
 }
 
-// 18. LED STAMP GRID — Bold outlined squares & circles pulsing across a 6x6 zine matrix
+// 18. LED STAMP GRID | Bold outlined squares & circles pulsing across a 6x6 zine matrix
 private fun DrawScope.drawLedStampGrid(
     bins: List<Float>,
     colors: List<Color>,
@@ -947,7 +947,7 @@ private fun DrawScope.drawLedStampGrid(
     }
 }
 
-// 19. NEO-BRUTAL BLOBS — Pop-art outlined overlapping orbs with crisp comic highlights (no muddy blur!)
+// 19. NEO-BRUTAL BLOBS | Pop-art outlined overlapping orbs with crisp comic highlights (no muddy blur!)
 private fun DrawScope.drawNeoBrutalBlobs(
     bins: List<Float>,
     colors: List<Color>,
@@ -969,7 +969,7 @@ private fun DrawScope.drawNeoBrutalBlobs(
     }
 }
 
-// 20. CASSETTE TAPE DECK — Crisp Neo-Brutal Walkman tape shell with spinning dual reels & window
+// 20. CASSETTE TAPE DECK | Crisp Neo-Brutal Walkman tape shell with spinning dual reels & window
 private fun DrawScope.drawBrutalCassetteDeck(
     bins: List<Float>,
     colors: List<Color>,
@@ -1018,7 +1018,7 @@ private fun DrawScope.drawBrutalCassetteDeck(
     }
 }
 
-// 21. SPINNING VINYL PRESS — Heavy Neo-Brutal vinyl record with hard shadow, tonearm & beat label
+// 21. SPINNING VINYL PRESS | Heavy Neo-Brutal vinyl record with hard shadow, tonearm & beat label
 private fun DrawScope.drawBrutalVinylPress(
     bins: List<Float>,
     colors: List<Color>,
@@ -1044,7 +1044,7 @@ private fun DrawScope.drawBrutalVinylPress(
     drawCircle(BrutalInk, 9f, center, style = Stroke(3f))
 }
 
-// 22. HOLO CD SPINNER — Neo-Brutal outlined iridescent disc with bold rotating wedge glint
+// 22. HOLO CD SPINNER | Neo-Brutal outlined iridescent disc with bold rotating wedge glint
 private fun DrawScope.drawHoloCdSpinner(
     bins: List<Float>,
     colors: List<Color>,
@@ -1071,7 +1071,7 @@ private fun DrawScope.drawHoloCdSpinner(
     drawCircle(BrutalInk, outer * 0.11f, center)
 }
 
-// 23. ARCADE DOT MATRIX — Outlined arcade LED dots + red peak caps
+// 23. ARCADE DOT MATRIX | Outlined arcade LED dots + red peak caps
 private fun DrawScope.drawArcadeDotMatrix(
     bins: List<Float>,
     peaks: List<Float>,
@@ -1106,7 +1106,7 @@ private fun DrawScope.drawArcadeDotMatrix(
     }
 }
 
-// 24. POSTER FRAME PULSE — Stacked Neo-Brutal comic zine poster frames pumping out
+// 24. POSTER FRAME PULSE | Stacked Neo-Brutal comic zine poster frames pumping out
 private fun DrawScope.drawPosterFramePulse(
     bins: List<Float>,
     colors: List<Color>,
@@ -1127,7 +1127,7 @@ private fun DrawScope.drawPosterFramePulse(
     }
 }
 
-// 25. POP LAVA BLOBS — High-contrast Neo-Brutal floating lava droplets with bold outlines
+// 25. POP LAVA BLOBS | High-contrast Neo-Brutal floating lava droplets with bold outlines
 private fun DrawScope.drawPopLavaBlobs(
     bins: List<Float>,
     colors: List<Color>,
@@ -1147,7 +1147,7 @@ private fun DrawScope.drawPopLavaBlobs(
     }
 }
 
-// 26. STICKER LANTERN RAIN — Floating Neo-Brutal framed ticket cards drifting upward
+// 26. STICKER LANTERN RAIN | Floating Neo-Brutal framed ticket cards drifting upward
 private fun DrawScope.drawStickerLanternRain(
     bins: List<Float>,
     colors: List<Color>,
