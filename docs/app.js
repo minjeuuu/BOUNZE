@@ -617,7 +617,7 @@
     }
     renderBooks();
 
-    const codes = ['BNZ4', 'KTV9', 'POP7', 'JAM2', 'VIN8', 'SYNC'];
+    const codes = ['BNZ4', 'KTV9', 'POP7', 'AUX2', 'VIN8', 'SYNC'];
     let codeCursor = 0;
     function triggerBurst(msg) {
       if (radarScope) {

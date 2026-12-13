@@ -16,14 +16,14 @@ window.BounzyEngine = (() => {
     HEART_EYES_LOVE: { label: 'HEART EYES', quip: 'FAV TRACK!', body: '#FF9DE2', periodMs: 1300, amp: 0.05 },
     SEARCH_DETECTIVE: { label: 'SONG RADAR', quip: 'SCANNING BEAT...', body: '#7CD4FF', periodMs: 920, amp: 0.05 },
     DISCO_FEVER: { label: 'DISCO FEVER', quip: 'BOOGIE NIGHT!', body: '#FFD84D', periodMs: 520, amp: 0.105 },
-    PARTY_JAM_HOST: { label: 'JAM HOST', quip: 'ROOM OPEN!', body: '#CCFF00', periodMs: 420, amp: 0.115 },
-    BEAM_THROW_SEND: { label: 'BOUNZE BEAM', quip: 'BEAMING TRACK!', body: '#7CD4FF', periodMs: 390, amp: 0.11 },
+    PARTY_JAM_HOST: { label: 'OPEN AUX', quip: 'ROOM OPEN!', body: '#CCFF00', periodMs: 420, amp: 0.115 },
+    BEAM_THROW_SEND: { label: 'RICOCHET', quip: 'RICOCHET SENT!', body: '#7CD4FF', periodMs: 390, amp: 0.11 },
     EUROVISION_STAGE_DIVA: { label: 'STAGE DIVA', quip: '12 POINTS!!', body: '#FFD84D', periodMs: 460, amp: 0.12 },
     KPOP_LIGHTSTICK_WAVE: { label: 'LIGHTSTICK', quip: 'ENCORE!!', body: '#FF9DE2', periodMs: 440, amp: 0.11 },
     MIDNIGHT_CITY_POP: { label: 'CITY POP', quip: 'NEON DRIVE', body: '#C7B8FF', periodMs: 680, amp: 0.068 },
-    SYNTHWAVE_CRUISE: { label: 'SYNTHWAVE', quip: 'RETRO PULSE', body: '#FF785A', periodMs: 600, amp: 0.08 },
+    SYNTHWAVE_CRUISE: { label: 'SYNTHWAVE', quip: 'RETRO GROOVE', body: '#FF785A', periodMs: 600, amp: 0.08 },
     LOFI_CAT_NAP: { label: 'LO-FI NAP', quip: 'COZY VIBES...', body: '#B7F0B1', periodMs: 1850, amp: 0.032 },
-    REPLAY_HYPE_REVEAL: { label: 'PULSE DROP', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
+    REPLAY_HYPE_REVEAL: { label: 'BOUNCEBACK', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
   };
 
   function rr(ctx, x, y, w, h, r) {
