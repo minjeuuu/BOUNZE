@@ -82,6 +82,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -3038,6 +3039,7 @@ private fun PlayerLyricsModePanel(
     val view = LocalView.current
     val lyricsListState = rememberLazyListState()
     var readerMode by remember { mutableStateOf(false) }
+    var showDictionaryDialog by remember { mutableStateOf(false) }
     LaunchedEffect(activeLyricIdx) {
         if (activeLyricIdx >= 0 && activeLyricIdx < triLineBundle.items.size) {
             runCatching {
@@ -3252,6 +3254,10 @@ private fun PlayerLyricsModePanel(
                         modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { onOpenLyricStory() },
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = Color(0xFFFF9DE2), modifier = Modifier.size(18.dp)) }
+                    Box(
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { showDictionaryDialog = true },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.MenuBook, contentDescription = "Define Lyrics & Flashcards", tint = Color(0xFFFFD84D), modifier = Modifier.size(18.dp)) }
                     Spacer(Modifier.weight(1f))
                     Box(
                         modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { readerMode = true },
@@ -3766,6 +3772,16 @@ private fun PlayerLyricsModePanel(
                 }
             }
         }
+    }
+    if (showDictionaryDialog) {
+        val activeLineTxt = triLineBundle.items.getOrNull(activeLyricIdx)?.line1Original
+            ?: triLineBundle.items.firstOrNull()?.line1Original.orEmpty()
+        com.example.orng.lyrics.BounzeLyricDictionaryDialog(
+            activeLyricLine = activeLineTxt,
+            trackLabel = "${track?.title.orEmpty()} - ${track?.artist.orEmpty()}".trim(' ', '-'),
+            onShowToast = {},
+            onDismiss = { showDictionaryDialog = false }
+        )
     }
 }
 
