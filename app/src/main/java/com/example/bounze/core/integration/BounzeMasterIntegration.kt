@@ -1,0 +1,26 @@
+package com.example.bounze.core.integration
+
+import android.content.Context
+import java.util.concurrent.atomic.AtomicBoolean
+
+object BounzeMasterIntegration {
+
+    private val initialized = AtomicBoolean(false)
+
+    @Volatile
+    private var appContext: Context? = null
+
+    fun initialize(context: Context) {
+        if (initialized.compareAndSet(false, true)) {
+            appContext = context.applicationContext
+        }
+    }
+
+    fun isInitialized(): Boolean = initialized.get()
+
+    fun providerCount(): Int = BounzeProviderCatalog.allProviders.size
+
+    fun licenseCount(): Int = BounzeOpenSourceLicenses.entries.size
+
+    fun appContextOrNull(): Context? = appContext
+}
