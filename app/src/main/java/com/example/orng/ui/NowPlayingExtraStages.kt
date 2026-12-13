@@ -4310,9 +4310,9 @@ fun OversizedPictureDiscVinylStage(
                 onTapOpenLyrics()
             }
     ) {
-        val discSize = maxWidth * 1.32f
-        val offsetX = -(discSize * 0.27f)
-        val offsetY = -(discSize * 0.16f)
+        val discSize = minOf(maxWidth, maxHeight).coerceAtLeast(220.dp) * 1.28f
+        val offsetX = -(discSize * 0.25f)
+        val offsetY = -(discSize * 0.14f)
 
         // Subtle monochromatic platter shadow wash
         Box(
@@ -4335,7 +4335,8 @@ fun OversizedPictureDiscVinylStage(
             GenerativeAlbumCover(
                 track = track,
                 size = discSize,
-                cornerRadius = 0.dp,
+                cornerRadius = discSize,
+                showBorder = false,
                 modifier = Modifier.fillMaxSize()
             )
 

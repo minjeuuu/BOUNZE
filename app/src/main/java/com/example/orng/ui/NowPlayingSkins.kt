@@ -1371,7 +1371,7 @@ private fun CoverflowVinylSkin(
                                             .border(1.8.dp, Color(0xFFFAF3EA), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        GenerativeAlbumCover(track = item, size = 50.dp, cornerRadius = 50.dp, modifier = Modifier.fillMaxSize())
+                                        GenerativeAlbumCover(track = item, size = 50.dp, cornerRadius = 50.dp, showBorder = false, modifier = Modifier.fillMaxSize())
                                         Box(
                                             modifier = Modifier
                                                 .size(10.dp)
@@ -2134,9 +2134,9 @@ private fun VinylTurntableSkin(
                         .border(2.8.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
                         .bouncyClick { onTogglePlay() }
                 ) {
-                    val giantDisc = maxOf(maxWidth, maxHeight) * 1.18f
-                    val discOffsetX = -giantDisc * 0.24f
-                    val discOffsetY = -giantDisc * 0.14f
+                    val giantDisc = minOf(maxWidth, maxHeight).coerceAtLeast(220.dp) * 1.24f
+                    val discOffsetX = -giantDisc * 0.22f
+                    val discOffsetY = -giantDisc * 0.13f
 
                     // Massive off-center spinning picture-disc bleeding cleanly past top & left edges
                     Box(
@@ -2163,6 +2163,7 @@ private fun VinylTurntableSkin(
                                 track = track,
                                 size = giantDisc,
                                 cornerRadius = 600.dp,
+                                showBorder = false,
                                 modifier = Modifier.fillMaxSize()
                             )
                             // Procedural concentric micro-grooves + radial light-catch specular sheen
@@ -2385,6 +2386,7 @@ private fun VinylTurntableSkin(
                                     track = track,
                                     size = discSize * 0.37f,
                                     cornerRadius = 100.dp,
+                                    showBorder = false,
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 Box(

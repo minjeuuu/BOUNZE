@@ -1228,7 +1228,7 @@ fun BounzeAudiophileProLabDialog(
                     }
                 }
 
-                else -> {
+                4 -> {
                     // On-Demand Offline AI & DSP Packs Manager (Zero Base-APK Bloat)
                     val totalMb = mlThermal.totalPackStorageMb
                     Column(

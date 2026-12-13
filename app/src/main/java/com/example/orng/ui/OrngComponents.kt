@@ -847,13 +847,94 @@ fun OrngPillBadge(
 
 // 3. cover art & multi-art collage renderers
 
+/**
+ * Automatically removes baked-in YouTube/broadcast black letterbox bars (e.g., 4:3 hqdefault.jpg)
+ * and center-crops non-square album covers (16:9, 4:3, 3:4) into crisp 1:1 square artwork so
+ * circular Vinyl records, Picture-Disc LPs, CD discs, and square album sleeves stay edge-to-edge.
+ */
+object BounzeSquareCropTransformation : coil.transform.Transformation {
+    override val cacheKey: String = "bounze_square_crop_v1"
+
+    override suspend fun transform(
+        input: android.graphics.Bitmap,
+        size: coil.size.Size
+    ): android.graphics.Bitmap {
+        val w = input.width
+        val h = input.height
+        if (w <= 16 || h <= 16) return input
+
+        fun isDarkRow(y: Int): Boolean {
+            val step = (w / 24).coerceAtLeast(1)
+            var count = 0
+            var lumaSum = 0L
+            var x = 0
+            while (x < w) {
+                val px = input.getPixel(x, y)
+                val r = (px shr 16) and 0xFF
+                val g = (px shr 8) and 0xFF
+                val b = px and 0xFF
+                lumaSum += (r * 3 + g * 6 + b) / 10
+                count++
+                x += step
+            }
+            return count > 0 && (lumaSum / count) < 16L
+        }
+
+        fun isDarkCol(x: Int): Boolean {
+            val step = (h / 24).coerceAtLeast(1)
+            var count = 0
+            var lumaSum = 0L
+            var y = 0
+            while (y < h) {
+                val px = input.getPixel(x, y)
+                val r = (px shr 16) and 0xFF
+                val g = (px shr 8) and 0xFF
+                val b = px and 0xFF
+                lumaSum += (r * 3 + g * 6 + b) / 10
+                count++
+                y += step
+            }
+            return count > 0 && (lumaSum / count) < 16L
+        }
+
+        var top = 0
+        var bottom = h
+        val maxTrimY = (h * 0.22f).toInt()
+        if (isDarkRow(1) && isDarkRow(h - 2)) {
+            while (top < maxTrimY && isDarkRow(top)) top++
+            while (h - bottom < maxTrimY && bottom > top + 32 && isDarkRow(bottom - 1)) bottom--
+        }
+
+        var left = 0
+        var right = w
+        val maxTrimX = (w * 0.22f).toInt()
+        if (isDarkCol(1) && isDarkCol(w - 2)) {
+            while (left < maxTrimX && isDarkCol(left)) left++
+            while (w - right < maxTrimX && right > left + 32 && isDarkCol(right - 1)) right--
+        }
+
+        val activeW = (right - left).coerceAtLeast(16)
+        val activeH = (bottom - top).coerceAtLeast(16)
+        if (top == 0 && bottom == h && left == 0 && right == w && kotlin.math.abs(activeW - activeH) <= 2) {
+            return input
+        }
+        val side = minOf(activeW, activeH)
+        val cropX = left + (activeW - side) / 2
+        val cropY = top + (activeH - side) / 2
+        return runCatching {
+            android.graphics.Bitmap.createBitmap(input, cropX, cropY, side, side)
+        }.getOrDefault(input)
+    }
+}
+
 @Composable
 fun GenerativeAlbumCover(
     track: TrackEntity?,
     size: Dp = 64.dp,
     cornerRadius: Dp = 14.dp,
     modifier: Modifier = Modifier,
-    showHiResBadge: Boolean = false
+    showHiResBadge: Boolean = false,
+    showBorder: Boolean = true
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
@@ -866,7 +947,7 @@ fun GenerativeAlbumCover(
             .size(size)
             .clip(shape)
             .background(Brush.linearGradient(listOf(seed, accent.copy(alpha = 0.72f))))
-            .border(1.6.dp, tokens.palette.borderColor, shape),
+            .then(if (showBorder) Modifier.border(1.6.dp, tokens.palette.borderColor, shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (!track?.artUri.isNullOrBlank()) {
@@ -877,7 +958,8 @@ fun GenerativeAlbumCover(
                 ImageRequest.Builder(context)
                     .data(track?.artUri)
                     .size(targetPx)
-                    .precision(coil.size.Precision.EXACT)
+                    .scale(coil.size.Scale.FILL)
+                    .transformations(BounzeSquareCropTransformation)
                     .allowHardware(false)
                     .crossfade(160)
                     .build()
