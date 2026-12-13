@@ -1849,58 +1849,74 @@ private fun StickerBombStudioTab(
                     modifier = Modifier.fillMaxSize()
                 )
                 placed.forEachIndexed { idx, st ->
-                    val isSelected = selectedStickerId == st.id
-                    Box(
-                        modifier = Modifier
-                            .zIndex(if (isSelected) 20f else idx.toFloat())
-                            .offset {
-                                IntOffset(
-                                    (st.xFrac * (canvasW * 0.76f)).roundToInt(),
-                                    (st.yFrac * (canvasH * 0.80f)).roundToInt()
+                    androidx.compose.runtime.key(st.id) {
+                        val isSelected = selectedStickerId == st.id
+                        Box(
+                            modifier = Modifier
+                                .zIndex(if (isSelected) 30f else idx.toFloat() + 1f)
+                                .offset {
+                                    IntOffset(
+                                        (st.xFrac * (canvasW * 0.76f)).roundToInt(),
+                                        (st.yFrac * (canvasH * 0.80f)).roundToInt()
+                                    )
+                                }
+                                .graphicsLayer {
+                                    rotationZ = st.rotation
+                                    scaleX = st.scale
+                                    scaleY = st.scale
+                                }
+                                .pointerInput(st.id, canvasW, canvasH) {
+                                    detectTransformGestures { _, pan, zoom, rot ->
+                                        selectedStickerId = st.id
+                                        val liveIdx = placed.indexOfFirst { it.id == st.id }
+                                        if (liveIdx < 0) return@detectTransformGestures
+                                        val cur = placed[liveIdx]
+                                        val rad = Math.toRadians(cur.rotation.toDouble())
+                                        val cosR = kotlin.math.cos(rad).toFloat()
+                                        val sinR = kotlin.math.sin(rad).toFloat()
+                                        val dxCanvas = (pan.x * cosR - pan.y * sinR) * cur.scale
+                                        val dyCanvas = (pan.x * sinR + pan.y * cosR) * cur.scale
+                                        placed[liveIdx] = cur.copy(
+                                            xFrac = (cur.xFrac + dxCanvas / (canvasW * 0.76f)).coerceIn(0.01f, 0.94f),
+                                            yFrac = (cur.yFrac + dyCanvas / (canvasH * 0.80f)).coerceIn(0.01f, 0.94f),
+                                            rotation = cur.rotation + rot,
+                                            scale = (cur.scale * zoom).coerceIn(0.55f, 2.25f)
+                                        )
+                                    }
+                                }
+                                .clickable { selectedStickerId = st.id }
+                                .clip(RoundedCornerShape(if (st.isTape) 2.dp else 8.dp))
+                                .background(if (st.isTape) st.bgColor.copy(alpha = 0.90f) else st.bgColor)
+                                .border(
+                                    if (isSelected) 2.8.dp else 2.dp,
+                                    if (isSelected) Color(0xFFCCFF00) else Color(0xFF111111),
+                                    RoundedCornerShape(if (st.isTape) 2.dp else 8.dp)
                                 )
-                            }
-                            .graphicsLayer {
-                                rotationZ = st.rotation
-                                scaleX = st.scale
-                                scaleY = st.scale
-                            }
-                            .pointerInput(st.id, canvasW, canvasH) {
-                                detectTransformGestures { _, pan, zoom, rot ->
-                                    selectedStickerId = st.id
-                                    val liveIdx = placed.indexOfFirst { it.id == st.id }
-                                    if (liveIdx < 0) return@detectTransformGestures
-                                    val cur = placed[liveIdx]
-                                    val rad = Math.toRadians(cur.rotation.toDouble())
-                                    val cosR = kotlin.math.cos(rad).toFloat()
-                                    val sinR = kotlin.math.sin(rad).toFloat()
-                                    val dxCanvas = (pan.x * cosR - pan.y * sinR) * cur.scale
-                                    val dyCanvas = (pan.x * sinR + pan.y * cosR) * cur.scale
-                                    placed[liveIdx] = cur.copy(
-                                        xFrac = (cur.xFrac + dxCanvas / (canvasW * 0.76f)).coerceIn(0.01f, 0.94f),
-                                        yFrac = (cur.yFrac + dyCanvas / (canvasH * 0.80f)).coerceIn(0.01f, 0.94f),
-                                        rotation = cur.rotation + rot,
-                                        scale = (cur.scale * zoom).coerceIn(0.55f, 2.1f)
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = st.text,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = tokens.displayFont,
+                                        fontWeight = FontWeight.Black
+                                    ),
+                                    color = Color(0xFF111111)
+                                )
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF111111))
+                                            .border(1.4.dp, Color(0xFFCCFF00), CircleShape)
                                     )
                                 }
                             }
-                            .clickable { selectedStickerId = st.id }
-                            .clip(RoundedCornerShape(if (st.isTape) 2.dp else 8.dp))
-                            .background(if (st.isTape) st.bgColor.copy(alpha = 0.90f) else st.bgColor)
-                            .border(
-                                if (isSelected) 2.6.dp else 2.dp,
-                                if (isSelected) Color(0xFFCCFF00) else Color(0xFF111111),
-                                RoundedCornerShape(if (st.isTape) 2.dp else 8.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = st.text,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = tokens.displayFont,
-                                fontWeight = FontWeight.Black
-                            ),
-                            color = Color(0xFF111111)
-                        )
+                        }
                     }
                 }
             }

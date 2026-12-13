@@ -481,7 +481,7 @@ fun BounzeDropModalScreen(
 
                             if (dropState.nearbyPeers.isEmpty()) {
                                 Text(
-                                    text = "Same Wi-Fi friends appear automatically here | OR flick up / tap SEND OVER INTERNET below to beam to ANY friend on ANY network worldwide!",
+                                    text = "Nearby friends show up here automatically, or send over the internet using a transfer ticket.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color(0xFFCBD5E1)
                                 )
@@ -725,7 +725,7 @@ fun BounzeDropModalScreen(
                                         color = Color(0xFFCCFF00)
                                     )
                                     Text(
-                                        text = "Tell your friend to open Ricochet -> Catch Transfer and enter this ticket code (works across any Wi-Fi, 4G, or 5G network).",
+                                        text = "Open Ricochet -> Catch Transfer on the receiving phone and enter this ticket code.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFCBD5E1)
                                     )

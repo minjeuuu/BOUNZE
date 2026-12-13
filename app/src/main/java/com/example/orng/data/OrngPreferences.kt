@@ -236,7 +236,10 @@ data class OrngSettingsState(
     val alarmTrackId: String = "",
     val ambientTrain: Float = 0f,
     val ambientPinkNoise: Float = 0f,
-    val preferredAppLanguage: String = "system"
+    val preferredAppLanguage: String = "system",
+    val lastQueueTrackIdsJson: String = "[]",
+    val lastSecondaryQueueJson: String = "[]",
+    val lastShuffleSeed: Long = 0L
 )
 
 class OrngPreferences(private val context: Context) {

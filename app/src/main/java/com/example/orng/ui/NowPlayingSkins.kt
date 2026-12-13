@@ -712,7 +712,8 @@ private fun StationeryCardSkin(
                             ),
                             color = bodyInk,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false,
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                         )
                         Text(
                             text = track?.artist ?: "BOUNZE! Audio",
@@ -886,7 +887,8 @@ private fun NeobrutalCreamSkin(
                             ),
                             color = ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false,
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                         )
                         Text(
                             text = track?.artist ?: "BOUNZE! Audio",
@@ -1772,8 +1774,9 @@ private fun IpodClassicSkin(
                                             text = track?.title ?: "No Track Loaded",
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black, fontSize = 12.5.sp),
                                             color = Color(0xFF11141A),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                                         )
                                         Text(
                                             text = track?.artist ?: "BOUNZE! Pod",
@@ -2584,7 +2587,8 @@ private fun CassetteDeckSkin(
                                 ),
                                 color = Color(0xFF111111),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false,
+                                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                             )
                             Text(
                                 text = "${track?.artist ?: "BOUNZE!"} | TYPE II CHROME | ${(frac * 100).toInt()}%",
@@ -3131,7 +3135,8 @@ private fun MiniDiscSkin(
                                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                                 color = Color(0xFFD6FFF1),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false,
+                                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                             )
                             Text(
                                 formatDurationMs(positionMs),

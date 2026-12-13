@@ -814,14 +814,14 @@ fun BounzeSocialAndScrobbleDialog(
                                         Icon(Icons.Rounded.Login, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(8.dp))
                                         Text(
-                                            text = "SIGN IN WITH DISCORD DIRECTLY",
+                                            text = "SIGN IN WITH DISCORD",
                                             style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                             color = Color.White
                                         )
                                     }
                                 }
                                 Text(
-                                    text = "Signs in directly inside BOUNZE! to broadcast live track title, artist, album, and timestamps to your Discord profile.",
+                                    text = "Show live track title, artist, album, and elapsed time on your Discord profile.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = tokens.palette.inkMuted
                                 )
@@ -1112,7 +1112,7 @@ fun InAppDiscordAuthDialog(
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "BOUNZE! captures your session automatically as soon as Discord finishes signing in. Credentials stay strictly on your device.",
+                        text = "Your Discord session stays stored locally on this device.",
                         style = MaterialTheme.typography.labelSmall,
                         color = tokens.palette.inkMuted
                     )

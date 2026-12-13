@@ -561,23 +561,45 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
                 val currentStillExists = cur.currentTrack?.let { ct -> list.any { it.id == ct.id } } ?: false
                 if (cur.queue.isEmpty() || !currentStillExists) {
-                    val savedId = settings.value.activeTrackId
-                    val startTrack = list.firstOrNull { it.id == savedId } ?: list.first()
-                    val startIndex = list.indexOf(startTrack).coerceAtLeast(0)
+                    val st = settings.value
+                    val savedId = st.activeTrackId
+                    val savedPosMs = st.activePositionMs.coerceAtLeast(0L)
+                    val trackById = list.associateBy { it.id }
+                    val restoredQueueIds = runCatching {
+                        Json.decodeFromString<List<String>>(st.lastQueueTrackIdsJson)
+                    }.getOrDefault(emptyList())
+                    val restoredQueue = restoredQueueIds.mapNotNull { trackById[it] }
+                        .takeIf { it.isNotEmpty() }
+                        ?: list
+                    val startTrack = restoredQueue.firstOrNull { it.id == savedId }
+                        ?: list.firstOrNull { it.id == savedId }
+                        ?: restoredQueue.first()
+                    val startIndex = restoredQueue.indexOfFirst { it.id == startTrack.id }.coerceAtLeast(0)
+                    val clampedPos = if (startTrack.durationMs > 2_000L) {
+                        savedPosMs.coerceIn(0L, (startTrack.durationMs - 1_500L).coerceAtLeast(0L))
+                    } else 0L
                     _playback.value = cur.copy(
                         currentTrack = startTrack,
-                        queue = list,
+                        queue = restoredQueue,
                         queueIndex = startIndex,
+                        positionMs = clampedPos,
                         durationMs = startTrack.durationMs
                     )
                     updateArtTintForTrack(startTrack)
-                    syncControllerQueue(list, startIndex, autoPlay = false)
+                    syncControllerQueue(restoredQueue, startIndex, autoPlay = false)
+                    if (clampedPos > 1_000L) {
+                        viewModelScope.launch {
+                            delay(240L)
+                            runCatching { mediaController?.seekTo(clampedPos) }
+                        }
+                    }
                 }
             }
         }
 
-        // 45 ms (~22 Hz) playback clock for low-latency synced lyrics & waveform tracking
+        // 45 ms (~22 Hz) playback clock for low-latency synced lyrics, waveform tracking & atomic 5s checkpoint persistence
         viewModelScope.launch {
+            var lastPersistWallMs = 0L
             while (true) {
                 delay(45L)
                 val mc = mediaController
@@ -599,6 +621,24 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                             positionMs = pos,
                             durationMs = dur
                         )
+                    }
+
+                    val nowWall = System.currentTimeMillis()
+                    val activeTrack = cur.currentTrack
+                    if (activeTrack != null && activeTrack.isLocalFile && (nowWall - lastPersistWallMs) >= 5_000L && (playing || abs(pos - settings.value.activePositionMs) > 2_000L)) {
+                        lastPersistWallMs = nowWall
+                        val queueIdsSnap = cur.queue.filter { it.isLocalFile }.take(200).map { it.id }
+                        launch(Dispatchers.IO) {
+                            runCatching {
+                                prefs.update {
+                                    it.copy(
+                                        activeTrackId = activeTrack.id,
+                                        activePositionMs = pos,
+                                        lastQueueTrackIdsJson = Json.encodeToString(queueIdsSnap)
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (playing && !cur.isMuted && cur.volume > 0.05f) {
