@@ -737,8 +737,8 @@ fun AnalogVuNeedleMeter(
                         .fillMaxWidth()
                         .height(36.dp)
                 ) {
-                    val pivot = Offset(size.width * 0.5f, size.height * 1.08f)
-                    val radius = size.height * 0.92f
+                    val pivot = Offset(size.width * 0.5f, size.height - 3.dp.toPx())
+                    val radius = size.height * 0.86f
                     // Scale ticks (-20 dB .. 0 .. +3 dB)
                     for (t in 0..10) {
                         val deg = -54f + t * 10.8f
@@ -753,12 +753,13 @@ fun AnalogVuNeedleMeter(
                             strokeWidth = if (t % 2 == 0) 2.2f else 1.2f
                         )
                     }
-                    // Sweeping VU Needle
+                    // Sweeping VU Needle anchored directly at pivot center
                     val needleDeg = -52f + lvl * 104f
                     val needleRad = needleDeg * (PI.toFloat() / 180f)
                     val tip = Offset(pivot.x + sin(needleRad) * (radius * 0.96f), pivot.y - cos(needleRad) * (radius * 0.96f))
                     drawLine(Color(0xFFE5253F), pivot, tip, strokeWidth = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                    drawCircle(Color(0xFF111111), radius = 4.dp.toPx(), center = Offset(pivot.x, size.height - 2.dp.toPx()))
+                    drawCircle(Color(0xFF111111), radius = 4.5.dp.toPx(), center = pivot)
+                    drawCircle(Color(0xFFFFD84D), radius = 1.8.dp.toPx(), center = pivot)
                 }
             }
         }

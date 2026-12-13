@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Hi-Res na Audio, Live Streams at Lyrics na Sabay sa Boses</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_equalizer">Equalizer</string>
+    <string name="nav_search">Maghanap</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_now_playing">Pinapakinggan</string>
+    <string name="nav_queue">Susunod</string>
+    <string name="nav_settings">Mga Setting</string>
+    <string name="nav_creative_studio">Creative Studio</string>
+    <string name="playback_play">I-play</string>
+    <string name="playback_pause">I-pause</string>
+    <string name="playback_next">Susunod</string>
+    <string name="playback_previous">Nakaraan</string>
+    <string name="playback_shuffle">I-shuffle</string>
+    <string name="playback_repeat">Ulitin</string>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="lyrics_translate">Isalin</string>
+    <string name="lyrics_pronounce">Bigkas</string>
+    <string name="lyrics_karaoke">Karaoke</string>
+    <string name="lyrics_source">Pinagmulan</string>
+    <string name="library_scan_device">I-scan ang Musika</string>
+    <string name="common_save">I-save</string>
+    <string name="common_close">Isara</string>
+    <string name="common_cancel">Kanselahin</string>
+</resources>

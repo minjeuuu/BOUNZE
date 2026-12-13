@@ -1255,17 +1255,17 @@ fun BounzeMascotCanvas(
                     }
                 }
                 BounzyMood.ROMANTIC_SWAY, BounzyMood.HEART_EYES_LOVE -> {
-                    // Blushing cartoon pink heart-shaped eyes
+                    // Crisp symmetric cubic-Bezier cartoon heart eyes
                     listOf(cx - eyeSep, cx + eyeSep).forEach { ex ->
-                        drawCircle(Color(0xFFFF2E7E), radius = eyeR * 0.62f, center = Offset(ex - eyeR * 0.42f, eyeY - eyeR * 0.18f))
-                        drawCircle(Color(0xFFFF2E7E), radius = eyeR * 0.62f, center = Offset(ex + eyeR * 0.42f, eyeY - eyeR * 0.18f))
-                        val tip = Path().apply {
-                            moveTo(ex - eyeR * 0.96f, eyeY + eyeR * 0.05f)
-                            lineTo(ex, eyeY + eyeR * 1.15f)
-                            lineTo(ex + eyeR * 0.96f, eyeY + eyeR * 0.05f)
+                        val hs = eyeR * 1.15f
+                        val heart = Path().apply {
+                            moveTo(ex, eyeY + hs * 0.92f)
+                            cubicTo(ex - hs * 1.15f, eyeY + hs * 0.20f, ex - hs * 1.05f, eyeY - hs * 0.92f, ex, eyeY - hs * 0.34f)
+                            cubicTo(ex + hs * 1.05f, eyeY - hs * 0.92f, ex + hs * 1.15f, eyeY + hs * 0.20f, ex, eyeY + hs * 0.92f)
                             close()
                         }
-                        drawPath(tip, Color(0xFFFF2E7E))
+                        drawPath(heart, Color(0xFFFF2E7E))
+                        drawPath(heart, ink, style = Stroke(width = strokeW * 0.42f))
                     }
                 }
                 BounzyMood.ANGRY_STOMP -> {
@@ -1475,11 +1475,18 @@ fun BounzeMascotCanvas(
                 drawLine(Color(0xFFFFD84D), Offset(gx + unit * 0.05f, gy + unit * 0.02f), Offset(gx, gy + unit * 0.10f), strokeW * 0.75f, StrokeCap.Round)
             }
             BounzyMood.HEART_EYES_LOVE -> {
-                // Floating pink cartoon hearts
+                // Crisp symmetric floating cartoon hearts
                 val hx = cx + unit * 0.35f
                 val hy = cy - unit * 0.28f - abs(rawWave) * unit * 0.09f
-                drawCircle(Color(0xFFFF4D9E), radius = unit * 0.048f, center = Offset(hx - unit * 0.028f, hy))
-                drawCircle(Color(0xFFFF4D9E), radius = unit * 0.048f, center = Offset(hx + unit * 0.028f, hy))
+                val hs = unit * 0.072f
+                val heart = Path().apply {
+                    moveTo(hx, hy + hs * 0.92f)
+                    cubicTo(hx - hs * 1.18f, hy + hs * 0.18f, hx - hs * 1.08f, hy - hs * 0.92f, hx, hy - hs * 0.34f)
+                    cubicTo(hx + hs * 1.08f, hy - hs * 0.92f, hx + hs * 1.18f, hy + hs * 0.18f, hx, hy + hs * 0.92f)
+                    close()
+                }
+                drawPath(heart, Color(0xFFFF4D9E))
+                drawPath(heart, ink, style = Stroke(width = strokeW * 0.36f))
             }
             BounzyMood.DISCO_FEVER -> {
                 // Spinning mini disco ball overhead
@@ -1658,12 +1665,19 @@ fun BounzeMascotCanvas(
                 drawCircle(Color(0xFF7CD4FF).copy(alpha = 0.65f), unit * (0.45f + abs(rawCos) * 0.05f), Offset(cx, cy), style = Stroke(strokeW * 0.45f))
             }
             BounzyMood.ROMANTIC_SWAY -> {
-                // Rising twin floating pink hearts
+                // Rising twin symmetric cartoon hearts
                 for (hIdx in 0..1) {
                     val hx = cx + (if (hIdx == 0) -unit * 0.34f else unit * 0.34f)
                     val hy = cy - unit * 0.24f - ((bouncePhase / (2f * PI.toFloat()) + hIdx * 0.5f) % 1f) * unit * 0.16f
-                    drawCircle(Color(0xFFFF4D9E), unit * 0.042f, Offset(hx - unit * 0.022f, hy))
-                    drawCircle(Color(0xFFFF4D9E), unit * 0.042f, Offset(hx + unit * 0.022f, hy))
+                    val hs = unit * 0.064f
+                    val heart = Path().apply {
+                        moveTo(hx, hy + hs * 0.92f)
+                        cubicTo(hx - hs * 1.18f, hy + hs * 0.18f, hx - hs * 1.08f, hy - hs * 0.92f, hx, hy - hs * 0.34f)
+                        cubicTo(hx + hs * 1.08f, hy - hs * 0.92f, hx + hs * 1.18f, hy + hs * 0.18f, hx, hy + hs * 0.92f)
+                        close()
+                    }
+                    drawPath(heart, Color(0xFFFF4D9E))
+                    drawPath(heart, ink, style = Stroke(width = strokeW * 0.35f))
                 }
             }
             BounzyMood.CHILL_LOFI_SIP -> {

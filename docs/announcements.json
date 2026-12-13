@@ -1,0 +1,29 @@
+{
+  "latestVersion": "1.2.0",
+  "announcements": [
+    {
+      "id": "v1_2_0_launch",
+      "badge": "RELEASE v1.2.0",
+      "date": "2026-12-13",
+      "title": "BOUNZE! v1.2.0 is live",
+      "body": "Includes the 30+ provider lyrics super-aggregator, Word Dictionary and Flashcards, 4-Stem Karaoke Mixer, Live Audio Signal Path and Fake-FLAC Verifier, AutoEQ + Squiglink PEQ, Interactive 3D World Broadcast Globe, Radio DVR, BOUNZE! BEAM, BOUNZE! JAM Speaker Array, PULSE Archive, and ListenBrainz/Last.fm scrobbling.",
+      "url": "https://github.com/minjeuuu/Bounze/releases/latest"
+    },
+    {
+      "id": "obtainium_support",
+      "badge": "UPDATES",
+      "date": "2026-12-13",
+      "title": "Automatic updates via GitHub & Obtainium",
+      "body": "Track BOUNZE! releases automatically in Obtainium or use the built-in Direct GitHub Updater inside Vault & About.",
+      "url": "https://minjeuuu.github.io/Bounze/"
+    },
+    {
+      "id": "kofi_support",
+      "badge": "SUPPORT",
+      "date": "2026-12-13",
+      "title": "Support independent development on Ko-fi",
+      "body": "BOUNZE! is ad-free and built independently by Matthew Corpuz. Support future updates on Ko-fi.",
+      "url": "https://ko-fi.com/minjeuuu"
+    }
+  ]
+}

@@ -25,7 +25,7 @@
     <nav class="dock-bar" aria-label="Primary Navigation">
       <a href="#top" class="dock-status" aria-label="Scroll to top">
         <span class="live-dot" aria-hidden="true"></span>
-        <span id="navVersionTag">v3.8.0</span>
+        <span id="navVersionTag">v1.2.0</span>
       </a>
       <div class="dock-links">
         <a href="#lab">Lab</a>
@@ -312,7 +312,7 @@
               </div>
               <span class="card-num">04 / LAN</span>
             </div>
-            <h3>Zero-IP Party &amp; BOUNZE! It</h3>
+            <h3>Zero-IP Party &amp; BOUNZE! BEAM</h3>
             <p>
               Host synchronized Wi-Fi listening rooms with 4-letter codes, QR invites, and shared queues, or throw complete
               tracks with full tags, HD cover art, and .lrc files over NSD radar.
@@ -546,7 +546,7 @@
                     <div class="stage-vinyl-platter spinning" id="stagePlatter"><span></span></div>
                   </div>
                   <div class="stage-marquee-line">
-                    <div class="stage-marquee-inner" id="stageTrackMarquee">Starlight Overdrive (Deluxe Studio Edition) · Midnight Collective · 24-Bit Lossless · </div>
+                    <div class="stage-marquee-inner" id="stageTrackMarquee">Starlight Overdrive (Deluxe Studio Edition) | Midnight Collective | 24-Bit Lossless | </div>
                   </div>
                 </div>
                 <div class="stage-controls">
@@ -606,7 +606,7 @@
             <div class="w-head"><span>TAPE DECK 4x2</span><span class="w-live">TAPE</span></div>
             <div class="w-tape-box">
               <span class="tape-spool spinning"></span>
-              <span class="tape-bridge" id="widgetTapeClock">SIDE A · 02:14</span>
+              <span class="tape-bridge" id="widgetTapeClock">SIDE A | 02:14</span>
               <span class="tape-spool spinning"></span>
             </div>
           </div>
@@ -615,7 +615,7 @@
             <div class="w-ipod-body">
               <div class="w-ipod-screen">
                 <strong id="widgetIpodTitle">Hype Groove</strong>
-                <span id="widgetIpodSub">NOW PLAYING · 124 BPM</span>
+                <span id="widgetIpodSub">NOW PLAYING | 124 BPM</span>
                 <div class="w-ipod-prog"><span id="widgetIpodProg"></span></div>
               </div>
               <button type="button" class="w-ipod-wheel" id="widgetIpodWheelBtn" aria-label="Next track"><span></span></button>
@@ -627,7 +627,7 @@
             <div class="w-holo-card" id="widgetHoloCard">
               <span class="w-holo-badge" id="widgetHoloBadge">LIMITED PRESS</span>
               <strong id="widgetHoloTitle">Hype Groove</strong>
-              <span id="widgetHoloSub">SIDE A · 24-BIT COLLECTOR</span>
+              <span id="widgetHoloSub">SIDE A | 24-BIT COLLECTOR</span>
             </div>
           </div>
 
@@ -784,19 +784,19 @@
       <div class="wrap release-grid">
         <div class="ticket-card reveal">
           <div class="ticket-top">
-            <span class="sticker sticker-lime" id="releaseTag">v3.8.0 RELEASE</span>
+            <span class="sticker sticker-lime" id="releaseTag">v1.2.0 RELEASE</span>
             <span class="mono-pill" id="apkSizeBadge">SIGNED APK</span>
           </div>
           <h2>Get BOUNZE! on Android</h2>
           <p class="ticket-lead">
-            Direct signed release build hosted on GitHub Releases. Adaptive layouts for phones, foldables, and tablets
-            running Android 8.0+.
+            Direct signed release build hosted on GitHub Releases and Obtainium. Adaptive Neo-Brutalist layouts for phones,
+            foldables, and tablets running Android 8.0+.
           </p>
           <ul class="ticket-list">
-            <li>16 completely unique launcher icons synced natively with Android adaptive mipmaps</li>
-            <li>In-app Google account picker with zero external browser redirect</li>
-            <li>Seamless background audio playback for videos across tabs and lock screen</li>
-            <li>Instant dark-mode typography switch, 3D book shelves, and TV stage casting</li>
+            <li>30+ synced lyrics providers, Japanese Kanji and Taiwanese Mandarin disambiguation, Word Dictionary, and Lyric Story Studio</li>
+            <li>Live Audio Signal Path, Fake-FLAC Verifier, AutoEQ + Squiglink PEQ, 4-Stem Karaoke Mixer, and Audio-to-Haptics</li>
+            <li>Interactive 3D World Broadcast Globe for Live TV and Global Radio with ICY lyrics and Radio DVR recording</li>
+            <li>BOUNZE! BEAM transfers, BOUNZE! JAM Speaker Array, PULSE Archive, ListenBrainz/Last.fm scrobbling, and 36 live home widgets</li>
           </ul>
           <div class="ticket-perforation" aria-hidden="true"></div>
           <div class="ticket-actions">
@@ -806,8 +806,11 @@
               </svg>
               <span>Download Signed APK</span>
             </a>
-            <a href="https://github.com/minjeuuu/Bounze/releases" target="_blank" rel="noopener" class="nb-btn nb-btn-dark-ghost">
-              <span>All Releases</span>
+            <a href="obtainium://add/https://github.com/minjeuuu/Bounze" class="nb-btn nb-btn-dark-ghost">
+              <span>Add to Obtainium</span>
+            </a>
+            <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener" class="nb-btn nb-btn-dark-ghost">
+              <span>Support on Ko-fi</span>
             </a>
           </div>
         </div>
@@ -882,14 +885,17 @@
               </div>
             </a>
 
-            <a href="https://github.com/minjeuuu/Bounze/releases" target="_blank" rel="noopener" class="social-tile tile-gold">
+            <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener" class="social-tile tile-gold">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                <circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/>
+                <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+                <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+                <line x1="6" y1="2" x2="6" y2="4"/>
+                <line x1="10" y1="2" x2="10" y2="4"/>
+                <line x1="14" y1="2" x2="14" y2="4"/>
               </svg>
               <div>
-                <strong>Releases</strong>
-                <span>Version History</span>
+                <strong>Ko-fi</strong>
+                <span>Support BOUNZE!</span>
               </div>
             </a>
           </div>
@@ -910,9 +916,10 @@
       <div class="footer-brand">
         <img id="footerIcon" src="assets/bounze-icon.svg" alt="BOUNZE icon" class="footer-icon" />
         <span class="footer-wordmark">BOUNZE!</span>
-        <span id="footerVersionChip" class="footer-ver">v3.8.0</span>
+        <span id="footerVersionChip" class="footer-ver">v1.2.0</span>
       </div>
       <div class="footer-right">
+        <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener" class="footer-pill">Ko-fi</a>
         <a href="https://github.com/minjeuuu/Bounze" target="_blank" rel="noopener" class="footer-pill">GitHub</a>
         <a href="https://www.facebook.com/anmnso" target="_blank" rel="noopener" class="footer-pill">Facebook</a>
         <a href="https://www.instagram.com/an_mnso" target="_blank" rel="noopener" class="footer-pill">Instagram</a>

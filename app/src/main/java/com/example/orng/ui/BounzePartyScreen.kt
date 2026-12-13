@@ -586,8 +586,13 @@ fun BounzePartyScreen(
                                                 .background(Color(0xFFFF9DE2))
                                                 .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                                                 .clickable {
-                                                    val nowSong = partyState.nowPlaying.title.takeIf { it.isNotBlank() }?.let { " | Now Spinning: $it" }.orEmpty()
-                                                    val shareMsg = com.example.orng.party.BounzeCloudRelayBridge.buildCleanPartyShareText(partyState.roomCode, partyState.nowPlaying.title)
+                                                    val shareUrl = com.example.orng.social.BounzeSocialAndScrobbleEngine.buildRichShareUrl(
+                                                        type = "jam",
+                                                        title = partyState.nowPlaying.title.ifBlank { "Live BOUNZE! JAM Session" },
+                                                        artist = partyState.nowPlaying.artist,
+                                                        roomCode = partyState.roomCode
+                                                    )
+                                                    val shareMsg = "Join my BOUNZE! JAM room (${partyState.roomCode}): $shareUrl"
                                                     val share = Intent(Intent.ACTION_SEND).apply {
                                                         type = "text/plain"
                                                         putExtra(Intent.EXTRA_TEXT, shareMsg)

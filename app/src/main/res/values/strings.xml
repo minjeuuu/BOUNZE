@@ -65,7 +65,7 @@
     <string name="playback_unmute">Unmute</string>
     <string name="playback_buffering">Buffering stream…</string>
     <string name="playback_loading">Loading stream…</string>
-    <string name="playback_error_generic">Playback interrupted — tap Reload</string>
+    <string name="playback_error_generic">Playback interrupted. Tap Reload.</string>
     <string name="playback_audio_only">Audio Only</string>
     <string name="playback_watch_video">Watch Video</string>
     <string name="playback_enter_pip">Picture-in-Picture</string>
@@ -80,7 +80,7 @@
     <string name="detector_matching">Identifying exact song…</string>
     <string name="detector_enriching">Fetching artwork, credits &amp; lyrics…</string>
     <string name="detector_matched">Song identified</string>
-    <string name="detector_no_match">No exact match found — try moving closer to the speaker</string>
+    <string name="detector_no_match">No exact match found. Try moving closer to the speaker.</string>
     <string name="detector_source_internal">Playing Audio / Radio</string>
     <string name="detector_source_mic">Microphone (Room)</string>
     <string name="detector_mic_permission_needed">Microphone permission is required to identify room audio</string>
@@ -96,9 +96,9 @@
     <string name="lyrics_karaoke">Karaoke</string>
     <string name="lyrics_sync_offset">Sync Offset</string>
     <string name="lyrics_source">Source</string>
-    <string name="lyrics_empty">No lyrics loaded yet — tap Source to fetch</string>
-    <string name="lyrics_triline_badge">3-LINE · NATIVE + PRON + TRANSLATION</string>
-    <string name="lyrics_bilingual_badge">2-LINE · ORIG + TRANSLATION</string>
+    <string name="lyrics_empty">No lyrics loaded yet. Tap Source to fetch.</string>
+    <string name="lyrics_triline_badge">3-LINE | NATIVE + PRON + TRANSLATION</string>
+    <string name="lyrics_bilingual_badge">2-LINE | ORIG + TRANSLATION</string>
 
     <!-- ===================================================================== -->
     <!-- ACCOUNT, CLOUD SYNC & YOUTUBE MUSIC HUB                               -->
@@ -119,7 +119,7 @@
     <string name="library_scan_device">Scan Device Music</string>
     <string name="library_pick_folder">Sync Folder</string>
     <string name="library_pick_files">Import Audio Files</string>
-    <string name="library_empty_hint">No local tracks yet — scan your device or import files</string>
+    <string name="library_empty_hint">No local tracks yet. Scan your device or import files.</string>
     <string name="common_reload">Reload</string>
     <string name="common_retry">Retry</string>
     <string name="common_cancel">Cancel</string>

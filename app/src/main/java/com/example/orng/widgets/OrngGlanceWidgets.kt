@@ -3168,8 +3168,10 @@ object BounzeWidgetArtRenderer {
                 }
             } else 0.14f
             val angleRad = Math.toRadians(-140.0 + swing * 100.0)
-            val pivotX = r.centerX(); val pivotY = r.bottom + m.dp(6f); val len = vuH * 0.88f
-            c.drawLine(pivotX, r.bottom - m.dp(2f), pivotX + (cos(angleRad) * len).toFloat(), pivotY + (sin(angleRad) * len).toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (swing > 0.78f) red else ink; strokeWidth = m.dp(2.2f); strokeCap = Paint.Cap.ROUND })
+            val pivotX = r.centerX(); val pivotY = r.bottom - m.dp(3.5f); val len = vuH * 0.78f
+            c.drawLine(pivotX, pivotY, pivotX + (cos(angleRad) * len).toFloat(), pivotY + (sin(angleRad) * len).toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (swing > 0.78f) red else ink; strokeWidth = m.dp(2.2f); strokeCap = Paint.Cap.ROUND })
+            c.drawCircle(pivotX, pivotY, m.dp(3.4f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink })
+            c.drawCircle(pivotX, pivotY, m.dp(1.4f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD84D.toInt() })
         }
         val titleTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = displayTf(context); textSize = m.sp(12.5f); color = android.graphics.Color.WHITE }
         val subTp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = monoTf(context); textSize = m.sp(9.2f); color = 0xFFFFD84D.toInt() }

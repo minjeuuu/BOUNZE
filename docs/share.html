@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOUNZE! | Shared Audio &amp; Jam Link</title>
+  <meta name="description" content="Open this shared track, playlist, or live BOUNZE! JAM session directly in BOUNZE! for Android." />
+  <meta property="og:title" content="BOUNZE! | Shared Audio Experience" />
+  <meta property="og:description" content="Tap to listen live in BOUNZE! Hi-Res Audio, Voice-Synced Lyrics, 4-Stem Karaoke &amp; Global Broadcasts." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://minjeuuu.github.io/Bounze/share.html" />
+  <meta name="theme-color" content="#CCFF00" />
+  <link rel="icon" type="image/svg+xml" href="assets/bounze-icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      background: #FAF8F0;
+      color: #111111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image: linear-gradient(rgba(17,17,17,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border: 3px solid #111111;
+      border-radius: 22px;
+      box-shadow: 8px 8px 0 #111111;
+      overflow: hidden;
+    }
+    .banner {
+      background: #CCFF00;
+      border-bottom: 3px solid #111111;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .banner img {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      border: 2.5px solid #111111;
+      background: #111111;
+    }
+    .tag {
+      display: inline-block;
+      background: #111111;
+      color: #CCFF00;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 7px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .body { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+    h1 { font-size: 26px; font-weight: 900; line-height: 1.12; }
+    .sub { font-size: 15px; font-weight: 700; color: #3F3D4B; }
+    .room-pill {
+      display: none;
+      background: #FF9DE2;
+      border: 2.5px solid #111111;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2.5px solid #111111;
+      box-shadow: 4px 4px 0 #111111;
+      color: #111111;
+      background: #CCFF00;
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111111; }
+    .btn-alt { background: #7CD4FF; }
+    .btn-ghost { background: #FAF8F0; }
+    .foot {
+      border-top: 2px dashed #111111;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #4E4A59;
+    }
+    .foot a { color: #111111; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="banner">
+      <img src="assets/bounze-icon.svg" alt="BOUNZE! Icon" />
+      <div>
+        <span id="shareTypeBadge" class="tag">SHARED ON BOUNZE!</span>
+        <div style="font-weight:900;font-size:18px;margin-top:4px;">BOUNZE! Audio Studio</div>
+      </div>
+    </header>
+    <section class="body">
+      <h1 id="shareTitle">Listen on BOUNZE!</h1>
+      <p id="shareArtist" class="sub">Hi-Res Audio, Live Lyrics &amp; Global Broadcasts for Android</p>
+      <div id="roomPill" class="room-pill"></div>
+      <a id="openAppBtn" href="bounze://open" class="btn">Open in BOUNZE! App</a>
+      <a href="https://github.com/minjeuuu/Bounze/releases/latest" class="btn btn-alt">Download BOUNZE! APK</a>
+      <a href="index.html" class="btn btn-ghost">Explore Official Site</a>
+      <div class="foot">
+        <span>Created by Matthew Corpuz</span>
+        <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener">Support on Ko-fi</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      const type = (p.get('type') || 'track').toLowerCase();
+      const title = p.get('title') || 'Shared Music Session';
+      const artist = p.get('artist') || 'Tap below to open directly inside BOUNZE!';
+      const room = p.get('room') || '';
+
+      const badgeMap = {
+        jam: 'BOUNZE! JAM LIVE ROOM',
+        beam: 'BOUNZE! BEAM TRANSFER',
+        pulse: 'BOUNZE! PULSE STORY',
+        playlist: 'SHARED PLAYLIST',
+        album: 'SHARED ALBUM',
+        track: 'SHARED TRACK'
+      };
+      document.getElementById('shareTypeBadge').textContent = badgeMap[type] || 'SHARED ON BOUNZE!';
+      document.getElementById('shareTitle').textContent = title;
+      document.getElementById('shareArtist').textContent = artist;
+      document.title = 'BOUNZE! | ' + title;
+
+      if (room) {
+        const pill = document.getElementById('roomPill');
+        pill.style.display = 'block';
+        pill.textContent = 'ROOM CODE: ' + room;
+      }
+
+      const deepLink = 'bounze://' + encodeURIComponent(type) +
+        '?title=' + encodeURIComponent(title) +
+        '&artist=' + encodeURIComponent(artist) +
+        (room ? '&room=' + encodeURIComponent(room) : '');
+      document.getElementById('openAppBtn').href = deepLink;
+    })();
+  </script>
+</body>
+</html>

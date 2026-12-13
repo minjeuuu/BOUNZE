@@ -1423,7 +1423,8 @@ fun LibraryAndShelvesScreen(
                                                 text = "TRACK #",
                                                 useMono = true,
                                                 bgColor = Color(0xFFFFD84D),
-                                                contentColor = Color(0xFF111111)
+                                                contentColor = Color(0xFF111111),
+                                                modifier = Modifier.bouncyClick { showListOptionsDialog = true }
                                             )
                                         }
                                         OrngPillBadge(

@@ -78,8 +78,8 @@ import com.example.orng.audio.ReplayGainMode
 import com.example.orng.data.TrackEntity
 import com.example.orng.lyrics.BounzeDictionaryAndFlashcardEngine
 import com.example.orng.lyrics.BounzeLyricsSuperAggregator
+import com.example.orng.lyrics.LyricWordDefinition
 import com.example.orng.lyrics.LyricsTimingCalibratorStore
-import com.example.orng.lyrics.WordLookupResult
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -396,7 +396,7 @@ fun BounzeAudiophileProLabDialog(
 
     val theory = remember(track?.id, positionMs / 1000L, audioTel.overallEnergy) {
         BounzeAudiophileEngine.computeMusicTheorySnapshot(
-            trackTitle = track?.title.orEmpty(),
+            title = track?.title.orEmpty(),
             bpm = track?.bpm?.takeIf { it > 0 } ?: 118,
             telemetry = audioTel,
             positionMs = positionMs,
@@ -1052,7 +1052,7 @@ fun BounzeLyricsTimingAndVocabDialog(
 
     var lookupQuery by remember { mutableStateOf("") }
     var lookupLoading by remember { mutableStateOf(false) }
-    var lookupResult by remember { mutableStateOf<WordLookupResult?>(null) }
+    var lookupResult by remember { mutableStateOf<LyricWordDefinition?>(null) }
     var flashcards by remember { mutableStateOf(BounzeDictionaryAndFlashcardEngine.loadFlashcards(context)) }
 
     Dialog(
@@ -1254,16 +1254,16 @@ fun BounzeLyricsTimingAndVocabDialog(
                                     val lrc = buildStampedLrc(stampedMap)
                                     val plain = stampedMap.joinToString("\n") { it.second }
                                     scope.launch {
-                                        val ok = BounzeLyricsSuperAggregator.publishToLrclib(
-                                            trackName = track.title,
-                                            artistName = track.artist,
-                                            albumName = track.album,
-                                            durationSec = (track.durationMs / 1000.0).coerceAtLeast(1.0),
+                                        val res = BounzeLyricsSuperAggregator.publishToLrclib(
+                                            title = track.title,
+                                            artist = track.artist,
+                                            album = track.album,
+                                            durationSec = (track.durationMs / 1000L).toInt().coerceAtLeast(1),
                                             plainLyrics = plain,
                                             syncedLyrics = lrc
                                         )
                                         publishing = false
-                                        onShowToast(if (ok) "Published to LRCLIB community" else "LRCLIB publish failed")
+                                        onShowToast(if (res.isSuccess) "Published to LRCLIB community" else "LRCLIB publish failed")
                                     }
                                 }
                             }
@@ -1326,7 +1326,13 @@ fun BounzeLyricsTimingAndVocabDialog(
                                 if (lookupQuery.isNotBlank() && !lookupLoading) {
                                     lookupLoading = true
                                     scope.launch {
-                                        lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(lookupQuery)
+                                        lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(
+                                            rawWord = lookupQuery,
+                                            detectedLangCode = "auto",
+                                            fullSongContext = rawLines.joinToString("\n"),
+                                            songTitle = track.title,
+                                            songArtist = track.artist
+                                        )
                                         lookupLoading = false
                                     }
                                 }
@@ -1362,7 +1368,13 @@ fun BounzeLyricsTimingAndVocabDialog(
                                                 lookupQuery = w
                                                 lookupLoading = true
                                                 scope.launch {
-                                                    lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(w)
+                                                    lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(
+                                                        rawWord = w,
+                                                        detectedLangCode = "auto",
+                                                        fullSongContext = rawLines.joinToString("\n"),
+                                                        songTitle = track.title,
+                                                        songArtist = track.artist
+                                                    )
                                                     lookupLoading = false
                                                 }
                                             }
@@ -1389,7 +1401,7 @@ fun BounzeLyricsTimingAndVocabDialog(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${res.word} (${res.sourceName})",
+                                            text = "${res.word} (${res.sourceLabel.ifBlank { res.languageCode.uppercase(Locale.US) }})",
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                                             color = Color(0xFF111111)
                                         )
@@ -1404,23 +1416,22 @@ fun BounzeLyricsTimingAndVocabDialog(
                                     NeoLabBtn("SAVE CARD", Color(0xFF111111), textColor = Color(0xFFCCFF00)) {
                                         flashcards = BounzeDictionaryAndFlashcardEngine.saveFlashcard(
                                             context = context,
-                                            result = res,
-                                            trackTitle = track.title,
-                                            trackArtist = track.artist
+                                            def = res,
+                                            songTitle = track.title
                                         )
                                         onShowToast("Saved to Lyric Flashcards")
                                     }
                                 }
-                                res.definitions.take(3).forEach { def ->
+                                res.meanings.take(3).forEach { def ->
                                     Text(
                                         text = def,
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                         color = Color(0xFF111111)
                                     )
                                 }
-                                if (res.examples.isNotEmpty()) {
+                                if (res.exampleSentence.isNotBlank()) {
                                     Text(
-                                        text = "Example: ${res.examples.first()}",
+                                        text = "Example: ${res.exampleSentence}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFF222222)
                                     )
@@ -1458,7 +1469,7 @@ fun BounzeLyricsTimingAndVocabDialog(
                                             color = tokens.palette.ink
                                         )
                                         Text(
-                                            text = card.definition,
+                                            text = card.meaning,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = tokens.palette.inkMuted,
                                             maxLines = 2,

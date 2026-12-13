@@ -640,7 +640,7 @@
     });
     if (throwBurstBtn) {
       throwBurstBtn.addEventListener('click', (e) => {
-        triggerBurst('BOUNZE! It bundle thrown: lossless audio + full tags + HD cover art + synced .lrc delivered.');
+        triggerBurst('BOUNZE! BEAM bundle thrown: lossless audio + full tags + HD cover art + synced .lrc delivered.');
         burstSparks(e.clientX, e.clientY);
       });
     }
@@ -797,7 +797,7 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-      const tag = data.tag_name || 'v3.8.0';
+      const tag = data.tag_name || 'v1.2.0';
       const apkAsset = (data.assets || []).find((a) => (a.name || '').toLowerCase().endsWith('.apk'));
       const downloadUrl = apkAsset ? apkAsset.browser_download_url : (data.html_url || FALLBACK_URL);
       const sizeMb = apkAsset && apkAsset.size ? `${(apkAsset.size / (1024 * 1024)).toFixed(1)} MB APK` : 'SIGNED APK';
@@ -954,9 +954,9 @@
     }
 
     const holoStates = [
-      { badge: 'LIMITED PRESS', sub: 'SIDE A · 24-BIT COLLECTOR' },
-      { badge: 'TOP #1 PLAYED', sub: '142 PLAYS · ZERO SKIPS' },
-      { badge: 'HI-RES FLAC', sub: '96 KHZ · STUDIO MASTER' }
+      { badge: 'LIMITED PRESS', sub: 'SIDE A | 24-BIT COLLECTOR' },
+      { badge: 'TOP #1 PLAYED', sub: '142 PLAYS | ZERO SKIPS' },
+      { badge: 'HI-RES FLAC', sub: '96 KHZ | STUDIO MASTER' }
     ];
     let holoIdx = 0;
     if (wHoloOuter) {
@@ -996,11 +996,11 @@
       if (wTapeClock) {
         const mm = String(Math.floor(tapeSeconds / 60)).padStart(2, '0');
         const ss = String(tapeSeconds % 60).padStart(2, '0');
-        wTapeClock.textContent = `${tapeSide} · ${mm}:${ss}`;
+        wTapeClock.textContent = `${tapeSide} | ${mm}:${ss}`;
       }
       if (wIpodProg) wIpodProg.style.width = `${Math.max(8, ipodPct)}%`;
       const vibe = VIBES[activeVibeIdx] || VIBES[0];
-      if (wIpodSub && vibe) wIpodSub.textContent = `NOW PLAYING · ${vibe.bpm} BPM`;
+      if (wIpodSub && vibe) wIpodSub.textContent = `NOW PLAYING | ${vibe.bpm} BPM`;
       if (vuLedL && vuLedR) {
         const hot = isSpinning && (vuBoost || Math.random() > 0.62);
         vuLedL.classList.toggle('peak', hot);
@@ -1020,7 +1020,7 @@
       cassette: {
         label: 'CASSETTE DECK',
         cls: 'skin-cassette',
-        html: '<div class="w-tape-box" style="width:100%;max-width:260px;"><span class="tape-spool spinning"></span><span class="tape-bridge">CHROME 90 · SIDE A</span><span class="tape-spool spinning"></span></div>'
+        html: '<div class="w-tape-box" style="width:100%;max-width:260px;"><span class="tape-spool spinning"></span><span class="tape-bridge">CHROME 90 | SIDE A</span><span class="tape-spool spinning"></span></div>'
       },
       cd: {
         label: 'CD JEWEL CASE',
@@ -1035,7 +1035,7 @@
       poster: {
         label: 'EDITORIAL POSTER',
         cls: 'skin-poster',
-        html: '<div style="border:2.5px solid #111;background:#FFFBF0;padding:12px 18px;border-radius:12px;box-shadow:4px 4px 0 #111;font-weight:900;text-align:center;">ISSUE 01 · SIDE A<br/><span style="font-size:0.75rem;opacity:0.75;">24-BIT STUDIO EDITION</span></div>'
+        html: '<div style="border:2.5px solid #111;background:#FFFBF0;padding:12px 18px;border-radius:12px;box-shadow:4px 4px 0 #111;font-weight:900;text-align:center;">ISSUE 01 | SIDE A<br/><span style="font-size:0.75rem;opacity:0.75;">24-BIT STUDIO EDITION</span></div>'
       },
       visualizer: {
         label: 'BEAT VISUALIZER',
@@ -1111,7 +1111,7 @@
     const phrases = [
       'Studio karaoke vocal removal with full bass punch',
       'Whole-word syllable lyrics locked to the singer',
-      'Cross-network BOUNZE! Party with clean 6-char codes',
+      'Cross-network BOUNZE! JAM with clean 6-char codes',
       'Audio-backed Replay stories & 1080p MP4 reels',
       '36 real-time home widgets & 16 custom app icons',
       'Seamless Picture-in-Picture & background video audio'
@@ -1190,7 +1190,7 @@
     const lines = [
       'Lossless 24-bit playback meets Neo-Brutalist tactile control.',
       'Sing loud with crisp studio instrumentals and whole-word synced lyrics.',
-      'Host BOUNZE! Party jams across Wi-Fi, 4G, and 5G with a 6-char code.',
+      'Host BOUNZE! JAM jams across Wi-Fi, 4G, and 5G with a 6-char code.',
       'Pin 36 live home widgets and switch between 16 bespoke app icons.',
       'Unwrap audio-backed Replay stories and export 1080x1920 posters.'
     ];

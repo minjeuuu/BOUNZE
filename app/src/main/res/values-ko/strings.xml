@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">고음질 오디오, 라이브 스트림 및 보컬 싱크 가사</string>
+    <string name="nav_library">보관함</string>
+    <string name="nav_equalizer">이퀄라이저</string>
+    <string name="nav_search">검색</string>
+    <string name="nav_menu">메뉴</string>
+    <string name="nav_now_playing">재생 중</string>
+    <string name="nav_queue">재생 목록</string>
+    <string name="nav_settings">설정</string>
+    <string name="nav_creative_studio">크리에이티브 스튜디오</string>
+    <string name="playback_play">재생</string>
+    <string name="playback_pause">일시정지</string>
+    <string name="playback_next">다음 곡</string>
+    <string name="playback_previous">이전 곡</string>
+    <string name="playback_shuffle">셔플</string>
+    <string name="playback_repeat">반복</string>
+    <string name="lyrics_title">가사</string>
+    <string name="lyrics_translate">번역</string>
+    <string name="lyrics_pronounce">발음</string>
+    <string name="lyrics_karaoke">노래방</string>
+    <string name="lyrics_source">가사 출처</string>
+    <string name="library_scan_device">기기 음악 스캔</string>
+    <string name="common_save">저장</string>
+    <string name="common_close">닫기</string>
+    <string name="common_cancel">취소</string>
+</resources>

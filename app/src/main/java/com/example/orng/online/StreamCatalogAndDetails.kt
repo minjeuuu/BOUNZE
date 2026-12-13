@@ -3547,13 +3547,10 @@ fun StreamArtistDetailScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            val subInfo = buildString {
-                                if (resolvedArtist.subscribersText.isNotBlank()) append(resolvedArtist.subscribersText.uppercase(Locale.US))
-                                if (!data?.monthlyListenersText.isNullOrBlank()) {
-                                    if (isNotEmpty()) append(" | ")
-                                    append(data!!.monthlyListenersText.uppercase(Locale.US))
-                                }
-                            }
+                            val subInfo = resolvedArtist.subscribersText
+                                .takeIf { it.isNotBlank() && !it.contains("monthly", ignoreCase = true) && !it.contains("audience", ignoreCase = true) }
+                                ?.uppercase(Locale.US)
+                                .orEmpty()
                             if (subInfo.isNotBlank()) {
                                 Text(
                                     text = subInfo,

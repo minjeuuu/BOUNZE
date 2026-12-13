@@ -200,6 +200,9 @@ window.BounzyEngine = (() => {
     rr(ctx, bodyLeft + unit * 0.06, bodyTop + unit * 0.045, bodyW - unit * 0.12, unit * 0.055, unit * 0.03);
     ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.fill();
     rr(ctx, bodyLeft, bodyTop, bodyW, bodyH, bodyRad);
+    if (isDark) {
+      ctx.strokeStyle = rim; ctx.lineWidth = sw * 1.65; ctx.stroke();
+    }
     ctx.strokeStyle = ink; ctx.lineWidth = sw; ctx.stroke();
 
     const eyeY = cy - bodyH * 0.07, eyeSep = bodyW * 0.21, eyeR = unit * 0.052;

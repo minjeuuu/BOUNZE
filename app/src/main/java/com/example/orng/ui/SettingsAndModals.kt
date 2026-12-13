@@ -1235,13 +1235,7 @@ fun SettingsFullScreen(
                                 }
                             }
 
-                            if (activeCategory != null) {
-                                NeoBrutalOptionPill(
-                                    label = "ALL",
-                                    selected = false,
-                                    onClick = { activeCategory = null }
-                                )
-                            }
+                            // Back button already returns to the full Settings directory
                         }
                     }
                     Box(

@@ -320,6 +320,9 @@ fun ExploreStudioHub(
     val safeTop = rememberSafeEdgeTopPadding()
     val targetLangCode = settings.lyricsTranslationTargetLang.ifBlank { "en" }
     var activeDestination by remember { mutableStateOf<ExploreDestination?>(requestedDestination) }
+    var showPulseArchiveDialog by remember { mutableStateOf(false) }
+    var showSocialScrobbleDialog by remember { mutableStateOf(false) }
+    var showCollectorAboutDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
@@ -578,7 +581,7 @@ fun ExploreStudioHub(
                 StudioTile(ExploreDestination.YOUTUBE_MUSIC, "Music & Video", "Stream audio, MVs, artists & albums", "STREAM", Icons.Rounded.OndemandVideo, "tile_ytmusic", Color(0xFF7CD4FF)),
                 StudioTile(ExploreDestination.LIVE_TV, "Live TV", "Watch worldwide music & live channels", "LIVE TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D)),
                 StudioTile(ExploreDestination.RADIO, "World Radio", "Global FM stations with live lyrics", "LIVE FM", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
-                StudioTile(ExploreDestination.ANALYTICS, "Replay & Stats", "Wrapped stories, streaks & top rotation", "REPLAY", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
+                StudioTile(ExploreDestination.ANALYTICS, "INSIGHTS", "BOUNZE! PULSE, streaks & listening records", "PULSE", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
                 StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & custom color studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
                 StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive home decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
                 StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Lyric Blank, Block Blast & rhythm games", "12 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
@@ -930,6 +933,43 @@ fun ExploreStudioHub(
                     }
                 }
 
+                // Quick Neo-Brutal Strip: PULSE Archive (Non-Animated), Social & Scrobble, Collector Vault & About
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            Triple("PULSE ARCHIVE", Color(0xFFCCFF00)) { showPulseArchiveDialog = true },
+                            Triple("SOCIAL & LAB", Color(0xFF7CD4FF)) { showSocialScrobbleDialog = true },
+                            Triple("VAULT & ABOUT", Color(0xFFFFD84D)) { showCollectorAboutDialog = true }
+                        ).forEach { (lbl, bg, onTap) ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(bg)
+                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                    .bouncyClick { onTap() }
+                                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 9.5.sp
+                                    ),
+                                    color = Color(0xFF111111),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
                 val rows = tiles.chunked(tileCols)
                 items(rows.size) { rowIdx ->
                     val pair = rows[rowIdx]
@@ -1033,6 +1073,41 @@ fun ExploreStudioHub(
             }
         }
     }
+
+    if (showPulseArchiveDialog) {
+        BounzePulseArchiveDialog(
+            tracks = tracks,
+            events = listeningEvents,
+            onPlayTrack = { t ->
+                showPulseArchiveDialog = false
+                onPlaySnippetTrack(t)
+            },
+            onDismiss = { showPulseArchiveDialog = false }
+        )
+    }
+
+    if (showSocialScrobbleDialog) {
+        val topArtists = remember(tracks) {
+            tracks.groupBy { it.artist }.entries.sortedByDescending { it.value.sumOf { t -> t.playCount } }
+                .map { it.key }.filter { it.isNotBlank() }.take(10)
+        }
+        BounzeSocialAndScrobbleDialog(
+            currentTrack = playback.currentTrack,
+            myTopArtists = topArtists,
+            onShowToast = onShowToast,
+            onDismiss = { showSocialScrobbleDialog = false }
+        )
+    }
+
+    if (showCollectorAboutDialog) {
+        BounzeCollectorAndAboutDialog(
+            tracks = tracks,
+            activeThemeId = settings.activeThemeId,
+            activeSkinId = settings.activeSkinId,
+            onShowToast = onShowToast,
+            onDismiss = { showCollectorAboutDialog = false }
+        )
+    }
 }
 
 /**
@@ -1050,11 +1125,12 @@ private fun WorldwideCountryPickerModal(
     val listState = rememberLazyListState()
 
     var filter by remember { mutableStateOf("") }
+    var showGlobeView by remember { mutableStateOf(true) }
     var scrubbedLetter by remember { mutableStateOf<Char?>(null) }
     var railHeightPx by remember { mutableIntStateOf(1) }
 
     val allCountries = remember { BounzeOnlineService.allCountriesAndDependencies }
-    val railLetters = remember { listOf('\u2605') + ('A'..'Z').toList() }
+    val railLetters = remember { listOf('#') + ('A'..'Z').toList() }
 
     fun normalizedFirstChar(name: String): Char {
         val norm = Normalizer.normalize(name, Normalizer.Form.NFD)
@@ -1078,7 +1154,7 @@ private fun WorldwideCountryPickerModal(
     val letterToIndex = remember(filtered) {
         val map = mutableMapOf<Char, Int>()
         filtered.forEachIndexed { idx, opt ->
-            val key = if (opt.code == "ALL") '' else normalizedFirstChar(opt.name)
+            val key = if (opt.code == "ALL") '#' else normalizedFirstChar(opt.name)
             if (!map.containsKey(key)) map[key] = idx
         }
         map
@@ -1089,7 +1165,7 @@ private fun WorldwideCountryPickerModal(
         val idxInRail = (frac * railLetters.size).toInt().coerceIn(0, railLetters.lastIndex)
         val letter = railLetters[idxInRail]
         scrubbedLetter = letter
-        val targetIdx = if (letter == '') {
+        val targetIdx = if (letter == '#') {
             0
         } else {
             letterToIndex[letter] ?: run {
@@ -1149,6 +1225,25 @@ private fun WorldwideCountryPickerModal(
                     if (filter.isNotEmpty()) {
                         Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = tokens.palette.ink, modifier = Modifier.size(16.dp).clickable { filter = "" })
                     }
+                    OrngPillBadge(
+                        text = if (showGlobeView) "HIDE 3D" else "3D GLOBE",
+                        bgColor = if (showGlobeView) Color(0xFFCCFF00) else tokens.palette.surface2,
+                        contentColor = Color(0xFF111111),
+                        useMono = true,
+                        modifier = Modifier.clickable { showGlobeView = !showGlobeView }
+                    )
+                }
+
+                if (showGlobeView && filter.isBlank()) {
+                    Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                        BounzeInteractive3DGlobeCard(
+                            selectedCountryCode = selectedCountry.code,
+                            onSelectCountry = { pin ->
+                                onSelect(RadioCountryOption(pin.countryCode, pin.countryName))
+                                onDismiss()
+                            }
+                        )
+                    }
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -1175,14 +1270,24 @@ private fun WorldwideCountryPickerModal(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = option.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
-                                        color = if (active) Color(0xFF111111) else tokens.palette.ink,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.weight(1f).padding(end = 8.dp)
-                                    )
+                                    ) {
+                                        BounzeNeoBrutalFlagBadge(
+                                            countryCode = option.code,
+                                            width = 30.dp,
+                                            height = 20.dp
+                                        )
+                                        Text(
+                                            text = option.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                                            color = if (active) Color(0xFF111111) else tokens.palette.ink,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     OrngPillBadge(
                                         text = option.code,
                                         bgColor = if (active) Color(0xFF111111) else tokens.palette.surface2,
@@ -1363,19 +1468,37 @@ private fun LiveWebRadioScreen(
 
     var remoteExhausted by remember { mutableStateOf(false) }
 
+    val dvrState by com.example.orng.online.BounzeBroadcastDirectoryEngine.dvrState.collectAsState()
+    val radioCtx = androidx.compose.ui.platform.LocalContext.current
+
     fun loadStations(tag: String, query: String = "", countryCode: String = selectedCountry.code) {
         scope.launch {
             isLoading = true
             apiOffset = 0
             visibleCount = 60
             remoteExhausted = false
-            stations = BounzeOnlineService.fetchLiveRadioStations(
+            val primary = BounzeOnlineService.fetchLiveRadioStations(
                 tag = tag,
                 query = query,
                 countryCode = countryCode,
                 limit = 500,
                 offset = 0
             )
+            val extra = if (query.isBlank() && countryCode != "ALL") {
+                com.example.orng.online.BounzeBroadcastDirectoryEngine.fetchLiveRadioForCountry(countryCode, limit = 60)
+                    .map { s ->
+                        OnlineRadioStation(
+                            id = s.id,
+                            name = s.name,
+                            streamUrl = s.streamUrl,
+                            genre = s.tags.ifBlank { s.sourceProvider },
+                            country = s.countryName.ifBlank { s.countryCode },
+                            bitrateKbps = s.bitrateKbps,
+                            faviconUrl = s.faviconUrl.takeIf { it.isNotBlank() }
+                        )
+                    }
+            } else emptyList()
+            stations = (primary + extra).distinctBy { it.streamUrl.trim() }
             isLoading = false
         }
     }
@@ -1653,6 +1776,27 @@ private fun LiveWebRadioScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (isStreamActive && currentStreamUrl.isNotBlank()) {
+                                OrngPillBadge(
+                                    text = if (dvrState.isRecording) "STOP DVR (${dvrState.savedFilesCount})" else "REC DVR",
+                                    bgColor = if (dvrState.isRecording) Color(0xFFFF4D6D) else Color(0xFFCCFF00),
+                                    contentColor = if (dvrState.isRecording) Color.White else Color(0xFF111111),
+                                    useMono = true,
+                                    modifier = Modifier.clickable {
+                                        if (dvrState.isRecording) {
+                                            com.example.orng.online.BounzeBroadcastDirectoryEngine.stopRadioDvrRecording()
+                                            onShowToast("Saved Radio DVR split tracks (${dvrState.savedFilesCount})")
+                                        } else {
+                                            com.example.orng.online.BounzeBroadcastDirectoryEngine.startRadioDvrRecording(
+                                                context = radioCtx,
+                                                stationName = currentStreamTitle.ifBlank { "Live Radio" },
+                                                streamUrl = currentStreamUrl
+                                            )
+                                            onShowToast("Recording Live Radio with ICY auto-track splitter")
+                                        }
+                                    }
+                                )
+                            }
                             streamHealth?.takeIf { it.isReachable }?.let { health ->
                                 OrngPillBadge(
                                     text = "${health.latencyMs}MS${if (health.icyBitrateKbps > 0) " | ${health.icyBitrateKbps}K" else ""}",
@@ -2595,7 +2739,21 @@ private fun AestheticLiveTvScreen(
                 category = selectedCategory,
                 countryCode = selectedCountry.code
             )
-            channels = sortAndCleanChannels(raw)
+            val extra = if (selectedCountry.code != "ALL") {
+                com.example.orng.online.BounzeBroadcastDirectoryEngine.fetchLiveTvForCountry(selectedCountry.code)
+                    .map { ch ->
+                        IptvChannel(
+                            id = ch.id,
+                            name = ch.name,
+                            streamUrl = ch.streamUrl,
+                            logoUrl = ch.logoUrl.takeIf { it.isNotBlank() },
+                            category = ch.category,
+                            countryCode = ch.countryCode,
+                            providerTag = ch.sourceProvider
+                        )
+                    }
+            } else emptyList()
+            channels = sortAndCleanChannels((raw + extra).distinctBy { it.streamUrl.trim() })
             isLoading = false
         }
     }

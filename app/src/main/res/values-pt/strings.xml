@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">Audio Hi-Res, streams ao vivo e letras sincronizadas por voz</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_equalizer">Equalizador</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_now_playing">Tocando agora</string>
+    <string name="nav_queue">A seguir</string>
+    <string name="nav_settings">Configuracoes</string>
+    <string name="nav_creative_studio">Estudio Criativo</string>
+    <string name="playback_play">Tocar</string>
+    <string name="playback_pause">Pausar</string>
+    <string name="playback_next">Proxima</string>
+    <string name="playback_previous">Anterior</string>
+    <string name="playback_shuffle">Aleatorio</string>
+    <string name="playback_repeat">Repetir</string>
+    <string name="lyrics_title">Letras</string>
+    <string name="lyrics_translate">Traduzir</string>
+    <string name="lyrics_pronounce">Pronuncia</string>
+    <string name="lyrics_karaoke">Karaoke</string>
+    <string name="lyrics_source">Fonte</string>
+    <string name="library_scan_device">Buscar musicas</string>
+    <string name="common_save">Salvar</string>
+    <string name="common_close">Fechar</string>
+    <string name="common_cancel">Cancelar</string>
+</resources>

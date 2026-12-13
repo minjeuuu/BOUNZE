@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tagline">高解析音频、实时流媒体与人声同步歌词</string>
+    <string name="nav_library">音乐库</string>
+    <string name="nav_equalizer">均衡器</string>
+    <string name="nav_search">搜索</string>
+    <string name="nav_menu">菜单</string>
+    <string name="nav_now_playing">正在播放</string>
+    <string name="nav_queue">播放队列</string>
+    <string name="nav_settings">设置</string>
+    <string name="nav_creative_studio">创意工作室</string>
+    <string name="playback_play">播放</string>
+    <string name="playback_pause">暂停</string>
+    <string name="playback_next">下一首</string>
+    <string name="playback_previous">上一首</string>
+    <string name="playback_shuffle">随机播放</string>
+    <string name="playback_repeat">循环播放</string>
+    <string name="lyrics_title">歌词</string>
+    <string name="lyrics_translate">翻译</string>
+    <string name="lyrics_pronounce">发音</string>
+    <string name="lyrics_karaoke">卡拉OK</string>
+    <string name="lyrics_source">歌词来源</string>
+    <string name="library_scan_device">扫描本地音乐</string>
+    <string name="common_save">保存</string>
+    <string name="common_close">关闭</string>
+    <string name="common_cancel">取消</string>
+</resources>

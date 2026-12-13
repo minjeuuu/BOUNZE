@@ -21,8 +21,8 @@ android {
         applicationId = "com.anmnso.bounze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 380
-        versionName = "3.8.0"
+        versionCode = 400
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -88,6 +88,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
