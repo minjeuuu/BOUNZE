@@ -77,7 +77,8 @@ fun BounzeNeoBrutalFlagBadge(
     height: Dp = 24.dp,
     modifier: Modifier = Modifier
 ) {
-    val cc = countryCode.uppercase(Locale.US).take(2)
+    val cc = countryCode.uppercase(Locale.US).trim().take(3)
+    val iso = if (cc == "ALL" || cc == "GL" || cc.isBlank()) "ALL" else cc.take(2)
     Box(
         modifier = modifier
             .size(width, height)
@@ -89,124 +90,294 @@ fun BounzeNeoBrutalFlagBadge(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            when (cc) {
+
+            fun hTri(c1: Color, c2: Color, c3: Color) {
+                drawRect(c1, Offset.Zero, Size(w, h / 3f + 0.5f))
+                drawRect(c2, Offset(0f, h / 3f), Size(w, h / 3f + 0.5f))
+                drawRect(c3, Offset(0f, 2f * h / 3f), Size(w, h / 3f + 0.5f))
+            }
+            fun vTri(c1: Color, c2: Color, c3: Color) {
+                drawRect(c1, Offset.Zero, Size(w / 3f + 0.5f, h))
+                drawRect(c2, Offset(w / 3f, 0f), Size(w / 3f + 0.5f, h))
+                drawRect(c3, Offset(2f * w / 3f, 0f), Size(w / 3f + 0.5f, h))
+            }
+            fun hBi(top: Color, bot: Color) {
+                drawRect(top, Offset.Zero, Size(w, h * 0.5f + 0.5f))
+                drawRect(bot, Offset(0f, h * 0.5f), Size(w, h * 0.5f + 0.5f))
+            }
+            fun nordic(bg: Color, cross: Color, inner: Color? = null) {
+                drawRect(bg, Offset.Zero, size)
+                drawRect(cross, Offset(w * 0.27f, 0f), Size(w * 0.18f, h))
+                drawRect(cross, Offset(0f, h * 0.37f), Size(w, h * 0.26f))
+                if (inner != null) {
+                    drawRect(inner, Offset(w * 0.31f, 0f), Size(w * 0.10f, h))
+                    drawRect(inner, Offset(0f, h * 0.43f), Size(w, h * 0.14f))
+                }
+            }
+            fun unionCanton(bg: Color, starColor: Color) {
+                drawRect(bg, Offset.Zero, size)
+                drawRect(Color(0xFF012169), Offset.Zero, Size(w * 0.48f, h * 0.52f))
+                drawRect(Color.White, Offset(w * 0.20f, 0f), Size(w * 0.08f, h * 0.52f))
+                drawRect(Color.White, Offset(0f, h * 0.20f), Size(w * 0.48f, h * 0.12f))
+                drawRect(Color(0xFFC8102E), Offset(w * 0.22f, 0f), Size(w * 0.04f, h * 0.52f))
+                drawRect(Color(0xFFC8102E), Offset(0f, h * 0.23f), Size(w * 0.48f, h * 0.06f))
+                drawCircle(starColor, h * 0.09f, Offset(w * 0.74f, h * 0.30f))
+                drawCircle(starColor, h * 0.07f, Offset(w * 0.84f, h * 0.55f))
+                drawCircle(starColor, h * 0.08f, Offset(w * 0.72f, h * 0.76f))
+            }
+            fun chevron(c1: Color, c2: Color, c3: Color, triColor: Color, dot: Color? = null) {
+                hTri(c1, c2, c3)
+                val tri = Path().apply { moveTo(0f, 0f); lineTo(w * 0.42f, h * 0.5f); lineTo(0f, h); close() }
+                drawPath(tri, triColor)
+                if (dot != null) drawCircle(dot, h * 0.11f, Offset(w * 0.15f, h * 0.5f))
+            }
+
+            when (iso) {
+                "ALL" -> {
+                    drawRect(Color(0xFF141622), Offset.Zero, size)
+                    drawCircle(Color(0xFFCCFF00), h * 0.36f, Offset(w * 0.5f, h * 0.5f), style = Stroke(2.2f))
+                    drawLine(Color(0xFF7CD4FF), Offset(w * 0.22f, h * 0.5f), Offset(w * 0.78f, h * 0.5f), 1.8f)
+                    drawLine(Color(0xFF7CD4FF), Offset(w * 0.5f, h * 0.14f), Offset(w * 0.5f, h * 0.86f), 1.8f)
+                }
+                // Southeast & East Asia
                 "PH" -> {
-                    drawRect(Color(0xFF0038A8), Offset.Zero, Size(w, h * 0.5f))
-                    drawRect(Color(0xFFCE1126), Offset(0f, h * 0.5f), Size(w, h * 0.5f))
+                    hBi(Color(0xFF0038A8), Color(0xFFCE1126))
                     val tri = Path().apply { moveTo(0f, 0f); lineTo(w * 0.44f, h * 0.5f); lineTo(0f, h); close() }
                     drawPath(tri, Color.White)
-                    drawCircle(Color(0xFFFCD116), radius = h * 0.16f, center = Offset(w * 0.16f, h * 0.5f))
+                    drawCircle(Color(0xFFFCD116), h * 0.16f, Offset(w * 0.16f, h * 0.5f))
                 }
-                "JP" -> {
-                    drawRect(Color.White, Offset.Zero, size)
-                    drawCircle(Color(0xFFBC002D), radius = h * 0.30f, center = Offset(w * 0.5f, h * 0.5f))
-                }
+                "JP" -> { drawRect(Color.White, Offset.Zero, size); drawCircle(Color(0xFFBC002D), h * 0.30f, Offset(w * 0.5f, h * 0.5f)) }
                 "KR" -> {
                     drawRect(Color.White, Offset.Zero, size)
-                    drawCircle(Color(0xFFCD2E3A), radius = h * 0.25f, center = Offset(w * 0.5f, h * 0.45f))
-                    drawCircle(Color(0xFF0047A0), radius = h * 0.20f, center = Offset(w * 0.5f, h * 0.58f))
-                }
-                "US" -> {
-                    for (i in 0 until 7) {
-                        drawRect(
-                            color = if (i % 2 == 0) Color(0xFFB22234) else Color.White,
-                            topLeft = Offset(0f, i * (h / 7f)),
-                            size = Size(w, h / 7f + 0.5f)
-                        )
-                    }
-                    drawRect(Color(0xFF3C3B6E), Offset.Zero, Size(w * 0.44f, h * 0.55f))
-                }
-                "GB" -> {
-                    drawRect(Color(0xFF012169), Offset.Zero, size)
-                    drawLine(Color.White, Offset(0f, 0f), Offset(w, h), strokeWidth = h * 0.2f)
-                    drawLine(Color.White, Offset(w, 0f), Offset(0f, h), strokeWidth = h * 0.2f)
-                    drawRect(Color.White, Offset(w * 0.4f, 0f), Size(w * 0.2f, h))
-                    drawRect(Color.White, Offset(0f, h * 0.36f), Size(w, h * 0.28f))
-                    drawRect(Color(0xFFC8102E), Offset(w * 0.44f, 0f), Size(w * 0.12f, h))
-                    drawRect(Color(0xFFC8102E), Offset(0f, h * 0.42f), Size(w, h * 0.16f))
-                }
-                "FR" -> {
-                    drawRect(Color(0xFF0055A4), Offset.Zero, Size(w / 3f, h))
-                    drawRect(Color.White, Offset(w / 3f, 0f), Size(w / 3f, h))
-                    drawRect(Color(0xFFEF4135), Offset(2f * w / 3f, 0f), Size(w / 3f, h))
-                }
-                "IT" -> {
-                    drawRect(Color(0xFF009246), Offset.Zero, Size(w / 3f, h))
-                    drawRect(Color.White, Offset(w / 3f, 0f), Size(w / 3f, h))
-                    drawRect(Color(0xFFCE2B37), Offset(2f * w / 3f, 0f), Size(w / 3f, h))
-                }
-                "DE" -> {
-                    drawRect(Color(0xFF111111), Offset.Zero, Size(w, h / 3f))
-                    drawRect(Color(0xFFDD0000), Offset(0f, h / 3f), Size(w, h / 3f))
-                    drawRect(Color(0xFFFFCE00), Offset(0f, 2f * h / 3f), Size(w, h / 3f))
-                }
-                "ES" -> {
-                    drawRect(Color(0xFFAA151B), Offset.Zero, Size(w, h * 0.25f))
-                    drawRect(Color(0xFFF1BF00), Offset(0f, h * 0.25f), Size(w, h * 0.50f))
-                    drawRect(Color(0xFFAA151B), Offset(0f, h * 0.75f), Size(w, h * 0.25f))
-                }
-                "SE" -> {
-                    drawRect(Color(0xFF006AA7), Offset.Zero, size)
-                    drawRect(Color(0xFFFECC00), Offset(w * 0.28f, 0f), Size(w * 0.16f, h))
-                    drawRect(Color(0xFFFECC00), Offset(0f, h * 0.40f), Size(w, h * 0.20f))
-                }
-                "FI" -> {
-                    drawRect(Color.White, Offset.Zero, size)
-                    drawRect(Color(0xFF003580), Offset(w * 0.28f, 0f), Size(w * 0.18f, h))
-                    drawRect(Color(0xFF003580), Offset(0f, h * 0.38f), Size(w, h * 0.24f))
+                    drawCircle(Color(0xFFCD2E3A), h * 0.25f, Offset(w * 0.5f, h * 0.44f))
+                    drawCircle(Color(0xFF0047A0), h * 0.20f, Offset(w * 0.5f, h * 0.58f))
                 }
                 "TW" -> {
                     drawRect(Color(0xFFFE0000), Offset.Zero, size)
-                    drawRect(Color(0xFF000095), Offset.Zero, Size(w * 0.5f, h * 0.5f))
-                    drawCircle(Color.White, radius = h * 0.14f, center = Offset(w * 0.25f, h * 0.25f))
+                    drawRect(Color(0xFF000095), Offset.Zero, Size(w * 0.5f, h * 0.52f))
+                    drawCircle(Color.White, h * 0.14f, Offset(w * 0.25f, h * 0.26f))
                 }
                 "CN" -> {
                     drawRect(Color(0xFFDE2910), Offset.Zero, size)
-                    drawCircle(Color(0xFFFFDE00), radius = h * 0.16f, center = Offset(w * 0.20f, h * 0.28f))
+                    drawCircle(Color(0xFFFFDE00), h * 0.15f, Offset(w * 0.20f, h * 0.28f))
+                    drawCircle(Color(0xFFFFDE00), h * 0.06f, Offset(w * 0.36f, h * 0.20f))
+                    drawCircle(Color(0xFFFFDE00), h * 0.06f, Offset(w * 0.39f, h * 0.36f))
                 }
-                "BR" -> {
-                    drawRect(Color(0xFF009C3B), Offset.Zero, size)
-                    val dia = Path().apply {
-                        moveTo(w * 0.5f, h * 0.12f); lineTo(w * 0.88f, h * 0.5f)
-                        lineTo(w * 0.5f, h * 0.88f); lineTo(w * 0.12f, h * 0.5f); close()
-                    }
-                    drawPath(dia, Color(0xFFFFDF00))
-                    drawCircle(Color(0xFF002776), radius = h * 0.20f, center = Offset(w * 0.5f, h * 0.5f))
+                "HK" -> { drawRect(Color(0xFFDE2910), Offset.Zero, size); drawCircle(Color.White, h * 0.24f, Offset(w * 0.5f, h * 0.5f)) }
+                "MO" -> { drawRect(Color(0xFF00785E), Offset.Zero, size); drawCircle(Color.White, h * 0.22f, Offset(w * 0.5f, h * 0.56f)); drawCircle(Color(0xFFFFDE00), h * 0.08f, Offset(w * 0.5f, h * 0.26f)) }
+                "SG" -> { hBi(Color(0xFFEF3340), Color.White); drawCircle(Color.White, h * 0.15f, Offset(w * 0.24f, h * 0.26f)); drawCircle(Color(0xFFEF3340), h * 0.12f, Offset(w * 0.28f, h * 0.26f)) }
+                "ID", "MC" -> hBi(Color(0xFFCE1126), Color.White)
+                "MY" -> {
+                    for (i in 0 until 7) drawRect(if (i % 2 == 0) Color(0xFFCC0001) else Color.White, Offset(0f, i * h / 7f), Size(w, h / 7f + 0.5f))
+                    drawRect(Color(0xFF010066), Offset.Zero, Size(w * 0.48f, h * 0.55f))
+                    drawCircle(Color(0xFFFFCC00), h * 0.14f, Offset(w * 0.24f, h * 0.28f))
+                }
+                "TH" -> {
+                    drawRect(Color(0xFFA51931), Offset.Zero, Size(w, h))
+                    drawRect(Color.White, Offset(0f, h * 0.17f), Size(w, h * 0.66f))
+                    drawRect(Color(0xFF2D2A4A), Offset(0f, h * 0.33f), Size(w, h * 0.34f))
+                }
+                "VN" -> { drawRect(Color(0xFFDA251D), Offset.Zero, size); drawCircle(Color(0xFFFFFF00), h * 0.22f, Offset(w * 0.5f, h * 0.5f)) }
+                "KH" -> {
+                    drawRect(Color(0xFF032EA1), Offset.Zero, Size(w, h))
+                    drawRect(Color(0xFFE00025), Offset(0f, h * 0.25f), Size(w, h * 0.50f))
+                    drawRect(Color.White, Offset(w * 0.34f, h * 0.38f), Size(w * 0.32f, h * 0.26f))
+                }
+                "LA" -> {
+                    drawRect(Color(0xFFCE1126), Offset.Zero, size)
+                    drawRect(Color(0xFF002868), Offset(0f, h * 0.25f), Size(w, h * 0.50f))
+                    drawCircle(Color.White, h * 0.18f, Offset(w * 0.5f, h * 0.5f))
+                }
+                "MM" -> { hTri(Color(0xFFFECB00), Color(0xFF34B233), Color(0xFFEA2839)); drawCircle(Color.White, h * 0.18f, Offset(w * 0.5f, h * 0.5f)) }
+                "BN" -> { drawRect(Color(0xFFF7E017), Offset.Zero, size); drawLine(Color.White, Offset(0f, h * 0.2f), Offset(w, h * 0.7f), h * 0.20f); drawLine(Color(0xFF111111), Offset(0f, h * 0.4f), Offset(w, h * 0.9f), h * 0.20f) }
+                "KP" -> { drawRect(Color(0xFF024FA2), Offset.Zero, size); drawRect(Color(0xFFED1C27), Offset(0f, h * 0.22f), Size(w, h * 0.56f)); drawCircle(Color.White, h * 0.18f, Offset(w * 0.34f, h * 0.5f)) }
+                "MN" -> { vTri(Color(0xFFDA2032), Color(0xFF0066B3), Color(0xFFDA2032)); drawCircle(Color(0xFFFFD900), h * 0.16f, Offset(w * 0.17f, h * 0.5f)) }
+                // South & Central Asia
+                "IN" -> { hTri(Color(0xFFFF9933), Color.White, Color(0xFF138808)); drawCircle(Color(0xFF000080), h * 0.13f, Offset(w * 0.5f, h * 0.5f)) }
+                "PK" -> { drawRect(Color(0xFF01411C), Offset.Zero, size); drawRect(Color.White, Offset.Zero, Size(w * 0.26f, h)); drawCircle(Color.White, h * 0.20f, Offset(w * 0.62f, h * 0.5f)); drawCircle(Color(0xFF01411C), h * 0.16f, Offset(w * 0.67f, h * 0.46f)) }
+                "BD" -> { drawRect(Color(0xFF006A4E), Offset.Zero, size); drawCircle(Color(0xFFF42A41), h * 0.28f, Offset(w * 0.45f, h * 0.5f)) }
+                "LK" -> { drawRect(Color(0xFFFFBE29), Offset.Zero, size); drawRect(Color(0xFF00534E), Offset(w * 0.05f, h * 0.10f), Size(w * 0.15f, h * 0.80f)); drawRect(Color(0xFFEB7400), Offset(w * 0.20f, h * 0.10f), Size(w * 0.15f, h * 0.80f)); drawRect(Color(0xFF8D153A), Offset(w * 0.40f, h * 0.10f), Size(w * 0.55f, h * 0.80f)) }
+                "NP" -> { drawRect(Color(0xFF003893), Offset.Zero, size); drawRect(Color(0xFFDC143C), Offset(w * 0.08f, h * 0.08f), Size(w * 0.84f, h * 0.84f)); drawCircle(Color.White, h * 0.18f, Offset(w * 0.36f, h * 0.62f)) }
+                "KZ" -> { drawRect(Color(0xFF00AFCA), Offset.Zero, size); drawCircle(Color(0xFFFEC50C), h * 0.20f, Offset(w * 0.5f, h * 0.46f)) }
+                "UZ" -> { hTri(Color(0xFF0099B5), Color.White, Color(0xFF1EB53A)) }
+                "KG" -> { drawRect(Color(0xFFE8112D), Offset.Zero, size); drawCircle(Color(0xFFFFEF00), h * 0.24f, Offset(w * 0.5f, h * 0.5f)) }
+                "TJ" -> { hTri(Color(0xFFCC0000), Color.White, Color(0xFF006600)); drawCircle(Color(0xFFF8C300), h * 0.12f, Offset(w * 0.5f, h * 0.5f)) }
+                "AF" -> vTri(Color(0xFF111111), Color(0xFFBF0000), Color(0xFF009900))
+                // Americas
+                "US" -> {
+                    for (i in 0 until 7) drawRect(if (i % 2 == 0) Color(0xFFB22234) else Color.White, Offset(0f, i * h / 7f), Size(w, h / 7f + 0.5f))
+                    drawRect(Color(0xFF3C3B6E), Offset.Zero, Size(w * 0.44f, h * 0.55f))
                 }
                 "CA" -> {
                     drawRect(Color(0xFFFF0000), Offset.Zero, Size(w * 0.26f, h))
                     drawRect(Color.White, Offset(w * 0.26f, 0f), Size(w * 0.48f, h))
                     drawRect(Color(0xFFFF0000), Offset(w * 0.74f, 0f), Size(w * 0.26f, h))
-                    drawCircle(Color(0xFFFF0000), radius = h * 0.18f, center = Offset(w * 0.5f, h * 0.5f))
+                    drawCircle(Color(0xFFFF0000), h * 0.18f, Offset(w * 0.5f, h * 0.5f))
                 }
-                "ID", "PL" -> {
-                    val top = if (cc == "ID") Color(0xFFCE1126) else Color.White
-                    val bot = if (cc == "ID") Color.White else Color(0xFFDC143C)
-                    drawRect(top, Offset.Zero, Size(w, h * 0.5f))
-                    drawRect(bot, Offset(0f, h * 0.5f), Size(w, h * 0.5f))
+                "MX" -> { vTri(Color(0xFF006847), Color.White, Color(0xFFCE1126)); drawCircle(Color(0xFF8B5A2B), h * 0.14f, Offset(w * 0.5f, h * 0.5f)) }
+                "BR" -> {
+                    drawRect(Color(0xFF009C3B), Offset.Zero, size)
+                    val dia = Path().apply { moveTo(w * 0.5f, h * 0.12f); lineTo(w * 0.88f, h * 0.5f); lineTo(w * 0.5f, h * 0.88f); lineTo(w * 0.12f, h * 0.5f); close() }
+                    drawPath(dia, Color(0xFFFFDF00))
+                    drawCircle(Color(0xFF002776), h * 0.20f, Offset(w * 0.5f, h * 0.5f))
                 }
-                "NL" -> {
-                    drawRect(Color(0xFFAE1C28), Offset.Zero, Size(w, h / 3f))
-                    drawRect(Color.White, Offset(0f, h / 3f), Size(w, h / 3f))
-                    drawRect(Color(0xFF21468B), Offset(0f, 2f * h / 3f), Size(w, h / 3f))
+                "AR" -> { hTri(Color(0xFF74ACDF), Color.White, Color(0xFF74ACDF)); drawCircle(Color(0xFFF6B40E), h * 0.14f, Offset(w * 0.5f, h * 0.5f)) }
+                "CO" -> { drawRect(Color(0xFFFCD116), Offset.Zero, Size(w, h * 0.5f)); drawRect(Color(0xFF003893), Offset(0f, h * 0.5f), Size(w, h * 0.25f)); drawRect(Color(0xFFCE1126), Offset(0f, h * 0.75f), Size(w, h * 0.25f)) }
+                "VE" -> { hTri(Color(0xFFFCE300), Color(0xFF0033A0), Color(0xFFEF3340)); drawCircle(Color.White, h * 0.08f, Offset(w * 0.5f, h * 0.5f)) }
+                "EC" -> { drawRect(Color(0xFFFFDD00), Offset.Zero, Size(w, h * 0.5f)); drawRect(Color(0xFF034EA2), Offset(0f, h * 0.5f), Size(w, h * 0.25f)); drawRect(Color(0xFFED1C24), Offset(0f, h * 0.75f), Size(w, h * 0.25f)) }
+                "CL" -> { hBi(Color.White, Color(0xFFD52B1E)); drawRect(Color(0xFF0039A6), Offset.Zero, Size(w * 0.36f, h * 0.5f)); drawCircle(Color.White, h * 0.11f, Offset(w * 0.18f, h * 0.25f)) }
+                "PE" -> vTri(Color(0xFFD91023), Color.White, Color(0xFFD91023))
+                "BO" -> hTri(Color(0xFFD52B1E), Color(0xFFF9E300), Color(0xFF007934))
+                "PY" -> { hTri(Color(0xFFD52B1E), Color.White, Color(0xFF0038A8)); drawCircle(Color(0xFFF9E300), h * 0.11f, Offset(w * 0.5f, h * 0.5f)) }
+                "UY" -> { for (i in 0 until 5) drawRect(if (i % 2 == 0) Color.White else Color(0xFF0038A8), Offset(0f, i * h / 5f), Size(w, h / 5f + 0.5f)); drawRect(Color.White, Offset.Zero, Size(w * 0.38f, h * 0.52f)); drawCircle(Color(0xFFFCD116), h * 0.14f, Offset(w * 0.19f, h * 0.26f)) }
+                "CU", "PR" -> {
+                    val stripe = if (iso == "CU") Color(0xFF002A8F) else Color(0xFFED0000)
+                    val triC = if (iso == "CU") Color(0xFFCF142B) else Color(0xFF0050F0)
+                    for (i in 0 until 5) drawRect(if (i % 2 == 0) stripe else Color.White, Offset(0f, i * h / 5f), Size(w, h / 5f + 0.5f))
+                    val tri = Path().apply { moveTo(0f, 0f); lineTo(w * 0.44f, h * 0.5f); lineTo(0f, h); close() }
+                    drawPath(tri, triC)
+                    drawCircle(Color.White, h * 0.11f, Offset(w * 0.15f, h * 0.5f))
                 }
-                "MT" -> {
-                    drawRect(Color.White, Offset.Zero, Size(w * 0.5f, h))
-                    drawRect(Color(0xFFCF142B), Offset(w * 0.5f, 0f), Size(w * 0.5f, h))
+                "DO" -> {
+                    drawRect(Color(0xFF002D62), Offset.Zero, Size(w * 0.5f, h * 0.5f))
+                    drawRect(Color(0xFFCE1126), Offset(w * 0.5f, 0f), Size(w * 0.5f, h * 0.5f))
+                    drawRect(Color(0xFFCE1126), Offset(0f, h * 0.5f), Size(w * 0.5f, h * 0.5f))
+                    drawRect(Color(0xFF002D62), Offset(w * 0.5f, h * 0.5f), Size(w * 0.5f, h * 0.5f))
+                    drawRect(Color.White, Offset(w * 0.43f, 0f), Size(w * 0.14f, h))
+                    drawRect(Color.White, Offset(0f, h * 0.40f), Size(w, h * 0.20f))
                 }
+                "JM" -> {
+                    drawRect(Color(0xFF009B3A), Offset.Zero, size)
+                    drawLine(Color(0xFFFED100), Offset(0f, 0f), Offset(w, h), h * 0.22f)
+                    drawLine(Color(0xFFFED100), Offset(w, 0f), Offset(0f, h), h * 0.22f)
+                }
+                "CR" -> {
+                    drawRect(Color(0xFF002B7F), Offset.Zero, size)
+                    drawRect(Color.White, Offset(0f, h * 0.18f), Size(w, h * 0.64f))
+                    drawRect(Color(0xFFCE1126), Offset(0f, h * 0.34f), Size(w, h * 0.32f))
+                }
+                "PA" -> {
+                    drawRect(Color.White, Offset.Zero, size)
+                    drawRect(Color(0xFFD21034), Offset(w * 0.5f, 0f), Size(w * 0.5f, h * 0.5f))
+                    drawRect(Color(0xFF005293), Offset(0f, h * 0.5f), Size(w * 0.5f, h * 0.5f))
+                }
+                "GT" -> vTri(Color(0xFF4997D0), Color.White, Color(0xFF4997D0))
+                "HN", "SV", "NI" -> hTri(Color(0xFF0073CF), Color.White, Color(0xFF0073CF))
+                // Europe
+                "GB" -> {
+                    drawRect(Color(0xFF012169), Offset.Zero, size)
+                    drawLine(Color.White, Offset(0f, 0f), Offset(w, h), h * 0.20f)
+                    drawLine(Color.White, Offset(w, 0f), Offset(0f, h), h * 0.20f)
+                    drawRect(Color.White, Offset(w * 0.40f, 0f), Size(w * 0.20f, h))
+                    drawRect(Color.White, Offset(0f, h * 0.36f), Size(w, h * 0.28f))
+                    drawRect(Color(0xFFC8102E), Offset(w * 0.44f, 0f), Size(w * 0.12f, h))
+                    drawRect(Color(0xFFC8102E), Offset(0f, h * 0.42f), Size(w, h * 0.16f))
+                }
+                "FR" -> vTri(Color(0xFF0055A4), Color.White, Color(0xFFEF4135))
+                "IT" -> vTri(Color(0xFF009246), Color.White, Color(0xFFCE2B37))
+                "IE" -> vTri(Color(0xFF169B62), Color.White, Color(0xFFFF883E))
+                "BE" -> vTri(Color(0xFF111111), Color(0xFFFDDA24), Color(0xFFEF3340))
+                "RO", "MD", "AD" -> vTri(Color(0xFF002B7F), Color(0xFFFCD116), Color(0xFFCE1126))
+                "DE" -> hTri(Color(0xFF111111), Color(0xFFDD0000), Color(0xFFFFCE00))
+                "ES" -> {
+                    drawRect(Color(0xFFAA151B), Offset.Zero, Size(w, h * 0.25f))
+                    drawRect(Color(0xFFF1BF00), Offset(0f, h * 0.25f), Size(w, h * 0.50f))
+                    drawRect(Color(0xFFAA151B), Offset(0f, h * 0.75f), Size(w, h * 0.25f))
+                }
+                "PT" -> {
+                    drawRect(Color(0xFF006600), Offset.Zero, Size(w * 0.40f, h))
+                    drawRect(Color(0xFFFF0000), Offset(w * 0.40f, 0f), Size(w * 0.60f, h))
+                    drawCircle(Color(0xFFFFCC00), h * 0.20f, Offset(w * 0.40f, h * 0.5f))
+                }
+                "NL" -> hTri(Color(0xFFAE1C28), Color.White, Color(0xFF21468B))
+                "LU" -> hTri(Color(0xFFED2939), Color.White, Color(0xFF00A1DE))
+                "RU" -> hTri(Color.White, Color(0xFF0039A6), Color(0xFFD52B1E))
+                "UA" -> hBi(Color(0xFF0057B7), Color(0xFFFFDD00))
+                "PL" -> hBi(Color.White, Color(0xFFDC143C))
+                "CZ" -> { hBi(Color.White, Color(0xFFD7141A)); val tri = Path().apply { moveTo(0f, 0f); lineTo(w * 0.45f, h * 0.5f); lineTo(0f, h); close() }; drawPath(tri, Color(0xFF11457E)) }
+                "SK", "SI", "HR", "RS" -> { hTri(Color.White, Color(0xFF0B4EA2), Color(0xFFEE1C25)); drawCircle(Color(0xFFFCD116), h * 0.11f, Offset(w * 0.34f, h * 0.5f)) }
+                "AT" -> hTri(Color(0xFFED2939), Color.White, Color(0xFFED2939))
+                "LV" -> hTri(Color(0xFF9E3039), Color.White, Color(0xFF9E3039))
+                "HU" -> hTri(Color(0xFFCD2A3E), Color.White, Color(0xFF436F4D))
+                "BG" -> hTri(Color.White, Color(0xFF00966E), Color(0xFFD62612))
+                "LT" -> hTri(Color(0xFFFDB913), Color(0xFF006A44), Color(0xFFC1272D))
+                "EE" -> hTri(Color(0xFF0072CE), Color(0xFF111111), Color.White)
+                "SE" -> nordic(Color(0xFF006AA7), Color(0xFFFECC00))
+                "FI" -> nordic(Color.White, Color(0xFF003580))
+                "DK" -> nordic(Color(0xFFC8102E), Color.White)
+                "NO" -> nordic(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B))
+                "IS" -> nordic(Color(0xFF02529C), Color.White, Color(0xFFDC1E35))
+                "CH" -> {
+                    drawRect(Color(0xFFFF0000), Offset.Zero, size)
+                    drawRect(Color.White, Offset(w * 0.42f, h * 0.18f), Size(w * 0.16f, h * 0.64f))
+                    drawRect(Color.White, Offset(w * 0.28f, h * 0.38f), Size(w * 0.44f, h * 0.24f))
+                }
+                "GR" -> {
+                    for (i in 0 until 5) drawRect(if (i % 2 == 0) Color(0xFF0D5EAF) else Color.White, Offset(0f, i * h / 5f), Size(w, h / 5f + 0.5f))
+                    drawRect(Color(0xFF0D5EAF), Offset.Zero, Size(w * 0.40f, h * 0.56f))
+                    drawRect(Color.White, Offset(w * 0.16f, 0f), Size(w * 0.08f, h * 0.56f))
+                    drawRect(Color.White, Offset(0f, h * 0.22f), Size(w * 0.40f, h * 0.12f))
+                }
+                "MT" -> { drawRect(Color.White, Offset.Zero, Size(w * 0.5f, h)); drawRect(Color(0xFFCF142B), Offset(w * 0.5f, 0f), Size(w * 0.5f, h)) }
+                "VA" -> { drawRect(Color(0xFFFFE000), Offset.Zero, Size(w * 0.5f, h)); drawRect(Color.White, Offset(w * 0.5f, 0f), Size(w * 0.5f, h)) }
+                "SM" -> hBi(Color.White, Color(0xFF5EB6E4))
+                "LI" -> hBi(Color(0xFF002B7F), Color(0xFFCE1126))
+                "CY" -> { drawRect(Color.White, Offset.Zero, size); drawCircle(Color(0xFFD57800), h * 0.22f, Offset(w * 0.5f, h * 0.48f)) }
+                "AL" -> { drawRect(Color(0xFFE41E20), Offset.Zero, size); drawCircle(Color(0xFF111111), h * 0.22f, Offset(w * 0.5f, h * 0.5f)) }
+                "ME" -> { drawRect(Color(0xFFC40308), Offset.Zero, size); drawCircle(Color(0xFFD4AF37), h * 0.20f, Offset(w * 0.5f, h * 0.5f)) }
+                "MK" -> { drawRect(Color(0xFFD20000), Offset.Zero, size); drawCircle(Color(0xFFFFE600), h * 0.24f, Offset(w * 0.5f, h * 0.5f)) }
+                "BA" -> { drawRect(Color(0xFF002395), Offset.Zero, size); val t = Path().apply { moveTo(w * 0.26f, 0f); lineTo(w * 0.80f, 0f); lineTo(w * 0.80f, h); close() }; drawPath(t, Color(0xFFFECB00)) }
+                "BY" -> { drawRect(Color(0xFFCF101A), Offset.Zero, Size(w, h * 0.67f)); drawRect(Color(0xFF007C30), Offset(0f, h * 0.67f), Size(w, h * 0.33f)); drawRect(Color.White, Offset.Zero, Size(w * 0.14f, h)) }
+                "GE" -> { drawRect(Color.White, Offset.Zero, size); drawRect(Color(0xFFFF0000), Offset(w * 0.43f, 0f), Size(w * 0.14f, h)); drawRect(Color(0xFFFF0000), Offset(0f, h * 0.38f), Size(w, h * 0.24f)) }
+                "AM" -> hTri(Color(0xFFD90012), Color(0xFF0033A0), Color(0xFFF2A800))
+                "AZ" -> { hTri(Color(0xFF00B5E2), Color(0xFFEF3340), Color(0xFF509E2F)); drawCircle(Color.White, h * 0.12f, Offset(w * 0.5f, h * 0.5f)) }
+                // Oceania
+                "AU" -> unionCanton(Color(0xFF00008B), Color.White)
+                "NZ" -> unionCanton(Color(0xFF00247D), Color(0xFFCC142B))
+                "FJ" -> unionCanton(Color(0xFF68BFE5), Color(0xFFFFD100))
+                "PG" -> { drawRect(Color(0xFF111111), Offset.Zero, size); val t = Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, h); close() }; drawPath(t, Color(0xFFCE1126)); drawCircle(Color(0xFFFCD116), h * 0.16f, Offset(w * 0.72f, h * 0.34f)) }
+                // Middle East & Africa
+                "TR" -> { drawRect(Color(0xFFE30A17), Offset.Zero, size); drawCircle(Color.White, h * 0.24f, Offset(w * 0.40f, h * 0.5f)); drawCircle(Color(0xFFE30A17), h * 0.19f, Offset(w * 0.46f, h * 0.5f)); drawCircle(Color.White, h * 0.09f, Offset(w * 0.62f, h * 0.5f)) }
+                "IL" -> { drawRect(Color.White, Offset.Zero, size); drawRect(Color(0xFF0038B8), Offset(0f, h * 0.14f), Size(w, h * 0.14f)); drawRect(Color(0xFF0038B8), Offset(0f, h * 0.72f), Size(w, h * 0.14f)); drawCircle(Color(0xFF0038B8), h * 0.14f, Offset(w * 0.5f, h * 0.5f), style = Stroke(2f)) }
+                "SA" -> { drawRect(Color(0xFF006C35), Offset.Zero, size); drawRect(Color.White, Offset(w * 0.22f, h * 0.44f), Size(w * 0.56f, h * 0.12f)) }
+                "AE" -> { hTri(Color(0xFF00732F), Color.White, Color(0xFF111111)); drawRect(Color(0xFFFF0000), Offset.Zero, Size(w * 0.26f, h)) }
+                "KW" -> chevron(Color(0xFF007A3D), Color.White, Color(0xFFCE1126), Color(0xFF111111))
+                "JO", "PS" -> chevron(Color(0xFF111111), Color.White, Color(0xFF007A3D), Color(0xFFCE1126))
+                "QA" -> { drawRect(Color(0xFF8D1B3D), Offset.Zero, size); drawRect(Color.White, Offset.Zero, Size(w * 0.30f, h)) }
+                "BH" -> { drawRect(Color(0xFFCE1126), Offset.Zero, size); drawRect(Color.White, Offset.Zero, Size(w * 0.30f, h)) }
+                "OM" -> { hTri(Color.White, Color(0xFFDB161B), Color(0xFF008000)); drawRect(Color(0xFFDB161B), Offset.Zero, Size(w * 0.28f, h)) }
+                "LB" -> { hTri(Color(0xFFEE161F), Color.White, Color(0xFFEE161F)); drawCircle(Color(0xFF00A651), h * 0.16f, Offset(w * 0.5f, h * 0.5f)) }
+                "EG", "IQ", "SY", "YE" -> { hTri(Color(0xFFCE1126), Color.White, Color(0xFF111111)); drawCircle(Color(0xFFC09300), h * 0.10f, Offset(w * 0.5f, h * 0.5f)) }
+                "IR" -> { hTri(Color(0xFF239F40), Color.White, Color(0xFFDA0000)); drawCircle(Color(0xFFDA0000), h * 0.11f, Offset(w * 0.5f, h * 0.5f)) }
+                "ZA" -> chevron(Color(0xFFE03C31), Color(0xFF007749), Color(0xFF001489), Color(0xFF111111), Color(0xFFFFB81C))
+                "NG" -> vTri(Color(0xFF008751), Color.White, Color(0xFF008751))
+                "CI" -> vTri(Color(0xFFF77F00), Color.White, Color(0xFF009E60))
+                "SN", "CM", "ML", "GN" -> vTri(Color(0xFF00853F), Color(0xFFFDEF42), Color(0xFFE31B23))
+                "GH", "ET" -> { hTri(Color(0xFFCE1126), Color(0xFFFCD116), Color(0xFF006B3F)); drawCircle(Color(0xFF111111), h * 0.12f, Offset(w * 0.5f, h * 0.5f)) }
+                "KE" -> { hTri(Color(0xFF111111), Color(0xFFBB0000), Color(0xFF006600)); drawCircle(Color.White, h * 0.15f, Offset(w * 0.5f, h * 0.5f)) }
+                "MA" -> { drawRect(Color(0xFFC1272D), Offset.Zero, size); drawCircle(Color(0xFF006233), h * 0.18f, Offset(w * 0.5f, h * 0.5f), style = Stroke(2.2f)) }
+                "DZ" -> { drawRect(Color(0xFF006233), Offset.Zero, Size(w * 0.5f, h)); drawRect(Color.White, Offset(w * 0.5f, 0f), Size(w * 0.5f, h)); drawCircle(Color(0xFFD21034), h * 0.18f, Offset(w * 0.5f, h * 0.5f)) }
+                "TN" -> { drawRect(Color(0xFFE70013), Offset.Zero, size); drawCircle(Color.White, h * 0.26f, Offset(w * 0.5f, h * 0.5f)); drawCircle(Color(0xFFE70013), h * 0.15f, Offset(w * 0.5f, h * 0.5f)) }
+                "TZ" -> { drawRect(Color(0xFF1EB53A), Offset.Zero, size); val t = Path().apply { moveTo(0f, h); lineTo(w, 0f); lineTo(w, h); close() }; drawPath(t, Color(0xFF00A3DD)); drawLine(Color(0xFF111111), Offset(0f, h), Offset(w, 0f), h * 0.24f) }
+                "UG" -> { hTri(Color(0xFF111111), Color(0xFFFCDC04), Color(0xFFD90000)); drawCircle(Color.White, h * 0.16f, Offset(w * 0.5f, h * 0.5f)) }
+                "AO" -> { hBi(Color(0xFFCC092F), Color(0xFF111111)); drawCircle(Color(0xFFFFCB00), h * 0.15f, Offset(w * 0.5f, h * 0.5f)) }
+                "BW" -> { drawRect(Color(0xFF75AADB), Offset.Zero, size); drawRect(Color.White, Offset(0f, h * 0.34f), Size(w, h * 0.32f)); drawRect(Color(0xFF111111), Offset(0f, h * 0.40f), Size(w, h * 0.20f)) }
+                "MG" -> { drawRect(Color.White, Offset.Zero, Size(w * 0.34f, h)); drawRect(Color(0xFFFC3D32), Offset(w * 0.34f, 0f), Size(w * 0.66f, h * 0.5f)); drawRect(Color(0xFF007E3A), Offset(w * 0.34f, h * 0.5f), Size(w * 0.66f, h * 0.5f)) }
+                "MU" -> { drawRect(Color(0xFFEA2839), Offset.Zero, Size(w, h * 0.25f)); drawRect(Color(0xFF1A206D), Offset(0f, h * 0.25f), Size(w, h * 0.25f)); drawRect(Color(0xFFFFD500), Offset(0f, h * 0.50f), Size(w, h * 0.25f)); drawRect(Color(0xFF00A551), Offset(0f, h * 0.75f), Size(w, h * 0.25f)) }
                 else -> {
-                    val palette = listOf(Color(0xFFCCFF00), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFFFD84D))
-                    val c = palette[kotlin.math.abs(cc.hashCode()) % palette.size]
-                    drawRect(c, Offset.Zero, size)
+                    // Deterministic Neo-Brutalist geometric tricolor emblem for any remaining territory code
+                    val hash = kotlin.math.abs(iso.hashCode())
+                    val swatches = listOf(
+                        Color(0xFF0055A4), Color(0xFFCE1126), Color(0xFF008751),
+                        Color(0xFFFCD116), Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFCCFF00)
+                    )
+                    val c1 = swatches[hash % swatches.size]
+                    val c2 = Color.White
+                    val c3 = swatches[(hash / 3 + 2) % swatches.size]
+                    if (hash % 2 == 0) hTri(c1, c2, c3) else vTri(c1, c2, c3)
+                    drawCircle(Color(0xFF111111), h * 0.14f, Offset(w * 0.5f, h * 0.5f))
                 }
             }
-        }
-        if (cc !in setOf("PH", "JP", "KR", "US", "GB", "FR", "IT", "DE", "ES", "SE", "FI", "TW", "CN", "BR", "CA", "ID", "PL", "NL", "MT")) {
-            Text(
-                text = cc.ifBlank { "GL" },
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 9.sp),
-                color = Color(0xFF111111)
-            )
         }
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -144,14 +145,12 @@ fun BounzePulseArchiveDialog(
         counts.entries.sortedByDescending { it.value }.take(6)
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(tokens.palette.bg)
+                .navigationBarsPadding()
                 .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
         ) {
             Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
@@ -379,14 +378,12 @@ fun BounzeSocialAndScrobbleDialog(
     var lfmKey by remember(scrobble.lastFmApiKey) { mutableStateOf(scrobble.lastFmApiKey) }
     var discordHook by remember(scrobble.discordWebhookUrl) { mutableStateOf(scrobble.discordWebhookUrl) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(tokens.palette.bg)
+                .navigationBarsPadding()
                 .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
         ) {
             Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
@@ -628,14 +625,12 @@ fun BounzeCollectorAndAboutDialog(
         BounzeEcosystemAndCollector.fetchAnnouncements()
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(tokens.palette.bg)
+                .navigationBarsPadding()
                 .padding(horizontal = if (isLandscapeTablet) 28.dp else 14.dp, vertical = 14.dp)
         ) {
             Spacer(Modifier.height(rememberSafeEdgeTopPadding()))

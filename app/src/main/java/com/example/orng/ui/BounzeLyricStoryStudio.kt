@@ -181,15 +181,11 @@ fun BounzeLyricStoryStudioDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    BounzeFullBleedDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(tokens.palette.bg)
-                .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
             Column(
@@ -198,6 +194,7 @@ fun BounzeLyricStoryStudioDialog(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Spacer(Modifier.height(rememberSafeEdgeTopPadding()))
                 // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),

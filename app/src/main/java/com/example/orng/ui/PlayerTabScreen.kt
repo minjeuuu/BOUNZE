@@ -1871,7 +1871,7 @@ fun PlayerTabScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF111111))
                             .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                            .clickable { onOpenAudioInfo() }
+                            .clickable { showSignalPathDialog = true }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Row(

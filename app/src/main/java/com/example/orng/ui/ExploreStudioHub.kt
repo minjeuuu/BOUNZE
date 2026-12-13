@@ -29,6 +29,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -1126,7 +1128,7 @@ private fun WorldwideCountryPickerModal(
     val listState = rememberLazyListState()
 
     var filter by remember { mutableStateOf("") }
-    var showGlobeView by remember { mutableStateOf(true) }
+    var showGlobeView by remember { mutableStateOf(false) }
     var scrubbedLetter by remember { mutableStateOf<Char?>(null) }
     var railHeightPx by remember { mutableIntStateOf(1) }
 
@@ -1198,10 +1200,54 @@ private fun WorldwideCountryPickerModal(
                     onClose = onDismiss
                 )
 
+                // Clean Exclusive Mode Switcher: COUNTRY LIST vs 3D GLOBE (never cramped together!)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NeoBrutalOptionPill(
+                        label = "COUNTRY LIST",
+                        selected = !showGlobeView,
+                        selectedColor = Color(0xFFCCFF00),
+                        leadingIcon = Icons.Rounded.Public,
+                        onClick = { showGlobeView = false },
+                        modifier = Modifier.weight(1f)
+                    )
+                    NeoBrutalOptionPill(
+                        label = "3D WORLD GLOBE",
+                        selected = showGlobeView,
+                        selectedColor = Color(0xFF7CD4FF),
+                        leadingIcon = Icons.Rounded.Public,
+                        onClick = { showGlobeView = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (showGlobeView) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(bottom = navBottomInset + 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BounzeInteractive3DGlobeCard(
+                            selectedCountryCode = selectedCountry.code,
+                            onSelectCountry = { pin ->
+                                onSelect(RadioCountryOption(pin.countryCode, pin.countryName))
+                                onDismiss()
+                            }
+                        )
+                    }
+                } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(tokens.palette.surface)
                         .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
@@ -1225,25 +1271,6 @@ private fun WorldwideCountryPickerModal(
                     }
                     if (filter.isNotEmpty()) {
                         Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = tokens.palette.ink, modifier = Modifier.size(16.dp).clickable { filter = "" })
-                    }
-                    OrngPillBadge(
-                        text = if (showGlobeView) "HIDE 3D" else "3D GLOBE",
-                        bgColor = if (showGlobeView) Color(0xFFCCFF00) else tokens.palette.surface2,
-                        contentColor = Color(0xFF111111),
-                        useMono = true,
-                        modifier = Modifier.clickable { showGlobeView = !showGlobeView }
-                    )
-                }
-
-                if (showGlobeView && filter.isBlank()) {
-                    Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-                        BounzeInteractive3DGlobeCard(
-                            selectedCountryCode = selectedCountry.code,
-                            onSelectCountry = { pin ->
-                                onSelect(RadioCountryOption(pin.countryCode, pin.countryName))
-                                onDismiss()
-                            }
-                        )
                     }
                 }
 
@@ -1391,6 +1418,7 @@ private fun WorldwideCountryPickerModal(
                             }
                         }
                     }
+                }
                 }
             }
         }
