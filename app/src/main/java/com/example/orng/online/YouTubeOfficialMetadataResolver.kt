@@ -1204,14 +1204,21 @@ object YouTubeStreamVersionRouter {
         }
 
         var score = (titleRatio * 42f).toInt()
-        // Exact title match massive boost + strict extra-word penalty so "Star" never plays "Wish upon a star"
+        // Exact title match massive boost + normalized Levenshtein + strict extra-word collision gate
+        // Guarantees "Star" by CRAVITY NEVER resolves to "Wish Upon a Star" by CRAVITY!
         val cleanCandTitle = YouTubeOfficialMetadataResolver.normalizeText(
             YouTubeOfficialMetadataResolver.cleanYouTubeTitleAndArtist(item.title, item.artist).first
         )
         if (cleanCandTitle == normExpectedTitle && normExpectedTitle.isNotBlank()) {
-            score += 96
-        } else if (normExpectedTitle.isNotBlank()) {
-            score -= YouTubeOfficialMetadataResolver.extraTitleWordPenalty(normExpectedTitle, cleanCandTitle, normExpectedArtist)
+            score += 110
+        } else if (normExpectedTitle.isNotBlank() && cleanCandTitle.isNotBlank()) {
+            val levDist = computeLevenshtein(normExpectedTitle.take(64), cleanCandTitle.take(64))
+            val maxLen = maxOf(normExpectedTitle.take(64).length, cleanCandTitle.take(64).length).coerceAtLeast(1)
+            val levSim = 1f - (levDist.toFloat() / maxLen.toFloat())
+            val extraPen = YouTubeOfficialMetadataResolver.extraTitleWordPenalty(normExpectedTitle, cleanCandTitle, normExpectedArtist)
+            if (levSim < 0.48f && extraPen >= 45) return -220
+            score += (levSim * 44f).toInt()
+            score -= extraPen
         }
         if (isTopicChannel(item.artist)) score += 66
         else if (item.album.equals("Official Audio", ignoreCase = true) && !item.isVideo) score += 58
@@ -1239,15 +1246,36 @@ object YouTubeStreamVersionRouter {
         if (targetDurationSec > 30L && item.durationSec > 0L) {
             val diff = abs(item.durationSec - targetDurationSec)
             when {
-                diff <= 10L -> score += 22
-                diff <= 30L -> score += 10
-                diff > 120L -> score -= 42
+                diff <= 3L -> score += 55
+                diff <= 8L -> score += 26
+                diff <= 18L -> score += 6
+                diff > 45L -> return -210
+                else -> score -= 75
             }
         }
         // Version & edition fidelity adjustment (e.g. preserves Live/Polish/Eurovision/Acoustic vs Studio/English Version)
         val versionAdj = TrackVersionGuard.scoreCandidate(rawRequestedTitle, expectedArtist, item)
         score += (versionAdj / 5).coerceIn(-75, 60)
         return score
+    }
+
+    private fun computeLevenshtein(a: String, b: String): Int {
+        if (a == b) return 0
+        if (a.isEmpty()) return b.length
+        if (b.isEmpty()) return a.length
+        var prev = IntArray(b.length + 1) { it }
+        var curr = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            curr[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                curr[j] = minOf(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
+            }
+            val tmp = prev
+            prev = curr
+            curr = tmp
+        }
+        return prev[b.length]
     }
 
     private fun scoreVideoCandidateForTier(

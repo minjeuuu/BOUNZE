@@ -8,9 +8,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Every generated APK/AAB is named Bounze-debug.apk / Bounze-release.apk
+// Every generated APK/AAB is named BOUNZE!-debug.apk / BOUNZE!-release.apk
 base {
-    archivesName.set("Bounze")
+    archivesName.set("BOUNZE!")
 }
 
 android {

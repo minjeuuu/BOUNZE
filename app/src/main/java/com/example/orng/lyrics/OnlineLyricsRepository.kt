@@ -516,8 +516,9 @@ object OnlineLyricsRepository {
 
         if (preferredProvider == LyricsProvider.AUTO) {
             // FAST PARALLEL TIER 1: Combined LyricsPlus + LRCLIB + BetterLyrics + Tier 1-6 Super-Aggregator Race
+            // 7.2s budget ensures BounzeLyricsSuperAggregator completes BOTH Phase 1 (word/syllable) & Phase 2 (line-synced) races
             onTryingProvider(LyricsProvider.APPLE_MUSIC)
-            val tier1Results: List<OnlineLyricsResult> = withTimeoutOrNull(4_800L) {
+            val tier1Results: List<OnlineLyricsResult> = withTimeoutOrNull(7_200L) {
                 coroutineScope {
                     listOf(
                         async {
@@ -699,32 +700,52 @@ object OnlineLyricsRepository {
         isWordSynced: Boolean
     ): Int {
         val titleSim = computeTextSimilarity(expectedTitle, candidateTitle)
-        if (titleSim < 0.34f) return -100
+        // Cross-script guard: allow CJK / non-Latin synced matches when local tag is Romanized (or vice versa)
+        // if duration aligns closely instead of throwing away valid synced lyrics!
+        val expHasNonLatin = expectedTitle.any { it.code > 0x024F && it.isLetter() }
+        val candHasNonLatin = candidateTitle.any { it.code > 0x024F && it.isLetter() }
+        val isCrossScript = expHasNonLatin != candHasNonLatin
+        val durDiffSec = if (expectedDurationMs > 0L && candidateDurationMs > 0L) {
+            abs(expectedDurationMs - candidateDurationMs) / 1000L
+        } else {
+            -1L
+        }
+        val artistSim = if (expectedArtist.isNotBlank() && candidateArtist.isNotBlank()) {
+            computeTextSimilarity(expectedArtist, candidateArtist)
+        } else {
+            0.5f
+        }
+        val crossScriptAllowed = isCrossScript && isSynced && (durDiffSec in 0L..8L || artistSim >= 0.45f)
+        if (titleSim < 0.34f && !crossScriptAllowed) return -100
 
-        var score = (titleSim * 220f).toInt()
+        var score = if (crossScriptAllowed && titleSim < 0.34f) {
+            135
+        } else {
+            (titleSim * 220f).toInt()
+        }
 
         if (expectedArtist.isNotBlank() && candidateArtist.isNotBlank()) {
-            val artistSim = computeTextSimilarity(expectedArtist, candidateArtist)
             score += if (artistSim >= 0.45f) {
                 (artistSim * 180f).toInt()
+            } else if (crossScriptAllowed && durDiffSec in 0L..5L) {
+                60
             } else {
                 -90
             }
         }
 
-        if (expectedDurationMs > 0L && candidateDurationMs > 0L) {
-            val diffSec = abs(expectedDurationMs - candidateDurationMs) / 1000L
+        if (durDiffSec >= 0L) {
             score += when {
-                diffSec <= 3L -> 95
-                diffSec <= 8L -> 55
-                diffSec <= 16L -> 15
-                diffSec > 45L -> -140
+                durDiffSec <= 3L -> 105
+                durDiffSec <= 8L -> 65
+                durDiffSec <= 16L -> 20
+                durDiffSec > 45L -> -140
                 else -> -45
             }
         }
 
-        if (isSynced) score += 260
-        if (isWordSynced) score += 90
+        if (isSynced) score += 280
+        if (isWordSynced) score += 95
         return score
     }
 
@@ -905,6 +926,7 @@ object OnlineLyricsRepository {
         durationMs: Long
     ): OnlineLyricsResult? {
         val durSec = (durationMs / 1000L).coerceAtLeast(0L)
+        var plainFallback: OnlineLyricsResult? = null
         if (artist.isNotBlank()) {
             val directUrl = buildString {
                 append("https://lrclib.net/api/get?track_name=").append(enc(title))
@@ -913,8 +935,9 @@ object OnlineLyricsRepository {
                 if (durSec > 0) append("&duration=").append(durSec)
             }
             httpGet(directUrl)?.let { body ->
-                parseLrclibItem(runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull())?.let {
-                    return it
+                parseLrclibItem(runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull())?.let { hit ->
+                    if (hit.isSynced) return hit
+                    plainFallback = hit
                 }
             }
         }
@@ -922,6 +945,11 @@ object OnlineLyricsRepository {
         val searchQueries = buildList {
             if (artist.isNotBlank()) add("$artist $title")
             add(title)
+            val strippedTitle = title.replace(Regex("""\s*[-:(].*$"""), "").trim()
+            if (strippedTitle.length >= 2 && !strippedTitle.equals(title, ignoreCase = true)) {
+                if (artist.isNotBlank()) add("$artist $strippedTitle")
+                add(strippedTitle)
+            }
         }.distinct()
 
         for (q in searchQueries) {
@@ -944,10 +972,13 @@ object OnlineLyricsRepository {
                 )
                 if (sc < 40) null else (item.copy(confidenceScore = sc) to sc)
             }
-            val best = scored.maxByOrNull { it.second }?.first
-            if (best != null) return best
+            val bestSynced = scored.filter { it.first.isSynced }.maxByOrNull { it.second }?.first
+            if (bestSynced != null) return bestSynced
+            if (plainFallback == null) {
+                plainFallback = scored.maxByOrNull { it.second }?.first
+            }
         }
-        return null
+        return plainFallback
     }
 
     private fun parseLrclibItem(obj: JsonObject?): OnlineLyricsResult? {

@@ -84,6 +84,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Palette
@@ -2949,6 +2950,41 @@ private fun AestheticLiveTvScreen(
 
     val activeCategoryLabel = categories.firstOrNull { it.first == selectedCategory }?.second?.uppercase(Locale.US) ?: "ALL WORLDWIDE"
     val tvIsTablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 640
+    val tvHostActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val tvPipReady = activeChannel != null
+    androidx.compose.runtime.DisposableEffect(tvPipReady, tvHostActivity) {
+        NativePictureInPictureHelper.isTheaterVideoLive = tvPipReady
+        NativePictureInPictureHelper.syncAutoEnterPiP(tvHostActivity, enabled = tvPipReady)
+        onDispose {
+            NativePictureInPictureHelper.isTheaterVideoLive = false
+            NativePictureInPictureHelper.syncAutoEnterPiP(
+                tvHostActivity,
+                enabled = NativePictureInPictureHelper.isPlayerTabVideoActive
+            )
+        }
+    }
+    val sharedLiveTvStage = remember(activeChannel?.id, activeChannel?.streamUrl) {
+        androidx.compose.runtime.movableContentOf<IptvChannel, Boolean, Modifier> { ch, inPip, stageMod ->
+            AdFreeYouTubeVideoStage(
+                videoId = null,
+                directVideoUrl = ch.streamUrl,
+                trackTitle = ch.name,
+                trackArtist = "${ch.countryCode} / ${ch.category}",
+                onCloseVideo = { activeChannel = null },
+                isInPipMode = inPip,
+                modifier = stageMod
+            )
+        }
+    }
+    val tvEffectivePip = NativePictureInPictureHelper.isActivityInPipMode && activeChannel != null
+    if (tvEffectivePip) {
+        activeChannel?.let { ch ->
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                sharedLiveTvStage(ch, true, Modifier.fillMaxSize())
+            }
+        }
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
@@ -2982,13 +3018,10 @@ private fun AestheticLiveTvScreen(
                             .background(Color(0xFF12131C))
                             .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(18.dp))
                     ) {
-                        AdFreeYouTubeVideoStage(
-                            videoId = null,
-                            directVideoUrl = ch.streamUrl,
-                            trackTitle = ch.name,
-                            trackArtist = "${ch.countryCode} / ${ch.category}",
-                            onCloseVideo = { activeChannel = null },
-                            modifier = Modifier
+                        sharedLiveTvStage(
+                            ch,
+                            false,
+                            Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
                         )
@@ -3038,6 +3071,18 @@ private fun AestheticLiveTvScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(Icons.Rounded.SkipNext, contentDescription = "Next Channel", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(0xFF7CD4FF))
+                                        .clickable {
+                                            NativePictureInPictureHelper.enterNativePiP(tvHostActivity, 16, 9)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture-in-Picture", tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
                                 }
                                 Box(
                                     modifier = Modifier

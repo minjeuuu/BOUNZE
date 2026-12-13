@@ -366,6 +366,31 @@ fun NativeStreamTheaterOverlay(
         }
     }
 
+    // Single persistent ExoPlayer node via movableContentOf: entering/exiting PiP or Fullscreen
+    // moves the EXACT live composable node without destroying ExoPlayer or restarting at 0:00!
+    val sharedVideoStage = remember(activeVid, rawDirectUrl, stageReloadNonce) {
+        androidx.compose.runtime.movableContentOf<Boolean, () -> Unit, Modifier> { pipModeFlag, closeCallback, stageModifier ->
+            AdFreeYouTubeVideoStage(
+                videoId = activeVid,
+                directVideoUrl = rawDirectUrl,
+                trackTitle = displayTitle,
+                trackArtist = displayArtist,
+                onCloseVideo = closeCallback,
+                onDownloadVideo = onDownloadVideo,
+                onPreviousTrack = onPreviousStream,
+                onNextTrack = onNextStream,
+                onTrackEnded = onNextStream,
+                onPositionUpdate = { vPos, vPlaying ->
+                    theaterVideoPosMs = vPos
+                    theaterVideoPlaying = vPlaying
+                },
+                isInPipMode = pipModeFlag,
+                preferExactVideoId = preferExactVid,
+                modifier = stageModifier
+            )
+        }
+    }
+
     // true 100% BORDERLESS VIDEO-only PICTURE-IN-PICTURE MODE: Hide all app/theater chrome & padding
     val effectivePip = isInPipMode || NativePictureInPictureHelper.isActivityInPipMode
     if (effectivePip) {
@@ -374,26 +399,7 @@ fun NativeStreamTheaterOverlay(
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            key(activeVid, rawDirectUrl, stageReloadNonce) {
-                AdFreeYouTubeVideoStage(
-                    videoId = activeVid,
-                    directVideoUrl = rawDirectUrl,
-                    trackTitle = displayTitle,
-                    trackArtist = displayArtist,
-                    onCloseVideo = onClose,
-                    onDownloadVideo = onDownloadVideo,
-                    onPreviousTrack = onPreviousStream,
-                    onNextTrack = onNextStream,
-                    onTrackEnded = onNextStream,
-                    onPositionUpdate = { vPos, vPlaying ->
-                        theaterVideoPosMs = vPos
-                        theaterVideoPlaying = vPlaying
-                    },
-                    isInPipMode = true,
-                    preferExactVideoId = preferExactVid,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            sharedVideoStage(true, onClose, Modifier.fillMaxSize())
         }
         return
     }
@@ -406,22 +412,7 @@ fun NativeStreamTheaterOverlay(
                 .background(Color.Black)
                 .clickable { showFullscreenHud = !showFullscreenHud }
         ) {
-            key(activeVid, rawDirectUrl, stageReloadNonce) {
-                AdFreeYouTubeVideoStage(
-                    videoId = activeVid,
-                    directVideoUrl = rawDirectUrl,
-                    trackTitle = displayTitle,
-                    trackArtist = displayArtist,
-                    onCloseVideo = { isLocalFullscreen = false },
-                    onDownloadVideo = onDownloadVideo,
-                    onPositionUpdate = { vPos, vPlaying ->
-                        theaterVideoPosMs = vPos
-                        theaterVideoPlaying = vPlaying
-                    },
-                    preferExactVideoId = preferExactVid,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            sharedVideoStage(false, { isLocalFullscreen = false }, Modifier.fillMaxSize())
 
             AnimatedVisibility(
                 visible = showFullscreenHud,
@@ -790,24 +781,13 @@ fun NativeStreamTheaterOverlay(
         // 2. pure native EXOPLAYER stage + floating vector icon bursts
         item {
             Box(modifier = Modifier.fillMaxWidth()) {
-                key(activeVid, rawDirectUrl, stageReloadNonce) {
-                    AdFreeYouTubeVideoStage(
-                        videoId = activeVid,
-                        directVideoUrl = rawDirectUrl,
-                        trackTitle = displayTitle,
-                        trackArtist = displayArtist,
-                        onCloseVideo = onClose,
-                        onDownloadVideo = onDownloadVideo,
-                        onPositionUpdate = { vPos, vPlaying ->
-                            theaterVideoPosMs = vPos
-                            theaterVideoPlaying = vPlaying
-                        },
-                        preferExactVideoId = preferExactVid,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 10f)
-                    )
-                }
+                sharedVideoStage(
+                    false,
+                    onClose,
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 10f)
+                )
 
                 Box(modifier = Modifier.matchParentSize()) {
                     reactions.forEach { burst ->

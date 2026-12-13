@@ -1092,10 +1092,15 @@ fun PlayerTabScreen(
                         it.startsWith("http") && !it.contains("youtube.com/watch") && !it.contains("googlevideo.com")
                     }
                 } else null,
-                trackTitle = track?.title ?: "BOUNZE Video",
-                trackArtist = track?.artist ?: "BOUNZE",
+                trackTitle = track?.title ?: "BOUNZE! Video",
+                trackArtist = track?.artist ?: "BOUNZE!",
                 onCloseVideo = { mode = "DECK" },
+                onPositionUpdate = { vPos, vPlaying ->
+                    videoLivePosMs = vPos
+                    videoIsLivePlaying = vPlaying
+                },
                 isInPipMode = true,
+                startPositionMs = videoLivePosMs,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -3701,9 +3706,10 @@ private fun PlayerLyricsModePanel(
 
         // Section 145 Floating Bottom Lyrics Utility Bar (Click-Only Translate Left | Provider Attribution Center | Click-Only Pronunciation Right)
         AnimatedVisibility(visible = !readerMode, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            val provLabel = remember(lyricsFetchStatus.sourceName, settings.preferredLyricsProvider) {
-                lyricsFetchStatus.sourceName.takeIf { it.isNotBlank() }
-                    ?: settings.preferredLyricsProvider.ifBlank { "BOUNZE! Lyrics Engine" }
+            val provLabel = remember(lyricsFetchStatus.lastProviderUsed, settings.preferredLyricsProvider) {
+                lyricsFetchStatus.lastProviderUsed?.label
+                    ?: settings.preferredLyricsProvider.takeIf { it.isNotBlank() && !it.equals("auto", ignoreCase = true) }
+                    ?: "BOUNZE! Lyrics"
             }
             Row(
                 modifier = Modifier

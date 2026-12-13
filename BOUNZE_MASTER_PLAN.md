@@ -4,7 +4,7 @@
 
 ### 0.1 Locked Feature Naming & Positioning
 Use these exact names consistently across every Kotlin file, XML string resource, widget, share link, website page, README, and Wiki entry. Never revert to legacy names or mix names across screens.
-- **App Name:** Bounze
+- **App Name:** BOUNZE!
 - **Release Target Version:** `v1.1.0` (reset from v3 back to clean semantic versioning)
 - **Package / Application ID:** `dev.minjeuuu.bounze` (unique reverse-domain application ID clearly differentiated from unrelated apps such as `com.bounc.music`, with clean legacy deep-link migration compatibility for `com.anmnso.bounze` and `bounze://`).
 - **Animated Periodic Recap (replaces Wrapped / Replay / Recap / BOUNZE! PULSE):** **Bounceback** (Weekly, Monthly, Quarterly, and Yearly animated story editions triggered automatically via an in-app popup on scheduled dates; never show a fixed yearly button inside everyday analytics).

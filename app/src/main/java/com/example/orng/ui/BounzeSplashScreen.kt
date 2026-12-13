@@ -13,7 +13,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,12 +24,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -56,22 +56,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun NeoBrutalWinkingMascot(
@@ -121,6 +118,11 @@ fun NeoBrutalVectorMusicNote(
     }
 }
 
+/**
+ * Editorial Neo-Brutalist Kinetic Splash:
+ * Fast (< 950 ms), tactile Swiss color-block wipe, peeking spinning LP sleeve with the
+ * minimal Acid Face emblem, and monumental baseline-clipped BOUNZE wordmark.
+ */
 @Composable
 fun BounzeSplashScreen(
     visible: Boolean,
@@ -130,503 +132,320 @@ fun BounzeSplashScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
-    val dropY = remember { Animatable(-240f) }
-    val squashX = remember { Animatable(1f) }
-    val squashY = remember { Animatable(1f) }
-    val impactRing = remember { Animatable(0f) }
-    val stickerPop = remember { Animatable(0f) }
-    val tapSpin = remember { Animatable(0f) }
-    val tapHop = remember { Animatable(0f) }
-    val progress = remember { Animatable(0f) }
-    var tapCount by remember { mutableIntStateOf(0) }
-    var phaseLabelIdx by remember { mutableIntStateOf(0) }
+    val shutterReveal = remember { Animatable(0f) }
+    val sleeveScale = remember { Animatable(0.76f) }
+    val discSlide = remember { Animatable(0f) }
+    val titleRise = remember { Animatable(1f) }
+    val barFill = remember { Animatable(0f) }
+    val winkProgress = remember { Animatable(0f) }
     var finishedOnce by remember { mutableStateOf(false) }
 
-    val letters = remember { listOf("B", "O", "U", "N", "Z", "E", "!") }
-    val letterTilesColors = remember {
-        listOf(
-            Color(0xFFFFFBF0),
-            Color(0xFFFF4D9E),
-            Color(0xFF7CD4FF),
-            Color(0xFFFFD84D),
-            Color(0xFFC7B8FF),
-            Color(0xFFFFFBF0),
-            Color(0xFF111111)
-        )
-    }
-    val letterScales = remember { List(letters.size) { Animatable(0f) } }
-    val letterDrops = remember { List(letters.size) { Animatable(-48f) } }
-    val letterTapJumps = remember { List(letters.size) { Animatable(0f) } }
-    val statusTags = remember {
-        listOf("SIDE A | 24-BIT", "SPINNING DECK", "LIVE LYRICS READY", "DROP THE BEAT")
-    }
-
-    val inf = rememberInfiniteTransition(label = "splash_kinetic_inf")
-    val marqueeShift by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Restart),
-        label = "splash_marquee"
-    )
-    val eqPhase by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(680, easing = LinearEasing), RepeatMode.Restart),
-        label = "splash_eq"
-    )
-    val vinylSpin by inf.animateFloat(
+    val inf = rememberInfiniteTransition(label = "bounze_splash_lp")
+    val discSpin by inf.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "splash_vinyl"
-    )
-    val bobWave by inf.animateFloat(
-        initialValue = -10f,
-        targetValue = 10f,
-        animationSpec = infiniteRepeatable(tween(960, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "splash_bob"
+        label = "bounze_splash_disc_spin"
     )
 
-    fun finishSplash() {
+    fun completeSplash() {
         if (!finishedOnce) {
             finishedOnce = true
             onFinished()
         }
     }
 
-    fun triggerMascotPop() {
-        tapCount++
-        runCatching { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
-        scope.launch {
-            launch {
-                tapHop.snapTo(0f)
-                tapHop.animateTo(-48f, spring(dampingRatio = 0.40f, stiffness = 620f))
-                tapHop.animateTo(0f, spring(dampingRatio = 0.48f, stiffness = 360f))
-            }
-            launch {
-                tapSpin.snapTo(0f)
-                tapSpin.animateTo(
-                    if (tapCount % 2 == 0) -360f else 360f,
-                    spring(dampingRatio = 0.56f, stiffness = 260f)
-                )
-            }
-        }
-    }
-
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
         finishedOnce = false
+        launch { shutterReveal.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
+        launch { sleeveScale.animateTo(1f, spring(dampingRatio = 0.54f, stiffness = Spring.StiffnessMedium)) }
         launch {
-            for (i in 1 until statusTags.size) {
-                delay(420L)
-                phaseLabelIdx = i
-            }
-        }
-        launch {
-            progress.animateTo(0.42f, tween(420, easing = FastOutSlowInEasing))
-            progress.animateTo(0.84f, tween(520, easing = FastOutSlowInEasing))
-            progress.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
-        }
-
-        dropY.animateTo(0f, tween(290, easing = FastOutSlowInEasing))
-        launch {
-            squashX.animateTo(1.28f, tween(75))
-            squashX.animateTo(0.86f, tween(100))
-            squashX.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMedium))
+            delay(90L)
+            discSlide.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 280f))
         }
         launch {
-            squashY.animateTo(0.72f, tween(75))
-            squashY.animateTo(1.18f, tween(100))
-            squashY.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMedium))
+            delay(130L)
+            titleRise.animateTo(0f, spring(dampingRatio = 0.66f, stiffness = 360f))
         }
         launch {
-            impactRing.snapTo(0.05f)
-            impactRing.animateTo(1f, tween(560, easing = FastOutSlowInEasing))
+            delay(220L)
+            winkProgress.animateTo(1f, tween(140, easing = FastOutSlowInEasing))
         }
         launch {
-            stickerPop.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 320f))
+            barFill.animateTo(1f, tween(780, easing = FastOutSlowInEasing))
         }
-
-        letterScales.forEachIndexed { idx, anim ->
-            launch {
-                delay(idx * 48L)
-                launch { anim.animateTo(1f, spring(dampingRatio = 0.44f, stiffness = 460f)) }
-                launch { letterDrops[idx].animateTo(0f, spring(dampingRatio = 0.46f, stiffness = 420f)) }
-            }
-        }
-
-        delay(1480L)
-        finishSplash()
+        delay(920L)
+        completeSplash()
     }
 
-    val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val isTablet = screenW >= 720
-    val tileSize = when {
-        isTablet -> 54.dp
-        screenW < 385 -> 38.dp
-        else -> 44.dp
-    }
+    val screenW = LocalConfiguration.current.screenWidthDp
+    val isTablet = screenW >= 700
+    val sleeveSize = if (isTablet) 168.dp else 138.dp
 
     AnimatedVisibility(
         visible = visible,
-        exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { -it / 6 } +
-            scaleOut(targetScale = 1.06f, animationSpec = tween(240)) +
-            fadeOut(tween(220))
+        exit = slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { -it / 5 } + fadeOut(tween(200))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFCCFF00))
+                .background(Color(0xFF0E1016))
                 .clipToBounds()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    runCatching { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+                    completeSplash()
+                }
         ) {
+            // Swiss editorial dot-grid + bold Acid-Lime architectural color-block shutter
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val ink = Color(0xFF111111)
-                val step = 28.dp.toPx()
-                var y = step * 0.5f
-                var row = 0
-                while (y < size.height) {
-                    var x = if (row % 2 == 0) step * 0.5f else step
-                    while (x < size.width) {
-                        drawCircle(ink.copy(alpha = 0.09f), 2.1.dp.toPx(), Offset(x, y))
+                val w = size.width
+                val h = size.height
+                val reveal = shutterReveal.value
+
+                // Top color-block band sweeping smoothly from left
+                drawRect(
+                    color = Color(0xFFCCFF00),
+                    topLeft = Offset(0f, 0f),
+                    size = Size(w * reveal, h * 0.56f)
+                )
+                // Crisp structural divider seam
+                drawLine(
+                    color = Color(0xFF111111),
+                    start = Offset(0f, h * 0.56f),
+                    end = Offset(w * reveal, h * 0.56f),
+                    strokeWidth = 3.5.dp.toPx()
+                )
+                // Subtle tactile architectural grid dots
+                val step = 26.dp.toPx()
+                var y = step
+                while (y < h) {
+                    var x = step
+                    while (x < w) {
+                        val onLime = y < h * 0.56f
+                        drawCircle(
+                            color = if (onLime) Color(0x16111111) else Color(0x12FFFFFF),
+                            radius = 1.6.dp.toPx(),
+                            center = Offset(x, y)
+                        )
                         x += step
                     }
                     y += step
-                    row++
                 }
-
-                val cx = size.width * 0.5f
-                val cy = size.height * 0.41f
-                if (impactRing.value > 0.01f) {
-                    val r1 = (72.dp.toPx() + 190.dp.toPx() * impactRing.value)
-                    val a1 = (1f - impactRing.value).coerceIn(0f, 1f)
-                    drawCircle(ink.copy(alpha = a1 * 0.55f), r1, Offset(cx, cy), style = Stroke(4.dp.toPx()))
-                    val r2 = (44.dp.toPx() + 130.dp.toPx() * impactRing.value)
-                    drawCircle(Color(0xFFFF4D9E).copy(alpha = a1 * 0.65f), r2, Offset(cx, cy), style = Stroke(3.dp.toPx()))
-                }
-
-                val rays = 16
-                val rayIn = 78.dp.toPx() * stickerPop.value
-                val rayOut = 158.dp.toPx() * stickerPop.value
-                for (i in 0 until rays) {
-                    val ang = (i * (360f / rays) + vinylSpin * 0.25f) * (PI / 180.0)
-                    val p1 = Offset(cx + (cos(ang) * rayIn).toFloat(), cy + (sin(ang) * rayIn).toFloat())
-                    val p2 = Offset(cx + (cos(ang) * rayOut).toFloat(), cy + (sin(ang) * rayOut).toFloat())
-                    drawLine(
-                        color = if (i % 2 == 0) ink.copy(alpha = 0.20f) else Color(0xFFFFFBF0).copy(alpha = 0.72f),
-                        start = p1,
-                        end = p2,
-                        strokeWidth = if (i % 2 == 0) 2.6.dp.toPx() else 4.2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                }
-
-                val sPop = stickerPop.value.coerceAtLeast(0.01f)
-                drawSplashStar(Offset(size.width * 0.14f, size.height * 0.20f + bobWave), 28.dp.toPx() * sPop, vinylSpin * 0.6f, Color(0xFFFF4D9E), ink)
-                drawSplashVinyl(Offset(size.width * 0.85f, size.height * 0.22f - bobWave), 30.dp.toPx() * sPop, vinylSpin, Color(0xFF7CD4FF), ink)
-                drawSplashBolt(Offset(size.width * 0.13f, size.height * 0.73f - bobWave), 25.dp.toPx() * sPop, -14f + bobWave * 0.8f, Color(0xFFFFD84D), ink)
-                drawSplashStar(Offset(size.width * 0.86f, size.height * 0.72f + bobWave), 26.dp.toPx() * sPop, -vinylSpin * 0.5f, Color(0xFFC7B8FF), ink)
             }
 
-            SplashTapeRibbon(
-                text = "LOSSLESS STUDIO  /  KARAOKE DSP  /  LIVE LYRICS  /  PARTY JAM  /  36 WIDGETS  /  ",
-                bgColor = Color(0xFF111111),
-                textColor = Color(0xFFCCFF00),
-                rotationDeg = -3.8f,
-                shift = marqueeShift,
+            // Top editorial edition metadata bar
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 56.dp)
-            )
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF111111))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "HI-RES AUDIO",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.2.sp,
+                            fontSize = 10.sp
+                        ),
+                        color = Color(0xFFCCFF00)
+                    )
+                }
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp,
+                        fontSize = 10.5.sp
+                    ),
+                    color = Color(0xFF111111)
+                )
+            }
 
+            // Centerpiece: Tactile Vinyl Sleeve with Peeking Spinning LP + Minimal Acid Face Mark
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(if (isTablet) 198.dp else 166.dp)
+                        .width(sleeveSize + (if (isTablet) 70.dp else 56.dp))
+                        .height(sleeveSize + 10.dp)
                         .graphicsLayer {
-                            translationY = dropY.value + tapHop.value + bobWave * 0.55f
-                            scaleX = squashX.value
-                            scaleY = squashY.value
-                            rotationZ = tapSpin.value
-                        }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { triggerMascotPop() }
-                        ),
-                    contentAlignment = Alignment.Center
+                            scaleX = sleeveScale.value
+                            scaleY = sleeveScale.value
+                        },
+                    contentAlignment = Alignment.CenterStart
                 ) {
+                    // Spinning matte black LP disc peeking cleanly from the right of the sleeve
+                    Canvas(
+                        modifier = Modifier
+                            .size(sleeveSize - 8.dp)
+                            .align(Alignment.CenterStart)
+                            .graphicsLayer {
+                                translationX = (if (isTablet) 66.dp else 52.dp).toPx() * discSlide.value
+                            }
+                    ) {
+                        val r = size.minDimension * 0.5f
+                        val c = Offset(r, r)
+                        rotate(discSpin, pivot = c) {
+                            drawCircle(Color(0xFF111111), r, c)
+                            drawCircle(Color(0xFF1D202C), r * 0.94f, c)
+                            drawCircle(Color(0x28FFFFFF), r * 0.78f, c, style = Stroke(1.2.dp.toPx()))
+                            drawCircle(Color(0x20FFFFFF), r * 0.60f, c, style = Stroke(1.2.dp.toPx()))
+                            drawCircle(Color(0xFFFF4D9E), r * 0.36f, c)
+                            drawCircle(Color(0xFF111111), r * 0.36f, c, style = Stroke(2.4.dp.toPx()))
+                            drawCircle(Color(0xFF0E1016), r * 0.11f, c)
+                        }
+                    }
+
+                    // Hard offset shadow behind record sleeve
                     Box(
                         modifier = Modifier
-                            .size(if (isTablet) 172.dp else 144.dp)
-                            .offset(x = 6.dp, y = 6.dp)
-                            .clip(CircleShape)
+                            .size(sleeveSize)
+                            .offset(x = 7.dp, y = 7.dp)
+                            .clip(RoundedCornerShape(22.dp))
                             .background(Color(0xFF111111))
                     )
+
+                    // Crisp Square Vinyl Sleeve featuring the redesigned minimal winking Acid Face
                     Box(
                         modifier = Modifier
-                            .size(if (isTablet) 172.dp else 144.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFFFFBF0))
-                            .border(3.4.dp, Color(0xFF111111), CircleShape),
+                            .size(sleeveSize)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color(0xFFFAF8F2))
+                            .border(3.2.dp, Color(0xFF111111), RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        BounzeMascotCanvas(
-                            mood = if (tapCount % 2 == 1) BounzyMood.EXCITED_JUMP else BounzyMood.UPBEAT_PARTY_JUMP,
-                            accentColor = Color(0xFFCCFF00),
-                            secondaryColor = Color(0xFFFF4D9E),
-                            stableBodyColor = true,
-                            beatPulse = ((sin(eqPhase) + 1f) * 0.5f),
-                            modifier = Modifier.size(if (isTablet) 144.dp else 120.dp)
-                        )
-                    }
-                }
+                        Canvas(modifier = Modifier.fillMaxSize().padding(18.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val ink = Color(0xFF111111)
+                            val strokeW = (w * 0.085f).coerceAtLeast(5.dp.toPx())
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(if (isTablet) 8.dp else 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    letters.forEachIndexed { idx, ch ->
-                        val tilt = if (idx % 2 == 0) -3.5f else 3.5f
-                        val tileBg = letterTilesColors[idx % letterTilesColors.size]
-                        val tileInk = if (tileBg == Color(0xFF111111)) Color(0xFFCCFF00) else Color(0xFF111111)
-                        Box(
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = letterScales[idx].value
-                                    scaleY = letterScales[idx].value
-                                    translationY = letterDrops[idx].value + letterTapJumps[idx].value
-                                    rotationZ = tilt
-                                }
-                                .padding(end = 3.dp, bottom = 3.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    scope.launch {
-                                        letterTapJumps[idx].snapTo(0f)
-                                        letterTapJumps[idx].animateTo(-20f, spring(dampingRatio = 0.42f, stiffness = 620f))
-                                        letterTapJumps[idx].animateTo(0f, spring(dampingRatio = 0.52f, stiffness = 380f))
-                                    }
-                                }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(tileSize)
-                                    .offset(x = 3.5.dp, y = 3.5.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF111111))
+                            // Clean vertical capsule left eye
+                            val eyeW = w * 0.16f
+                            val eyeH = h * 0.27f
+                            drawRoundRect(
+                                color = ink,
+                                topLeft = Offset(w * 0.22f, h * 0.24f),
+                                size = Size(eyeW, eyeH),
+                                cornerRadius = CornerRadius(eyeW * 0.5f, eyeW * 0.5f)
                             )
-                            Box(
-                                modifier = Modifier
-                                    .size(tileSize)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tileBg)
-                                    .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(12.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = ch,
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = if (isTablet) 28.sp else 23.sp
-                                    ),
-                                    color = tileInk
-                                )
+                            drawCircle(
+                                color = Color.White,
+                                radius = eyeW * 0.22f,
+                                center = Offset(w * 0.28f, h * 0.32f)
+                            )
+
+                            // Animated right eye transitioning into crisp playful wink arc
+                            val winkPath = Path().apply {
+                                val lift = h * 0.12f * winkProgress.value
+                                moveTo(w * 0.58f, h * 0.39f)
+                                quadraticTo(w * 0.70f, h * 0.39f - lift, w * 0.82f, h * 0.39f)
                             }
+                            drawPath(
+                                path = winkPath,
+                                color = ink,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+
+                            // Crisp confident curved smile
+                            val smilePath = Path().apply {
+                                moveTo(w * 0.27f, h * 0.64f)
+                                quadraticTo(w * 0.50f, h * 0.84f, w * 0.73f, h * 0.64f)
+                            }
+                            drawPath(
+                                path = smilePath,
+                                color = ink,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(34.dp))
 
-                Box(modifier = Modifier.rotate(-1.5f).padding(end = 3.dp, bottom = 3.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .offset(x = 3.dp, y = 3.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF111111))
+                // Monumental baseline-clipped BOUNZE editorial wordmark
+                Box(modifier = Modifier.clipToBounds()) {
+                    Text(
+                        text = "BOUNZE!",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontFamily = tokens.displayFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = if (isTablet) 64.sp else 52.sp,
+                            letterSpacing = (-1.6).sp
+                        ),
+                        color = Color(0xFFFAF8F2),
+                        modifier = Modifier.graphicsLayer {
+                            translationY = titleRise.value * 72f
+                            alpha = (1f - titleRise.value * 0.85f).coerceIn(0f, 1f)
+                        }
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFFFFBF0))
-                            .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = statusTags[phaseLabelIdx],
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.4.sp
-                            ),
-                            color = Color(0xFF111111)
-                        )
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.height(40.dp)
-                ) {
-                    val eqColors = listOf(Color(0xFFFF4D9E), Color(0xFF7CD4FF), Color(0xFFFFD84D), Color(0xFFFFFBF0))
-                    for (i in 0 until 12) {
-                        val hFrac = ((sin(eqPhase + i * 0.62f) + 1f) * 0.5f).coerceIn(0.22f, 1f)
-                        Box(
-                            modifier = Modifier
-                                .width(11.dp)
-                                .height((10f + 28f * hFrac).dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(eqColors[i % eqColors.size])
-                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(4.dp))
-                        )
+                Text(
+                    text = "PLAY  |  SYNC  |  COLLECT",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 3.sp,
+                        fontSize = 11.sp
+                    ),
+                    color = Color(0xFFCCFF00),
+                    modifier = Modifier.graphicsLayer {
+                        alpha = (1f - titleRise.value).coerceIn(0f, 1f)
                     }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.74f)
-                        .height(18.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .offset(x = 3.5.dp, y = 3.5.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF111111))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFFFBF0))
-                            .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                            .padding(3.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress.value.coerceIn(0.06f, 1f))
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFFFF4D9E))
-                        )
-                    }
-                }
+                )
             }
 
-            SplashTapeRibbon(
-                text = "PLAY LOUD  /  SING ALONG  /  SYNC TOGETHER  /  SPIN VINYL  /  COLLECT ALBUMS  /  ",
-                bgColor = Color(0xFFFF4D9E),
-                textColor = Color(0xFFFFFBF0),
-                rotationDeg = 3.2f,
-                shift = 1f - marqueeShift,
+            // Minimal razor-crisp hairline loader docked at bottom
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 52.dp)
-            )
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 36.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFF1C202B))
+                        .border(1.6.dp, Color(0xFFCCFF00).copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(barFill.value.coerceIn(0.04f, 1f))
+                            .fillMaxHeight()
+                            .background(Color(0xFFCCFF00))
+                    )
+                }
+            }
         }
     }
 }
-
-@Composable
-private fun SplashTapeRibbon(
-    text: String,
-    bgColor: Color,
-    textColor: Color,
-    rotationDeg: Float,
-    shift: Float,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalOrngTokens.current
-    val repeated = remember(text) { text.repeat(5) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth(1.26f)
-            .rotate(rotationDeg)
-            .background(bgColor)
-            .border(2.4.dp, Color(0xFF111111))
-            .padding(vertical = 7.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = repeated,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = tokens.monoFont,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.6.sp
-            ),
-            color = textColor,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.graphicsLayer { translationX = -(shift * 340f) }
-        )
-    }
-}
-
-private fun DrawScope.drawSplashStar(center: Offset, radius: Float, angleDeg: Float, fill: Color, ink: Color) {
-    rotate(degrees = angleDeg, pivot = center) {
-        val p = Path()
-        for (i in 0 until 16) {
-            val r = if (i % 2 == 0) radius else radius * 0.46f
-            val a = i * PI / 8.0
-            val x = center.x + (cos(a) * r).toFloat()
-            val y = center.y + (sin(a) * r).toFloat()
-            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-        }
-        p.close()
-        drawPath(p, fill)
-        drawPath(p, ink, style = Stroke(2.6.dp.toPx(), join = StrokeJoin.Round))
-    }
-}
-
-private fun DrawScope.drawSplashVinyl(center: Offset, radius: Float, angleDeg: Float, fill: Color, ink: Color) {
-    rotate(degrees = angleDeg, pivot = center) {
-        drawCircle(ink, radius, center + Offset(3.5.dp.toPx(), 3.5.dp.toPx()))
-        drawCircle(ink, radius, center)
-        drawCircle(fill, radius * 0.44f, center)
-        drawCircle(ink, radius * 0.14f, center)
-        drawArc(
-            Color(0xFFFFFBF0).copy(alpha = 0.55f),
-            20f,
-            55f,
-            false,
-            Offset(center.x - radius * 0.74f, center.y - radius * 0.74f),
-            Size(radius * 1.48f, radius * 1.48f),
-            style = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
-        )
-    }
-}
-
-private fun DrawScope.drawSplashBolt(center: Offset, radius: Float, angleDeg: Float, fill: Color, ink: Color) {
-    rotate(degrees = angleDeg, pivot = center) {
-        val p = Path().apply {
-            moveTo(center.x + radius * 0.14f, center.y - radius)
-            lineTo(center.x - radius * 0.50f, center.y + radius * 0.08f)
-            lineTo(center.x + radius * 0.04f, center.y + radius * 0.08f)
-            lineTo(center.x - radius * 0.18f, center.y + radius)
-            lineTo(center.x + radius * 0.50f, center.y - radius * 0.10f)
-            lineTo(center.x - radius * 0.04f, center.y - radius * 0.10f)
-            close()
-        }
-        drawPath(p, fill)
-        drawPath(p, ink, style = Stroke(2.6.dp.toPx(), join = StrokeJoin.Round))
-    }
-}
-
 
 @Composable
 fun BounzeCreatorSignatureCard(modifier: Modifier = Modifier) {
@@ -663,7 +482,7 @@ fun BounzeCreatorSignatureCard(modifier: Modifier = Modifier) {
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "MADE BY MATTHEW CORPUZ",
+                    text = "MATTHEW CORPUZ",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = tokens.displayFont,
                         fontWeight = FontWeight.Black,
@@ -672,7 +491,7 @@ fun BounzeCreatorSignatureCard(modifier: Modifier = Modifier) {
                     color = Color(0xFF111111)
                 )
                 Text(
-                    text = "BOUNZE! STUDIO",
+                    text = "BOUNZE! AUDIO STUDIO",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Bold

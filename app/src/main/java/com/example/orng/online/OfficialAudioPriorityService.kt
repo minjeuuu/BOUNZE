@@ -253,12 +253,17 @@ object OfficialAudioPriorityService {
             enriched?.label?.takeIf { it.isNotBlank() }?.let { add("Label: $it") }
         }.joinToString(" | ")
 
+        val chosenAlbumNonGeneric = officialAudioItem.album.takeIf { alb ->
+            alb.isNotBlank() && alb.lowercase(Locale.US) !in setOf("youtube music", "official audio", "youtube stream", "video")
+        }
+        val chosenArt = officialAudioItem.thumbnailUrl.takeIf { it.startsWith("http") }
+
         TrackEntity(
             id = "yt_${officialAudioItem.videoId}",
             uriString = audioUrl,
-            title = enriched?.title?.ifBlank { resolvedStreams.title } ?: resolvedStreams.title.ifBlank { officialAudioItem.title },
-            artist = enriched?.artist?.ifBlank { resolvedStreams.artist } ?: resolvedStreams.artist.ifBlank { officialAudioItem.artist },
-            album = enriched?.album?.ifBlank { officialAudioItem.album } ?: officialAudioItem.album.ifBlank { "Official Audio" },
+            title = officialAudioItem.title.ifBlank { enriched?.title.orEmpty().ifBlank { resolvedStreams.title } },
+            artist = officialAudioItem.artist.replace(Regex("""\s*-\s*Topic$""", RegexOption.IGNORE_CASE), "").trim().ifBlank { enriched?.artist.orEmpty().ifBlank { resolvedStreams.artist } },
+            album = chosenAlbumNonGeneric ?: enriched?.album?.ifBlank { "Official Audio" } ?: "Official Audio",
             genre = enriched?.genre?.ifBlank { "Official Audio" } ?: "Official Audio",
             year = enriched?.year?.takeIf { it in 1900..2030 } ?: 0,
             durationMs = (resolvedStreams.durationSec.takeIf { it > 0L } ?: officialAudioItem.durationSec).coerceAtLeast(1L) * 1000L,
@@ -267,8 +272,8 @@ object OfficialAudioPriorityService {
             bitDepth = 24,
             bitrateKbps = 256,
             bpm = enriched?.bpm?.takeIf { it in 55..220 } ?: 0,
-            artUri = enriched?.artworkUrl?.takeIf { it.startsWith("http") }
-                ?: resolvedStreams.thumbnailUrl.ifBlank { officialAudioItem.thumbnailUrl },
+            artUri = chosenArt ?: enriched?.artworkUrl?.takeIf { it.startsWith("http") }
+                ?: resolvedStreams.thumbnailUrl,
             linerNotes = linerNotes,
             folderLabel = "Official Stream"
         )
