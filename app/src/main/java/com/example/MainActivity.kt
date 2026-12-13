@@ -500,10 +500,23 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Persist uncaught runtime stack traces locally for instant on-device crash diagnosis
+        // Persist uncaught runtime stack traces locally & track crash-loop safe mode (2 crashes within 10s)
+        val bootNowMs = System.currentTimeMillis()
+        val safePrefs = getSharedPreferences("bounze_safe_mode", MODE_PRIVATE)
+        val lastCrashMs = safePrefs.getLong("last_crash_ms", 0L)
+        val recentCrashes = safePrefs.getInt("recent_crash_count", 0)
+        if (recentCrashes >= 2 && (bootNowMs - lastCrashMs) < 30_000L) {
+            safePrefs.edit().putBoolean("safe_mode_active", true).putInt("recent_crash_count", 0).apply()
+        } else if ((bootNowMs - lastCrashMs) > 15_000L && recentCrashes > 0) {
+            safePrefs.edit().putInt("recent_crash_count", 0).putBoolean("safe_mode_active", false).apply()
+        }
         val prevCrashHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
+                val nowErr = System.currentTimeMillis()
+                val prevErr = safePrefs.getLong("last_crash_ms", 0L)
+                val nextCnt = if ((nowErr - prevErr) <= 10_000L) safePrefs.getInt("recent_crash_count", 0) + 1 else 1
+                safePrefs.edit().putLong("last_crash_ms", nowErr).putInt("recent_crash_count", nextCnt).apply()
                 val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
                 val report = buildString {
                     append("TIME: ").append(stamp).append('\n')
@@ -513,6 +526,9 @@ class MainActivity : ComponentActivity() {
                 File(filesDir, "last_crash.txt").writeText(report)
             }
             prevCrashHandler?.uncaughtException(thread, throwable)
+        }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.example.orng.audio.BounzeGlobalEqualizerEngine.initialize(applicationContext) }
         }
         enableEdgeToEdge()
         syncDeviceVolumeFromSystem()

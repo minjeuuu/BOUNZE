@@ -404,7 +404,7 @@ fun BounzeAudiophileProLabDialog(
     val isLandscapeTablet = cfg.screenWidthDp >= 720 && cfg.screenWidthDp > cfg.screenHeightDp
 
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS", "ABX & HEAR", "AI PACKS")
+    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS", "ABX & HEAR", "AI PACKS", "GLOBAL EQ")
     val labScope = rememberCoroutineScope()
 
     var eqQuery by remember { mutableStateOf("") }
@@ -436,6 +436,7 @@ fun BounzeAudiophileProLabDialog(
     val stemState by BounzeAudiophileEngine.stemMix.collectAsState()
     val abLoop by BounzeAudiophileEngine.abLoop.collectAsState()
     val dspState by BounzeAudiophileEngine.dspState.collectAsState()
+    val globalEqState by com.example.orng.audio.BounzeGlobalEqualizerEngine.state.collectAsState()
     val audioTel by AudioAnalysisBus.telemetry.collectAsState()
 
     val theory = remember(track?.id, positionMs / 1000L, audioTel.overallEnergy) {
@@ -461,10 +462,9 @@ fun BounzeAudiophileProLabDialog(
             ) {
             BrutalModalTopHeader(
                 title = "AUDIOPHILE PRO LAB",
-                subtitle = "AUTOEQ | 4-STEM | HAPTICS | ABX | AI PACKS",
+                subtitle = "AUTOEQ | 4-STEM | HAPTICS | ABX | PACKS | GLOBAL EQ",
                 headerBg = Color(0xFF7CD4FF),
-                onClose = onDismiss,
-                mascotMood = BounzyMood.DJ_SCRATCH
+                onClose = onDismiss
             )
             Column(
                 modifier = Modifier
@@ -1075,7 +1075,8 @@ fun BounzeAudiophileProLabDialog(
                                     NeoLabBtn(
                                         label = "$target TRIALS",
                                         bg = if (abxTargetTrials == target) Color(0xFFCCFF00) else tokens.palette.surface2,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
+                                        textColor = if (abxTargetTrials == target) Color(0xFF111111) else tokens.palette.ink
                                     ) {
                                         abxTargetTrials = target
                                         abxCompleted = 0
@@ -1089,7 +1090,8 @@ fun BounzeAudiophileProLabDialog(
                                     NeoLabBtn(
                                         label = lbl,
                                         bg = if (abxActiveSlot == slot) Color(0xFF7CD4FF) else tokens.palette.surface2,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
+                                        textColor = if (abxActiveSlot == slot) Color(0xFF111111) else tokens.palette.ink
                                     ) {
                                         abxActiveSlot = slot
                                         val applyB = (slot == "B") || (slot == "X" && abxSecretIsB)
@@ -1133,8 +1135,8 @@ fun BounzeAudiophileProLabDialog(
                             val freqHz = sweepFreqs[sweepIdx]
                             val currentCurve = if (sweepEar == "LEFT") leftThresholds else rightThresholds
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                NeoLabBtn("LEFT EAR", if (sweepEar == "LEFT") Color(0xFFCCFF00) else tokens.palette.surface2, Modifier.weight(1f)) { sweepEar = "LEFT" }
-                                NeoLabBtn("RIGHT EAR", if (sweepEar == "RIGHT") Color(0xFF7CD4FF) else tokens.palette.surface2, Modifier.weight(1f)) { sweepEar = "RIGHT" }
+                                NeoLabBtn("LEFT EAR", if (sweepEar == "LEFT") Color(0xFFCCFF00) else tokens.palette.surface2, Modifier.weight(1f), if (sweepEar == "LEFT") Color(0xFF111111) else tokens.palette.ink) { sweepEar = "LEFT" }
+                                NeoLabBtn("RIGHT EAR", if (sweepEar == "RIGHT") Color(0xFF7CD4FF) else tokens.palette.surface2, Modifier.weight(1f), if (sweepEar == "RIGHT") Color(0xFF111111) else tokens.palette.ink) { sweepEar = "RIGHT" }
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 sweepFreqs.forEachIndexed { idx, hz ->
@@ -1316,6 +1318,149 @@ fun BounzeAudiophileProLabDialog(
                                                 BounzeAiPackManager.startDownload(context, pack.id)
                                                 onShowToast("Downloading ${pack.title}")
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    // Tab 5: Standalone Global Equalizer Mode + Live Bauer Crossfeed + Analog Warmth + Beat-Matched Crossfade
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        item {
+                            LabSectionCard(
+                                title = "STANDALONE GLOBAL EQUALIZER",
+                                bg = if (globalEqState.enabled) Color(0xFFCCFF00) else tokens.palette.surface
+                            ) {
+                                Text(
+                                    text = "Attach BOUNZE! 10-band Parametric EQ, DVC preamp, limiter, and AutoEQ device curves onto external music & video apps.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (globalEqState.enabled) Color(0xFF111111) else tokens.palette.inkMuted
+                                )
+                                Text(
+                                    text = "OUTPUT: ${globalEqState.activeOutputDevice} | ACTIVE EXTERNAL SESSIONS: ${globalEqState.activeSessions.size}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Black
+                                    ),
+                                    color = if (globalEqState.enabled) Color(0xFF111111) else tokens.palette.ink
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    NeoLabBtn(
+                                        label = if (globalEqState.enabled) "GLOBAL EQ ACTIVE" else "ENABLE GLOBAL EQ",
+                                        bg = if (globalEqState.enabled) Color(0xFF111111) else Color(0xFFCCFF00),
+                                        modifier = Modifier.weight(1f),
+                                        textColor = if (globalEqState.enabled) Color(0xFFCCFF00) else Color(0xFF111111)
+                                    ) {
+                                        val next = !globalEqState.enabled
+                                        com.example.orng.audio.BounzeGlobalEqualizerEngine.setEnabled(context, next)
+                                        onShowToast(if (next) "Standalone Global Equalizer enabled" else "Standalone Global Equalizer off")
+                                    }
+                                    NeoLabBtn(
+                                        label = "SYNC AUTOEQ",
+                                        bg = Color(0xFF7CD4FF),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        val prof = BounzeAudiophileEngine.allAutoEqProfiles()
+                                            .firstOrNull { it.id == dspState.activeAutoEqId }
+                                            ?: BounzeAudiophileEngine.builtInAutoEqProfiles.first()
+                                        val projected = BounzeAudiophileEngine.projectAutoEqTo10Bands(prof)
+                                        com.example.orng.audio.BounzeGlobalEqualizerEngine.updateCurve(
+                                            context = context,
+                                            preampDb = prof.preampDb,
+                                            bandsDb = projected
+                                        )
+                                        onShowToast("Synced ${prof.modelName} curve to Global EQ")
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            LabSectionCard(title = "64-BIT BAUER CROSSFEED & ANALOG WARMTH", bg = tokens.palette.surface) {
+                                Text(
+                                    text = "Bauer Crossfeed: ${(dspState.bauerCrossfeed * 100f).roundToInt()}% (Natural 700 Hz headphone speaker blend)",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                    color = tokens.palette.ink
+                                )
+                                Slider(
+                                    value = dspState.bauerCrossfeed,
+                                    onValueChange = { v -> BounzeAudiophileEngine.updateDspState { it.copy(bauerCrossfeed = v) } },
+                                    valueRange = 0f..1f,
+                                    colors = SliderDefaults.colors(thumbColor = Color(0xFFCCFF00), activeTrackColor = Color(0xFFCCFF00))
+                                )
+                                Text(
+                                    text = "Analog Tube Warmth: ${(dspState.analogWarmth * 100f).roundToInt()}% (Harmonic soft saturation)",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                    color = tokens.palette.ink
+                                )
+                                Slider(
+                                    value = dspState.analogWarmth,
+                                    onValueChange = { v -> BounzeAudiophileEngine.updateDspState { it.copy(analogWarmth = v) } },
+                                    valueRange = 0f..1f,
+                                    colors = SliderDefaults.colors(thumbColor = Color(0xFFFF9DE2), activeTrackColor = Color(0xFFFF9DE2))
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    com.example.orng.audio.CrossfadeCurve.entries.forEach { curve ->
+                                        val active = dspState.crossfadeCurve == curve
+                                        NeoLabBtn(
+                                            label = curve.label.uppercase(Locale.US),
+                                            bg = if (active) Color(0xFFFFD84D) else tokens.palette.surface2,
+                                            modifier = Modifier.weight(1f),
+                                            textColor = if (active) Color(0xFF111111) else tokens.palette.ink
+                                        ) {
+                                            BounzeAudiophileEngine.updateDspState { it.copy(crossfadeCurve = curve, beatMatchedAutomix = true) }
+                                            onShowToast("Crossfade curve: ${curve.label}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            LabSectionCard(title = "KNOWN PLAYERS WHITELIST", bg = tokens.palette.surface) {
+                                val knownApps = listOf(
+                                    "com.spotify.music" to "Spotify",
+                                    "com.google.android.apps.youtube.music" to "YT Music",
+                                    "com.google.android.youtube" to "YouTube",
+                                    "com.apple.android.music" to "Apple Music",
+                                    "com.aspiro.tidal" to "TIDAL",
+                                    "deezer.android.app" to "Deezer",
+                                    "com.qobuz.music" to "Qobuz",
+                                    "com.soundcloud.android" to "SoundCloud",
+                                    "com.bandcamp.android" to "Bandcamp",
+                                    "org.videolan.vlc" to "VLC"
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    knownApps.forEach { (pkg, appLabel) ->
+                                        val isAllowed = pkg in globalEqState.allowedPackages && pkg !in globalEqState.blockedPackages
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(if (isAllowed) Color(0xFFCCFF00) else tokens.palette.surface2)
+                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                                                .clickable {
+                                                    com.example.orng.audio.BounzeGlobalEqualizerEngine.setPackageAllowed(context, pkg, !isAllowed)
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = appLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 10.sp
+                                                ),
+                                                color = if (isAllowed) Color(0xFF111111) else tokens.palette.ink
+                                            )
                                         }
                                     }
                                 }
