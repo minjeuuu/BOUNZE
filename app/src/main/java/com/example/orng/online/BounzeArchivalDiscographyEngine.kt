@@ -220,10 +220,10 @@ object BounzeArchivalDiscographyEngine {
             }.take(160)
 
             ArchivalDiscographyBundle(
-                albums = allAlbums,
-                singlesAndEps = allSingles,
+                albums = ArtistIdentityGuard.filterHomonymousReleases(releases = allAlbums, artistName = artistName, titleOf = { it.title }, typeOf = { it.releaseType }, artistNameOf = { it.artist }, yearOf = { it.year }),
+                singlesAndEps = ArtistIdentityGuard.filterHomonymousReleases(releases = allSingles, artistName = artistName, titleOf = { it.title }, typeOf = { it.releaseType }, artistNameOf = { it.artist }, yearOf = { it.year }),
                 archivalAndCompilations = allArchival,
-                unreleasedTracks = allExtraTracks,
+                unreleasedTracks = ArtistIdentityGuard.filterHomonymousReleases(releases = allExtraTracks, artistName = artistName, titleOf = { it.title }, artistNameOf = { it.artist }),
                 verifiedAliases = mbAliases + setOf(normalize(cleanArtist)),
                 sourceBadges = badges
             )

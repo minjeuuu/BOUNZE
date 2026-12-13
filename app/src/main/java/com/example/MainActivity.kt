@@ -3653,7 +3653,7 @@ private fun RetroMuseCapsuleDock(
                             tint = fgCol,
                             modifier = Modifier.size(20.dp)
                         )
-                        if (selected) {
+                        if (false) {
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = dest.label,
