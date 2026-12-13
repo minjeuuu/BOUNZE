@@ -789,7 +789,7 @@ fun BounzeTurntableSkinUpgrade(
     playbackSpeed: Float,
     positionMs: Long,
     durationMs: Long,
-    envelope: SkinAudioEnvelope,
+    envelope: Any? = null,
     reducedMotion: Boolean,
     activeLyricLine: String = "",
     onTogglePlay: () -> Unit,
