@@ -3,9 +3,9 @@
     <!-- ===================================================================== -->
     <!-- CORE APP IDENTITY                                                     -->
     <!-- ===================================================================== -->
-    <string name="app_name">BOUNZE!</string>
+    <string name="app_name">Bounze</string>
     <string name="app_tagline">Hi-Res Audio, Live Streams &amp; Voice-Synced Lyrics</string>
-    <string name="app_version_label">BOUNZE! Audio Studio</string>
+    <string name="app_version_label">Bounze Audio Studio</string>
 
     <!-- ===================================================================== -->
     <!-- CLOUD & AUTHENTICATION CONFIG (NON-TRANSLATABLE)                      -->
@@ -50,7 +50,7 @@
     <!-- ===================================================================== -->
     <!-- PLAYBACK & MEDIA NOTIFICATION CHANNELS                                -->
     <!-- ===================================================================== -->
-    <string name="notification_channel_playback_name">BOUNZE! Playback</string>
+    <string name="notification_channel_playback_name">Bounze Playback</string>
     <string name="notification_channel_playback_desc">Active music, radio, and video stream controls</string>
     <string name="notification_channel_downloads_name">Offline Downloads</string>
     <string name="notification_channel_downloads_desc">Progress for offline audio and video downloads</string>
@@ -63,8 +63,8 @@
     <string name="playback_repeat">Repeat</string>
     <string name="playback_mute">Mute</string>
     <string name="playback_unmute">Unmute</string>
-    <string name="playback_buffering">Buffering stream…</string>
-    <string name="playback_loading">Loading stream…</string>
+    <string name="playback_buffering">Buffering stream...</string>
+    <string name="playback_loading">Loading stream...</string>
     <string name="playback_error_generic">Playback interrupted. Tap Reload.</string>
     <string name="playback_audio_only">Audio Only</string>
     <string name="playback_watch_video">Watch Video</string>
@@ -73,12 +73,12 @@
     <!-- ===================================================================== -->
     <!-- BOUNZE! SONG DETECTOR (SHAZAM-LIKE RECOGNITION)                       -->
     <!-- ===================================================================== -->
-    <string name="detector_title">BOUNZE! Song Detector</string>
+    <string name="detector_title">Bounze Song Detector</string>
     <string name="detector_ready">Ready to listen</string>
-    <string name="detector_listening">Listening to audio…</string>
-    <string name="detector_fingerprinting">Extracting spectral landmarks…</string>
-    <string name="detector_matching">Identifying exact song…</string>
-    <string name="detector_enriching">Fetching artwork, credits &amp; lyrics…</string>
+    <string name="detector_listening">Listening to audio...</string>
+    <string name="detector_fingerprinting">Extracting spectral landmarks...</string>
+    <string name="detector_matching">Identifying exact song...</string>
+    <string name="detector_enriching">Fetching artwork, credits &amp; lyrics...</string>
     <string name="detector_matched">Song identified</string>
     <string name="detector_no_match">No exact match found. Try moving closer to the speaker.</string>
     <string name="detector_source_internal">Playing Audio / Radio</string>
@@ -107,9 +107,9 @@
     <string name="auth_sign_out">Sign Out</string>
     <string name="auth_connect_youtube">Connect Your YouTube Music</string>
     <string name="auth_link_youtube_cta">Link YouTube Music</string>
-    <string name="auth_syncing_cloud">Syncing with BOUNZE! Cloud…</string>
-    <string name="auth_cloud_connected">BOUNZE! Cloud Connected</string>
-    <string name="auth_cloud_unreachable">Unable to reach BOUNZE! Cloud. Check your connection and try again.</string>
+    <string name="auth_syncing_cloud">Syncing with Bounze Cloud...</string>
+    <string name="auth_cloud_connected">Bounze Cloud Connected</string>
+    <string name="auth_cloud_unreachable">Unable to reach Bounze Cloud. Check your connection and try again.</string>
 
     <!-- ===================================================================== -->
     <!-- RADIO, LIVE TV & LIBRARY                                              -->

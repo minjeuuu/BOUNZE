@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity() {
 
         if (incoming.action == Intent.ACTION_SEND && incoming.type == "text/plain") {
             val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-            if (sharedText.contains("bounze://party/", ignoreCase = true)) {
+            if (sharedText.contains("bounze://openaux", ignoreCase = true) || sharedText.contains("bounze://party/", ignoreCase = true) || sharedText.contains("bounze://jam", ignoreCase = true)) {
                 pendingPartyInviteState.value = System.nanoTime() to sharedText
                 return
             }
@@ -313,12 +313,12 @@ class MainActivity : ComponentActivity() {
 
         if (scheme == "bounze") {
             val hostLow = uri.host?.lowercase(Locale.US).orEmpty()
-            if (hostLow == "party" || hostLow == "jam") {
+            if (hostLow == "openaux" || hostLow == "party" || hostLow == "jam") {
                 pendingPartyInviteState.value = System.nanoTime() to uri.toString()
                 return
             }
-            if (hostLow == "beam") {
-                val beamCode = uri.getQueryParameter("code") ?: uri.lastPathSegment.orEmpty()
+            if (hostLow == "ricochet" || hostLow == "beam") {
+                val beamCode = uri.getQueryParameter("code") ?: uri.getQueryParameter("room") ?: uri.lastPathSegment.orEmpty()
                 if (beamCode.isNotBlank()) {
                     pendingPartyInviteState.value = System.nanoTime() to uri.toString()
                     return
@@ -343,7 +343,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (scheme == "bounze" || scheme == "com.anmnso.bounze") {
+        if (scheme == "bounze" || scheme == "dev.minjeuuu.bounze" || scheme == "com.anmnso.bounze") {
             val handled = GoogleAuthManager.handleOAuthCallbackUri(
                 context = this,
                 uri = uri,
@@ -1243,7 +1243,7 @@ private fun RetroMuseRootApp(
             guestName = account.displayName.ifBlank { "Party Guest" },
             moodKey = "UPBEAT_PARTY_JUMP"
         )
-        vm.showToast("Joining BOUNZE! JAM...")
+        vm.showToast("Joining Open Aux...")
         onPartyInviteConsumed()
     }
 

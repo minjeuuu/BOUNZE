@@ -2701,7 +2701,8 @@ fun YouTubeMusicHubScreen(
                         onSaveToLibrary(trk)
                         onShowToast("Saved \"${trk.title}\" to Library")
                     },
-                    onOpenRelatedArtist = { rel -> activeHubArtist = rel }
+                    onOpenRelatedArtist = { rel -> activeHubArtist = rel },
+                    onOpenNowPlaying = onOpenNowPlaying
                 )
             }
         }
@@ -3598,7 +3599,7 @@ private fun InAppYouTubeOAuthDialog(
                                 private fun interceptIfCallback(uri: Uri?): Boolean {
                                     if (uri == null) return false
                                     val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
-                                    if (scheme == "bounze" || scheme == "com.anmnso.bounze") {
+                                    if (scheme == "bounze" || scheme == "dev.minjeuuu.bounze" || scheme == "com.anmnso.bounze") {
                                         if (!callbackHandled) {
                                             callbackHandled = true
                                             val frag = uri.fragment.orEmpty()

@@ -906,9 +906,9 @@ fun BounzeReplayStoryOverlay(
                     ) {
                         Text(
                             text = if (packState == "STORY_OPEN") {
-                                "BOUNZE! PULSE ${data.yearLabel} | ${slideIndex + 1}/$totalSlides"
+                                "BOUNCEBACK ${data.yearLabel} | ${slideIndex + 1}/$totalSlides"
                             } else {
-                                "BOUNZE! PULSE ${data.yearLabel}"
+                                "BOUNCEBACK ${data.yearLabel}"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
@@ -982,7 +982,7 @@ fun BounzeReplayStoryOverlay(
                 Spacer(modifier = Modifier.height(8.dp))
                 val collectorSummary = remember(data, selectedYear) {
                     ReplayCollectorSummaryData(
-                        editionTitle = "BOUNZE! PULSE ${data.yearLabel}",
+                        editionTitle = "BOUNCEBACK ${data.yearLabel}",
                         periodSubtitle = data.periodSubtitle,
                         totalMinutes = data.totalMinutes,
                         totalPlays = data.totalPlays,
@@ -1123,7 +1123,7 @@ fun BounzeReplayStoryOverlay(
                                                 }
                                                 Toast.makeText(
                                                     context,
-                                                    "Saved ${generated.size} BOUNZE! PULSE playlist${if (generated.size > 1) "s" else ""} to Library!",
+                                                    "Saved ${generated.size} Bounceback playlist${if (generated.size > 1) "s" else ""} to Library!",
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             } else {

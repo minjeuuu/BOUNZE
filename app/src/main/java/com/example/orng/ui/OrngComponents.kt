@@ -2052,7 +2052,7 @@ fun MiniPlayerBar(
                                         }
                                         Icon(
                                             imageVector = Icons.Rounded.Groups,
-                                            contentDescription = "BOUNZE! JAM",
+                                            contentDescription = "Open Aux",
                                             tint = if (isPartyActive) Color(0xFF111111) else tokens.palette.ink,
                                             modifier = Modifier.size(16.dp)
                                         )

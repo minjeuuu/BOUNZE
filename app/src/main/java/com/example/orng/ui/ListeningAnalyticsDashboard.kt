@@ -260,7 +260,7 @@ fun ListeningAnalyticsDashboard(
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "PULSE ARCHIVE",
+                            text = "LISTENING STATS ARCHIVE",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
@@ -355,7 +355,7 @@ fun ListeningAnalyticsDashboard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("YEARLY" to "12-MONTH TREND", "MONTHLY" to "30-DAY PULSE").forEach { (key, title) ->
+                        listOf("YEARLY" to "12-MONTH TREND", "MONTHLY" to "30-DAY ACTIVITY").forEach { (key, title) ->
                             val selected = rangeMode == key
                             Box(
                                 modifier = Modifier
@@ -415,7 +415,7 @@ fun ListeningAnalyticsDashboard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OrngPillBadge(
-                            text = if (rangeMode == "YEARLY") "YEARLY MINUTES" else "30-DAY PULSE",
+                            text = if (rangeMode == "YEARLY") "YEARLY MINUTES" else "30-DAY ACTIVITY",
                             bgColor = Color(0xFFCCFF00),
                             contentColor = Color(0xFF111111),
                             useMono = true

@@ -203,7 +203,7 @@ fun BounzePartyScreen(
                                     useMono = true
                                 )
                                 Text(
-                                    text = "BOUNZE! JAM",
+                                    text = "OPEN AUX",
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black
@@ -276,7 +276,7 @@ fun BounzePartyScreen(
                                     useMono = true
                                 )
                                 Text(
-                                    text = "Start a BOUNZE! JAM",
+                                    text = "Start an Open Aux Room",
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black
@@ -301,7 +301,7 @@ fun BounzePartyScreen(
                                             initialLrc = currentLrcText,
                                             initialOffsetMs = currentLrcOffsetMs
                                         )
-                                        onShowToast("BOUNZE! JAM started! Share your QR or invite link.")
+                                        onShowToast("Open Aux room live! Share your QR or invite link.")
                                     },
                                     containerColor = Color(0xFFCCFF00),
                                     modifier = Modifier.fillMaxWidth(),
@@ -436,7 +436,7 @@ fun BounzePartyScreen(
                                             moodKey = selectedMoodKey
                                         )
                                         if (ok) {
-                                            onShowToast("Joining BOUNZE! JAM...")
+                                            onShowToast("Joining Open Aux...")
                                         } else {
                                             onShowToast("Enter a nearby Party Code (e.g. BNZ-4821) or paste a Party invite link.")
                                         }
@@ -509,7 +509,7 @@ fun BounzePartyScreen(
                                         .border(2.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
                                         .bouncyClick {
                                             BounzePartyEngine.leaveOrEndParty()
-                                            onShowToast("Left BOUNZE! JAM.")
+                                            onShowToast("Left Open Aux.")
                                         }
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
@@ -572,7 +572,7 @@ fun BounzePartyScreen(
                                                 .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                                                 .clickable {
                                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                    cm?.setPrimaryClip(ClipData.newPlainText("BOUNZE! JAM Code", partyState.roomCode))
+                                                    cm?.setPrimaryClip(ClipData.newPlainText("Open Aux Room Code", partyState.roomCode))
                                                     onShowToast("Copied JAM Code ${partyState.roomCode}!")
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
@@ -589,17 +589,17 @@ fun BounzePartyScreen(
                                                 .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
                                                 .clickable {
                                                     val shareUrl = com.example.orng.social.BounzeSocialAndScrobbleEngine.buildRichShareUrl(
-                                                        type = "jam",
-                                                        title = partyState.nowPlaying.title.ifBlank { "Live BOUNZE! JAM Session" },
+                                                        type = "openaux",
+                                                        title = partyState.nowPlaying.title.ifBlank { "Live Open Aux Session" },
                                                         artist = partyState.nowPlaying.artist,
                                                         roomCode = partyState.roomCode
                                                     )
-                                                    val shareMsg = "Join my BOUNZE! JAM room (${partyState.roomCode}): $shareUrl"
+                                                    val shareMsg = "Join my Open Aux room (${partyState.roomCode}): $shareUrl"
                                                     val share = Intent(Intent.ACTION_SEND).apply {
                                                         type = "text/plain"
                                                         putExtra(Intent.EXTRA_TEXT, shareMsg)
                                                     }
-                                                    context.startActivity(Intent.createChooser(share, "Invite Friends to BOUNZE! JAM"))
+                                                    context.startActivity(Intent.createChooser(share, "Invite Friends to Open Aux"))
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                                         ) {

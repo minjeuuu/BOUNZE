@@ -2,13 +2,25 @@ package com.example.orng.social
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -37,7 +49,18 @@ data class ScrobbleConfig(
     val malojaApiKey: String = "",
     val discordRpcEnabled: Boolean = false,
     val discordWebhookUrl: String = "",
+    val discordUserToken: String = "",
+    val discordUsername: String = "",
+    val discordDisplayName: String = "",
+    val discordAvatarUrl: String = "",
     val scrobbleThresholdPct: Int = 50
+)
+
+data class DiscordUserProfile(
+    val id: String,
+    val username: String,
+    val displayName: String,
+    val avatarUrl: String
 )
 
 data class BounzeUserProfile(
@@ -107,6 +130,23 @@ object BounzeSocialAndScrobbleEngine {
     private val _scrobbleCountSession = MutableStateFlow(0)
     val scrobbleCountSession: StateFlow<Int> = _scrobbleCountSession.asStateFlow()
 
+    private val _discordGatewayConnected = MutableStateFlow(false)
+    val discordGatewayConnected: StateFlow<Boolean> = _discordGatewayConnected.asStateFlow()
+
+    private val gatewayScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val gatewayClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .pingInterval(25, TimeUnit.SECONDS)
+            .build()
+    }
+    @Volatile private var discordSocket: WebSocket? = null
+    @Volatile private var discordHeartbeatJob: Job? = null
+    @Volatile private var discordSeq: Int? = null
+    @Volatile private var discordConnectedToken: String = ""
+    @Volatile private var pendingPresencePayload: JSONObject? = null
+
     fun setSpeakerChannel(channel: JamSpeakerChannel) {
         _speakerChannel.value = channel
     }
@@ -153,6 +193,10 @@ object BounzeSocialAndScrobbleEngine {
             malojaApiKey = sp.getString("maloja_key", "").orEmpty(),
             discordRpcEnabled = sp.getBoolean("disc_on", false),
             discordWebhookUrl = sp.getString("disc_hook", "").orEmpty(),
+            discordUserToken = sp.getString("disc_tok", "").orEmpty(),
+            discordUsername = sp.getString("disc_user", "").orEmpty(),
+            discordDisplayName = sp.getString("disc_dname", "").orEmpty(),
+            discordAvatarUrl = sp.getString("disc_av", "").orEmpty(),
             scrobbleThresholdPct = sp.getInt("scrob_pct", 50)
         )
         _friends.value = parseFriends(sp.getString("friends_json", "[]").orEmpty())
@@ -186,8 +230,188 @@ object BounzeSocialAndScrobbleEngine {
             .putString("maloja_key", next.malojaApiKey)
             .putBoolean("disc_on", next.discordRpcEnabled)
             .putString("disc_hook", next.discordWebhookUrl)
+            .putString("disc_tok", next.discordUserToken)
+            .putString("disc_user", next.discordUsername)
+            .putString("disc_dname", next.discordDisplayName)
+            .putString("disc_av", next.discordAvatarUrl)
             .putInt("scrob_pct", next.scrobbleThresholdPct)
             .apply()
+        if (!next.discordRpcEnabled || next.discordUserToken.isBlank()) {
+            disconnectDiscordGateway()
+        }
+    }
+
+    suspend fun fetchDiscordUserProfile(rawToken: String): DiscordUserProfile? = withContext(Dispatchers.IO) {
+        val token = rawToken.trim().trim('"')
+        if (token.length < 20) return@withContext null
+        runCatching {
+            val conn = (URL("https://discord.com/api/v9/users/@me").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("Authorization", token)
+                setRequestProperty("User-Agent", UA)
+            }
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+                val json = JSONObject(body)
+                val id = json.optString("id").trim()
+                val username = json.optString("username").trim()
+                if (id.isBlank() || username.isBlank()) return@runCatching null
+                val globalName = json.optString("global_name").trim().ifBlank { username }
+                val avatarHash = json.optString("avatar").trim()
+                val avatarUrl = if (avatarHash.isNotBlank()) {
+                    "https://cdn.discordapp.com/avatars/$id/$avatarHash.png?size=256"
+                } else {
+                    ""
+                }
+                DiscordUserProfile(id = id, username = username, displayName = globalName, avatarUrl = avatarUrl)
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    fun disconnectDiscordGateway() {
+        discordHeartbeatJob?.cancel()
+        discordHeartbeatJob = null
+        runCatching { discordSocket?.close(1000, "User disconnect") }
+        discordSocket = null
+        discordConnectedToken = ""
+        _discordGatewayConnected.value = false
+    }
+
+    fun updateDiscordNowPlaying(
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long
+    ) {
+        val cfg = _scrobbleConfig.value
+        if (!cfg.discordRpcEnabled) return
+        if (cfg.discordUserToken.isNotBlank()) {
+            val nowMs = System.currentTimeMillis()
+            val activity = JSONObject().apply {
+                put("name", "BOUNZE!")
+                put("type", 2) // LISTENING
+                put("details", title.take(128).ifBlank { "Music" })
+                put("state", if (artist.isNotBlank()) "by ${artist.take(120)}" else "BOUNZE! Audio Studio")
+                if (durationMs > 1_000L) {
+                    put("timestamps", JSONObject().apply {
+                        put("start", nowMs)
+                        put("end", nowMs + durationMs)
+                    })
+                }
+                if (album.isNotBlank()) {
+                    put("assets", JSONObject().apply {
+                        put("large_text", album.take(128))
+                    })
+                }
+            }
+            val presence = JSONObject().apply {
+                put("since", JSONObject.NULL)
+                put("activities", JSONArray().put(activity))
+                put("status", "online")
+                put("afk", false)
+            }
+            pendingPresencePayload = presence
+            ensureDiscordGatewayAndPush(cfg.discordUserToken, presence)
+        } else if (cfg.discordWebhookUrl.startsWith("https://discord.com/api/webhooks/")) {
+            gatewayScope.launch {
+                postDiscordNowPlaying(cfg.discordWebhookUrl, title, artist, album)
+            }
+        }
+    }
+
+    private fun ensureDiscordGatewayAndPush(token: String, presence: JSONObject) {
+        val cleanToken = token.trim().trim('"')
+        if (cleanToken.length < 20) return
+        val activeWs = discordSocket
+        if (activeWs != null && _discordGatewayConnected.value && discordConnectedToken == cleanToken) {
+            val op3 = JSONObject().apply {
+                put("op", 3)
+                put("d", presence)
+            }
+            activeWs.send(op3.toString())
+            return
+        }
+        disconnectDiscordGateway()
+        discordConnectedToken = cleanToken
+        val req = Request.Builder()
+            .url("wss://gateway.discord.gg/?v=10&encoding=json")
+            .header("User-Agent", UA)
+            .build()
+        discordSocket = gatewayClient.newWebSocket(req, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                runCatching {
+                    val msg = JSONObject(text)
+                    val op = msg.optInt("op", -1)
+                    if (!msg.isNull("s")) discordSeq = msg.optInt("s")
+                    when (op) {
+                        10 -> { // Hello -> start heartbeat & Identify
+                            val intervalMs = msg.optJSONObject("d")?.optLong("heartbeat_interval", 41250L) ?: 41250L
+                            discordHeartbeatJob?.cancel()
+                            discordHeartbeatJob = gatewayScope.launch {
+                                while (isActive) {
+                                    delay(intervalMs.coerceIn(10_000L, 60_000L))
+                                    val hb = JSONObject().apply {
+                                        put("op", 1)
+                                        put("d", discordSeq ?: JSONObject.NULL)
+                                    }
+                                    webSocket.send(hb.toString())
+                                }
+                            }
+                            val identify = JSONObject().apply {
+                                put("op", 2)
+                                put("d", JSONObject().apply {
+                                    put("token", cleanToken)
+                                    put("capabilities", 16381)
+                                    put("properties", JSONObject().apply {
+                                        put("os", "Android")
+                                        put("browser", "Discord Android")
+                                        put("device", "BOUNZE")
+                                    })
+                                    put("presence", pendingPresencePayload ?: presence)
+                                })
+                            }
+                            webSocket.send(identify.toString())
+                            _discordGatewayConnected.value = true
+                        }
+                        1 -> { // Immediate Heartbeat request
+                            val hb = JSONObject().apply {
+                                put("op", 1)
+                                put("d", discordSeq ?: JSONObject.NULL)
+                            }
+                            webSocket.send(hb.toString())
+                        }
+                        0 -> {
+                            val eventName = msg.optString("t")
+                            if (eventName == "READY") {
+                                _discordGatewayConnected.value = true
+                                pendingPresencePayload?.let { latest ->
+                                    webSocket.send(JSONObject().apply {
+                                        put("op", 3)
+                                        put("d", latest)
+                                    }.toString())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                _discordGatewayConnected.value = false
+                discordHeartbeatJob?.cancel()
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                _discordGatewayConnected.value = false
+                discordHeartbeatJob?.cancel()
+                if (discordSocket === webSocket) discordSocket = null
+            }
+        })
     }
 
     fun addFriend(context: Context, name: String, handle: String, topArtists: List<String> = emptyList()) {
@@ -264,8 +488,14 @@ object BounzeSocialAndScrobbleEngine {
             val ok = submitMaloja(cfg.malojaUrl, cfg.malojaApiKey, title, artist, album)
             if (ok) anyOk = true
         }
-        if (cfg.discordRpcEnabled && cfg.discordWebhookUrl.startsWith("https://discord.com/api/webhooks/") && isNowPlayingOnly) {
-            postDiscordNowPlaying(cfg.discordWebhookUrl, title, artist, album)
+        if (cfg.discordRpcEnabled && isNowPlayingOnly) {
+            if (cfg.discordUserToken.isNotBlank()) {
+                updateDiscordNowPlaying(title, artist, album, durationMs)
+                anyOk = true
+            } else if (cfg.discordWebhookUrl.startsWith("https://discord.com/api/webhooks/")) {
+                postDiscordNowPlaying(cfg.discordWebhookUrl, title, artist, album)
+                anyOk = true
+            }
         }
         if (anyOk && !isNowPlayingOnly) {
             _scrobbleCountSession.value += 1

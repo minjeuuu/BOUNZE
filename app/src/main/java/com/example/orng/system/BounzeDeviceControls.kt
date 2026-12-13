@@ -25,10 +25,10 @@ import java.util.concurrent.Flow
 import java.util.function.Consumer
 
 object BounzeSystemActions {
-    const val ACTION_OPEN_SONG_DETECTOR = "com.anmnso.bounze.ACTION_OPEN_SONG_DETECTOR"
-    const val ACTION_OPEN_FULLSCREEN_VIS = "com.anmnso.bounze.ACTION_OPEN_FULLSCREEN_VIS"
-    const val ACTION_TOGGLE_PLAYBACK = "com.anmnso.bounze.ACTION_TOGGLE_PLAYBACK"
-    const val ACTION_TOGGLE_KARAOKE = "com.anmnso.bounze.ACTION_TOGGLE_KARAOKE"
+    const val ACTION_OPEN_SONG_DETECTOR = "dev.minjeuuu.bounze.ACTION_OPEN_SONG_DETECTOR"
+    const val ACTION_OPEN_FULLSCREEN_VIS = "dev.minjeuuu.bounze.ACTION_OPEN_FULLSCREEN_VIS"
+    const val ACTION_TOGGLE_PLAYBACK = "dev.minjeuuu.bounze.ACTION_TOGGLE_PLAYBACK"
+    const val ACTION_TOGGLE_KARAOKE = "dev.minjeuuu.bounze.ACTION_TOGGLE_KARAOKE"
 
     @Volatile
     var liveTrackTitle: String = "BOUNZE! Hi-Fi Deck"

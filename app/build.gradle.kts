@@ -8,9 +8,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Every generated APK/AAB is named BOUNZE!-debug.apk / BOUNZE!-release.apk
+// Every generated APK/AAB is named Bounze-debug.apk / Bounze-release.apk
 base {
-    archivesName.set("BOUNZE!")
+    archivesName.set("Bounze")
 }
 
 android {
@@ -18,11 +18,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.anmnso.bounze"
+        applicationId = "dev.minjeuuu.bounze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 400
-        versionName = "1.2.0"
+        versionCode = 401
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

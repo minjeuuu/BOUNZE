@@ -422,6 +422,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         )
 
         viewModelScope.launch(safeCoroutineHandler) {
+            com.example.orng.social.BounzeSocialAndScrobbleEngine.initialize(context)
             DemoLibraryGenerator.ensureInitialized(db, context)
             runCatching {
                 db.trackDao().getAllTracksOnce()
@@ -449,6 +450,42 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     com.example.orng.audio.BounzeAudiophileEngine.consumePendingAutoEq()
+                }
+            }
+        }
+
+        // Auto-broadcast Live Now Playing to Discord Gateway RPC + ListenBrainz + Last.fm, and scrobble at threshold
+        viewModelScope.launch(safeCoroutineHandler) {
+            var lastNowPlayingKey = ""
+            var lastScrobbledKey = ""
+            playback.collect { pb ->
+                val tr = pb.currentTrack ?: return@collect
+                val trackKey = "${tr.id}|${tr.title}|${tr.artist}"
+                if (pb.isPlaying && trackKey != lastNowPlayingKey && tr.title.isNotBlank()) {
+                    lastNowPlayingKey = trackKey
+                    launch(Dispatchers.IO) {
+                        com.example.orng.social.BounzeSocialAndScrobbleEngine.submitScrobble(
+                            title = tr.title,
+                            artist = tr.artist,
+                            album = tr.album,
+                            durationMs = tr.durationMs.coerceAtLeast(pb.durationMs),
+                            isNowPlayingOnly = true
+                        )
+                    }
+                }
+                val dur = pb.durationMs.coerceAtLeast(tr.durationMs)
+                val thresholdPct = com.example.orng.social.BounzeSocialAndScrobbleEngine.scrobbleConfig.value.scrobbleThresholdPct.coerceIn(25, 90)
+                if (pb.isPlaying && dur >= 30_000L && pb.positionMs >= (dur * thresholdPct / 100L) && trackKey != lastScrobbledKey) {
+                    lastScrobbledKey = trackKey
+                    launch(Dispatchers.IO) {
+                        com.example.orng.social.BounzeSocialAndScrobbleEngine.submitScrobble(
+                            title = tr.title,
+                            artist = tr.artist,
+                            album = tr.album,
+                            durationMs = dur,
+                            isNowPlayingOnly = false
+                        )
+                    }
                 }
             }
         }
@@ -876,6 +913,21 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun switchCurrentTrackToOfficialAudio(resumePositionMs: Long = -1L) {
+        val curTrack = _playback.value.currentTrack
+        val curSession = _nativeStreamSession.value
+        val activeVidId = curSession.activeItem?.videoId?.takeIf { it.length == 11 }
+            ?: curTrack?.id?.removePrefix("yt_")?.takeIf { it.length == 11 }
+        // If switching from an Official Music Video back to a LOCAL studio track, subtract SponsorBlock music_offtopic intro offset
+        if (curTrack != null && !curTrack.id.startsWith("yt_") && !activeVidId.isNullOrBlank() && resumePositionMs > 0L) {
+            viewModelScope.launch(safeCoroutineHandler) {
+                val sbOffsetMs = runCatching {
+                    com.example.orng.lyrics.YouTubeVideoTimedLyricsAligner.computeSponsorBlockIntroOffsetMs(activeVidId)
+                }.getOrDefault(0L)
+                val adjustedPos = (resumePositionMs - sbOffsetMs).coerceAtLeast(0L)
+                continueVideoAudioInBackground(resumePositionMs = adjustedPos, onlyIfPlaying = false)
+            }
+            return
+        }
         continueVideoAudioInBackground(resumePositionMs = resumePositionMs, onlyIfPlaying = false)
     }
 
@@ -3739,8 +3791,8 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     nowPlaying.youtubeVideoId.length == 11 -> {
                         val ytItem = YtMusicItem(
                             videoId = nowPlaying.youtubeVideoId,
-                            title = nowPlaying.title.ifBlank { "BOUNZE! JAM Track" },
-                            artist = nowPlaying.artist.ifBlank { "Party Host" },
+                            title = nowPlaying.title.ifBlank { "Open Aux Track" },
+                            artist = nowPlaying.artist.ifBlank { "Open Aux Host" },
                             album = nowPlaying.album,
                             durationSec = (nowPlaying.durationMs / 1000L).coerceAtLeast(0L),
                             thumbnailUrl = nowPlaying.artUri,
@@ -3755,16 +3807,16 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         val partyTrack = TrackEntity(
                             id = partyTrackId,
                             uriString = streamUrl,
-                            title = nowPlaying.title.ifBlank { "BOUNZE! JAM Live" },
-                            artist = nowPlaying.artist.ifBlank { "Party Host" },
-                            album = nowPlaying.album.ifBlank { "BOUNZE! JAM" },
+                            title = nowPlaying.title.ifBlank { "Open Aux Live" },
+                            artist = nowPlaying.artist.ifBlank { "Open Aux Host" },
+                            album = nowPlaying.album.ifBlank { "Open Aux" },
                             durationMs = nowPlaying.durationMs,
                             codec = nowPlaying.audioExt.uppercase().ifBlank { "STREAM" },
                             sampleRateHz = 48000,
                             bitDepth = 16,
                             bitrateKbps = 320,
                             artUri = nowPlaying.artUri.ifBlank { null },
-                            folderLabel = "BOUNZE! JAM"
+                            folderLabel = "Open Aux"
                         )
                         if (!lrcText.isNullOrBlank()) {
                             db.lyricsDao().upsertLyrics(

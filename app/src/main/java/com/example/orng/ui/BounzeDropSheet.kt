@@ -286,7 +286,7 @@ fun BounzeDropModalScreen(
                     }
                     Column {
                         Text(
-                            text = "BOUNZE! BEAM",
+                            text = "RICOCHET",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
@@ -376,7 +376,7 @@ fun BounzeDropModalScreen(
                     OrngCard(containerColor = tokens.palette.surface) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "BEAM SELECTION (${resolvedBeamBatch.size} TRACK${if (resolvedBeamBatch.size == 1) "" else "S"} READY)",
+                                text = "RICOCHET SELECTION (${resolvedBeamBatch.size} TRACK${if (resolvedBeamBatch.size == 1) "" else "S"} READY)",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                 color = tokens.palette.inkMuted
                             )
@@ -663,7 +663,7 @@ fun BounzeDropModalScreen(
                                 }
                             } else {
                                 Text(
-                                    text = "Play or pick any local track from your Library to BOUNZE! BEAM it with full tags, cover art & synced LRC!",
+                                    text = "Play or pick any local track from your Library to send via Ricochet with full tags, cover art & synced LRC!",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color(0xFF334155),
                                     textAlign = TextAlign.Center
@@ -725,7 +725,7 @@ fun BounzeDropModalScreen(
                                         color = Color(0xFFCCFF00)
                                     )
                                     Text(
-                                        text = "Tell your friend to open BOUNZE! BEAM -> CATCH BOUNZE and enter this code (works across ANY Wi-Fi / 4G / 5G!).",
+                                        text = "Tell your friend to open Ricochet -> Catch Transfer and enter this ticket code (works across any Wi-Fi, 4G, or 5G network).",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFCBD5E1)
                                     )

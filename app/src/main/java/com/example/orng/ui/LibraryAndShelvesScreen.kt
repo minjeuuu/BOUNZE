@@ -415,7 +415,7 @@ private fun sortAlbumTracks(
         AlbumTrackSortOption.TITLE_AZ -> tracks.sortedBy { it.title.lowercase(Locale.US) }
         AlbumTrackSortOption.DURATION -> tracks.sortedByDescending { it.durationMs }
         AlbumTrackSortOption.MOST_PLAYED -> tracks.sortedByDescending { it.playCount }
-        AlbumTrackSortOption.DATE_ADDED -> tracks.sortedByDescending { it.addedAt }
+        AlbumTrackSortOption.DATE_ADDED -> tracks.sortedByDescending { it.dateAdded }
         AlbumTrackSortOption.REVERSE -> byTrackNum.reversed()
     }
 }
@@ -5803,7 +5803,7 @@ internal fun TrackRowCard(
                 ) {
                     buildList {
                         if (track.isLocalFile && openBounzeDrop != null) {
-                            add(Triple("BOUNZE! BEAM (Throw / Share + Tags & LRC)", Icons.Rounded.SendToMobile, Color(0xFFCCFF00)) to {
+                            add(Triple("Ricochet (P2P Transfer + Tags & LRC)", Icons.Rounded.SendToMobile, Color(0xFFCCFF00)) to {
                                 menuOpen = false
                                 openBounzeDrop(track)
                             })

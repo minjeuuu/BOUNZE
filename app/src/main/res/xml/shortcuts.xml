@@ -10,7 +10,7 @@
         android:shortcutDisabledMessage="@string/shortcut_disabled_msg">
         <intent
             android:action="com.example.orng.SHORTCUT_PLAY_RESUME"
-            android:targetPackage="com.anmnso.bounze"
+            android:targetPackage="dev.minjeuuu.bounze"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
 
@@ -23,7 +23,7 @@
         android:shortcutDisabledMessage="@string/shortcut_disabled_msg">
         <intent
             android:action="com.example.orng.SHORTCUT_SEARCH"
-            android:targetPackage="com.anmnso.bounze"
+            android:targetPackage="dev.minjeuuu.bounze"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
 
@@ -36,7 +36,7 @@
         android:shortcutDisabledMessage="@string/shortcut_disabled_msg">
         <intent
             android:action="com.example.orng.SHORTCUT_KARAOKE"
-            android:targetPackage="com.anmnso.bounze"
+            android:targetPackage="dev.minjeuuu.bounze"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
 
@@ -49,7 +49,7 @@
         android:shortcutDisabledMessage="@string/shortcut_disabled_msg">
         <intent
             android:action="com.example.orng.SHORTCUT_SHUFFLE"
-            android:targetPackage="com.anmnso.bounze"
+            android:targetPackage="dev.minjeuuu.bounze"
             android:targetClass="com.example.MainActivity" />
     </shortcut>
 

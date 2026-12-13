@@ -1025,7 +1025,7 @@ object BounzePartyEngine {
         runCatching {
             val st = _state.value
             if (st.role != BounzePartyRole.GUEST || st.hostEndpoint.isBlank()) {
-                error("Join a BOUNZE! JAM first.")
+                error("Join an Open Aux room first.")
             }
             val np = st.nowPlaying
             if (!np.isLocalStreamable || np.title.isBlank()) {

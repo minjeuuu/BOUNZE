@@ -2589,7 +2589,8 @@ fun SearchTabScreen(
                     },
                     onLongPressTrack = { track ->
                         longPressedItem = track
-                    }
+                    },
+                    onOpenNowPlaying = onOpenNowPlaying
                 )
             }
         }

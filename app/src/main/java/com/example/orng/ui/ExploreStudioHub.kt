@@ -182,8 +182,8 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 enum class ExploreDestination(val title: String) {
-    BOUNZE_PARTY("BOUNZE! JAM"),
-    BOUNZE_IT("BOUNZE! BEAM"),
+    BOUNZE_PARTY("Open Aux"),
+    BOUNZE_IT("Ricochet"),
     YOUTUBE_MUSIC("Video & Stream"),
     LIVE_TV("Live TV"),
     RADIO("World Radio"),
@@ -577,14 +577,14 @@ fun ExploreStudioHub(
         } else {
             val openBounzeDrop = LocalOpenBounzeDrop.current
             val socialFeaturedTiles = listOf(
-                StudioTile(ExploreDestination.BOUNZE_PARTY, "BOUNZE! JAM", "Zero-IP live jam room & shared queue", "LIVE JAM", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
-                StudioTile(ExploreDestination.BOUNZE_IT, "BOUNZE! BEAM", "Send audio, full tags, cover & LRC fast", "FAST THROW", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
+                StudioTile(ExploreDestination.BOUNZE_PARTY, "Open Aux", "Global listening room & synced speaker array", "OPEN AUX", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
+                StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Cross-network P2P albums, tracks & LRC", "P2P BEAM", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
             )
             val tiles = listOf(
                 StudioTile(ExploreDestination.YOUTUBE_MUSIC, "Music & Video", "Stream audio, MVs, artists & albums", "STREAM", Icons.Rounded.OndemandVideo, "tile_ytmusic", Color(0xFF7CD4FF)),
                 StudioTile(ExploreDestination.LIVE_TV, "Live TV", "Watch worldwide music & live channels", "LIVE TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D)),
                 StudioTile(ExploreDestination.RADIO, "World Radio", "Global FM stations with live lyrics", "LIVE FM", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
-                StudioTile(ExploreDestination.ANALYTICS, "INSIGHTS", "BOUNZE! PULSE, streaks & listening records", "PULSE", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
+                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists, streaks & Bounceback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
                 StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & custom color studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
                 StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive home decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
                 StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Lyric Blank, Block Blast & rhythm games", "12 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
@@ -943,7 +943,7 @@ fun ExploreStudioHub(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
-                            Triple("PULSE ARCHIVE", Color(0xFFCCFF00)) { showPulseArchiveDialog = true },
+                            Triple("LISTENING STATS", Color(0xFFCCFF00)) { showPulseArchiveDialog = true },
                             Triple("SOCIAL & LAB", Color(0xFF7CD4FF)) { showSocialScrobbleDialog = true },
                             Triple("VAULT & ABOUT", Color(0xFFFFD84D)) { showCollectorAboutDialog = true }
                         ).forEach { (lbl, bg, onTap) ->

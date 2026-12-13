@@ -1,7 +1,15 @@
 package com.example.orng.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,9 +39,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Headset
+import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
@@ -60,12 +75,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import coil.compose.AsyncImage
 import com.example.BuildConfig
 import com.example.orng.data.ListeningEventEntity
 import com.example.orng.data.TrackEntity
@@ -194,7 +212,7 @@ fun BounzePulseArchiveDialog(
                     .imePadding()
             ) {
             BrutalModalTopHeader(
-                title = "PULSE ARCHIVE",
+                title = "LISTENING STATS",
                 subtitle = "STATIC LISTENING RECORDS | ${periods[selectedPeriodIdx].first}",
                 headerBg = Color(0xFFFFD84D),
                 onClose = onDismiss,
@@ -461,6 +479,11 @@ fun BounzeSocialAndScrobbleDialog(
     var lbToken by remember(scrobble.listenBrainzToken) { mutableStateOf(scrobble.listenBrainzToken) }
     var lfmKey by remember(scrobble.lastFmApiKey) { mutableStateOf(scrobble.lastFmApiKey) }
     var discordHook by remember(scrobble.discordWebhookUrl) { mutableStateOf(scrobble.discordWebhookUrl) }
+    var manualDiscordToken by remember(scrobble.discordUserToken) { mutableStateOf(scrobble.discordUserToken) }
+    var showDiscordLoginWebView by remember { mutableStateOf(false) }
+    var showAdvancedDiscord by remember { mutableStateOf(false) }
+    val discordGatewayLive by BounzeSocialAndScrobbleEngine.discordGatewayConnected.collectAsState()
+    val communityScope = rememberCoroutineScope()
 
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -598,26 +621,289 @@ fun BounzeSocialAndScrobbleDialog(
 
                 1 -> {
                     Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Direct In-App Discord Sign-In & Live Gateway RPC Card (NO paste-only restriction!)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(tokens.palette.surface)
+                                .border(2.4.dp, tokens.palette.ink, RoundedCornerShape(16.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF5865F2))
+                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Rounded.Headset, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "DISCORD RICH PRESENCE",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                            color = tokens.palette.ink
+                                        )
+                                        Text(
+                                            text = "Live 'Listening to BOUNZE!' status on your Discord profile",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tokens.palette.inkMuted
+                                        )
+                                    }
+                                }
+                                if (scrobble.discordUserToken.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(if (discordGatewayLive) Color(0xFFCCFF00) else Color(0xFFFFD84D))
+                                            .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = if (discordGatewayLive) "RPC LIVE" else "CONNECTED",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (scrobble.discordUserToken.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(1.8.dp, tokens.palette.ink, RoundedCornerShape(12.dp))
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (scrobble.discordAvatarUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = scrobble.discordAvatarUrl,
+                                            contentDescription = scrobble.discordUsername,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .border(2.dp, Color(0xFF111111), CircleShape)
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFF5865F2))
+                                                .border(2.dp, Color(0xFF111111), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Rounded.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = scrobble.discordDisplayName.ifBlank { scrobble.discordUsername.ifBlank { "Discord Account" } },
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
+                                            color = tokens.palette.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (scrobble.discordUsername.isNotBlank()) "@${scrobble.discordUsername}" else "Signed in directly via BOUNZE!",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                                            color = tokens.palette.inkMuted
+                                        )
+                                    }
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF22C55E), modifier = Modifier.size(20.dp))
+                                }
+
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CommunityActionBtn(
+                                        label = if (scrobble.discordRpcEnabled) "LIVE RPC: ON" else "LIVE RPC: OFF",
+                                        bg = if (scrobble.discordRpcEnabled) Color(0xFFCCFF00) else tokens.palette.surface2,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        val nextOn = !scrobble.discordRpcEnabled
+                                        BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) { it.copy(discordRpcEnabled = nextOn) }
+                                        if (nextOn && currentTrack != null) {
+                                            BounzeSocialAndScrobbleEngine.updateDiscordNowPlaying(
+                                                title = currentTrack.title,
+                                                artist = currentTrack.artist,
+                                                album = currentTrack.album,
+                                                durationMs = currentTrack.durationMs
+                                            )
+                                        }
+                                        onShowToast(if (nextOn) "Discord Live Rich Presence enabled" else "Discord Rich Presence paused")
+                                    }
+                                    CommunityActionBtn(
+                                        label = "SYNC NOW",
+                                        bg = Color(0xFF7CD4FF),
+                                        modifier = Modifier.weight(0.85f)
+                                    ) {
+                                        val tr = currentTrack
+                                        if (tr != null) {
+                                            BounzeSocialAndScrobbleEngine.updateDiscordNowPlaying(tr.title, tr.artist, tr.album, tr.durationMs)
+                                            onShowToast("Updated Discord status: ${tr.title}")
+                                        } else {
+                                            BounzeSocialAndScrobbleEngine.updateDiscordNowPlaying("BOUNZE! Hi-Res Studio", "Idle", "", 0L)
+                                            onShowToast("Connected to Discord Gateway RPC")
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFFFFD6DF))
+                                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) {
+                                                it.copy(
+                                                    discordRpcEnabled = false,
+                                                    discordUserToken = "",
+                                                    discordUsername = "",
+                                                    discordDisplayName = "",
+                                                    discordAvatarUrl = ""
+                                                )
+                                            }
+                                            manualDiscordToken = ""
+                                            onShowToast("Signed out of Discord")
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Logout, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("SIGN OUT OF DISCORD", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                }
+                            } else {
+                                Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFF111111))
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFF5865F2))
+                                            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                            .clickable { showDiscordLoginWebView = true }
+                                            .padding(vertical = 12.dp, horizontal = 14.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Login, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = "SIGN IN WITH DISCORD DIRECTLY",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Signs in directly inside BOUNZE! to broadcast live track title, artist, album, and timestamps to your Discord profile.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = tokens.palette.inkMuted
+                                )
+                            }
+
+                            // Optional collapsible Advanced Webhook / Manual Token drawer
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showAdvancedDiscord = !showAdvancedDiscord }
+                                    .padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ADVANCED: WEBHOOK OR MANUAL TOKEN",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
+                                    color = tokens.palette.inkMuted
+                                )
+                                Icon(
+                                    imageVector = if (showAdvancedDiscord) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = "Toggle Advanced Discord",
+                                    tint = tokens.palette.inkMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (showAdvancedDiscord) {
+                                OutlinedTextField(
+                                    value = manualDiscordToken,
+                                    onValueChange = { manualDiscordToken = it },
+                                    label = { Text("Discord Account Token (Optional)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = discordHook,
+                                    onValueChange = { discordHook = it },
+                                    label = { Text("Discord Channel Webhook URL (Optional)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                CommunityActionBtn("VERIFY & SAVE DISCORD ADVANCED", Color(0xFFFFD84D), Modifier.fillMaxWidth()) {
+                                    val tok = manualDiscordToken.trim().trim('"')
+                                    communityScope.launch {
+                                        val prof = if (tok.length >= 20) BounzeSocialAndScrobbleEngine.fetchDiscordUserProfile(tok) else null
+                                        BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) {
+                                            it.copy(
+                                                discordRpcEnabled = tok.isNotBlank() || discordHook.isNotBlank(),
+                                                discordUserToken = tok,
+                                                discordUsername = prof?.username ?: it.discordUsername,
+                                                discordDisplayName = prof?.displayName ?: it.discordDisplayName,
+                                                discordAvatarUrl = prof?.avatarUrl ?: it.discordAvatarUrl,
+                                                discordWebhookUrl = discordHook.trim()
+                                            )
+                                        }
+                                        onShowToast(
+                                            if (prof != null) "Connected Discord as @${prof.username}"
+                                            else "Discord advanced settings saved"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // ListenBrainz & Last.fm Scrobbling Card
                         Column(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tokens.palette.surface).border(2.2.dp, tokens.palette.ink, RoundedCornerShape(16.dp)).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("LISTENBRAINZ / LAST.FM / DISCORD RPC", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                            Text("LISTENBRAINZ & LAST.FM SCROBBLING", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
                             OutlinedTextField(value = lbToken, onValueChange = { lbToken = it }, label = { Text("ListenBrainz User Token") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(value = lfmKey, onValueChange = { lfmKey = it }, label = { Text("Last.fm API Key") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = discordHook, onValueChange = { discordHook = it }, label = { Text("Discord Rich Presence Webhook URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             CommunityActionBtn("SAVE & ENABLE SCROBBLING", Color(0xFFCCFF00), Modifier.fillMaxWidth()) {
                                 BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) {
                                     it.copy(
                                         listenBrainzEnabled = lbToken.isNotBlank(),
                                         listenBrainzToken = lbToken.trim(),
                                         lastFmEnabled = lfmKey.isNotBlank(),
-                                        lastFmApiKey = lfmKey.trim(),
-                                        discordRpcEnabled = discordHook.isNotBlank(),
-                                        discordWebhookUrl = discordHook.trim()
+                                        lastFmApiKey = lfmKey.trim()
                                     )
                                 }
-                                onShowToast("Scrobbling & Rich Presence updated")
+                                onShowToast("Scrobbling settings updated")
                             }
                         }
                     }
@@ -630,8 +916,8 @@ fun BounzeSocialAndScrobbleDialog(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tokens.palette.surface).border(2.2.dp, tokens.palette.ink, RoundedCornerShape(16.dp)).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("BOUNZE! JAM SPEAKER ARRAY ROLE", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                            Text("Assign this device as Left, Right, Mono, or Full Stereo in a synced multi-device JAM array.", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
+                            Text("OPEN AUX SPEAKER ARRAY ROLE", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                            Text("Assign this device as Left, Right, Mono, or Full Stereo in a synced multi-device Open Aux array.", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 JamSpeakerChannel.entries.forEach { ch ->
                                     val picked = speakerCh == ch
@@ -665,6 +951,173 @@ fun BounzeSocialAndScrobbleDialog(
             }
             }
         }
+        }
+        if (showDiscordLoginWebView) {
+            InAppDiscordAuthDialog(
+                onTokenCaptured = { rawToken ->
+                    showDiscordLoginWebView = false
+                    val tok = rawToken.trim().trim('"')
+                    manualDiscordToken = tok
+                    communityScope.launch {
+                        val prof = BounzeSocialAndScrobbleEngine.fetchDiscordUserProfile(tok)
+                        BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) {
+                            it.copy(
+                                discordRpcEnabled = true,
+                                discordUserToken = tok,
+                                discordUsername = prof?.username.orEmpty(),
+                                discordDisplayName = prof?.displayName.orEmpty(),
+                                discordAvatarUrl = prof?.avatarUrl.orEmpty()
+                            )
+                        }
+                        currentTrack?.let { tr ->
+                            BounzeSocialAndScrobbleEngine.updateDiscordNowPlaying(tr.title, tr.artist, tr.album, tr.durationMs)
+                        }
+                        onShowToast(
+                            if (prof != null) "Signed in to Discord as @${prof.username}"
+                            else "Discord signed in! Rich Presence enabled."
+                        )
+                    }
+                },
+                onDismiss = { showDiscordLoginWebView = false }
+            )
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun InAppDiscordAuthDialog(
+    onTokenCaptured: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    var statusText by remember { mutableStateOf("Sign in to your Discord account below") }
+    var capturedOnce by remember { mutableStateOf(false) }
+
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
+        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
+                BrutalModalTopHeader(
+                    title = "SIGN IN WITH DISCORD",
+                    subtitle = statusText.uppercase(Locale.US),
+                    headerBg = Color(0xFF5865F2),
+                    onClose = onDismiss,
+                    mascotMood = BounzyMood.WINK_GUIDE
+                )
+                AndroidView(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.databaseEnabled = true
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            settings.userAgentString =
+                                "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+                            CookieManager.getInstance().setAcceptCookie(true)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+                            val deliverToken: (String) -> Unit = { candidate ->
+                                val clean = candidate.trim().trim('"')
+                                if (!capturedOnce && clean.length >= 24 && !clean.startsWith("Basic ", true) && !clean.startsWith("Bot ", true) && !clean.startsWith("Bearer ", true)) {
+                                    capturedOnce = true
+                                    post {
+                                        statusText = "Account verified! Connecting RPC..."
+                                        onTokenCaptured(clean)
+                                    }
+                                }
+                            }
+
+                            addJavascriptInterface(object {
+                                @JavascriptInterface
+                                fun onToken(tok: String?) {
+                                    if (!tok.isNullOrBlank()) deliverToken(tok)
+                                }
+                            }, "BounzeDiscordAuth")
+
+                            webChromeClient = WebChromeClient()
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): WebResourceResponse? {
+                                    val urlStr = request?.url?.toString().orEmpty()
+                                    if (urlStr.contains("discord.com/api/", ignoreCase = true)) {
+                                        val auth = request?.requestHeaders?.entries
+                                            ?.firstOrNull { it.key.equals("Authorization", ignoreCase = true) }
+                                            ?.value
+                                        if (!auth.isNullOrBlank()) {
+                                            deliverToken(auth)
+                                        }
+                                    }
+                                    return super.shouldInterceptRequest(view, request)
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    val injectJs = """
+                                        (function() {
+                                          try {
+                                            var origSet = XMLHttpRequest.prototype.setRequestHeader;
+                                            if (!window.__bounzeHooked) {
+                                              window.__bounzeHooked = true;
+                                              XMLHttpRequest.prototype.setRequestHeader = function(k, v) {
+                                                if (k && k.toLowerCase() === 'authorization' && v && v.length > 24) {
+                                                  try { window.BounzeDiscordAuth.onToken(v); } catch(e) {}
+                                                }
+                                                return origSet.apply(this, arguments);
+                                              };
+                                              var origFetch = window.fetch;
+                                              if (origFetch) {
+                                                window.fetch = function(input, init) {
+                                                  try {
+                                                    var hdrs = init && init.headers;
+                                                    if (hdrs) {
+                                                      var tok = hdrs.Authorization || hdrs.authorization || (hdrs.get && hdrs.get('Authorization'));
+                                                      if (tok && tok.length > 24) window.BounzeDiscordAuth.onToken(tok);
+                                                    }
+                                                  } catch(e) {}
+                                                  return origFetch.apply(this, arguments);
+                                                };
+                                              }
+                                            }
+                                            var lsTok = window.localStorage && window.localStorage.getItem('token');
+                                            if (lsTok && lsTok.length > 24) {
+                                              window.BounzeDiscordAuth.onToken(lsTok);
+                                            }
+                                          } catch(e) {}
+                                        })();
+                                    """.trimIndent()
+                                    view?.evaluateJavascript(injectJs, null)
+                                    if (url != null && (url.contains("/channels/") || url.contains("/app"))) {
+                                        statusText = "Signed in! Syncing Discord token..."
+                                    }
+                                }
+                            }
+                            loadUrl("https://discord.com/login")
+                        }
+                    }
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tokens.palette.surface)
+                        .border(2.dp, tokens.palette.ink)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "BOUNZE! captures your session automatically as soon as Discord finishes signing in. Credentials stay strictly on your device.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.palette.inkMuted
+                    )
+                }
+            }
         }
     }
 }

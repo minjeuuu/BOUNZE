@@ -744,7 +744,7 @@ object GoogleAuthManager {
         if (uri == null) return false
         val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
         val host = uri.host?.lowercase(Locale.US).orEmpty()
-        if ((scheme != "bounze" && scheme != "com.anmnso.bounze") || (host != "auth" && host != "oauth")) {
+        if ((scheme != "bounze" && scheme != "dev.minjeuuu.bounze" && scheme != "com.anmnso.bounze") || (host != "auth" && host != "oauth")) {
             return false
         }
         val appCtx = context.applicationContext

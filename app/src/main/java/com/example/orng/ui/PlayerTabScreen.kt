@@ -2381,28 +2381,18 @@ private fun PlayerTrackTitleCard(
     onShowToast: (String) -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 3.dp, y = 3.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(tokens.palette.ink)
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(tokens.palette.surface)
-                .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = onLongClickCard
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+    // Airy Apple Music / ReChord Editorial Track Header (zero bulky enclosing frame crowding the stage!)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongClickCard
+            )
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
             val fullSongLyricsContext = remember(safeTrackId, triLineBundle.items.size, healedTranslations.size) {
                 buildString(2048) {
                     triLineBundle.items.take(80).forEach { item ->
@@ -2628,13 +2618,14 @@ private fun PlayerTrackTitleCard(
                         }
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = track?.title ?: "No Track Loaded",
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = tokens.displayFont,
                         fontWeight = FontWeight.Black,
-                        fontSize = 18.sp
+                        fontSize = 21.sp,
+                        letterSpacing = (-0.3).sp
                     ),
                     color = stageInk,
                     maxLines = 1,
@@ -2651,7 +2642,10 @@ private fun PlayerTrackTitleCard(
                 )
                 Text(
                     text = track?.artist ?: "Long-press for track options",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp
+                    ),
                     color = stageMuted,
                     maxLines = 1,
                     softWrap = false,
@@ -2666,48 +2660,65 @@ private fun PlayerTrackTitleCard(
                         )
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tokens.palette.surface2)
-                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                    .bouncyClick {
-                        if (track != null) {
-                            onStartTrackRadio(track)
-                            onTriggerSlapStamp("RADIO MIX!", Color(0xFF00E5FF))
-                        } else onShowToast("Play a track to start smart radio")
-                    }
-                    .testTag("np_radio_btn"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Radio, contentDescription = "Start track radio", tint = stageInk, modifier = Modifier.size(19.dp))
-            }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (track?.isFavorite == true) Color(0xFFFF9DE2) else tokens.palette.surface2)
-                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                    .bouncyClick {
-                        if (track != null) {
-                            onTriggerSparkle()
-                            onToggleFavorite(track)
-                            onTriggerSlapStamp(if (track.isFavorite) "UNLIKED" else "LIKED!", Color(0xFFFF9DE2))
-                        }
-                    }
-                    .testTag("np_thumb_up"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (track?.isFavorite == true) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = "Favorite or add track",
-                    tint = if (track?.isFavorite == true) Color(0xFF111111) else stageInk,
-                    modifier = Modifier.size(20.dp)
+            Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .offset(x = 2.dp, y = 2.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(tokens.palette.ink)
                 )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(tokens.palette.surface)
+                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                        .bouncyClick {
+                            if (track != null) {
+                                onStartTrackRadio(track)
+                                onTriggerSlapStamp("RADIO MIX!", Color(0xFF00E5FF))
+                            } else onShowToast("Play a track to start smart radio")
+                        }
+                        .testTag("np_radio_btn"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Radio, contentDescription = "Start track radio", tint = stageInk, modifier = Modifier.size(19.dp))
+                }
+            }
+            Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .offset(x = 2.dp, y = 2.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(tokens.palette.ink)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(if (track?.isFavorite == true) Color(0xFFFF9DE2) else tokens.palette.surface)
+                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                        .bouncyClick {
+                            if (track != null) {
+                                onTriggerSparkle()
+                                onToggleFavorite(track)
+                                onTriggerSlapStamp(if (track.isFavorite) "UNLIKED" else "LIKED!", Color(0xFFFF9DE2))
+                            }
+                        }
+                        .testTag("np_thumb_up"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        if (track?.isFavorite == true) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Favorite track",
+                        tint = if (track?.isFavorite == true) Color(0xFF111111) else stageInk,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
-    }
 }
 
 @Composable
@@ -3030,63 +3041,111 @@ private fun PlayerLyricsModePanel(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(tokens.palette.surface)
-                .padding(top = safeTop)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
+    val lyricsCanvasBg = androidx.compose.ui.graphics.lerp(
+        Color(0xFF0E1019),
+        tokens.palette.accent,
+        0.14f
+    )
+    val lyricsPrimaryInk = Color(0xFFF8FAFC)
+    val lyricsMutedInk = Color(0xFFCBD5E1)
+    val lyricsAccentRim = Color(0xFFCCFF00)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(lyricsCanvasBg)
+    ) {
+        // Section 65 Curved-Arc Full-Bleed Cover Header (collapses cleanly in Reader Mode)
+        if (!readerMode) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = { if (readerMode) readerMode = false else onReturnFromLyrics() },
-                        onLongClick = onOpenTrackMenu
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .height(safeTop + 132.dp)
+                    .background(Color(0xFF0A0B12))
             ) {
-                GenerativeAlbumCover(track = track, size = 44.dp, cornerRadius = 9.dp)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track?.title ?: "No Track Loaded",
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                        color = stageInk,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
+                val artUri = track?.artUri?.takeIf { it.isNotBlank() }
+                if (artUri != null) {
+                    AsyncImage(
+                        model = artUri,
+                        contentDescription = track.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
-                    Text(
-                        text = if (readerMode) "${track?.artist ?: ""} | Reader Mode (Tap to restore)" else "${track?.artist ?: "Tap Library"} | Tap to return",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = stageMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                } else {
+                    GenerativeAlbumCover(track = track, size = 320.dp, cornerRadius = 0.dp)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color(0x99080910),
+                                0.55f to Color(0x880B0D16),
+                                1.0f to Color(0xD80E1019)
+                            )
+                        )
+                )
+                // Sweeping Concave Curved-Arc Slice + 2.5dp Luminous Rim Stroke
+                Canvas(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(34.dp)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val fillPath = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, h)
+                        lineTo(0f, h * 0.24f)
+                        quadraticTo(w * 0.5f, -h * 0.22f, w, h * 0.24f)
+                        lineTo(w, h)
+                        close()
+                    }
+                    drawPath(path = fillPath, color = lyricsCanvasBg)
+                    val rimPath = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, h * 0.24f)
+                        quadraticTo(w * 0.5f, -h * 0.22f, w, h * 0.24f)
+                    }
+                    drawPath(
+                        path = rimPath,
+                        color = lyricsAccentRim.copy(alpha = 0.85f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx())
                     )
                 }
-                if (readerMode) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFFF9DE2))
-                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                            .bouncyClick { onOpenLyricStory() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = "Share Lyrics",
-                            tint = Color(0xFF111111),
-                            modifier = Modifier.size(19.dp)
+
+                // Floating Top Editorial Header over the Curved-Arc Cover Art
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(top = safeTop + 8.dp, start = 16.dp, end = 16.dp)
+                        .combinedClickable(
+                            onClick = onReturnFromLyrics,
+                            onLongClick = onOpenTrackMenu
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GenerativeAlbumCover(track = track, size = 48.dp, cornerRadius = 11.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = track?.title ?: "No Track Loaded",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
+                        )
+                        Text(
+                            text = "${track?.artist ?: "Tap Library"} | Tap cover to return",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFFE2E8F0),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                } else {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -3110,7 +3169,62 @@ private fun PlayerLyricsModePanel(
                     )
                 }
             }
+        } else {
+            // Section 145 Distraction-Free Full-Screen Lyrics Reader Top Strip (auto-swaps overflow to Share!)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = safeTop + 8.dp, start = 16.dp, end = 16.dp, bottom = 6.dp)
+                    .combinedClickable(
+                        onClick = { readerMode = false },
+                        onLongClick = onOpenTrackMenu
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GenerativeAlbumCover(track = track, size = 38.dp, cornerRadius = 9.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track?.title ?: "No Track Loaded",
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                        color = lyricsPrimaryInk,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.fillMaxWidth().basicMarquee()
+                    )
+                    Text(
+                        text = "${track?.artist ?: ""} | Reader Mode (Tap to restore)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = lyricsMutedInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFFFF9DE2))
+                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                        .bouncyClick { onOpenLyricStory() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = "Share Lyrics",
+                        tint = Color(0xFF111111),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             AnimatedVisibility(visible = !readerMode, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -3118,30 +3232,26 @@ private fun PlayerLyricsModePanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF7CD4FF)).border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)).bouncyClick { onOpenLyricsSource() },
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF7CD4FF)).border(1.8.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).bouncyClick { onOpenLyricsSource() },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.CloudDownload, contentDescription = "Lyrics Source", tint = Color(0xFF111111), modifier = Modifier.size(19.dp)) }
+                    ) { Icon(Icons.Rounded.CloudDownload, contentDescription = "Lyrics Source", tint = Color(0xFF111111), modifier = Modifier.size(18.dp)) }
                     Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showTranslation) Color(0xFFFFD84D) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleTranslation() },
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFFFF9DE2) else Color(0xFF1C2030)).border(1.8.dp, if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFF111111) else Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { onToggleKaraokeBar() },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    ) { Icon(Icons.Rounded.MicOff, contentDescription = "Karaoke Vocal Removal", tint = if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFF111111) else Color.White, modifier = Modifier.size(18.dp)) }
                     Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showPronunciation) Color(0xFFC7B8FF) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onTogglePronunciationClick() },
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (showLyricsSyncBar || offsetMs != 0L) Color(0xFFCCFF00) else Color(0xFF1C2030)).border(1.8.dp, if (showLyricsSyncBar || offsetMs != 0L) Color(0xFF111111) else Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { onToggleSyncBar() },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = "Pronunciation", tint = if (showPronunciation) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    ) { Icon(Icons.Rounded.Sync, contentDescription = "Lyrics Sync Timing", tint = if (showLyricsSyncBar || offsetMs != 0L) Color(0xFF111111) else Color.White, modifier = Modifier.size(18.dp)) }
                     Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFFFF9DE2) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleKaraokeBar() },
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { onOpenLyricStory() },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.MicOff, contentDescription = "Karaoke Vocal Removal", tint = if (showKaraokeBar || settings.karaokeStrength > 0.05f) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
-                    Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (showLyricsSyncBar || offsetMs != 0L) Color(0xFFCCFF00) else tokens.palette.surface).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { onToggleSyncBar() },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Sync, contentDescription = "Lyrics Sync Timing", tint = if (showLyricsSyncBar || offsetMs != 0L) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    ) { Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = Color(0xFFFF9DE2), modifier = Modifier.size(18.dp)) }
                     Spacer(Modifier.weight(1f))
                     Box(
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(tokens.palette.surface2).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)).bouncyClick { readerMode = true },
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { readerMode = true },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Fullscreen, contentDescription = "Reader Mode", tint = tokens.palette.ink, modifier = Modifier.size(19.dp)) }
+                    ) { Icon(Icons.Rounded.Fullscreen, contentDescription = "Reader Mode", tint = Color.White, modifier = Modifier.size(18.dp)) }
                 }
             }
 
@@ -3454,8 +3564,8 @@ private fun PlayerLyricsModePanel(
             LazyColumn(
                 state = lyricsListState,
                 modifier = Modifier.fillMaxWidth().weight(1f).brutalElasticOverscroll(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = navBottomInset + 32.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 itemsIndexed(triLineBundle.items, key = { idx, it -> "np_lrc_${idx}_${it.timestampMs}" }) { idx, item ->
                     val isCurrent = idx == activeLyricIdx
@@ -3471,32 +3581,60 @@ private fun PlayerLyricsModePanel(
                         }
                     } else if (isPast) 1f else 0f
 
-                    val cardBg = if (isCurrent) Color(0xFFCCFF00) else tokens.palette.surface
-                    val primaryInk = if (isCurrent) Color(0xFF111111) else tokens.palette.ink
-                    val shadowDp = if (isCurrent) 4.dp else 2.dp
-
-                    Box(modifier = Modifier.fillMaxWidth().padding(end = shadowDp, bottom = shadowDp)) {
-                        Box(modifier = Modifier.matchParentSize().offset(x = shadowDp, y = shadowDp).clip(RoundedCornerShape(14.dp)).background(tokens.palette.ink))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(cardBg)
-                                .border(width = if (isCurrent) 2.6.dp else 1.8.dp, color = if (isCurrent) Color(0xFF111111) else tokens.palette.borderColor, shape = RoundedCornerShape(14.dp))
-                                .bouncyClick {
+                    // Section 65 Borderless Kinetic Editorial Lyrics (NO cluttered boxes around every line!)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isCurrent) Color(0x1ACCFF00) else Color.Transparent)
+                            .combinedClickable(
+                                onClick = {
                                     if (parsedLyrics.isSynced) {
                                         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                         onSeekLyricLine(item.timestampMs)
+                                    } else if (readerMode) {
+                                        readerMode = false
                                     }
+                                },
+                                onLongClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                    onOpenLyricStory()
                                 }
-                                .padding(horizontal = 14.dp, vertical = if (isCurrent) 14.dp else 11.dp),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                            )
+                            .padding(
+                                horizontal = if (isCurrent) 12.dp else 4.dp,
+                                vertical = if (isCurrent) 12.dp else 4.dp
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        if (isCurrent) {
+                            Box(
+                                modifier = Modifier
+                                    .width(4.dp)
+                                    .height(34.dp)
+                                    .padding(top = 4.dp)
+                                    .clip(CircleShape)
+                                    .background(lyricsAccentRim)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (isCurrent && parsedLyrics.isSynced) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(text = LrcParser.formatTimestamp(item.timestampMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111))
-                                    Box(modifier = Modifier.width(72.dp).height(5.dp).clip(CircleShape).background(Color(0x33111111))) {
-                                        Box(modifier = Modifier.fillMaxWidth(lineProgress.coerceIn(0.06f, 1f)).fillMaxHeight().background(Color(0xFF111111)))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = LrcParser.formatTimestamp(item.timestampMs),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                        color = lyricsAccentRim
+                                    )
+                                    Box(modifier = Modifier.width(68.dp).height(4.dp).clip(CircleShape).background(Color(0x33FFFFFF))) {
+                                        Box(modifier = Modifier.fillMaxWidth(lineProgress.coerceIn(0.06f, 1f)).fillMaxHeight().background(lyricsAccentRim))
                                     }
                                 }
                             }
@@ -3508,47 +3646,117 @@ private fun PlayerLyricsModePanel(
                                     granularity = com.example.orng.lyrics.VoiceSyncGranularity.SYLLABLE,
                                     isActiveLine = true,
                                     isPassedLine = false,
-                                    fontSize = (settings.lyricsFontSizeSp + 3f).sp,
-                                    activeColor = Color(0xFF111111),
-                                    sungColor = Color(0xFF111111),
-                                    upcomingColor = Color(0xFF111111).copy(alpha = 0.42f),
-                                    activePillBg = Color(0xFFFFD84D),
+                                    fontSize = (settings.lyricsFontSizeSp + 5f).sp,
+                                    activeColor = lyricsPrimaryInk,
+                                    sungColor = lyricsPrimaryInk,
+                                    upcomingColor = lyricsMutedInk.copy(alpha = 0.50f),
+                                    activePillBg = Color(0xFFCCFF00),
                                     activePillInk = Color(0xFF111111)
                                 )
                             } else {
                                 Text(
                                     text = line1Primary,
-                                    style = MaterialTheme.typography.titleLarge.copy(
+                                    style = MaterialTheme.typography.headlineSmall.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = if (isCurrent) FontWeight.Black else FontWeight.Bold,
-                                        fontSize = if (isCurrent) (settings.lyricsFontSizeSp + 3f).sp else (settings.lyricsFontSizeSp - 1f).coerceAtLeast(15f).sp,
-                                        lineHeight = (settings.lyricsFontSizeSp + 7f).sp
+                                        fontSize = if (isCurrent) (settings.lyricsFontSizeSp + 5f).sp else (settings.lyricsFontSizeSp + 1f).coerceAtLeast(17f).sp,
+                                        lineHeight = if (isCurrent) (settings.lyricsFontSizeSp + 12f).sp else (settings.lyricsFontSizeSp + 7f).sp
                                     ),
-                                    color = primaryInk
+                                    color = when {
+                                        isCurrent -> lyricsPrimaryInk
+                                        isPast -> lyricsMutedInk.copy(alpha = 0.44f)
+                                        else -> lyricsMutedInk.copy(alpha = 0.68f)
+                                    }
                                 )
                             }
                             val showLine2 = showPronunciation &&
                                 line2Secondary.isNotBlank() &&
                                 !line2Secondary.equals(line1Primary, ignoreCase = true)
                             if (showLine2) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (lyricRule == LyricDisplayRule.FILIPINO_BAYBAYIN_TRILINE) Color(0xFF7CD4FF) else Color(0xFFC7B8FF))
-                                        .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(text = line2Secondary, style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                                }
+                                Text(
+                                    text = line2Secondary,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = if (isCurrent) Color(0xFFC7B8FF) else Color(0xFFC7B8FF).copy(alpha = 0.60f)
+                                )
                             }
                             if (showTranslation && line3English.isNotBlank()) {
-                                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Box(modifier = Modifier.fillMaxWidth().height(1.2.dp).background(if (isCurrent) Color(0xFF111111).copy(alpha = 0.28f) else tokens.palette.ink.copy(alpha = 0.16f)))
-                                    Text(text = line3English, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 20.sp), color = if (isCurrent) Color(0xFF1C1C22) else tokens.palette.inkMuted)
-                                }
+                                Text(
+                                    text = line3English,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 20.sp
+                                    ),
+                                    color = if (isCurrent) Color(0xFFFFD84D) else Color(0xFFFFD84D).copy(alpha = 0.56f)
+                                )
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Section 145 Floating Bottom Lyrics Utility Bar (Click-Only Translate Left | Provider Attribution Center | Click-Only Pronunciation Right)
+        AnimatedVisibility(visible = !readerMode, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            val provLabel = remember(lyricsFetchStatus.sourceName, settings.preferredLyricsProvider) {
+                lyricsFetchStatus.sourceName.takeIf { it.isNotBlank() }
+                    ?: settings.preferredLyricsProvider.ifBlank { "BOUNZE! Lyrics Engine" }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xEB0B0D14))
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = navBottomInset + 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (showTranslation) Color(0xFFFFD84D) else Color(0xFF1C2030))
+                        .border(1.8.dp, if (showTranslation) Color(0xFF111111) else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
+                        .bouncyClick { onToggleTranslation() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) Color(0xFF111111) else Color.White, modifier = Modifier.size(16.dp))
+                    Text("TRANSLATE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = if (showTranslation) Color(0xFF111111) else Color.White)
+                }
+
+                Text(
+                    text = "Lyrics by $provLabel",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                    ),
+                    color = lyricsMutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .bouncyClick { onOpenLyricsSource() },
+                    textAlign = TextAlign.Center
+                )
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (showPronunciation) Color(0xFFC7B8FF) else Color(0xFF1C2030))
+                        .border(1.8.dp, if (showPronunciation) Color(0xFF111111) else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
+                        .bouncyClick { onTogglePronunciationClick() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(Icons.Rounded.RecordVoiceOver, contentDescription = "Pronunciation", tint = if (showPronunciation) Color(0xFF111111) else Color.White, modifier = Modifier.size(16.dp))
+                    Text("PRONOUNCE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = if (showPronunciation) Color(0xFF111111) else Color.White)
                 }
             }
         }
@@ -4099,8 +4307,8 @@ private fun PlayerTrackMenuBottomSheet(
                     }
                     val rows = buildList {
                         add(
-                            Triple(Icons.Rounded.Groups, "BOUNZE! JAM") { onDismiss(); onCollapse(); onOpenParty() } to
-                                Triple(Icons.Rounded.SendToMobile, "BOUNZE! BEAM") { onDismiss(); openBounzeDrop?.invoke(track); Unit }
+                            Triple(Icons.Rounded.Groups, "Open Aux") { onDismiss(); onCollapse(); onOpenParty() } to
+                                Triple(Icons.Rounded.SendToMobile, "Ricochet") { onDismiss(); openBounzeDrop?.invoke(track); Unit }
                         )
                         add(
                             Triple(Icons.Rounded.Lyrics, "Lyrics") { onDismiss(); onSetMode("LYRICS") } to

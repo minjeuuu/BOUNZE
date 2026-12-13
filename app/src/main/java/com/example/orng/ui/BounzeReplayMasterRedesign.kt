@@ -132,7 +132,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFFFF4F9A),
             tertiaryAccent = Color(0xFF5CE1FF),
             inkOnBg = Color(0xFFFAF7F0),
-            marqueeText = "BOUNZE! PULSE | ZERO SKIPS | PURE DECIBELS | CERTIFIED ROTATION | "
+            marqueeText = "BOUNCEBACK | ZERO SKIPS | PURE DECIBELS | CERTIFIED ROTATION | "
         ),
         ReplayVisualPalette(
             editionLabel = "SOLAR RISO",
@@ -142,7 +142,7 @@ object BounzeReplayCreativeBrain {
             secondaryAccent = Color(0xFF2357FF),
             tertiaryAccent = Color(0xFFFFD447),
             inkOnBg = Color(0xFF0A0A0E),
-            marqueeText = "BOUNZE! PULSE | LOUD & UNFILTERED | MAIN CHARACTER TAPE | ALL HITS | "
+            marqueeText = "BOUNCEBACK | LOUD & UNFILTERED | MAIN CHARACTER TAPE | ALL HITS | "
         ),
         ReplayVisualPalette(
             editionLabel = "CYBER VELVET",

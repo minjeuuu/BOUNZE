@@ -341,10 +341,13 @@ object BounzeLyricsSuperAggregator {
                     async { fetchPaxsenix(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
                     async { fetchAmllTtmlDb(cleanTitle, cleanArtist, isrc) },
                     async { fetchSpicyLyrics(cleanTitle, cleanArtist, durationSec) },
-                    async { fetchLyricifySyllable(cleanTitle, cleanArtist, isrc) }
+                    async { fetchLyricifySyllable(cleanTitle, cleanArtist, isrc) },
+                    async { fetchCreditsFm(cleanTitle, cleanArtist, isrc) },
+                    async { fetchLunaBeatMirror(cleanTitle, cleanArtist) }
                 )
                 if (looksAsian || isrc.isBlank()) {
                     jobs += async { fetchNetEaseYrcFull(cleanTitle, cleanArtist, durationSec) }
+                    jobs += async { fetchQqMusicSynced(cleanTitle, cleanArtist, durationSec) }
                     jobs += async { fetchKuGouKrcFull(cleanTitle, cleanArtist, durationSec) }
                     jobs += async { fetchPetitLyricsWsy(cleanTitle, cleanArtist) }
                 }
@@ -369,9 +372,16 @@ object BounzeLyricsSuperAggregator {
                     async { fetchTextyl(cleanTitle, cleanArtist) },
                     async { fetchMusixmatchAnonymous(cleanTitle, cleanArtist, durationSec) },
                     async { fetchAlSongSoap(cleanTitle, cleanArtist) },
+                    async { fetchBugsKoreaSynced(cleanTitle, cleanArtist) },
+                    async { fetchFloKoreaSynced(cleanTitle, cleanArtist) },
                     async { fetchMegalobizLrc(cleanTitle, cleanArtist) },
+                    async { fetchLyricsifyLrc(cleanTitle, cleanArtist) },
+                    async { fetchRcLyricsBand(cleanTitle, cleanArtist) },
+                    async { fetchRentAnAdviser(cleanTitle, cleanArtist) },
                     async { if (youtubeVideoId.isNotBlank()) fetchYouTubeTimedTextJson3(youtubeVideoId) else null },
-                    async { fetchKuWoSynced(cleanTitle, cleanArtist) }
+                    async { fetchKuWoSynced(cleanTitle, cleanArtist) },
+                    async { fetchMiguSynced(cleanTitle, cleanArtist) },
+                    async { fetchBilibiliBcc(cleanTitle, cleanArtist) }
                 )
                 jobs.mapNotNull { runCatching { it.await() }.getOrNull() }
             }
@@ -391,7 +401,12 @@ object BounzeLyricsSuperAggregator {
                     async { fetchVagalume(cleanTitle, cleanArtist) },
                     async { fetchLyricsOvh(cleanTitle, cleanArtist) },
                     async { fetchLyrist(cleanTitle, cleanArtist) },
+                    async { fetchChartLyricsXml(cleanTitle, cleanArtist) },
+                    async { fetchUtaTenRuby(cleanTitle, cleanArtist) },
+                    async { fetchLyricalNonsense(cleanTitle, cleanArtist) },
+                    async { fetchColorCodedLyrics(cleanTitle, cleanArtist) },
                     async { fetchEurovisionOrArchivalWiki(cleanTitle, cleanArtist, cleanAlbum) },
+                    async { fetchLyricsTranslate(cleanTitle, cleanArtist) },
                     async { fetchFandomWikiLyrics(cleanTitle, cleanArtist) }
                 )
                 jobs.mapNotNull { runCatching { it.await() }.getOrNull() }
@@ -1176,6 +1191,297 @@ object BounzeLyricsSuperAggregator {
             .joinToString("\n")
         if (plain.lines().size < 4) return null
         return buildUnifiedFromLrc(plain, id, label, false, attribution = host)
+    }
+
+    /**
+     * Direct single-provider query so manually choosing ANY provider from the 35+ picker hits
+     * that exact upstream service first before falling back.
+     */
+    suspend fun fetchProviderDirect(
+        providerId: String,
+        title: String,
+        artist: String,
+        album: String = "",
+        durationSec: Int = 0,
+        isrc: String = "",
+        youtubeVideoId: String = ""
+    ): UnifiedSyncedLyrics? = withContext(Dispatchers.IO) {
+        val cleanTitle = normalizeQueryText(title)
+        val cleanArtist = normalizeQueryText(artist)
+        val cleanAlbum = normalizeQueryText(album)
+        if (cleanTitle.isBlank()) return@withContext null
+        val direct = when (providerId.lowercase(Locale.US)) {
+            "lrc_red" -> if (isrc.isNotBlank()) fetchLrcRedByIsrc(isrc) else fetchLrcRedSearch(cleanTitle, cleanArtist, durationSec)
+            "amll_ttml" -> fetchAmllTtmlDb(cleanTitle, cleanArtist, isrc)
+            "spicy_lyrics" -> fetchSpicyLyrics(cleanTitle, cleanArtist, durationSec)
+            "unison" -> fetchUnison(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId)
+            "better_lyrics" -> fetchBetterLyricsTtml(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "binilyrics" -> fetchBiniLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "youlyplus", "lyricsplus" -> fetchLyricsPlus(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "lastwave" -> fetchLastWaveLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId)
+            "paxsenix" -> fetchPaxsenix(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "lyricify" -> fetchLyricifySyllable(cleanTitle, cleanArtist, isrc) ?: fetchCreditsFm(cleanTitle, cleanArtist, isrc)
+            "lunabeat" -> fetchLunaBeatMirror(cleanTitle, cleanArtist)
+            "lrclib" -> fetchLrclib(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "lrcmux" -> fetchLrcMux(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "simpmusic" -> if (youtubeVideoId.isNotBlank()) fetchSimpMusic(youtubeVideoId, durationSec) else fetchLyricsPlus(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "textyl" -> fetchTextyl(cleanTitle, cleanArtist)
+            "megalobiz" -> fetchMegalobizLrc(cleanTitle, cleanArtist)
+            "lyricsify" -> fetchLyricsifyLrc(cleanTitle, cleanArtist)
+            "rclyricsband" -> fetchRcLyricsBand(cleanTitle, cleanArtist)
+            "rentanadviser" -> fetchRentAnAdviser(cleanTitle, cleanArtist)
+            "netease" -> fetchNetEaseYrcFull(cleanTitle, cleanArtist, durationSec)
+            "qq_music" -> fetchQqMusicSynced(cleanTitle, cleanArtist, durationSec)
+            "kugou" -> fetchKuGouKrcFull(cleanTitle, cleanArtist, durationSec)
+            "kuwo" -> fetchKuWoSynced(cleanTitle, cleanArtist)
+            "migu" -> fetchMiguSynced(cleanTitle, cleanArtist)
+            "bilibili" -> fetchBilibiliBcc(cleanTitle, cleanArtist)
+            "petit_lyrics" -> fetchPetitLyricsWsy(cleanTitle, cleanArtist)
+            "alsong" -> fetchAlSongSoap(cleanTitle, cleanArtist)
+            "bugs" -> fetchBugsKoreaSynced(cleanTitle, cleanArtist)
+            "flo" -> fetchFloKoreaSynced(cleanTitle, cleanArtist)
+            "deezer" -> fetchDeezerBackedLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            "musixmatch" -> fetchMusixmatchAnonymous(cleanTitle, cleanArtist, durationSec)
+            "vagalume" -> fetchVagalume(cleanTitle, cleanArtist)
+            "chartlyrics" -> fetchChartLyricsXml(cleanTitle, cleanArtist)
+            "utaten" -> fetchUtaTenRuby(cleanTitle, cleanArtist)
+            "lyrical_nonsense" -> fetchLyricalNonsense(cleanTitle, cleanArtist)
+            "color_coded" -> fetchColorCodedLyrics(cleanTitle, cleanArtist)
+            "eurovision_archive" -> fetchEurovisionOrArchivalWiki(cleanTitle, cleanArtist, cleanAlbum) ?: fetchLyricsTranslate(cleanTitle, cleanArtist)
+            "fandom_wiki" -> fetchFandomWikiLyrics(cleanTitle, cleanArtist)
+            else -> null
+        }
+        direct ?: fetchBestLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId)
+    }
+
+    // --- Extended Tier 1-6 Free Synced, Pan-Asian, Regional & Contest Providers ---
+
+    private suspend fun fetchCreditsFm(title: String, artist: String, isrc: String): UnifiedSyncedLyrics? {
+        val url = if (isrc.isNotBlank()) {
+            "https://api.credits.fm/v1/lyrics?isrc=${enc(isrc)}"
+        } else {
+            "https://api.credits.fm/v1/lyrics?title=${enc(title)}&artist=${enc(artist)}"
+        }
+        val body = getText(url) ?: return null
+        return parseGenericLyricsJson(body, "credits_fm", "Credits.fm", "Credits.fm")
+    }
+
+    private suspend fun fetchLunaBeatMirror(title: String, artist: String): UnifiedSyncedLyrics? {
+        val slug = "${artist}_${title}".lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "_").trim('_')
+        if (slug.isBlank()) return null
+        val body = getText("https://2755337087.github.io/lyrics/$slug.lrc") ?: return null
+        val cleaned = cleanNonLyricNotes(body)
+        if (!cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "lunabeat", "LunaBeat Mirror", hasWordTags(cleaned), attribution = "LunaBeat")
+    }
+
+    private suspend fun fetchQqMusicSynced(title: String, artist: String, durationSec: Int): UnifiedSyncedLyrics? {
+        val searchJson = getText(
+            "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=${enc("$artist $title")}&p=1&n=4&format=json",
+            headers = mapOf("Referer" to "https://y.qq.com/")
+        ) ?: return null
+        val songList = runCatching {
+            JSONObject(searchJson).optJSONObject("data")?.optJSONObject("song")?.optJSONArray("list")
+        }.getOrNull() ?: return null
+        var bestMid = ""
+        for (i in 0 until songList.length()) {
+            val s = songList.optJSONObject(i) ?: continue
+            val mid = s.optString("songmid")
+            val dur = s.optInt("interval", 0)
+            if (mid.isNotBlank() && (durationSec <= 0 || dur <= 0 || abs(dur - durationSec) <= 8)) {
+                bestMid = mid
+                break
+            }
+        }
+        if (bestMid.isBlank()) return null
+        val lrcJson = getText(
+            "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=${enc(bestMid)}&format=json&nobase64=0",
+            headers = mapOf("Referer" to "https://y.qq.com/")
+        ) ?: return null
+        val root = runCatching { JSONObject(lrcJson) }.getOrNull() ?: return null
+        val rawLrc = decodeBase64Utf8(root.optString("lyric"))
+        val transLrc = decodeBase64Utf8(root.optString("trans"))
+        val cleaned = cleanNonLyricNotes(rawLrc)
+        if (cleaned.isBlank() || !cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "qq_music", "QQ Music", hasWordTags(cleaned), translationLrc = transLrc, attribution = "QQ Music")
+    }
+
+    private suspend fun fetchLyricsifyLrc(title: String, artist: String): UnifiedSyncedLyrics? {
+        val html = getText("https://www.lyricsify.com/search?q=${enc("$artist $title")}") ?: return null
+        val href = Regex("""href="(/lyrics/[^"]+)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val page = getText("https://www.lyricsify.com$href") ?: return null
+        val block = Regex("""<div[^>]*id="lyrics_\d+_details"[^>]*>([\s\S]*?)</div>""").find(page)?.groupValues?.getOrNull(1)
+            ?: Regex("""(\[\d{2}:\d{2}\.\d{2}][\s\S]{40,8000})""").find(page)?.groupValues?.getOrNull(1)
+            ?: return null
+        val cleaned = cleanNonLyricNotes(block.replace(Regex("<[^>]+>"), "\n").replace("&amp;", "&").replace("&#039;", "'"))
+        if (!cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "lyricsify", "Lyricsify", false, attribution = "Lyricsify")
+    }
+
+    private suspend fun fetchRcLyricsBand(title: String, artist: String): UnifiedSyncedLyrics? {
+        val html = getText("https://rclyricsband.com/?s=${enc("$artist $title")}") ?: return null
+        val href = Regex("""href="(https://rclyricsband\.com/[^"]+)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val page = getText(href) ?: return null
+        val block = Regex("""(\[\d{2}:\d{2}\.\d{2}][\s\S]{40,8000})""").find(page)?.groupValues?.getOrNull(1) ?: return null
+        val cleaned = cleanNonLyricNotes(block.replace(Regex("<[^>]+>"), "\n").replace("&amp;", "&"))
+        if (!cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "rclyricsband", "RC Lyrics Band", false, attribution = "RC Lyrics Band")
+    }
+
+    private suspend fun fetchRentAnAdviser(title: String, artist: String): UnifiedSyncedLyrics? {
+        val html = getText("https://www.rentanadviser.com/subtitles/subtitles4songs.aspx?q=${enc("$artist $title")}") ?: return null
+        val block = Regex("""(\[\d{2}:\d{2}\.\d{2}][\s\S]{40,8000})""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val cleaned = cleanNonLyricNotes(block.replace(Regex("<[^>]+>"), "\n"))
+        if (!cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "rentanadviser", "RentAnAdviser", false, attribution = "RentAnAdviser")
+    }
+
+    private suspend fun fetchMiguSynced(title: String, artist: String): UnifiedSyncedLyrics? {
+        val searchJson = getText(
+            "https://pd.musicapp.migu.cn/MIGUM3.0/v1.0/content/search_all.do?text=${enc("$artist $title")}&pageNo=1&pageSize=3&searchSwitch=%7B%22song%22:1%7D",
+            headers = mapOf("Referer" to "https://music.migu.cn/")
+        ) ?: return null
+        val lrcUrl = Regex(""""lyricUrl"\s*:\s*"(https?://[^"]+)"""").find(searchJson)?.groupValues?.getOrNull(1) ?: return null
+        val raw = getText(lrcUrl.replace("\\/", "/")) ?: return null
+        val cleaned = cleanNonLyricNotes(raw)
+        if (!cleaned.contains("[0")) return null
+        return buildUnifiedFromLrc(cleaned, "migu", "Migu Music", false, attribution = "Migu Music")
+    }
+
+    private suspend fun fetchBilibiliBcc(title: String, artist: String): UnifiedSyncedLyrics? {
+        val searchJson = getText(
+            "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${enc("$artist $title")}&page=1",
+            headers = mapOf("Referer" to "https://www.bilibili.com/")
+        ) ?: return null
+        val bvid = Regex(""""bvid"\s*:\s*"(BV[0-9A-Za-z]+)"""").find(searchJson)?.groupValues?.getOrNull(1) ?: return null
+        val viewJson = getText("https://api.bilibili.com/x/web-interface/view?bvid=$bvid") ?: return null
+        val subUrl = Regex(""""subtitle_url"\s*:\s*"([^"]+)"""").find(viewJson)?.groupValues?.getOrNull(1)?.replace("\\/", "/") ?: return null
+        val fullSubUrl = if (subUrl.startsWith("//")) "https:$subUrl" else subUrl
+        val bccBody = getText(fullSubUrl) ?: return null
+        val arr = runCatching { JSONObject(bccBody).optJSONArray("body") }.getOrNull() ?: return null
+        val lines = mutableListOf<UnifiedLyricLine>()
+        val lrc = StringBuilder()
+        for (i in 0 until arr.length()) {
+            val row = arr.optJSONObject(i) ?: continue
+            val s = (row.optDouble("from", -1.0) * 1000.0).toLong()
+            val e = (row.optDouble("to", -1.0) * 1000.0).toLong()
+            val txt = row.optString("content").trim()
+            if (s >= 0 && txt.isNotBlank() && !nonLyricNoiseRx.matches(txt)) {
+                lines.add(UnifiedLyricLine(s, if (e > s) e else s + 2800L, txt))
+                lrc.append(formatLrcTag(s)).append(' ').append(txt).append('\n')
+            }
+        }
+        if (lines.size < 3) return null
+        return UnifiedSyncedLyrics("bilibili", "Bilibili BCC", LyricsSyncPrecision.LINE, finalizeLineEnds(lines), lrc.toString().trim(), attribution = "Bilibili")
+    }
+
+    private suspend fun fetchBugsKoreaSynced(title: String, artist: String): UnifiedSyncedLyrics? {
+        val html = getText("https://music.bugs.co.kr/search/track?q=${enc("$artist $title")}") ?: return null
+        val trackId = Regex("""trackid="(\d+)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val json = getText("https://m.bugs.co.kr/api/getLyrics?trackId=$trackId") ?: return null
+        val raw = runCatching { JSONObject(json).optString("lyrics") }.getOrDefault("")
+        if (!raw.contains("|")) return null
+        val lines = mutableListOf<UnifiedLyricLine>()
+        val lrc = StringBuilder()
+        raw.split("＃", "\n").forEach { entry ->
+            val parts = entry.split("|", limit = 2)
+            if (parts.size == 2) {
+                val sec = parts[0].trim().toDoubleOrNull() ?: return@forEach
+                val txt = parts[1].trim()
+                if (txt.isNotBlank() && !nonLyricNoiseRx.matches(txt)) {
+                    val ms = (sec * 1000.0).toLong()
+                    lines.add(UnifiedLyricLine(ms, ms + 3200L, txt))
+                    lrc.append(formatLrcTag(ms)).append(' ').append(txt).append('\n')
+                }
+            }
+        }
+        if (lines.size < 3) return null
+        return UnifiedSyncedLyrics("bugs", "Bugs! Music", LyricsSyncPrecision.LINE, finalizeLineEnds(lines), lrc.toString().trim(), attribution = "Bugs!")
+    }
+
+    private suspend fun fetchFloKoreaSynced(title: String, artist: String): UnifiedSyncedLyrics? {
+        val searchJson = getText("https://www.music-flo.com/api/search/v2/search?keyword=${enc("$artist $title")}&searchType=TRACK&size=3") ?: return null
+        val trackId = Regex(""""id"\s*:\s*(\d{6,12})""").find(searchJson)?.groupValues?.getOrNull(1) ?: return null
+        val detailJson = getText("https://www.music-flo.com/api/meta/v1/track/$trackId") ?: return null
+        val lyrics = runCatching { JSONObject(detailJson).optJSONObject("data")?.optString("lyrics").orEmpty() }.getOrDefault("")
+        val cleaned = cleanNonLyricNotes(lyrics)
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "flo", "FLO Korea", false, attribution = "FLO")
+    }
+
+    private suspend fun fetchDeezerBackedLyrics(title: String, artist: String, album: String, durationSec: Int): UnifiedSyncedLyrics? {
+        val dzJson = getText("https://api.deezer.com/search?q=${enc("artist:\"$artist\" track:\"$title\"")}&limit=3") ?: return null
+        val trackObj = runCatching { JSONObject(dzJson).optJSONArray("data")?.optJSONObject(0) }.getOrNull() ?: return null
+        val dzId = trackObj.optLong("id", 0L)
+        if (dzId > 0L) {
+            val fullObj = getText("https://api.deezer.com/track/$dzId")?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val isrc = fullObj?.optString("isrc").orEmpty()
+            if (isrc.isNotBlank()) {
+                fetchLrcRedByIsrc(isrc)?.let { return it.copy(providerName = "Deezer / lrc.red", attribution = "Deezer ISRC") }
+            }
+        }
+        return fetchLyricsPlus(title, artist, album, durationSec)
+    }
+
+    private suspend fun fetchChartLyricsXml(title: String, artist: String): UnifiedSyncedLyrics? {
+        val xml = getText("http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect?artist=${enc(artist)}&song=${enc(title)}") ?: return null
+        val lyric = Regex("""<Lyric>([\s\S]*?)</Lyric>""").find(xml)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        val cleaned = cleanNonLyricNotes(lyric.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">"))
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "chartlyrics", "ChartLyrics", false, attribution = "ChartLyrics")
+    }
+
+    private suspend fun fetchUtaTenRuby(title: String, artist: String): UnifiedSyncedLyrics? {
+        if (!containsAsianHints("$title $artist")) return null
+        val html = getText("https://utaten.com/search?title=${enc(title)}&artist_name=${enc(artist)}") ?: return null
+        val href = Regex("""href="(/lyric/[^"]+)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val page = getText("https://utaten.com$href") ?: return null
+        val hiraganaDiv = Regex("""<div class="hiragana">([\s\S]*?)</div>""").find(page)?.groupValues?.getOrNull(1) ?: return null
+        val plain = hiraganaDiv
+            .replace(Regex("""<span class="rt">[^<]*</span>"""), "")
+            .replace(Regex("""<br\s*/?>"""), "\n")
+            .replace(Regex("""<[^>]+>"""), "")
+            .trim()
+        val cleaned = cleanNonLyricNotes(plain)
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "utaten", "UtaTen Japan", false, attribution = "UtaTen")
+    }
+
+    private suspend fun fetchLyricalNonsense(title: String, artist: String): UnifiedSyncedLyrics? {
+        if (!containsAsianHints("$title $artist")) return null
+        val slug = title.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        if (slug.length < 2) return null
+        val page = getText("https://www.lyrical-nonsense.com/global/lyrics/${enc(artist.lowercase(Locale.US).replace(' ', '-'))}/$slug/") ?: return null
+        val body = Regex("""<div[^>]*id="PriLyr"[^>]*>([\s\S]*?)</div>""").find(page)?.groupValues?.getOrNull(1) ?: return null
+        val cleaned = cleanNonLyricNotes(body.replace(Regex("""<br\s*/?>"""), "\n").replace(Regex("""<[^>]+>"""), ""))
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "lyrical_nonsense", "Lyrical Nonsense", false, attribution = "Lyrical Nonsense")
+    }
+
+    private suspend fun fetchColorCodedLyrics(title: String, artist: String): UnifiedSyncedLyrics? {
+        if (!containsAsianHints("$title $artist")) return null
+        val html = getText("https://colorcodedlyrics.com/?s=${enc("$artist $title")}") ?: return null
+        val href = Regex("""href="(https://colorcodedlyrics\.com/\d{4}/\d{2}/[^"]+)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val page = getText(href) ?: return null
+        val td = Regex("""<td[^>]*>([\s\S]{120,6000}?)</td>""").find(page)?.groupValues?.getOrNull(1) ?: return null
+        val cleaned = cleanNonLyricNotes(td.replace(Regex("""<br\s*/?>"""), "\n").replace(Regex("""<[^>]+>"""), ""))
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "color_coded", "Color Coded Lyrics", false, attribution = "Color Coded Lyrics")
+    }
+
+    private suspend fun fetchLyricsTranslate(title: String, artist: String): UnifiedSyncedLyrics? {
+        val html = getText("https://lyricstranslate.com/en/site-search?query=${enc("$artist $title")}") ?: return null
+        val href = Regex("""href="(/en/[^"]+-lyrics\.html)"""").find(html)?.groupValues?.getOrNull(1) ?: return null
+        val page = getText("https://lyricstranslate.com$href") ?: return null
+        val body = Regex("""<div[^>]*class="[^"]*ltf[^"]*"[^>]*>([\s\S]*?)</div>""").find(page)?.groupValues?.getOrNull(1) ?: return null
+        val cleaned = cleanNonLyricNotes(body.replace(Regex("""<br\s*/?>"""), "\n").replace(Regex("""<[^>]+>"""), ""))
+        if (cleaned.lines().size < 4) return null
+        return buildUnifiedFromLrc(cleaned, "lyricstranslate", "LyricsTranslate", false, attribution = "LyricsTranslate")
+    }
+
+    private fun decodeBase64Utf8(raw: String): String {
+        if (raw.isBlank()) return ""
+        return runCatching { String(Base64.decode(raw, Base64.DEFAULT), Charsets.UTF_8) }.getOrDefault("")
     }
 
     // --- Parsers (TTML, LyricsPlus JSON, Generic JSON, SRT/VTT) ---

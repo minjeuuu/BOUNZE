@@ -109,11 +109,14 @@
                     android:pathPrefix="/callback" />
             </intent-filter>
 
-            <!-- BOUNZE! Deep Links (JAM, BEAM, Track, Album, Playlist, Pulse, Legacy Party) -->
+            <!-- Bounze Deep Links (Open Aux, Ricochet, Bounceback, Track, Album, Playlist & legacy compatibility) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bounze" android:host="openaux" />
+                <data android:scheme="bounze" android:host="ricochet" />
+                <data android:scheme="bounze" android:host="bounceback" />
                 <data android:scheme="bounze" android:host="party" />
                 <data android:scheme="bounze" android:host="jam" />
                 <data android:scheme="bounze" android:host="beam" />
@@ -141,6 +144,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="bounze"
+                    android:host="login-callback" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="dev.minjeuuu.bounze"
                     android:host="login-callback" />
             </intent-filter>
 

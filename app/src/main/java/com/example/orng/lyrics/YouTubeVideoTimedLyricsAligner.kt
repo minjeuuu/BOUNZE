@@ -73,6 +73,23 @@ object YouTubeVideoTimedLyricsAligner {
     private val playerMetaCache = ConcurrentHashMap<String, VideoPlayerTimingMeta>()
     private val sponsorBlockCache = ConcurrentHashMap<String, List<OfftopicSegment>>()
 
+    /**
+     * Returns the opening SponsorBlock `music_offtopic` / `intro` duration in milliseconds
+     * so Audio <-> Official Music Video hot-swaps align seamlessly to the exact song timestamp.
+     */
+    suspend fun computeSponsorBlockIntroOffsetMs(videoId: String): Long = withContext(Dispatchers.IO) {
+        val cleanId = videoId.trim()
+        if (cleanId.length != 11) return@withContext 0L
+        val segments = runCatching {
+            withTimeoutOrNull(1_600L) { fetchSponsorBlockOfftopic(cleanId) }.orEmpty()
+        }.getOrDefault(emptyList())
+        val opening = segments
+            .filter { it.startMs <= 3_500L && it.endMs > it.startMs }
+            .maxOfOrNull { it.endMs }
+            ?: 0L
+        opening.coerceIn(0L, 120_000L)
+    }
+
     suspend fun alignForMusicVideo(
         videoId: String,
         studioLrc: String,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BOUNZE! | Shared Audio &amp; Jam Link</title>
-  <meta name="description" content="Open this shared track, playlist, or live BOUNZE! JAM session directly in BOUNZE! for Android." />
+  <meta name="description" content="Open this shared track, playlist, Ricochet transfer, or live Open Aux room directly in Bounze for Android." />
   <meta property="og:title" content="BOUNZE! | Shared Audio Experience" />
   <meta property="og:description" content="Tap to listen live in BOUNZE! Hi-Res Audio, Voice-Synced Lyrics, 4-Stem Karaoke &amp; Global Broadcasts." />
   <meta property="og:type" content="website" />
@@ -138,17 +138,20 @@
       const room = p.get('room') || '';
 
       const badgeMap = {
-        jam: 'BOUNZE! JAM LIVE ROOM',
-        beam: 'BOUNZE! BEAM TRANSFER',
-        pulse: 'BOUNZE! PULSE STORY',
+        openaux: 'OPEN AUX LIVE ROOM',
+        jam: 'OPEN AUX LIVE ROOM',
+        ricochet: 'RICOCHET P2P TRANSFER',
+        beam: 'RICOCHET P2P TRANSFER',
+        bounceback: 'BOUNCEBACK STORY',
+        pulse: 'BOUNCEBACK STORY',
         playlist: 'SHARED PLAYLIST',
         album: 'SHARED ALBUM',
         track: 'SHARED TRACK'
       };
-      document.getElementById('shareTypeBadge').textContent = badgeMap[type] || 'SHARED ON BOUNZE!';
+      document.getElementById('shareTypeBadge').textContent = badgeMap[type] || 'SHARED ON BOUNZE';
       document.getElementById('shareTitle').textContent = title;
       document.getElementById('shareArtist').textContent = artist;
-      document.title = 'BOUNZE! | ' + title;
+      document.title = 'Bounze | ' + title;
 
       if (room) {
         const pill = document.getElementById('roomPill');

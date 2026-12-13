@@ -303,21 +303,22 @@ fun VoiceSyncedSyllableLine(
                 val wordColor = when {
                     wordIsActive -> activePillInk
                     wordIsSung -> activeColor
-                    else -> upcomingColor.copy(alpha = 0.62f)
+                    else -> upcomingColor.copy(alpha = 0.60f)
                 }
                 val wordBg = if (wordIsActive) activePillBg else Color.Transparent
                 withStyle(
                     SpanStyle(
                         color = wordColor,
                         background = wordBg,
-                        fontWeight = if (wordIsActive) FontWeight.Black else if (wordIsSung) FontWeight.ExtraBold else FontWeight.Medium
+                        fontSize = if (wordIsActive) fontSize * 1.11f else fontSize,
+                        fontWeight = if (wordIsActive) FontWeight.Black else if (wordIsSung) FontWeight.ExtraBold else FontWeight.SemiBold
                     )
                 ) {
                     append(word.text)
                 }
             } else {
-                // Syllable-by-syllable precision inside intact words:
-                // Currently sung syllable gets bolded (FontWeight.Black) + bright highlight while the whole word flows naturally!
+                // Section 65 Kinetic Word-Scale & Syllable Precision inside intact words:
+                // Never splits words! Active word lifts cleanly in scale while currently sung syllable bolds & glows.
                 word.syllables.forEachIndexed { localIdx, syl ->
                     val flatIdx = wordStartFlat + localIdx
                     val sylCurrent = flatIdx == snapshot.activeSyllableIndex ||
@@ -335,21 +336,27 @@ fun VoiceSyncedSyllableLine(
                         sylCurrent -> activePillInk
                         sylSung -> activeColor
                         else -> androidx.compose.ui.graphics.lerp(
-                            upcomingColor.copy(alpha = 0.56f),
+                            upcomingColor.copy(alpha = 0.54f),
                             activeColor,
                             fillFrac * 0.45f
                         )
                     }
-                    val sylBg = if (sylCurrent) activePillBg.copy(alpha = (0.72f + 0.28f * fillFrac).coerceIn(0f, 1f)) else Color.Transparent
+                    val sylBg = if (sylCurrent) activePillBg.copy(alpha = (0.76f + 0.24f * fillFrac).coerceIn(0f, 1f)) else Color.Transparent
                     val sylWeight = when {
                         sylCurrent -> FontWeight.Black
-                        sylSung -> FontWeight.Bold
-                        else -> FontWeight.Normal
+                        sylSung -> FontWeight.ExtraBold
+                        else -> FontWeight.Medium
+                    }
+                    val kineticSize = when {
+                        sylCurrent -> fontSize * 1.10f
+                        wordIsActive -> fontSize * 1.05f
+                        else -> fontSize
                     }
                     withStyle(
                         SpanStyle(
                             color = sylColor,
                             background = sylBg,
+                            fontSize = kineticSize,
                             fontWeight = sylWeight
                         )
                     ) {
