@@ -45,7 +45,15 @@ data class OrngThemeTokens(
     val isPowerampPro: Boolean,
     val isRetroWindow: Boolean,
     val folderPastels: List<Color>
-)
+) {
+    /**
+     * Semantic Neo-Brutalist offset drop shadow color.
+     * In Light themes: crisp deep ink (#0E0E14).
+     * In Dark / AMOLED themes: rich deep obsidian (#030306) rather than blinding white slabs on black backgrounds.
+     */
+    val shadowColor: Color
+        get() = if (palette.isDark) Color(0xFF030306) else Color(0xFF0E0E14)
+}
 
 private val lightFolderPastels = listOf(
     Color(0xFFD6F76D), // Acid Lime Pop

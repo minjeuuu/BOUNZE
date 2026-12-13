@@ -3435,7 +3435,7 @@ a {
   accent-color: #111111;
 }
 
-/* Lab 0C: 30+ Lyrics + Tap-to-Define Dictionary + 9:16 Story */
+/* Lab 0C: 38+ Lyrics + Phonetic Romanization + 9:16 Story */
 .lyrics-lab-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);

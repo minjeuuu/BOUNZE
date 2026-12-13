@@ -642,7 +642,7 @@ fun TriLineKaraokeLyricsStage(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -1530,7 +1530,7 @@ fun RadioTriLineLyricsCard(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

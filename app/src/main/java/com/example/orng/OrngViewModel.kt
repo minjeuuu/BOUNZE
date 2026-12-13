@@ -2432,24 +2432,38 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val baseItem = if (initialVideoId == null) {
-                // Album / Deezer track without a YouTube ID yet: search YouTube Music SONGS catalog first
-                // with exact artist + title + album + version compatibility (never a random artist or MV!)
+                // Album / NetEase / Deezer / Archival track without a YouTube ID yet:
+                // Query clean "Artist Title" FIRST (without long album clutter that matches other songs on the same album!),
+                // strictly prefer MUSIC_VIDEO_TYPE_ATV studio tracks, and enforce CJK-aware title + duration accuracy.
                 val targetTitle = item.title.ifBlank { cleanTitle }
                 val targetArtist = cleanArtist.ifBlank { item.artist }
                 val targetAlbum = item.album.takeIf { isSpecificAlbumTrack }.orEmpty()
                 val versionSpec = listOf(targetTitle, targetAlbum).filter { it.isNotBlank() }.joinToString(" ")
-                val albumSongHit = withTimeoutOrNull(5000L) {
-                    val primaryQuery = listOf(targetArtist, targetTitle, targetAlbum)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                    val songs = (com.example.orng.online.YouTubeCatalogService.searchOfficialSongs(primaryQuery, maxItems = 14) +
-                        if (targetAlbum.isNotBlank()) {
-                            com.example.orng.online.YouTubeCatalogService.searchOfficialSongs("$targetArtist $targetTitle".trim(), maxItems = 12)
-                        } else emptyList())
+                val albumSongHit = withTimeoutOrNull(6000L) {
+                    val cleanQuery = "$targetArtist $targetTitle".trim()
+                    val primarySongs = com.example.orng.online.YouTubeCatalogService.searchOfficialSongs(cleanQuery, maxItems = 18)
+                    val extraSongs = if (targetAlbum.isNotBlank() && primarySongs.none {
+                            YouTubeOfficialMetadataResolver.tokenOverlap(
+                                YouTubeOfficialMetadataResolver.normalizeText(targetTitle),
+                                YouTubeOfficialMetadataResolver.normalizeText(it.title)
+                            ) >= 0.72f
+                        }
+                    ) {
+                        val q2 = "$targetTitle $targetArtist official audio".trim()
+                        val yt2 = com.example.orng.online.YouTubeCatalogService.searchOfficialSongs(q2, maxItems = 12)
+                        val ytFallback = YouTubeMusicService.searchMusic(cleanQuery, videosOnly = false)
+                        yt2 + ytFallback
+                    } else {
+                        emptyList()
+                    }
+                    val songs = (primarySongs + extraSongs)
                         .distinctBy { it.videoId }
-                        .filter { !it.isVideo && it.videoId.length == 11 }
+                        .filter { it.videoId.length == 11 }
+                    val nonOmvSongs = songs.filter {
+                        !it.isVideo && !YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isOmv(it.videoId)
+                    }.ifEmpty { songs }
                     val normArt = YouTubeOfficialMetadataResolver.normalizeText(targetArtist)
-                    val sameArtistSongs = songs.filter { c ->
+                    val sameArtistSongs = nonOmvSongs.filter { c ->
                         val ca = YouTubeOfficialMetadataResolver.normalizeText(c.artist.replace(" - Topic", "", ignoreCase = true))
                         val ct = YouTubeOfficialMetadataResolver.normalizeText(c.title)
                         normArt.length < 2 || ca.contains(normArt) || normArt.contains(ca) || ct.contains(normArt)
@@ -2458,21 +2472,38 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         val cVer = listOf(c.title, c.album).filter { it.isNotBlank() }.joinToString(" ")
                         com.example.orng.online.TrackVersionGuard.isVersionCompatible(versionSpec, cVer)
                     }
-                    val pool = compatible.ifEmpty { sameArtistSongs }.ifEmpty { songs }
-                    // Pass pure targetTitle (not album-concatenated versionSpec) so exact single-word titles like "Star" never lose to "Wish Upon a Star"
-                    com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(targetTitle, targetArtist, pool)
-                        ?.let { hit ->
-                            hit.copy(
-                                title = targetTitle,
-                                artist = targetArtist,
-                                album = targetAlbum.ifBlank { item.album },
-                                thumbnailUrl = item.thumbnailUrl.ifBlank { hit.thumbnailUrl },
-                                isVideo = false
-                            )
-                        }
+                    val pool = compatible.ifEmpty { sameArtistSongs }.ifEmpty { nonOmvSongs }
+                    com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
+                        requestedTitle = targetTitle,
+                        requestedArtist = targetArtist,
+                        candidates = pool,
+                        targetDurationSec = item.durationSec
+                    )?.let { hit ->
+                        hit.copy(
+                            title = targetTitle,
+                            artist = targetArtist,
+                            album = targetAlbum.ifBlank { item.album },
+                            durationSec = if (item.durationSec > 0L) item.durationSec else hit.durationSec,
+                            thumbnailUrl = item.thumbnailUrl.ifBlank { hit.thumbnailUrl },
+                            isVideo = false
+                        )
+                    }
                 }
                 albumSongHit ?: withTimeoutOrNull(4500L) {
-                    YouTubeMusicService.findVideoIdForTrack(
+                    val broadHits = YouTubeMusicService.searchMusic("$targetArtist $targetTitle".trim(), videosOnly = false)
+                        .filter { it.videoId.length == 11 }
+                    com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
+                        requestedTitle = targetTitle,
+                        requestedArtist = targetArtist,
+                        candidates = broadHits,
+                        targetDurationSec = item.durationSec
+                    )?.copy(
+                        title = targetTitle,
+                        artist = targetArtist,
+                        album = targetAlbum.ifBlank { item.album },
+                        thumbnailUrl = item.thumbnailUrl.ifBlank { "" },
+                        isVideo = false
+                    ) ?: YouTubeMusicService.findVideoIdForTrack(
                         officialMeta?.title ?: targetTitle,
                         officialMeta?.artist ?: targetArtist
                     )
@@ -2503,9 +2534,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             val isKnownTopicAudio = item.artist.trim().endsWith("- topic", ignoreCase = true) ||
                 item.artist.contains(" - topic", ignoreCase = true)
+            val isVerifiedAtvAudio = initialVideoId != null &&
+                YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isAtv(initialVideoId)
+            val isKnownOmvVideo = initialVideoId != null &&
+                YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isOmv(initialVideoId)
             val alreadyMatchesMode = initialVideoId != null && (
                 isUnofficialUserUpload ||
-                    (!openVideo && !item.isVideo && isKnownTopicAudio) ||
+                    (!openVideo && !item.isVideo && !isKnownOmvVideo && (isVerifiedAtvAudio || isKnownTopicAudio)) ||
                     (openVideo && item.isVideo)
                 )
             val routedItem = when {

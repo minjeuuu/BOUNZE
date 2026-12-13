@@ -2,6 +2,13 @@
 package com.example.orng.online
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -69,6 +76,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -81,14 +89,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.orng.ui.BounzeMascotLoader
 import com.example.ui.theme.LocalOrngTokens
@@ -558,7 +575,9 @@ object YouTubeCatalogService {
         }
 
         val finalSongs = if (remixSongs.isNotEmpty()) {
-            remixSongs
+            val atvOnly = remixSongs.filter { !it.isVideo && !YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isOmv(it.videoId) }
+            val prioritized = atvOnly.sortedByDescending { YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isAtv(it.videoId) }
+            prioritized.ifEmpty { remixSongs }
         } else {
             YouTubeMusicService.searchMusic(clean, videosOnly = false)
                 .filter { !it.isVideo && !isNoiseVideo(it.title, it.artist, it.durationSec, clean) }
@@ -1137,49 +1156,66 @@ object YouTubeCatalogService {
                     k.length >= 3 && seedReleaseTitles.any { st -> st == k }
                 }
 
-            val combinedReleases = buildList {
-                val seenKeys = mutableSetOf<String>()
-                fun addIfNew(rawItem: YtAlbumItem, fromYtAlbumsShelf: Boolean) {
-                    val item = enrichWithExactDateAndCount(rawItem)
-                    val key = baseReleaseKey(item.title)
-                    if (key.isBlank()) return
-                    if (!seenKeys.add(key)) return
+            val combinedAlbumsAndEps = mutableListOf<YtAlbumItem>()
+            val combinedSinglesList = mutableListOf<YtAlbumItem>()
+            val seenAlbumKeys = mutableSetOf<String>()
+            val seenSingleKeys = mutableSetOf<String>()
 
-                    // Strict music-industry Album vs EP vs Single classification by real track count:
-                    // Single: 1-3 tracks (or explicit Single with ≤3 tracks)
-                    // EP: 4-6 tracks (or explicit EP / Mini-Album with ≤6 tracks)
-                    // Album: 7+ tracks (or from YT Albums shelf when track count unavailable and not labeled EP/Single)
-                    val tLow = item.title.lowercase(Locale.US)
-                    val rtLow = item.releaseType.lowercase(Locale.US)
-                    val explicitEp = rtLow == "ep" ||
-                        tLow.contains(" - ep") ||
-                        Regex("""\b(mini[- ]?album|ep)\b""").containsMatchIn(tLow)
-                    val explicitSingle = rtLow == "single" ||
-                        tLow.contains(" - single") ||
-                        Regex("""\b(digital single|maxi[- ]?single|1st single|2nd single|3rd single|single album)\b""").containsMatchIn(tLow)
+            fun addIfNew(rawItem: YtAlbumItem, fromYtAlbumsShelf: Boolean) {
+                val item = enrichWithExactDateAndCount(rawItem)
+                val key = baseReleaseKey(item.title)
+                if (key.isBlank()) return
 
-                    val classifiedType = when {
-                        item.trackCountHint >= 7 -> "Album"
-                        item.trackCountHint in 4..6 -> "EP"
-                        item.trackCountHint in 1..3 -> "Single"
-                        explicitEp -> "EP"
-                        explicitSingle -> "Single"
-                        fromYtAlbumsShelf -> "Album"
-                        else -> "Single"
-                    }
-                    add(item.copy(releaseType = classifiedType))
+                // Strict music-industry Album vs EP vs Single classification by real track count:
+                // Single: 1-3 tracks (or explicit Single / OST)
+                // EP: 4-6 tracks (or explicit EP / Mini-Album)
+                // Album: 7+ tracks (or from YT Albums shelf when track count unavailable and not labeled EP/Single)
+                val tLow = item.title.lowercase(Locale.US)
+                val rtLow = item.releaseType.lowercase(Locale.US)
+                val explicitEp = rtLow == "ep" ||
+                    tLow.contains(" - ep") ||
+                    Regex("""\b(mini[- ]?album|ep)\b""").containsMatchIn(tLow)
+                val explicitSingle = rtLow == "single" ||
+                    tLow.contains(" - single") ||
+                    Regex("""\b(digital single|maxi[- ]?single|1st single|2nd single|3rd single|single album|ost)\b""").containsMatchIn(tLow)
+
+                val classifiedType = when {
+                    explicitSingle && item.trackCountHint <= 3 -> "Single"
+                    item.trackCountHint >= 7 -> "Album"
+                    item.trackCountHint in 4..6 -> "EP"
+                    item.trackCountHint in 1..3 -> "Single"
+                    explicitEp -> "EP"
+                    explicitSingle -> "Single"
+                    fromYtAlbumsShelf -> "Album"
+                    else -> "Single"
                 }
-                ytAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
-                ytSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
-                // Merge entity-locked Chinese/NetEase, Regional iTunes, and MusicBrainz releases missing from Western YouTube Music
-                archivalBundle.albums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
-                archivalBundle.singlesAndEps.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
-                if (dzCrossVerified) {
-                    dzAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
-                    dzSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+
+                // Keep SEPARATE dedup sets for Albums/EPs vs Singles so an official Single
+                // is NEVER suppressed just because it shares a title with an Album or EP!
+                if (classifiedType == "Album") {
+                    if (seenAlbumKeys.add(key)) {
+                        combinedAlbumsAndEps.add(item.copy(releaseType = "Album"))
+                    }
+                } else {
+                    if (seenSingleKeys.add(key)) {
+                        combinedSinglesList.add(item.copy(releaseType = classifiedType))
+                    }
                 }
             }
-            val combinedKeys = combinedReleases.mapTo(mutableSetOf()) { baseReleaseKey(it.title) }
+            ytAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+            ytSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+            // Merge entity-locked Chinese/NetEase, Regional iTunes, MusicBrainz, and Wiki Promotional Singles/OSTs
+            archivalBundle.albums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+            archivalBundle.singlesAndEps.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+            // Also include Deezer singles (including album lead singles!) when artist matches verified discography
+            if (dzSingles.isNotEmpty() && (dzCrossVerified || ytHasVerifiedDiscog)) {
+                dzSingles.forEach { addIfNew(it, fromYtAlbumsShelf = false) }
+            }
+            if (dzCrossVerified) {
+                dzAlbums.forEach { addIfNew(it, fromYtAlbumsShelf = true) }
+            }
+            val combinedReleases = combinedAlbumsAndEps + combinedSinglesList
+            val combinedKeys = (seenAlbumKeys + seenSingleKeys).toMutableSet()
             val archivalAndUnreleasedReleases = archivalBundle.archivalAndCompilations
                 .filter { rel ->
                     val k = baseReleaseKey(rel.title)
@@ -1190,10 +1226,9 @@ object YouTubeCatalogService {
                 .thenByDescending { it.year.toIntOrNull() ?: 0 }
                 .thenByDescending { it.trackCountHint }
 
-            val allAlbums = combinedReleases
-                .filter { it.releaseType.equals("Album", ignoreCase = true) }
+            val allAlbums = combinedAlbumsAndEps
                 .sortedWith(newestFirstComparator)
-            val allSingles = combinedReleases
+            val allSingles = combinedSinglesList
                 .filter { it.releaseType.equals("EP", ignoreCase = true) || it.releaseType.equals("Single", ignoreCase = true) }
                 .sortedWith(newestFirstComparator)
             val allVideos = fullVideosDef.await()
@@ -1869,6 +1904,36 @@ object YouTubeCatalogService {
         }
     }
 
+    private fun extractWatchMusicVideoType(item: JSONObject): String {
+        val watchEndpoints = listOfNotNull(
+            item.optJSONObject("overlay")
+                ?.optJSONObject("musicItemThumbnailOverlayRenderer")
+                ?.optJSONObject("content")
+                ?.optJSONObject("musicPlayButtonRenderer")
+                ?.optJSONObject("playNavigationEndpoint")
+                ?.optJSONObject("watchEndpoint"),
+            item.optJSONArray("flexColumns")
+                ?.optJSONObject(0)
+                ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                ?.optJSONObject("text")
+                ?.optJSONArray("runs")
+                ?.optJSONObject(0)
+                ?.optJSONObject("navigationEndpoint")
+                ?.optJSONObject("watchEndpoint"),
+            item.optJSONObject("navigationEndpoint")
+                ?.optJSONObject("watchEndpoint")
+        )
+        for (we in watchEndpoints) {
+            val mvType = we.optJSONObject("watchEndpointMusicSupportedConfigs")
+                ?.optJSONObject("watchEndpointMusicConfig")
+                ?.optString("musicVideoType")
+                ?.trim()
+                .orEmpty()
+            if (mvType.isNotBlank()) return mvType
+        }
+        return ""
+    }
+
     private fun parseResponsiveSongItem(
         item: JSONObject,
         defaultArtist: String,
@@ -1901,6 +1966,12 @@ object YouTubeCatalogService {
                     ?.optString("videoId").orEmpty()
             }
         if (vid.length != 11) return null
+        val musicVideoType = extractWatchMusicVideoType(item)
+        if (musicVideoType.isNotBlank()) {
+            YouTubeStreamVersionRouter.AudioTrackTypeRegistry.record(vid, musicVideoType)
+        }
+        val isOfficialMv = musicVideoType.equals("MUSIC_VIDEO_TYPE_OMV", ignoreCase = true) ||
+            musicVideoType.equals("MUSIC_VIDEO_TYPE_UGC", ignoreCase = true)
 
         val rawTitle = extractFlexColText(cols, 0).trim()
         if (rawTitle.isBlank()) return null
@@ -1952,7 +2023,7 @@ object YouTubeCatalogService {
             durationSec = durSec.takeIf { it > 0L } ?: 200L,
             thumbnailUrl = thumb,
             viewsText = views,
-            isVideo = defaultAlbum.equals("Music Video", ignoreCase = true)
+            isVideo = defaultAlbum.equals("Music Video", ignoreCase = true) || isOfficialMv
         )
     }
 
@@ -2433,6 +2504,10 @@ object YouTubeCatalogService {
                                 ?.optString("videoId").orEmpty()
                         }
                     if (vid.length == 11 && seen.add(vid)) {
+                        val mvType = extractWatchMusicVideoType(item)
+                        if (mvType.isNotBlank()) {
+                            YouTubeStreamVersionRouter.AudioTrackTypeRegistry.record(vid, mvType)
+                        }
                         val rawTitle = extractFlexColText(cols, 0).trim()
                         val rawArtist = extractFlexColText(cols, 1).trim().ifBlank { album.artist }
                         val (cTitle, cArtist) = YouTubeMusicService.cleanTrackMetadata(rawTitle, rawArtist)
@@ -2862,18 +2937,28 @@ fun StreamAlbumDetailScreen(
                                     .matchParentSize()
                                     .offset(x = 6.dp, y = 6.dp)
                                     .clip(RoundedCornerShape(18.dp))
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
-                            AsyncImage(
-                                model = albumCover,
-                                contentDescription = resolvedAlbum.title,
-                                contentScale = ContentScale.Crop,
+                            Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(Color(0xFF14151C))
                                     .border(2.8.dp, tokens.palette.ink, RoundedCornerShape(18.dp))
-                            )
+                            ) {
+                                AsyncImage(
+                                    model = albumCover,
+                                    contentDescription = resolvedAlbum.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (richExtras.animatedCoverUrl.isNotBlank()) {
+                                    CatalogAnimatedCanvasVideoLayer(
+                                        streamUrl = richExtras.animatedCoverUrl,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
                         }
                         Text(
                             text = resolvedAlbum.title,
@@ -3249,18 +3334,28 @@ fun StreamAlbumDetailScreen(
                                 .matchParentSize()
                                 .offset(x = 4.dp, y = 4.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(tokens.palette.ink)
+                                .background(tokens.shadowColor)
                         )
-                        AsyncImage(
-                            model = albumCover,
-                            contentDescription = resolvedAlbum.title,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color(0xFF14151C))
                                 .border(2.4.dp, tokens.palette.ink, RoundedCornerShape(14.dp))
-                        )
+                        ) {
+                            AsyncImage(
+                                model = albumCover,
+                                contentDescription = resolvedAlbum.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            if (richExtras.animatedCoverUrl.isNotBlank()) {
+                                CatalogAnimatedCanvasVideoLayer(
+                                    streamUrl = richExtras.animatedCoverUrl,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -3721,9 +3816,12 @@ fun StreamArtistDetailScreen(
         details = YouTubeCatalogService.fetchArtistDetails(currentArtist)
         loading = false
     }
-    LaunchedEffect(currentArtist.name, details?.topTracks?.size) {
+    LaunchedEffect(currentArtist.name, details?.albums?.firstOrNull()?.title, details?.topTracks?.size) {
+        val topAlb = details?.albums?.firstOrNull()?.title
+            ?: details?.singlesAndEps?.firstOrNull()?.title
+            ?: ""
         visualIdentity = runCatching {
-            BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(currentArtist.name)
+            BounzeRichMetadataAndArtEngine.fetchArtistVisualIdentity(currentArtist.name, topAlbumTitle = topAlb)
         }.getOrDefault(BounzeRichMetadataAndArtEngine.ArtistVisualIdentity())
         setlists = runCatching {
             BounzeRichMetadataAndArtEngine.fetchArtistConcertSetlists(
@@ -3861,10 +3959,29 @@ fun StreamArtistDetailScreen(
         ) {
             // TRUE Full-Bleed Edge-to-Edge Editorial Apple Music / Spotify / ReChord Hero Poster
             item(key = "artist_full_bleed_hero") {
+                val kenBurnsTransition = rememberInfiniteTransition(label = "artist_canvas_motion")
+                val canvasScale by kenBurnsTransition.animateFloat(
+                    initialValue = 1.02f,
+                    targetValue = 1.11f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 12_000, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "artist_canvas_scale"
+                )
+                val canvasPanX by kenBurnsTransition.animateFloat(
+                    initialValue = -14f,
+                    targetValue = 14f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 15_000, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "artist_canvas_pan"
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (artistIsTablet) 455.dp else 400.dp)
+                        .height(if (artistIsTablet) 460.dp else 408.dp)
                         .background(Color(0xFF0E1018))
                 ) {
                     if (bannerUrl.isNotBlank()) {
@@ -3872,7 +3989,13 @@ fun StreamArtistDetailScreen(
                             model = bannerUrl,
                             contentDescription = resolvedArtist.name,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = canvasScale
+                                    scaleY = canvasScale
+                                    translationX = canvasPanX
+                                }
                         )
                     } else {
                         Box(
@@ -3886,6 +4009,13 @@ fun StreamArtistDetailScreen(
                                 modifier = Modifier.size(120.dp)
                             )
                         }
+                    }
+                    // Official looping Apple Music / Motion Artwork HLS video canvas (muted, zero audio focus steal)
+                    if (visualIdentity.animatedCanvasUrl.isNotBlank()) {
+                        CatalogAnimatedCanvasVideoLayer(
+                            streamUrl = visualIdentity.animatedCanvasUrl,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                     // Cinematic edge-to-edge gradient scrim blending hero seamlessly into the surface below
                     Box(
@@ -4019,24 +4149,86 @@ fun StreamArtistDetailScreen(
                                 contentDescription = resolvedArtist.name,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.CenterStart,
+                                colorFilter = if (visualIdentity.clearLogoIsWikimedia) {
+                                    ColorFilter.tint(Color.White)
+                                } else null,
                                 modifier = Modifier
-                                    .height(if (artistIsTablet) 82.dp else 62.dp)
+                                    .height(if (artistIsTablet) 84.dp else 64.dp)
                                     .widthIn(max = if (artistIsTablet) 420.dp else 300.dp)
                             )
+                            if (visualIdentity.signatureUrl.isNotBlank()) {
+                                AsyncImage(
+                                    model = visualIdentity.signatureUrl,
+                                    contentDescription = "${resolvedArtist.name} signature",
+                                    contentScale = ContentScale.Fit,
+                                    alignment = Alignment.CenterStart,
+                                    colorFilter = ColorFilter.tint(Color(0xFFCCFF00)),
+                                    modifier = Modifier
+                                        .height(if (artistIsTablet) 42.dp else 34.dp)
+                                        .widthIn(max = 210.dp)
+                                )
+                            }
                         } else {
-                            Text(
-                                text = resolvedArtist.name,
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = if (artistIsTablet) 44.sp else 36.sp,
-                                    lineHeight = if (artistIsTablet) 46.sp else 38.sp,
-                                    letterSpacing = (-0.5).sp
-                                ),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = resolvedArtist.name,
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontFamily = tokens.displayFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = if (artistIsTablet) 44.sp else 36.sp,
+                                        lineHeight = if (artistIsTablet) 46.sp else 38.sp,
+                                        letterSpacing = (-0.5).sp
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (visualIdentity.signatureUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = visualIdentity.signatureUrl,
+                                        contentDescription = "${resolvedArtist.name} signature",
+                                        contentScale = ContentScale.Fit,
+                                        alignment = Alignment.CenterEnd,
+                                        colorFilter = ColorFilter.tint(Color(0xFFCCFF00)),
+                                        modifier = Modifier
+                                            .height(if (artistIsTablet) 52.dp else 40.dp)
+                                            .widthIn(max = 170.dp)
+                                    )
+                                } else {
+                                    val monogram = remember(resolvedArtist.name) {
+                                        resolvedArtist.name.trim()
+                                            .split(Regex("""\s+"""))
+                                            .filter { it.isNotBlank() }
+                                            .take(2)
+                                            .joinToString("") { it.take(1).uppercase(Locale.US) }
+                                            .ifBlank { resolvedArtist.name.take(2).uppercase(Locale.US) }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFFCCFF00))
+                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = monogram,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontStyle = FontStyle.Italic,
+                                                letterSpacing = 1.2.sp
+                                            ),
+                                            color = Color(0xFF111111),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
                         if (visualIdentity.formedYear.isNotBlank() || visualIdentity.country.isNotBlank() || visualIdentity.animatedCanvasUrl.isNotBlank()) {
                             Text(
@@ -4269,7 +4461,7 @@ fun StreamArtistDetailScreen(
                                 .matchParentSize()
                                 .offset(x = 4.dp, y = 4.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(tokens.palette.ink)
+                                .background(tokens.shadowColor)
                         )
                         Row(
                             modifier = Modifier
@@ -5463,4 +5655,59 @@ fun CatalogVideoCard(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+internal fun CatalogAnimatedCanvasVideoLayer(
+    streamUrl: String,
+    modifier: Modifier = Modifier
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var isFirstFrameReady by remember(streamUrl) { mutableStateOf(false) }
+    val alpha by animateFloatAsState(
+        targetValue = if (isFirstFrameReady) 1f else 0f,
+        animationSpec = tween(durationMillis = 550),
+        label = "catalog_canvas_alpha"
+    )
+    val exoPlayer = remember(streamUrl) {
+        ExoPlayer.Builder(context)
+            .build()
+            .apply {
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ALL
+                playWhenReady = true
+                setMediaItem(MediaItem.fromUri(streamUrl))
+                prepare()
+            }
+    }
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                isFirstFrameReady = true
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose {
+            exoPlayer.removeListener(listener)
+            runCatching { exoPlayer.release() }
+        }
+    }
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setKeepContentOnPlayerReset(true)
+                player = exoPlayer
+            }
+        },
+        update = { pv ->
+            if (pv.player !== exoPlayer) {
+                pv.player = exoPlayer
+            }
+        },
+        modifier = modifier.graphicsLayer { this.alpha = alpha }
+    )
 }

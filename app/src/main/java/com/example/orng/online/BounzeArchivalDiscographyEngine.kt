@@ -173,13 +173,13 @@ object BounzeArchivalDiscographyEngine {
             val (mbAlbums, mbSingles, mbArchival, mbAliases) = mbDef.await()
             val (neAlbums, neSingles, neTracks) = netEaseDef.await()
             val (itAlbums, itSingles) = regionalItunesDef.await()
-            val (wikiAlbums, wikiUnreleasedTracks) = wikiDef.await()
+            val (wikiAlbums, wikiSingles, wikiUnreleasedTracks) = wikiDef.await()
 
             val badges = buildList {
                 if (neAlbums.isNotEmpty() || neSingles.isNotEmpty()) add("NETEASE CN")
                 if (mbAlbums.isNotEmpty() || mbSingles.isNotEmpty() || mbArchival.isNotEmpty()) add("MUSICBRAINZ")
                 if (itAlbums.isNotEmpty() || itSingles.isNotEmpty()) add("REGIONAL ITUNES")
-                if (wikiAlbums.isNotEmpty() || wikiUnreleasedTracks.isNotEmpty()) add("WIKI ARCHIVE")
+                if (wikiAlbums.isNotEmpty() || wikiSingles.isNotEmpty() || wikiUnreleasedTracks.isNotEmpty()) add("WIKI ARCHIVE")
             }
 
             fun dedupReleases(list: List<YtAlbumItem>): List<YtAlbumItem> {
@@ -193,7 +193,7 @@ object BounzeArchivalDiscographyEngine {
             }
 
             val allAlbums = dedupReleases(neAlbums + itAlbums + mbAlbums)
-            val allSingles = dedupReleases(neSingles + itSingles + mbSingles)
+            val allSingles = dedupReleases(neSingles + wikiSingles + itSingles + mbSingles)
             val allArchival = dedupReleases(mbArchival + wikiAlbums)
 
             val seenTrackKeys = mutableSetOf<String>()
@@ -329,6 +329,7 @@ object BounzeArchivalDiscographyEngine {
             browseId.startsWith("it_alb_") ||
             browseId.startsWith("mb_rg_") ||
             browseId.startsWith("wiki_alb_") ||
+            browseId.startsWith("wiki_sng_") ||
             browseId.startsWith("wb_alb_")
 
     suspend fun fetchArchivalAlbumDetails(album: YtAlbumItem): YtAlbumDetails? = withContext(Dispatchers.IO) {
@@ -345,6 +346,7 @@ object BounzeArchivalDiscographyEngine {
             bid.startsWith("ne_alb_") -> fetchNetEaseAlbumTracks(bid.removePrefix("ne_alb_"), album)
             bid.startsWith("it_alb_") -> fetchRegionalItunesAlbumTracks(bid.removePrefix("it_alb_"), album)
             bid.startsWith("mb_rg_") -> fetchMusicBrainzReleaseGroupTracks(bid.removePrefix("mb_rg_"), album)
+            bid.startsWith("wiki_sng_") -> fetchWikiSingleDetails(bid.removePrefix("wiki_sng_"), album)
             bid.startsWith("wiki_alb_") -> fetchWikiAlbumTracks(bid.removePrefix("wiki_alb_"), album)
             bid.startsWith("wb_alb_") -> fetchWaybackAlbumTracks(bid.removePrefix("wb_alb_"), album)
             else -> null
@@ -443,9 +445,9 @@ object BounzeArchivalDiscographyEngine {
         }
 
         // Critical for Tencent/Wajijiwa exclusives (e.g. R1SE): `/api/artist/albums/{id}` returns empty
-        // while `/api/search/get?type=10` returns the full indexed album list with exact artist match!
+        // while `/api/search/get?type=10` returns the full indexed album + single list with exact artist match!
         httpGetJson(
-            "https://music.163.com/api/search/get?s=${enc(artistName)}&type=10&limit=30",
+            "https://music.163.com/api/search/get?s=${enc(artistName)}&type=10&limit=50",
             4500,
             netEaseHeaders
         )?.optJSONObject("result")?.optJSONArray("albums")?.let { arr ->
@@ -465,9 +467,28 @@ object BounzeArchivalDiscographyEngine {
             val title = s.optString("name").trim()
             if (sid <= 0L || title.isBlank() || !seenTrackIds.add(sid)) return
             val albObj = s.optJSONObject("album")
+            val albId = albObj?.optLong("id", 0L) ?: 0L
+            val albSize = albObj?.optInt("size", 0) ?: 0
             val albTitle = albObj?.optString("name").orEmpty().ifBlank { "NetEase Archive" }
             val cover = upgradeNetEaseArt(albObj?.optString("picUrl").orEmpty())
             val durSec = (s.optLong("duration", 0L) / 1000L).coerceAtLeast(0L)
+            // Also promote standalone NetEase singles & OST singles discovered via song search into singlesOut!
+            if (albId > 0L && albSize in 1..3 && seenAlbumIds.add(albId)) {
+                val pubMs = albObj?.optLong("publishTime", 0L) ?: 0L
+                val iso = if (pubMs > 0L) epochMsToIsoDate(pubMs) else ""
+                singlesOut.add(
+                    YtAlbumItem(
+                        browseId = "ne_alb_$albId",
+                        title = albTitle,
+                        artist = matchedName,
+                        year = iso.take(4),
+                        thumbnailUrl = cover,
+                        trackCountHint = albSize,
+                        releaseType = "Single",
+                        releaseDateIso = iso
+                    )
+                )
+            }
             val artistsArr = s.optJSONArray("artists")
             val artistCredit = buildString {
                 if (artistsArr != null) {
@@ -499,9 +520,9 @@ object BounzeArchivalDiscographyEngine {
                 hotSongs.optJSONObject(i)?.let { addNetEaseSongObj(it) }
             }
         }
-        if (tracksOut.size < 10) {
+        if (tracksOut.size < 25) {
             httpGetJson(
-                "https://music.163.com/api/search/get?s=${enc(artistName)}&type=1&limit=30",
+                "https://music.163.com/api/search/get?s=${enc(artistName)}&type=1&limit=60",
                 4500,
                 netEaseHeaders
             )?.optJSONObject("result")?.optJSONArray("songs")?.let { arr ->
@@ -1048,8 +1069,9 @@ object BounzeArchivalDiscographyEngine {
 
     private suspend fun fetchWikiDiscographyAndUnreleased(
         artistName: String
-    ): Pair<List<YtAlbumItem>, List<YtMusicItem>> = coroutineScope {
+    ): Triple<List<YtAlbumItem>, List<YtAlbumItem>, List<YtMusicItem>> = coroutineScope {
         val albums = mutableListOf<YtAlbumItem>()
+        val singles = mutableListOf<YtAlbumItem>()
         val unreleased = mutableListOf<YtMusicItem>()
 
         // 1. Wikipedia "List of unreleased songs recorded by <Artist>" + "<Artist> discography"
@@ -1086,9 +1108,10 @@ object BounzeArchivalDiscographyEngine {
             tracks
         }
 
-        // 2. Fandom C-Pop / K-Pop / JESC / Eurovision discography & unreleased pages
+        // 2. Fandom C-Pop / K-Pop / JESC / Eurovision discography, promotional singles, OSTs & unreleased pages
         val fandomDef = async(Dispatchers.IO) {
             val foundAlbums = mutableListOf<YtAlbumItem>()
+            val foundSingles = mutableListOf<YtAlbumItem>()
             val foundTracks = mutableListOf<YtMusicItem>()
             val wikis = selectWikisForQuery(artistName).filterNot { it == "en.wikipedia.org" }.take(2)
             for (host in wikis) {
@@ -1103,9 +1126,10 @@ object BounzeArchivalDiscographyEngine {
                     val raw = fetchWikiRawWikitext(host, pTitle)
                     if (raw.isBlank()) continue
                     val img = fetchWikiPageThumbnail(host, pTitle)
-                    val parsedAlbums = extractWikiAlbumEntries(raw, artistName, host, pTitle, img)
+                    val (parsedAlbums, parsedSingles) = extractWikiAlbumAndSingleEntries(raw, artistName, host, pTitle, img)
                     foundAlbums.addAll(parsedAlbums)
-                    val parsedTracks = extractQuotedSongTitlesFromWikitext(raw, maxItems = 24)
+                    foundSingles.addAll(parsedSingles)
+                    val parsedTracks = extractQuotedSongTitlesFromWikitext(raw, maxItems = 30)
                     parsedTracks.forEachIndexed { idx, tName ->
                         foundTracks.add(
                             YtMusicItem(
@@ -1119,17 +1143,18 @@ object BounzeArchivalDiscographyEngine {
                             )
                         )
                     }
-                    if (foundAlbums.isNotEmpty() || foundTracks.isNotEmpty()) break
+                    if (foundAlbums.isNotEmpty() || foundSingles.isNotEmpty() || foundTracks.isNotEmpty()) break
                 }
             }
-            foundAlbums to foundTracks
+            Triple(foundAlbums, foundSingles, foundTracks)
         }
 
         unreleased.addAll(wpUnreleasedDef.await())
-        val (fAlbums, fTracks) = fandomDef.await()
+        val (fAlbums, fSingles, fTracks) = fandomDef.await()
         albums.addAll(fAlbums)
+        singles.addAll(fSingles)
         unreleased.addAll(fTracks)
-        albums to unreleased
+        Triple(albums, singles, unreleased)
     }
 
     private suspend fun searchWikiArchivalAlbumsAndSongs(query: String): Pair<List<YtAlbumItem>, List<YtMusicItem>> = coroutineScope {
@@ -1349,16 +1374,44 @@ object BounzeArchivalDiscographyEngine {
         return out
     }
 
-    private fun extractWikiAlbumEntries(
+    private fun fetchWikiSingleDetails(spec: String, album: YtAlbumItem): YtAlbumDetails {
+        val parts = spec.split('|', limit = 3)
+        val host = parts.getOrNull(0).orEmpty()
+        val targetPage = parts.getOrNull(1).orEmpty()
+        val trackTitle = parts.getOrNull(2).orEmpty().ifBlank { album.title }
+        val cover = album.thumbnailUrl.ifBlank {
+            if (host.isNotBlank() && targetPage.isNotBlank()) fetchWikiPageThumbnail(host, targetPage) else ""
+        }
+        val singleTrack = YtMusicItem(
+            videoId = "search_wiki_sng_${normalize("${album.artist}|$trackTitle").hashCode()}",
+            title = trackTitle,
+            artist = album.artist,
+            album = album.title,
+            durationSec = 0L,
+            thumbnailUrl = cover,
+            isVideo = false
+        )
+        return YtAlbumDetails(
+            album = album.copy(thumbnailUrl = cover, trackCountHint = 1, releaseType = "Single"),
+            tracks = listOf(singleTrack),
+            musicVideos = emptyList(),
+            description = "Official single / OST release recovered from $host."
+        )
+    }
+
+    private fun extractWikiAlbumAndSingleEntries(
         wikitext: String,
         artistName: String,
         host: String,
         parentPage: String,
         cover: String
-    ): List<YtAlbumItem> {
-        val out = mutableListOf<YtAlbumItem>()
-        val seen = mutableSetOf<String>()
-        // Focus on the Discography section when present so filmography/members aren't mixed into albums
+    ): Pair<List<YtAlbumItem>, List<YtAlbumItem>> {
+        val albumsOut = mutableListOf<YtAlbumItem>()
+        val singlesOut = mutableListOf<YtAlbumItem>()
+        val seenAlbums = mutableSetOf<String>()
+        val seenSingles = mutableSetOf<String>()
+
+        // Focus strictly on the Discography section so filmography/members aren't mixed in
         val discStart = wikitext.indexOf("== Discography ==", ignoreCase = true)
             .takeIf { it >= 0 } ?: wikitext.indexOf("==Discography==", ignoreCase = true)
         val sectionText = if (discStart >= 0) {
@@ -1366,31 +1419,113 @@ object BounzeArchivalDiscographyEngine {
             wikitext.substring(discStart, nextH2)
         } else wikitext
 
-        // Matches BOTH `* ''[[Page|Title]]'' (2020)` AND `* [[Page|''Title'']] (2019)` (C-Pop Fandom format!)
-        val rx = Regex("""^\*\s*(?:''\[\[([^|\]]+)(?:\|([^\]]+))?\]\]''|\[\[([^|\]]+)\|''([^'\]]+)''\]\]|''([^'\n]{2,60})'')(?:\s*\{\{[^}]+\}\})?(?:\s*\((\d{4})\))?""", RegexOption.MULTILINE)
-        for (m in rx.findAll(sectionText)) {
-            val linkedPage = m.groupValues[1].ifBlank { m.groupValues[3] }.trim()
-            val display = m.groupValues[2].ifBlank { m.groupValues[4] }.ifBlank { m.groupValues[1] }.ifBlank { m.groupValues[5] }.trim()
-            val year = m.groupValues[6].trim()
-            val cleanTitle = cleanWikiMarkup(display)
-            if (cleanTitle.length >= 2 && seen.add(normalize(cleanTitle))) {
-                val targetPage = linkedPage.ifBlank { parentPage }
-                out.add(
-                    YtAlbumItem(
-                        browseId = "wiki_alb_${host}|$targetPage",
-                        title = cleanTitle,
-                        artist = artistName,
-                        year = year,
-                        thumbnailUrl = cover,
-                        trackCountHint = 8,
-                        releaseType = "Archive",
-                        releaseDateIso = if (year.length == 4) "$year-01-01" else ""
-                    )
-                )
+        val headingRx = Regex("""^={3,5}\s*([^=\n]+?)\s*={3,5}$""")
+        val albumRx = Regex("""^\*\s*(?:''\[\[([^|\]]+)(?:\|([^\]]+))?\]\]''|\[\[([^|\]]+)\|''([^'\]]+)''\]\]|''([^'\n]{2,60})'')(?:\s*\{\{([^}]+)\}\})?(?:\s*\((\d{4})\))?""")
+        val quotedSingleRx = Regex("""^\*\s*"(?:\[\[([^|\]]+)(?:\|([^\]]+))?\]\]|([^"\n]{2,60}))"(?:\s*\{\{([^}]+)\}\})?(?:\s*\((\d{4})\))?""")
+
+        var currentSection = ""
+        for (rawLine in sectionText.lines()) {
+            val line = rawLine.trim()
+            if (line.isBlank()) continue
+            val hMatch = headingRx.find(line)
+            if (hMatch != null) {
+                currentSection = hMatch.groupValues[1].trim().lowercase(Locale.US)
+                continue
             }
-            if (out.size >= 16) break
+            val inSingleOrOstSection = currentSection.contains("single") ||
+                currentSection.contains("ost") ||
+                currentSection.contains("soundtrack") ||
+                currentSection.contains("promotional") ||
+                currentSection.contains("collaboration") ||
+                currentSection.contains("digital")
+
+            // 1. Quoted Single lines: `* "[[R.!.S.E]]" (2019)` or `* "[[Wukui|无愧]]" (2019)`
+            val qs = quotedSingleRx.find(line)
+            if (qs != null) {
+                val linkedPage = qs.groupValues[1].trim()
+                val display = qs.groupValues[2].ifBlank { qs.groupValues[1] }.ifBlank { qs.groupValues[3] }.trim()
+                val year = qs.groupValues[5].trim()
+                val cleanTitle = cleanWikiMarkup(display)
+                if (cleanTitle.length >= 2 && seenSingles.add(normalize(cleanTitle))) {
+                    val targetPage = linkedPage.ifBlank { parentPage }
+                    singlesOut.add(
+                        YtAlbumItem(
+                            browseId = "wiki_sng_${host}|$targetPage|$cleanTitle",
+                            title = cleanTitle,
+                            artist = artistName,
+                            year = year,
+                            thumbnailUrl = cover,
+                            trackCountHint = 1,
+                            releaseType = "Single",
+                            releaseDateIso = if (year.length == 4) "$year-01-01" else ""
+                        )
+                    )
+                }
+                continue
+            }
+
+            // 2. Italicized Album / EP / OST lines: `* [[Page|''Title'']] {{Small|("Song")}} (2019)`
+            val am = albumRx.find(line)
+            if (am != null) {
+                val linkedPage = am.groupValues[1].ifBlank { am.groupValues[3] }.trim()
+                val display = am.groupValues[2].ifBlank { am.groupValues[4] }.ifBlank { am.groupValues[1] }.ifBlank { am.groupValues[5] }.trim()
+                val templateExtra = am.groupValues[6].trim()
+                val year = am.groupValues[7].trim()
+                val cleanTitle = cleanWikiMarkup(display)
+                val targetPage = linkedPage.ifBlank { parentPage }
+
+                // Extract quoted OST track inside `{{Small|("荣耀的战场")}}` directly as a playable OST Single!
+                val ostSong = Regex("""["“]([^"”]{2,50})["”]""").find(templateExtra)?.groupValues?.get(1)?.let { cleanWikiMarkup(it) }.orEmpty()
+                if (ostSong.length >= 2 && seenSingles.add(normalize(ostSong))) {
+                    singlesOut.add(
+                        YtAlbumItem(
+                            browseId = "wiki_sng_${host}|$targetPage|$ostSong",
+                            title = ostSong,
+                            artist = artistName,
+                            year = year,
+                            thumbnailUrl = cover,
+                            trackCountHint = 1,
+                            releaseType = "Single",
+                            releaseDateIso = if (year.length == 4) "$year-01-01" else ""
+                        )
+                    )
+                }
+
+                if (cleanTitle.length >= 2) {
+                    if (inSingleOrOstSection && ostSong.isBlank()) {
+                        if (seenSingles.add(normalize(cleanTitle))) {
+                            singlesOut.add(
+                                YtAlbumItem(
+                                    browseId = "wiki_sng_${host}|$targetPage|$cleanTitle",
+                                    title = cleanTitle,
+                                    artist = artistName,
+                                    year = year,
+                                    thumbnailUrl = cover,
+                                    trackCountHint = 1,
+                                    releaseType = "Single",
+                                    releaseDateIso = if (year.length == 4) "$year-01-01" else ""
+                                )
+                            )
+                        }
+                    } else if (!inSingleOrOstSection && seenAlbums.add(normalize(cleanTitle))) {
+                        val isEp = currentSection.contains("mini") || currentSection.contains("ep")
+                        albumsOut.add(
+                            YtAlbumItem(
+                                browseId = "wiki_alb_${host}|$targetPage",
+                                title = cleanTitle,
+                                artist = artistName,
+                                year = year,
+                                thumbnailUrl = cover,
+                                trackCountHint = if (isEp) 5 else 8,
+                                releaseType = if (isEp) "EP" else "Archive",
+                                releaseDateIso = if (year.length == 4) "$year-01-01" else ""
+                            )
+                        )
+                    }
+                }
+            }
         }
-        return out
+        return albumsOut.take(18) to singlesOut.take(28)
     }
 
     // =============================================================================================

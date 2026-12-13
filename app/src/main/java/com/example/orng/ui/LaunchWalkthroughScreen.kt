@@ -472,7 +472,7 @@ private fun WalkthroughWelcomeStep(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Box(
             modifier = Modifier
@@ -1166,7 +1166,7 @@ private fun WalkthroughReadyStep(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

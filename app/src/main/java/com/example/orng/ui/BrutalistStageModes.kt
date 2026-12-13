@@ -153,7 +153,7 @@ fun ZinePosterStage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "BOUNZE ZINE // ISSUE #${(abs(track.id.hashCode()) % 99 + 1).toString().padStart(2, '0')}",
+                        text = "BOUNZE! ZINE | ISSUE #${(abs(track.id.hashCode()) % 99 + 1).toString().padStart(2, '0')}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -181,7 +181,7 @@ fun ZinePosterStage(
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    val artSide = minOf(maxWidth * 0.62f, maxHeight * 0.94f).coerceAtLeast(120.dp)
+                    val artSide = minOf(maxWidth * 0.68f, maxHeight * 0.96f).coerceAtLeast(132.dp)
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -349,7 +349,7 @@ fun DotMatrixOscilloscopeStage(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

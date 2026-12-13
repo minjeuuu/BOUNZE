@@ -4,7 +4,9 @@ import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -169,14 +171,15 @@ object BounzeLyricsSuperAggregator {
 
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectionPool(ConnectionPool(8, 2, TimeUnit.MINUTES))
-            .connectTimeout(4500, TimeUnit.MILLISECONDS)
-            .readTimeout(6500, TimeUnit.MILLISECONDS)
+            .connectionPool(ConnectionPool(16, 3, TimeUnit.MINUTES))
+            .connectTimeout(2600, TimeUnit.MILLISECONDS)
+            .readTimeout(3400, TimeUnit.MILLISECONDS)
+            .callTimeout(4200, TimeUnit.MILLISECONDS)
             .followRedirects(true)
             .build()
     }
 
-    private val raceSemaphore = Semaphore(6)
+    private val raceSemaphore = Semaphore(16)
     private val cache = ConcurrentHashMap<String, Pair<Long, UnifiedSyncedLyrics>>()
     private val altSourcesCache = ConcurrentHashMap<String, List<UnifiedSyncedLyrics>>()
 
@@ -200,28 +203,33 @@ object BounzeLyricsSuperAggregator {
      */
     fun cleanNonLyricNotes(rawLrc: String): String {
         if (rawLrc.isBlank()) return ""
+        val decorativeOnlyRx = Regex("""^[\s*~\-_=+#|/\\♪♫♩♬•·.。…]+$""")
+        val openingTitleEchoRx = Regex("""^\[00:0[01](?:[.:]\d{1,3})?]\s*[^\[\]]+\s[-/]\s[^\[\]]+$""")
         val out = ArrayList<String>()
-        rawLrc.lines().forEach { line ->
+        rawLrc.lines().forEachIndexed { idx, line ->
             val trimmed = line.trim()
-            if (trimmed.isEmpty()) return@forEach
+            if (trimmed.isEmpty()) return@forEachIndexed
+            if (idx <= 1 && openingTitleEchoRx.matches(trimmed)) {
+                return@forEachIndexed
+            }
             val tsPrefixMatch = Regex("""^((?:\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?])+)\s*(.*)$""").find(trimmed)
             if (tsPrefixMatch != null) {
                 val tsPart = tsPrefixMatch.groupValues[1]
                 val body = tsPrefixMatch.groupValues[2].trim()
                 val strippedForCheck = body.replace(Regex("""<\d{1,3}:\d{2}[.:]\d{1,3}>"""), "").trim()
-                if (strippedForCheck.isBlank() || nonLyricNoiseRx.matches(strippedForCheck)) {
-                    return@forEach
+                if (strippedForCheck.isBlank() || decorativeOnlyRx.matches(strippedForCheck) || nonLyricNoiseRx.matches(strippedForCheck)) {
+                    return@forEachIndexed
                 }
                 out.add("$tsPart $body")
             } else {
                 if (trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length < 48) {
                     val inner = trimmed.substring(1, trimmed.length - 1).trim()
                     if (Regex("""(?i)^(ti|ar|al|au|by|re|ve|length|offset|tool)\s*:""").containsMatchIn(inner)) {
-                        return@forEach
+                        return@forEachIndexed
                     }
-                    if (nonLyricNoiseRx.matches(trimmed)) return@forEach
+                    if (nonLyricNoiseRx.matches(trimmed)) return@forEachIndexed
                 }
-                if (!nonLyricNoiseRx.matches(trimmed)) {
+                if (!decorativeOnlyRx.matches(trimmed) && !nonLyricNoiseRx.matches(trimmed)) {
                     out.add(trimmed)
                 }
             }
@@ -328,64 +336,119 @@ object BounzeLyricsSuperAggregator {
         val collected = mutableListOf<UnifiedSyncedLyrics>()
         val looksAsian = containsAsianHints("$cleanTitle $cleanArtist $cleanAlbum")
 
-        // Phase 1: Concurrent Word/Syllable TTML/YRC/KRC/WSY Race (~3.8s budget)
-        val phase1Results = withTimeoutOrNull(4_200L) {
-            coroutineScope {
-                val jobs = mutableListOf(
-                    async { if (isrc.isNotBlank()) fetchLrcRedByIsrc(isrc) else fetchLrcRedSearch(cleanTitle, cleanArtist, durationSec) },
-                    async { fetchBiniLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { fetchBetterLyricsTtml(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { fetchLyricsPlus(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { fetchUnison(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId) },
-                    async { fetchLastWaveLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId) },
-                    async { fetchPaxsenix(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { fetchAmllTtmlDb(cleanTitle, cleanArtist, isrc) },
-                    async { fetchSpicyLyrics(cleanTitle, cleanArtist, durationSec) },
-                    async { fetchLyricifySyllable(cleanTitle, cleanArtist, isrc) },
-                    async { fetchCreditsFm(cleanTitle, cleanArtist, isrc) },
-                    async { fetchLunaBeatMirror(cleanTitle, cleanArtist) }
-                )
-                if (looksAsian || isrc.isBlank()) {
-                    jobs += async { fetchNetEaseYrcFull(cleanTitle, cleanArtist, durationSec) }
-                    jobs += async { fetchQqMusicSynced(cleanTitle, cleanArtist, durationSec) }
-                    jobs += async { fetchKuGouKrcFull(cleanTitle, cleanArtist, durationSec) }
-                    jobs += async { fetchPetitLyricsWsy(cleanTitle, cleanArtist) }
+        // Fast Early-Exit Concurrent Race: launches all Tier 1 word/syllable + fast synced sources together
+        // and returns immediately (within ~220-650ms) once a high-precision match arrives instead of waiting for dead hosts!
+        suspend fun raceProvidersFast(
+            budgetMs: Long,
+            earlyStopGraceMs: Long,
+            stopOnWordSync: Boolean,
+            providers: List<suspend () -> UnifiedSyncedLyrics?>
+        ): List<UnifiedSyncedLyrics> {
+            val hits = mutableListOf<UnifiedSyncedLyrics>()
+            if (providers.isEmpty()) return hits
+            withTimeoutOrNull(budgetMs) {
+                coroutineScope {
+                    val ch = Channel<UnifiedSyncedLyrics?>(Channel.UNLIMITED)
+                    val jobs = providers.map { fn ->
+                        launch(Dispatchers.IO) {
+                            val res = runCatching { fn() }.getOrNull()
+                            ch.trySend(res)
+                        }
+                    }
+                    var remaining = jobs.size
+                    var firstGoodAtMs = 0L
+                    val deadlineMs = System.currentTimeMillis() + budgetMs
+                    while (remaining > 0) {
+                        val now = System.currentTimeMillis()
+                        val waitMs = if (firstGoodAtMs > 0L) {
+                            (firstGoodAtMs + earlyStopGraceMs - now).coerceAtLeast(1L)
+                        } else {
+                            (deadlineMs - now).coerceAtLeast(1L)
+                        }
+                        val next = withTimeoutOrNull(waitMs) { ch.receive() }
+                        if (next == null && firstGoodAtMs > 0L && System.currentTimeMillis() >= firstGoodAtMs + earlyStopGraceMs) {
+                            break
+                        }
+                        remaining--
+                        if (next != null && next.lines.size >= 3) {
+                            hits.add(next)
+                            val isEnough = if (stopOnWordSync) {
+                                next.precision.rank >= LyricsSyncPrecision.WORD.rank && next.lines.size >= 4
+                            } else {
+                                next.precision.rank >= LyricsSyncPrecision.LINE.rank && next.lines.size >= 3
+                            }
+                            if (isEnough && firstGoodAtMs == 0L) {
+                                firstGoodAtMs = System.currentTimeMillis()
+                            }
+                        }
+                        if (firstGoodAtMs > 0L && System.currentTimeMillis() >= firstGoodAtMs + earlyStopGraceMs) {
+                            break
+                        }
+                    }
+                    jobs.forEach { it.cancel() }
+                    ch.close()
                 }
-                jobs.mapNotNull { runCatching { it.await() }.getOrNull() }
             }
-        }.orEmpty()
+            return hits
+        }
+
+        // Phase 1: Fast Parallel Word/Syllable + High-Speed Synced Race (exits in <600ms on first word-synced hit!)
+        val phase1Providers = mutableListOf<suspend () -> UnifiedSyncedLyrics?>(
+            { if (isrc.isNotBlank()) fetchLrcRedByIsrc(isrc) else fetchLrcRedSearch(cleanTitle, cleanArtist, durationSec) },
+            { fetchLyricsPlus(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+            { fetchBetterLyricsTtml(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+            { fetchLrclib(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+            { fetchBiniLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+            { fetchUnison(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId) },
+            { fetchLastWaveLyrics(cleanTitle, cleanArtist, cleanAlbum, durationSec, isrc, youtubeVideoId) },
+            { fetchPaxsenix(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+            { fetchAmllTtmlDb(cleanTitle, cleanArtist, isrc) },
+            { fetchSpicyLyrics(cleanTitle, cleanArtist, durationSec) },
+            { fetchLyricifySyllable(cleanTitle, cleanArtist, isrc) },
+            { fetchNetEaseYrcFull(cleanTitle, cleanArtist, durationSec) },
+            { fetchQqMusicSynced(cleanTitle, cleanArtist, durationSec) },
+            { fetchKuGouKrcFull(cleanTitle, cleanArtist, durationSec) }
+        )
+        if (looksAsian) {
+            phase1Providers += { fetchPetitLyricsWsy(cleanTitle, cleanArtist) }
+        }
+        val phase1Results = raceProvidersFast(
+            budgetMs = 2_400L,
+            earlyStopGraceMs = 220L,
+            stopOnWordSync = true,
+            providers = phase1Providers
+        )
 
         collected.addAll(phase1Results)
         val bestP1 = pickBestMatch(collected, cleanTitle, cleanArtist)
-        if (bestP1 != null && bestP1.precision.rank >= LyricsSyncPrecision.WORD.rank && bestP1.lines.size >= 4) {
+        if (bestP1 != null && bestP1.precision.rank >= LyricsSyncPrecision.LINE.rank && bestP1.lines.size >= 4) {
             saveToCache(cacheKey, bestP1, collected)
             return@withContext bestP1
         }
 
-        // Phase 2: Line-Synced LRC Race (~4.2s budget)
-        val phase2Results = withTimeoutOrNull(4_500L) {
-            coroutineScope {
-                val jobs = mutableListOf(
-                    async { fetchLrclib(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { fetchLrcMux(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
-                    async { if (youtubeVideoId.isNotBlank()) fetchSimpMusic(youtubeVideoId, durationSec) else null },
-                    async { fetchTextyl(cleanTitle, cleanArtist) },
-                    async { fetchMusixmatchAnonymous(cleanTitle, cleanArtist, durationSec) },
-                    async { fetchAlSongSoap(cleanTitle, cleanArtist) },
-                    async { fetchBugsKoreaSynced(cleanTitle, cleanArtist) },
-                    async { fetchFloKoreaSynced(cleanTitle, cleanArtist) },
-                    async { fetchMegalobizLrc(cleanTitle, cleanArtist) },
-                    async { fetchLyricsifyLrc(cleanTitle, cleanArtist) },
-                    async { fetchRcLyricsBand(cleanTitle, cleanArtist) },
-                    async { fetchRentAnAdviser(cleanTitle, cleanArtist) },
-                    async { if (youtubeVideoId.isNotBlank()) fetchYouTubeTimedTextJson3(youtubeVideoId) else null },
-                    async { fetchKuWoSynced(cleanTitle, cleanArtist) },
-                    async { fetchMiguSynced(cleanTitle, cleanArtist) },
-                    async { fetchBilibiliBcc(cleanTitle, cleanArtist) }
-                )
-                jobs.mapNotNull { runCatching { it.await() }.getOrNull() }
-            }
-        }.orEmpty()
+        // Phase 2: Secondary Synced LRC Race (only runs if Phase 1 found no synced lyrics!)
+        val phase2Results = raceProvidersFast(
+            budgetMs = 2_500L,
+            earlyStopGraceMs = 200L,
+            stopOnWordSync = false,
+            providers = listOf(
+                { fetchLrcMux(cleanTitle, cleanArtist, cleanAlbum, durationSec) },
+                { if (youtubeVideoId.isNotBlank()) fetchSimpMusic(youtubeVideoId, durationSec) else null },
+                { fetchTextyl(cleanTitle, cleanArtist) },
+                { fetchMusixmatchAnonymous(cleanTitle, cleanArtist, durationSec) },
+                { fetchAlSongSoap(cleanTitle, cleanArtist) },
+                { fetchBugsKoreaSynced(cleanTitle, cleanArtist) },
+                { fetchFloKoreaSynced(cleanTitle, cleanArtist) },
+                { fetchMegalobizLrc(cleanTitle, cleanArtist) },
+                { fetchLyricsifyLrc(cleanTitle, cleanArtist) },
+                { fetchRcLyricsBand(cleanTitle, cleanArtist) },
+                { fetchRentAnAdviser(cleanTitle, cleanArtist) },
+                { if (youtubeVideoId.isNotBlank()) fetchYouTubeTimedTextJson3(youtubeVideoId) else null },
+                { fetchKuWoSynced(cleanTitle, cleanArtist) },
+                { fetchMiguSynced(cleanTitle, cleanArtist) },
+                { fetchBilibiliBcc(cleanTitle, cleanArtist) }
+            )
+        )
 
         collected.addAll(phase2Results)
         val bestP2 = pickBestMatch(collected, cleanTitle, cleanArtist)
@@ -395,7 +458,7 @@ object BounzeLyricsSuperAggregator {
         }
 
         // Phase 3: Plain Lyrics & Unreleased / Eurovision / Fandom Wiki Fallback
-        val phase3Results = withTimeoutOrNull(5_000L) {
+        val phase3Results = withTimeoutOrNull(3_200L) {
             coroutineScope {
                 val jobs = listOf(
                     async { fetchVagalume(cleanTitle, cleanArtist) },

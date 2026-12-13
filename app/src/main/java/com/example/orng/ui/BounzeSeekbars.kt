@@ -309,7 +309,7 @@ fun LedVuMeterSeekbar(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Canvas(
             modifier = Modifier
@@ -392,7 +392,7 @@ fun CassetteTapeSeekbar(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Canvas(
             modifier = Modifier
@@ -772,7 +772,7 @@ fun BrutalHatchedSlabSeekbar(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Canvas(
             modifier = Modifier

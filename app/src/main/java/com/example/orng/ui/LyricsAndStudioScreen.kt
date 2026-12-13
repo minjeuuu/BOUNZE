@@ -846,7 +846,7 @@ private fun NeoBrutalKaraokeLyricsViewer(
                             .matchParentSize()
                             .offset(x = shadowDp, y = shadowDp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Column(
                         modifier = Modifier

@@ -475,7 +475,55 @@ object YouTubeOfficialMetadataResolver {
             .trim()
     }
 
+    internal fun containsCjk(text: String): Boolean {
+        return text.any { ch ->
+            val ub = Character.UnicodeBlock.of(ch)
+            ub == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS ||
+                ub == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS_EXTENSION_A ||
+                ub == Character.UnicodeBlock.CJK_COMPATIBILITY_IDEOGRAPHS ||
+                ub == Character.UnicodeBlock.HIRAGANA ||
+                ub == Character.UnicodeBlock.KATAKANA ||
+                ub == Character.UnicodeBlock.HANGUL_SYLLABLES ||
+                ub == Character.UnicodeBlock.HANGUL_JAMO
+        }
+    }
+
+    internal fun extractCjkChars(text: String): List<Char> = text.filter { ch ->
+        val ub = Character.UnicodeBlock.of(ch)
+        ub == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS ||
+            ub == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS_EXTENSION_A ||
+            ub == Character.UnicodeBlock.CJK_COMPATIBILITY_IDEOGRAPHS ||
+            ub == Character.UnicodeBlock.HIRAGANA ||
+            ub == Character.UnicodeBlock.KATAKANA ||
+            ub == Character.UnicodeBlock.HANGUL_SYLLABLES
+    }.toList()
+
     internal fun tokenOverlap(expectedNorm: String, candidateNorm: String): Float {
+        if (expectedNorm.isBlank() || candidateNorm.isBlank()) return 0f
+        val expNoSpace = expectedNorm.replace(" ", "")
+        val candNoSpace = candidateNorm.replace(" ", "")
+        if (expNoSpace == candNoSpace) return 1f
+        if (containsCjk(expectedNorm)) {
+            if (expNoSpace.length >= 2 && candNoSpace.contains(expNoSpace)) return 0.96f
+            val expCjk = extractCjkChars(expectedNorm)
+            val candCjk = extractCjkChars(candidateNorm)
+            if (expCjk.isNotEmpty() && candCjk.isNotEmpty()) {
+                val candSet = candCjk.toSet()
+                val charHits = expCjk.count { it in candSet }.toFloat() / expCjk.size.toFloat()
+                val expBigrams = if (expCjk.size >= 2) (0 until expCjk.size - 1).map { "${expCjk[it]}${expCjk[it + 1]}" } else emptyList()
+                val candBigrams = if (candCjk.size >= 2) (0 until candCjk.size - 1).map { "${candCjk[it]}${candCjk[it + 1]}" }.toSet() else emptySet()
+                val bigramHits = if (expBigrams.isNotEmpty()) {
+                    expBigrams.count { it in candBigrams }.toFloat() / expBigrams.size.toFloat()
+                } else charHits
+                val cjkScore = (charHits * 0.55f + bigramHits * 0.45f).coerceIn(0f, 1f)
+                // Also blend non-CJK tokens if title is bilingual (e.g. "R1SE 角儿无大小")
+                val nonCjkExp = expectedNorm.split(" ").filter { it.length >= 2 && !containsCjk(it) }
+                if (nonCjkExp.isEmpty()) return cjkScore
+                val candWords = candidateNorm.split(" ").filter { it.isNotBlank() }.toSet()
+                val latinHits = nonCjkExp.count { tok -> tok in candWords || candNoSpace.contains(tok) }.toFloat() / nonCjkExp.size.toFloat()
+                return maxOf(cjkScore, cjkScore * 0.7f + latinHits * 0.3f)
+            }
+        }
         val rawTokens = expectedNorm.split(" ").filter { it.isNotBlank() }
         val tokens = rawTokens.filter { it.length >= 2 }.ifEmpty { rawTokens }
         if (tokens.isEmpty()) return 0f
@@ -506,6 +554,18 @@ object YouTubeOfficialMetadataResolver {
      * and common version noise) so "Wish upon a star" never beats exact match "Star"
      */
     internal fun extraTitleWordPenalty(expectedNorm: String, candidateNorm: String, expectedArtistNorm: String): Int {
+        if (containsCjk(expectedNorm)) {
+            val expCompact = expectedNorm.replace(" ", "")
+            val candCompact = candidateNorm.replace(" ", "")
+            val artCompact = expectedArtistNorm.replace(" ", "")
+            if (expCompact.isNotBlank() && candCompact.contains(expCompact)) {
+                val stripped = candCompact
+                    .replace(expCompact, "")
+                    .let { if (artCompact.length >= 2) it.replace(artCompact, "") else it }
+                val extraCjkCount = extractCjkChars(stripped).size
+                return (extraCjkCount * 14).coerceAtMost(95)
+            }
+        }
         val expSet = expectedNorm.split(" ").filter { it.isNotBlank() }.toSet()
         val artSet = expectedArtistNorm.split(" ").filter { it.isNotBlank() }.toSet()
         val benignTags = setOf(
@@ -796,14 +856,17 @@ object YouTubeStreamVersionRouter {
                 tierBadge = "SELECTED AUDIO"
             )
         }
-        // 2. Respect authentic "- Topic" Art Tracks directly | NEVER short-circuit unverified album videoIds
-        //    because YouTube Music albums frequently link a song row directly to its Official Music Video ID!
-        //    Non-Topic album tracks MUST run through YouTube Music SONGS lookup to guarantee pure studio audio.
+        // 2. Respect authentic "- Topic" Art Tracks or YouTube-verified MUSIC_VIDEO_TYPE_ATV directly;
+        //    NEVER short-circuit unverified or OMV album videoIds because YouTube Music album pages
+        //    frequently link a song row directly to its Official Music Video ID!
+        val sourceIsVerifiedAtv = AudioTrackTypeRegistry.isAtv(sourceItem.videoId)
+        val sourceIsKnownOmv = AudioTrackTypeRegistry.isOmv(sourceItem.videoId)
         if (sourceItem.videoId.length == 11 &&
             !sourceItem.isVideo &&
+            !sourceIsKnownOmv &&
             !looksLikeVideoTitle(sourceItem.title) &&
             !OfficialVideoFilter.isLikelyUnofficialUpload(sourceItem) &&
-            isTopicChannel(sourceItem.artist)
+            (sourceIsVerifiedAtv || isTopicChannel(sourceItem.artist))
         ) {
             return@withContext RoutedStreamCandidate(
                 item = sourceItem.copy(isVideo = false),
@@ -902,7 +965,7 @@ object YouTubeStreamVersionRouter {
             Triple(a.await(), b.await(), c.await())
         }
 
-        val sourceLooksLikeMv = sourceItem.isVideo || looksLikeVideoTitle(sourceItem.title)
+        val sourceLooksLikeMv = sourceItem.isVideo || sourceIsKnownOmv || looksLikeVideoTitle(sourceItem.title)
         val pool = (albumCatalogSongs + officialCatalogSongs + explicitAudioHits)
             .distinctBy { it.videoId }
             .filter { it.videoId.isNotBlank() }
@@ -911,8 +974,10 @@ object YouTubeStreamVersionRouter {
         var bestScore = Int.MIN_VALUE
 
         for (cand in pool) {
-            // When switching FROM a Music Video to Audio mode, never pick the exact same MV videoId
+            // When switching FROM a Music Video (or OMV album track) to Audio mode, never pick the exact same MV videoId
             if (sourceLooksLikeMv && cand.videoId == sourceItem.videoId) continue
+            // Never swap to a known Official Music Video when searching for studio audio
+            if (AudioTrackTypeRegistry.isOmv(cand.videoId)) continue
             // Never swap to an unrequested language or edition variant (e.g. Live -> Studio, Polish -> English)
             val candVersionText = listOf(cand.title, cand.album.takeUnless { isGenericAlbumName(it) }.orEmpty())
                 .filter { it.isNotBlank() }
@@ -932,14 +997,19 @@ object YouTubeStreamVersionRouter {
             }
         }
 
+        val bestIsVerifiedStudioAudio = bestItem != null && (
+            AudioTrackTypeRegistry.isAtv(bestItem.videoId) || isTopicChannel(bestItem.artist)
+            )
+        val sourceIsVerifiedStudioAudio = sourceIsVerifiedAtv || isTopicChannel(sourceItem.artist)
         val chosen = if (bestItem != null && (
                 (sourceLooksLikeMv && bestScore >= 36) ||
                     (sourceItem.videoId.length != 11 && bestScore >= 24) ||
+                    (!sourceIsVerifiedStudioAudio && bestIsVerifiedStudioAudio && bestScore >= 58) ||
                     (bestScore >= 52 && bestScore > sourceScore)
                 )
         ) {
             val tier = when {
-                isTopicChannel(bestItem.artist) -> OfficialAudioTier.TOPIC_ART_TRACK
+                AudioTrackTypeRegistry.isAtv(bestItem.videoId) || isTopicChannel(bestItem.artist) -> OfficialAudioTier.TOPIC_ART_TRACK
                 bestItem.album.equals("Official Audio", ignoreCase = true) ||
                     bestItem.title.lowercase(Locale.US).contains("official audio") -> OfficialAudioTier.OFFICIAL_AUDIO
                 else -> OfficialAudioTier.STUDIO_AUDIO
@@ -1171,8 +1241,9 @@ object YouTubeStreamVersionRouter {
         val rawArtistLow = item.artist.lowercase(Locale.US)
         if (audioRejectKeywords.any { rawTitleLow.contains(it) }) return -160
         // HARD-BAN Music Videos in Audio mode so Audio mode never plays MV intros/SFX
+        if (AudioTrackTypeRegistry.isOmv(item.videoId)) return -260
         if (mvKeywords.any { rawTitleLow.contains(it) }) return -240
-        if (item.isVideo && !isTopicChannel(item.artist) && !rawTitleLow.contains("official audio") && !rawTitleLow.contains("(audio)")) {
+        if (item.isVideo && !AudioTrackTypeRegistry.isAtv(item.videoId) && !isTopicChannel(item.artist) && !rawTitleLow.contains("official audio") && !rawTitleLow.contains("(audio)")) {
             return -220
         }
         val candVersionText = listOf(item.title, item.album.takeUnless { isGenericAlbumName(it) }.orEmpty())
@@ -1220,10 +1291,11 @@ object YouTubeStreamVersionRouter {
             score += (levSim * 44f).toInt()
             score -= extraPen
         }
-        if (isTopicChannel(item.artist)) score += 66
+        if (AudioTrackTypeRegistry.isAtv(item.videoId)) score += 92
+        else if (isTopicChannel(item.artist)) score += 66
         else if (item.album.equals("Official Audio", ignoreCase = true) && !item.isVideo) score += 58
         else if (rawTitleLow.contains("official audio") || rawTitleLow.contains("(audio)") || rawTitleLow.contains("[audio]")) score += 50
-        else if (!item.isVideo) score += 36
+        else if (!item.isVideo) score += 32
 
         if (visualizerKeywords.any { rawTitleLow.contains(it) }) score -= 60
         if (rawArtistLow.contains("vevo") && !rawTitleLow.contains("audio")) score -= 60
@@ -1254,9 +1326,30 @@ object YouTubeStreamVersionRouter {
             }
         }
         // Version & edition fidelity adjustment (e.g. preserves Live/Polish/Eurovision/Acoustic vs Studio/English Version)
-        val versionAdj = TrackVersionGuard.scoreCandidate(rawRequestedTitle, expectedArtist, item)
+        val versionAdj = TrackVersionGuard.scoreCandidate(rawRequestedTitle, expectedArtist, item, targetDurationSec)
         score += (versionAdj / 5).coerceIn(-75, 60)
         return score
+    }
+
+    object AudioTrackTypeRegistry {
+        private val typeByVideoId = ConcurrentHashMap<String, String>()
+
+        fun record(videoId: String, musicVideoType: String) {
+            if (videoId.length != 11 || musicVideoType.isBlank()) return
+            if (typeByVideoId.size > 4000) typeByVideoId.clear()
+            typeByVideoId[videoId] = musicVideoType.uppercase(Locale.US)
+        }
+
+        fun isAtv(videoId: String): Boolean =
+            typeByVideoId[videoId] == "MUSIC_VIDEO_TYPE_ATV"
+
+        fun isOmv(videoId: String): Boolean {
+            val t = typeByVideoId[videoId] ?: return false
+            return t == "MUSIC_VIDEO_TYPE_OMV" || t == "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC"
+        }
+
+        fun isUgc(videoId: String): Boolean =
+            typeByVideoId[videoId] == "MUSIC_VIDEO_TYPE_UGC"
     }
 
     private fun computeLevenshtein(a: String, b: String): Int {

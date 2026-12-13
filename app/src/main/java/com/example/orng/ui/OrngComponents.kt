@@ -566,7 +566,7 @@ fun OrngCard(
                 modifier = Modifier
                     .matchParentSize()
                     .offset(x = shadowDp, y = shadowDp)
-                    .background(tokens.palette.ink.copy(alpha = 0.96f), shape)
+                    .background(tokens.shadowColor, shape)
             )
         }
         Column(
@@ -2814,7 +2814,7 @@ fun NeoBrutalTickerBar(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Box(
             modifier = Modifier
@@ -3108,7 +3108,7 @@ fun BounzeMetricBadgeTile(
                 .matchParentSize()
                 .offset(x = 3.5.dp, y = 3.5.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -3208,7 +3208,7 @@ fun BounzeSegmentedControl(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Row(
             modifier = Modifier

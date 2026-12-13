@@ -933,7 +933,7 @@ fun SearchTabScreen(
                             .matchParentSize()
                             .offset(x = 4.dp, y = 4.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Column(
                         modifier = Modifier
@@ -1153,7 +1153,7 @@ fun SearchTabScreen(
                             .matchParentSize()
                             .offset(x = 4.dp, y = 4.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Row(
                         modifier = Modifier
@@ -1862,7 +1862,7 @@ fun SearchTabScreen(
                                     .matchParentSize()
                                     .offset(x = 3.dp, y = 3.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                             Row(
                                 modifier = Modifier
@@ -1915,7 +1915,7 @@ fun SearchTabScreen(
                                     .matchParentSize()
                                     .offset(x = 4.dp, y = 4.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                             Row(
                                 modifier = Modifier
@@ -2977,7 +2977,7 @@ private fun OnlineTrackResultRow(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -3204,7 +3204,7 @@ private fun SearchTopStreamSpotlightCard(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

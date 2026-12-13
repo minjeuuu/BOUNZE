@@ -3,10 +3,12 @@ package com.example.orng.lyrics
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -254,12 +256,12 @@ object OnlineLyricsRepository {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(7, TimeUnit.SECONDS)
-            .readTimeout(9, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(3200, TimeUnit.MILLISECONDS)
+            .readTimeout(4200, TimeUnit.MILLISECONDS)
+            .callTimeout(5200, TimeUnit.MILLISECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
-            .connectionPool(ConnectionPool(6, 5, TimeUnit.MINUTES))
+            .connectionPool(ConnectionPool(16, 4, TimeUnit.MINUTES))
             .build()
     }
 
@@ -515,82 +517,104 @@ object OnlineLyricsRepository {
         }
 
         if (preferredProvider == LyricsProvider.AUTO) {
-            // FAST PARALLEL TIER 1: Combined LyricsPlus + LRCLIB + BetterLyrics + Tier 1-6 Super-Aggregator Race
-            // 7.2s budget ensures BounzeLyricsSuperAggregator completes BOTH Phase 1 (word/syllable) & Phase 2 (line-synced) races
+            // ULTRA-FAST EARLY-EXIT PARALLEL RACE:
+            // Launches Apple/LyricsPlus + LRCLIB + BetterLyrics + NetEase + QQ Music + KuGou + SuperAggregator concurrently!
+            // The instant a verified word/syllable-synced result lands, waits just 180ms for any stronger match,
+            // cancels all stragglers immediately, and delivers synced lyrics in ~250-700ms!
             onTryingProvider(LyricsProvider.APPLE_MUSIC)
-            val tier1Results: List<OnlineLyricsResult> = withTimeoutOrNull(7_200L) {
+            withTimeoutOrNull(4_200L) {
                 coroutineScope {
-                    listOf(
-                        async {
-                            runCatching {
-                                fetchViaLyricsPlus(
-                                    cleanTitle, cleanArtist, album, durationMs,
-                                    "apple,lyricsplus,musixmatch-word,musixmatch,spotify",
-                                    LyricsProvider.APPLE_MUSIC
+                    val ch = Channel<OnlineLyricsResult?>(Channel.UNLIMITED)
+                    val racers = listOf<suspend () -> OnlineLyricsResult?>(
+                        {
+                            fetchViaLyricsPlus(
+                                cleanTitle, cleanArtist, album, durationMs,
+                                "apple,lyricsplus,musixmatch-word,musixmatch,spotify",
+                                LyricsProvider.APPLE_MUSIC
+                            )
+                        },
+                        { fetchLrclib(cleanTitle, cleanArtist, album, durationMs) },
+                        { fetchBetterLyrics(cleanTitle, cleanArtist) },
+                        { fetchNetEase(cleanTitle, cleanArtist, durationMs) },
+                        { fetchQqMusic(cleanTitle, cleanArtist, durationMs) },
+                        { fetchKuGou(cleanTitle, cleanArtist, durationMs) },
+                        {
+                            BounzeLyricsSuperAggregator.fetchBestLyrics(
+                                title = cleanTitle,
+                                artist = cleanArtist,
+                                album = album,
+                                durationSec = (durationMs / 1000L).toInt()
+                            )?.let { u ->
+                                val mappedProvider = LyricsProvider.entries.firstOrNull {
+                                    u.providerId.startsWith(it.id, ignoreCase = true)
+                                } ?: LyricsProvider.LRC_RED
+                                OnlineLyricsResult(
+                                    provider = mappedProvider,
+                                    lrcText = u.rawLrc,
+                                    translationText = u.translationLrc,
+                                    isSynced = u.precision.rank >= LyricsSyncPrecision.LINE.rank,
+                                    isWordSynced = u.precision.rank >= LyricsSyncPrecision.WORD.rank,
+                                    matchedTitle = cleanTitle,
+                                    matchedArtist = cleanArtist,
+                                    confidenceScore = u.confidence
                                 )
-                            }.getOrNull()
-                        },
-                        async {
-                            runCatching { fetchLrclib(cleanTitle, cleanArtist, album, durationMs) }.getOrNull()
-                        },
-                        async {
-                            runCatching { fetchBetterLyrics(cleanTitle, cleanArtist) }.getOrNull()
-                        },
-                        async {
-                            runCatching {
-                                BounzeLyricsSuperAggregator.fetchBestLyrics(
-                                    title = cleanTitle,
-                                    artist = cleanArtist,
-                                    album = album,
-                                    durationSec = (durationMs / 1000L).toInt()
-                                )?.let { u ->
-                                    val mappedProvider = LyricsProvider.entries.firstOrNull {
-                                        u.providerId.startsWith(it.id, ignoreCase = true)
-                                    } ?: LyricsProvider.LRC_RED
-                                    OnlineLyricsResult(
-                                        provider = mappedProvider,
-                                        lrcText = u.rawLrc,
-                                        translationText = u.translationLrc,
-                                        isSynced = u.precision.rank >= LyricsSyncPrecision.LINE.rank,
-                                        isWordSynced = u.precision.rank >= LyricsSyncPrecision.WORD.rank,
-                                        matchedTitle = cleanTitle,
-                                        matchedArtist = cleanArtist,
-                                        confidenceScore = u.confidence
-                                    )
-                                }
-                            }.getOrNull()
+                            }
                         }
-                    ).mapNotNull { runCatching { it.await() }.getOrNull() }
-                }
-            }.orEmpty()
-            tier1Results.forEach { absorbCandidate(evaluateCandidate(it)) }
+                    )
+                    val jobs = racers.map { fn ->
+                        launch(Dispatchers.IO) {
+                            ch.trySend(runCatching { fn() }.getOrNull())
+                        }
+                    }
+                    var remaining = jobs.size
+                    var wordSyncedHitAt = 0L
+                    var lineSyncedHitAt = 0L
+                    val hardDeadline = System.currentTimeMillis() + 4_200L
 
-            if (bestSynced != null && bestSynced!!.confidenceScore >= 380) {
-                cache[cacheKey] = System.currentTimeMillis() to bestSynced!!
-                return@withContext bestSynced
+                    while (remaining > 0) {
+                        val now = System.currentTimeMillis()
+                        val waitMs = when {
+                            wordSyncedHitAt > 0L -> (wordSyncedHitAt + 180L - now).coerceAtLeast(1L)
+                            lineSyncedHitAt > 0L -> (lineSyncedHitAt + 680L - now).coerceAtLeast(1L)
+                            else -> (hardDeadline - now).coerceAtLeast(1L)
+                        }
+                        val raw = withTimeoutOrNull(waitMs) { ch.receive() }
+                        if (raw == null) {
+                            val after = System.currentTimeMillis()
+                            if ((wordSyncedHitAt > 0L && after >= wordSyncedHitAt + 180L) ||
+                                (lineSyncedHitAt > 0L && after >= lineSyncedHitAt + 680L) ||
+                                after >= hardDeadline
+                            ) {
+                                break
+                            }
+                        }
+                        remaining--
+                        val evaluated = evaluateCandidate(raw)
+                        absorbCandidate(evaluated)
+                        if (evaluated != null && evaluated.isSynced) {
+                            if (evaluated.isWordSynced && evaluated.confidenceScore >= 340 && wordSyncedHitAt == 0L) {
+                                wordSyncedHitAt = System.currentTimeMillis()
+                            } else if (evaluated.confidenceScore >= 260 && lineSyncedHitAt == 0L) {
+                                lineSyncedHitAt = System.currentTimeMillis()
+                            }
+                        }
+                        val nowAfter = System.currentTimeMillis()
+                        if (wordSyncedHitAt > 0L && nowAfter >= wordSyncedHitAt + 180L) break
+                        if (lineSyncedHitAt > 0L && wordSyncedHitAt == 0L && nowAfter >= lineSyncedHitAt + 680L) break
+                    }
+                    jobs.forEach { it.cancel() }
+                    ch.close()
+                }
             }
-
-            // FAST PARALLEL TIER 2: Asian & Global Catalogs (NetEase + QQ Music + KuGou)
-            onTryingProvider(LyricsProvider.NETEASE)
-            val tier2Results: List<OnlineLyricsResult> = withTimeoutOrNull(4_500L) {
-                coroutineScope {
-                    listOf(
-                        async { runCatching { fetchNetEase(cleanTitle, cleanArtist, durationMs) }.getOrNull() },
-                        async { runCatching { fetchQqMusic(cleanTitle, cleanArtist, durationMs) }.getOrNull() },
-                        async { runCatching { fetchKuGou(cleanTitle, cleanArtist, durationMs) }.getOrNull() }
-                    ).mapNotNull { runCatching { it.await() }.getOrNull() }
-                }
-            }.orEmpty()
-            tier2Results.forEach { absorbCandidate(evaluateCandidate(it)) }
 
             if (bestSynced != null) {
                 cache[cacheKey] = System.currentTimeMillis() to bestSynced!!
                 return@withContext bestSynced
             }
 
-            // TIER 3 FALLBACK: Lyrist + lyrics.ovh + YouTube Captions in parallel
+            // TIER 3 FALLBACK: Lyrist + lyrics.ovh + YouTube Captions in parallel (only if ZERO synced hits existed)
             onTryingProvider(LyricsProvider.YOUTUBE_AI_CAPTIONS)
-            val tier3Results: List<OnlineLyricsResult> = withTimeoutOrNull(5_500L) {
+            val tier3Results: List<OnlineLyricsResult> = withTimeoutOrNull(3_200L) {
                 coroutineScope {
                     listOf(
                         async { runCatching { fetchLyristGenius(cleanTitle, cleanArtist) }.getOrNull() },

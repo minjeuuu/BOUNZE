@@ -209,7 +209,7 @@ fun RealManifestAppIconTile(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(cardShape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

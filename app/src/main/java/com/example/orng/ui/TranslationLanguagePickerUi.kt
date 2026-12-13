@@ -156,7 +156,7 @@ fun GlobalTranslationLanguageSelectorBlock(
                     .matchParentSize()
                     .offset(x = 3.dp, y = 3.dp)
                     .clip(cardShape)
-                    .background(tokens.palette.ink)
+                    .background(tokens.shadowColor)
             )
             Row(
                 modifier = Modifier
@@ -342,7 +342,7 @@ fun TranslationLanguagePickerModal(
                                     .matchParentSize()
                                     .offset(x = 3.dp, y = 3.dp)
                                     .clip(RoundedCornerShape(13.dp))
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                             Row(
                                 modifier = Modifier
@@ -540,7 +540,7 @@ fun TranslationLanguagePickerModal(
                                         .matchParentSize()
                                         .offset(x = 3.dp, y = 3.dp)
                                         .clip(rowShape)
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Row(
                                     modifier = Modifier

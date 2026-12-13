@@ -143,7 +143,20 @@ data class FourStemMixState(
 data class AbLoopState(
     val active: Boolean = false,
     val pointAMs: Long = -1L,
-    val pointBMs: Long = -1L
+    val pointBMs: Long = -1L,
+    val progressiveTempoEnabled: Boolean = false,
+    val startTempo: Float = 0.70f,
+    val stepTempo: Float = 0.05f,
+    val loopsPerStep: Int = 3,
+    val completedLoops: Int = 0
+)
+
+data class AbxBlindTestResult(
+    val trialsTotal: Int,
+    val trialsCorrect: Int,
+    val accuracyPercent: Float,
+    val pValue: Double,
+    val statisticallySignificant: Boolean
 )
 
 data class ProDspRackState(
@@ -353,6 +366,21 @@ object BounzeAudiophileEngine {
             id = "bose_qc_ultra", modelName = "QuietComfort Ultra", brand = "Bose", formFactor = "Over-Ear",
             source = "RTINGS", preampDb = -3.9f,
             bands = listOf(PeqBand(75f, -3.2f, 0.85f), PeqBand(250f, -1.8f, 1.0f), PeqBand(2600f, 2.6f, 1.7f), PeqBand(7200f, 2.1f, 2.1f))
+        ),
+        AutoEqProfile(
+            id = "shokz_openrun_pro", modelName = "OpenRun Pro (Bone-Conduction)", brand = "Shokz", formFactor = "Open-Ear",
+            source = "Squiglink", preampDb = -4.2f,
+            bands = listOf(PeqBand(95f, 4.0f, 0.75f, "LSQ"), PeqBand(420f, -2.4f, 1.1f), PeqBand(2400f, 2.8f, 1.5f), PeqBand(6500f, 3.6f, 1.8f, "HSQ"))
+        ),
+        AutoEqProfile(
+            id = "sony_linkbuds_open", modelName = "LinkBuds Open (Ring)", brand = "Sony", formFactor = "Open-Ear",
+            source = "RTINGS", preampDb = -3.8f,
+            bands = listOf(PeqBand(85f, 3.6f, 0.75f, "LSQ"), PeqBand(360f, -1.8f, 1.0f), PeqBand(3100f, 2.2f, 1.6f), PeqBand(8200f, 2.4f, 1.9f))
+        ),
+        AutoEqProfile(
+            id = "bose_ultra_open", modelName = "Ultra Open Earbuds", brand = "Bose", formFactor = "Open-Ear",
+            source = "RTINGS", preampDb = -3.0f,
+            bands = listOf(PeqBand(75f, 2.8f, 0.8f, "LSQ"), PeqBand(260f, -1.5f, 1.1f), PeqBand(3400f, 2.5f, 1.8f), PeqBand(7800f, 2.0f, 2.0f))
         )
     )
 
@@ -488,6 +516,73 @@ object BounzeAudiophileEngine {
      * Builds the Live Audio Signal Path inspection model from the playing track,
      * active DSP chain, and real Android AudioManager / Bluetooth / USB DAC routing APIs.
      */
+    /**
+     * Exact one-tailed binomial p-value for the Built-In ABX Blind Listening Test Lab:
+     * P(X >= correct | n = total, p = 0.5) = sum_{k=correct}^{total} C(total, k) * 0.5^total.
+     */
+    fun computeAbxPValue(correct: Int, total: Int): Double {
+        if (total <= 0) return 1.0
+        val c = correct.coerceIn(0, total)
+        var sum = 0.0
+        val denom = 2.0.pow(total)
+        for (k in c..total) {
+            sum += binomialCoefficient(total, k) / denom
+        }
+        return sum.coerceIn(0.0, 1.0)
+    }
+
+    fun evaluateAbxTest(correct: Int, total: Int): AbxBlindTestResult {
+        val safeTotal = total.coerceAtLeast(1)
+        val safeCorrect = correct.coerceIn(0, safeTotal)
+        val p = computeAbxPValue(safeCorrect, safeTotal)
+        return AbxBlindTestResult(
+            trialsTotal = safeTotal,
+            trialsCorrect = safeCorrect,
+            accuracyPercent = (safeCorrect * 100f) / safeTotal.toFloat(),
+            pValue = p,
+            statisticallySignificant = p < 0.05
+        )
+    }
+
+    private fun binomialCoefficient(n: Int, k: Int): Double {
+        if (k < 0 || k > n) return 0.0
+        val m = min(k, n - k)
+        var res = 1.0
+        for (i in 1..m) {
+            res = res * (n - m + i).toDouble() / i.toDouble()
+        }
+        return res
+    }
+
+    /**
+     * Fixes Android MediaExtractor's inaccurate low/97 kbps FLAC header bitrate bug by
+     * deriving authentic bitrate from file size / track duration whenever available.
+     */
+    fun computeEffectiveBitrateKbps(
+        filePath: String?,
+        durationMs: Long,
+        reportedBitrateKbps: Int,
+        codec: String,
+        sampleRateHz: Int = 44100,
+        bitDepth: Int = 16
+    ): Int {
+        val norm = codec.uppercase(Locale.US)
+        val isLossless = norm in setOf("FLAC", "ALAC", "WAV", "AIFF", "DSD", "DSF", "DFF", "WV", "APE", "PCM")
+        if (durationMs >= 1000L && !filePath.isNullOrBlank()) {
+            val bytes = runCatching { File(filePath).length() }.getOrDefault(0L)
+            if (bytes > 8192L && (!isLossless || reportedBitrateKbps < 260)) {
+                val calc = ((bytes * 8L) / durationMs).toInt()
+                if (calc in 64..24_000) return calc
+            }
+        }
+        if (reportedBitrateKbps >= 260 || !isLossless) return reportedBitrateKbps.coerceAtLeast(0)
+        // Fallback lossless PCM estimate when MediaExtractor reports bogus 97 kbps on FLAC
+        val sr = sampleRateHz.takeIf { it > 0 } ?: 44100
+        val bits = bitDepth.takeIf { it > 0 } ?: 16
+        val pcmKbps = (sr * bits * 2) / 1000
+        return if (norm in setOf("WAV", "AIFF", "PCM")) pcmKbps else (pcmKbps * 0.65f).roundToInt()
+    }
+
     fun inspectLiveSignalPath(
         context: Context,
         codec: String,
@@ -495,8 +590,18 @@ object BounzeAudiophileEngine {
         bitDepth: Int,
         bitrateKbps: Int,
         eqActive: Boolean,
-        karaokeActive: Boolean
+        karaokeActive: Boolean,
+        filePath: String? = null,
+        durationMs: Long = 0L
     ): LiveAudioSignalPath {
+        val effectiveBitrateKbps = computeEffectiveBitrateKbps(
+            filePath = filePath,
+            durationMs = durationMs,
+            reportedBitrateKbps = bitrateKbps,
+            codec = codec,
+            sampleRateHz = sampleRateHz,
+            bitDepth = bitDepth
+        )
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val outDevices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
         val usbDac = outDevices.firstOrNull {
@@ -544,7 +649,7 @@ object BounzeAudiophileEngine {
             isBitPerfect -> AudioFidelityTier.BIT_PERFECT
             isHiResSrc -> AudioFidelityTier.HI_RES_LOSSLESS
             isLosslessSrc -> AudioFidelityTier.LOSSLESS
-            bitrateKbps >= 256 -> AudioFidelityTier.HIGH_QUALITY
+            effectiveBitrateKbps >= 256 -> AudioFidelityTier.HIGH_QUALITY
             else -> AudioFidelityTier.STANDARD
         }
         val score = when (tier) {
@@ -560,7 +665,7 @@ object BounzeAudiophileEngine {
             SignalPathStage(
                 title = "Source Stream",
                 detail = "$normCodec | ${srcBits}-bit / ${String.format(Locale.US, "%.1f", srcRate / 1000f)} kHz" +
-                    if (bitrateKbps > 0) " | $bitrateKbps kbps" else "",
+                    if (effectiveBitrateKbps > 0) " | $effectiveBitrateKbps kbps" else "",
                 badge = if (isHiResSrc) "HI-RES" else if (isLosslessSrc) "LOSSLESS" else normCodec,
                 isLossless = isLosslessSrc
             )

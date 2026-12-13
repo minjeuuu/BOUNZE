@@ -814,10 +814,8 @@ fun PlayerTabScreen(
             playerVocalSnap = com.example.orng.lyrics.LiveVocalSyncSnapshot()
             return@LaunchedEffect
         }
-        val allowAutoGlobal = !isRadioStream &&
-            offsetMs == 0L &&
-            (!isTrustedLocalLrc || localPreScanDetectedOffset) &&
-            !(videoSessionActive && videoAlignedLyrics != null)
+        // Keep exact synced LRC/TTML/YRC/KRC timestamps locked cleanly without FFT drum-RMS drift!
+        val allowAutoGlobal = false
 
         var lastAnchorPosMs = when {
             isRadioStream -> latestRadioClockMs
@@ -847,26 +845,36 @@ fun PlayerTabScreen(
             }
             val nowWallMs = System.nanoTime() / 1_000_000L
             val explicitSeek = videoNow != lastWasVideo ||
-                polledPos < lastAnchorPosMs - 220L ||
-                polledPos > lastAnchorPosMs + 1_400L
+                polledPos < lastAnchorPosMs - 260L ||
+                polledPos > lastAnchorPosMs + 1_200L
             if (polledPos != lastAnchorPosMs || videoNow != lastWasVideo) {
                 lastAnchorPosMs = polledPos
                 lastAnchorWallMs = nowWallMs
                 lastWasVideo = videoNow
             }
             val speedNow = if (videoNow || isRadioStream) 1f else latestPlaybackSpeed
+            // Smooth 60fps monotonic extrapolation across up to 420ms between MediaController position ticks
+            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 420L)
             val rawSmoothMs = if (playingNow) {
-                polledPos + ((nowWallMs - lastAnchorWallMs).coerceIn(0L, 65L) * speedNow).toLong()
+                lastAnchorPosMs + (elapsedSinceAnchor * speedNow).toLong()
             } else {
                 polledPos
             }
-            // Monotonic forward clock prevents IPC poll jitter or pause from pulling lines backward
             val smoothPosMs = when {
                 explicitSeek -> {
                     lastConfirmedLineIdx = -1
                     rawSmoothMs.coerceAtLeast(0L)
                 }
-                playingNow -> kotlin.math.max(prevSmoothPosMs, rawSmoothMs).coerceAtLeast(0L)
+                playingNow -> {
+                    // Gently slew toward ExoPlayer's authoritative clock without backward flicker
+                    val drift = rawSmoothMs - prevSmoothPosMs
+                    when {
+                        drift < -180L -> rawSmoothMs.coerceAtLeast(0L)
+                        drift < 0L -> prevSmoothPosMs
+                        drift > 220L -> rawSmoothMs.coerceAtLeast(0L)
+                        else -> rawSmoothMs.coerceAtLeast(prevSmoothPosMs)
+                    }
+                }
                 kotlin.math.abs(polledPos - prevSmoothPosMs) <= 220L -> prevSmoothPosMs
                 else -> polledPos.coerceAtLeast(0L)
             }
@@ -1125,7 +1133,12 @@ fun PlayerTabScreen(
     val rep = runCatching { RepeatModeState.valueOf(settings.repeatMode) }.getOrDefault(RepeatModeState.ALL)
     val isShuf = settings.shuffleMode != ShuffleModeState.OFF.name
 
-    val isFullScreenPanel = mode == "LYRICS" || mode == "EQ" || mode == "INFO" || mode == "QUEUE" || mode == "VIDEO"
+    // UNIFIED AUDIO + VIDEO NOW PLAYING: Video renders right inside the main Now Playing stage
+    // alongside the shared Track Title Card, Scrubber, Transport Buttons, and 5-Icon Bottom Dock!
+    val isFullScreenPanel = mode == "LYRICS" || mode == "EQ" || mode == "INFO" || mode == "QUEUE"
+    var videoSeekCommand by remember { mutableStateOf<Pair<Int, Long>?>(null) }
+    var videoTogglePlaySeq by remember { mutableIntStateOf(0) }
+    var videoDurationMs by remember(track?.id) { mutableLongStateOf(0L) }
 
     val isDominantIpodMode = mode == "DECK" && settings.nowPlayingStageMode == "SKIN" && activeSkin == NowPlayingSkin.IPOD_CLASSIC
     val hideExternalProgressBar = mode == "DECK" && settings.nowPlayingStageMode == "SKIN" && activeSkin in setOf(
@@ -1245,7 +1258,6 @@ fun PlayerTabScreen(
                         // Center: True dead-center mode label (never pushed off-center by right buttons)
                         Text(
                             text = when (mode) {
-                                "VIDEO" -> "VIDEO"
                                 "QUEUE" -> "UP NEXT (${playback.queue.size})"
                                 "EQ" -> "EFFECTS"
                                 "INFO" -> "TRACK INFO"
@@ -1322,9 +1334,29 @@ fun PlayerTabScreen(
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(tokens.palette.surface)
+                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                            .bouncyClick {
+                                                if (track != null) showTrackMenuSheet = true
+                                                else onOpenSongDetector()
+                                            }
+                                            .testTag("np_quick_tools_btn"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.MoreVert,
+                                            contentDescription = "Tools & Options",
+                                            tint = stageInk,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                     TopRightVideoIconButton(
                                         isVideoActive = true,
-                                        isPlaying = playback.isPlaying,
+                                        isPlaying = videoIsLivePlaying || playback.isPlaying,
                                         onClick = {
                                             videoSessionActive = false
                                             mode = "DECK"
@@ -1407,7 +1439,7 @@ fun PlayerTabScreen(
                     .weight(1f)
                     .then(
                         if (mode == "LYRICS" || isBorderlessVideoPip) Modifier
-                        else Modifier.padding(horizontal = if (isTabletPlayer) 24.dp else 16.dp).padding(top = 4.dp)
+                        else Modifier.padding(horizontal = if (isTabletPlayer) 24.dp else 10.dp).padding(top = 2.dp)
                     ),
                 horizontalArrangement = Arrangement.spacedBy(if (useTabletSplitDeck) 24.dp else 0.dp)
             ) {
@@ -1417,96 +1449,6 @@ fun PlayerTabScreen(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(if (isBorderlessVideoPip) 0.dp else if (useTabletSplitDeck || isDominantHeroStage) 6.dp else 8.dp)
             ) {
-                if (mode == "DECK" && !isBorderlessVideoPip) {
-                    val activeStageLabel = when (settings.nowPlayingStageMode) {
-                        "COVER" -> "BRUTAL COVER"
-                        "ZINE_POSTER" -> "ZINE POSTER"
-                        "DOT_MATRIX_SCOPE" -> "DOT-MATRIX SCOPE"
-                        "CARTOON" -> "NEO-BRUTAL ART"
-                        "VISUALIZER" -> "CANVAS FX (24)"
-                        "RETRO_D3" -> "RETRO D3"
-                        "RETRO_RADIO" -> "RETRO FM RADIO"
-                        "REEL_TO_REEL" -> "REEL-TO-REEL"
-                        "BOOMBOX" -> "80S BOOMBOX"
-                        "DRUM_MACHINE" -> "MPC DRUM PAD"
-                        "CRT_TV" -> "CRT MONITOR"
-                        "HOLO_CARD" -> "PHOTOCARD"
-                        "POLAROID" -> "POLAROID"
-                        "HANDHELD_DMG" -> "HANDHELD LCD"
-                        "VU_CONSOLE" -> "VU CONSOLE"
-                        "CLEAR_WALKMAN" -> "WALKMAN"
-                        "PICTURE_VINYL" -> "PICTURE DISC LP"
-                        "SWISS_POSTER" -> "SWISS POSTER"
-                        "BAUHAUS_GRID" -> "BAUHAUS GRID"
-                        "RISO_PRINT" -> "RISO HALFTONE"
-                        "DUAL_DJ" -> "DUAL DJ DECK"
-                        "NEON_JUKEBOX" -> "NEON JUKEBOX"
-                        else -> if (activeSkin == NowPlayingSkin.CASSETTE_DECK) "CASSETTE" else activeSkin.label.uppercase()
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.weight(1f, fill = false).padding(end = 3.dp, bottom = 3.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .offset(x = 3.dp, y = 3.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.palette.ink)
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.palette.cardHighlight)
-                                    .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                    .coachAnchor("coach_player_stage_pill")
-                                    .bouncyClick { showStageGridSheet = true }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp)
-                                    .testTag("np_stage_grid_btn"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                val pillInk = AlbumArtPastelExtractor.ensureReadableInk(tokens.palette.ink, tokens.palette.cardHighlight)
-                                Icon(Icons.Rounded.GridView, contentDescription = "Choose stage style", tint = pillInk, modifier = Modifier.size(16.dp))
-                                Text(
-                                    text = activeStageLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 10.sp
-                                    ),
-                                    color = pillInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = pillInk, modifier = Modifier.size(16.dp))
-                            }
-                        }
-
-                        if (onToggleDarkMode != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .coachAnchor("coach_player_dark_toggle")
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(tokens.palette.surface)
-                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                                    .bouncyClick { onToggleDarkMode() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                    contentDescription = "Toggle Theme",
-                                    tint = stageInk,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // 2. FLEXIBLE MAIN STAGE (Persistent Video Stage stays alive when viewing full Lyrics!)
                 Column(
                     modifier = Modifier
@@ -1542,6 +1484,11 @@ fun PlayerTabScreen(
                         videoVectorBursts = videoVectorBursts,
                         startPositionMs = playback.positionMs,
                         isBorderlessPip = isBorderlessVideoPip,
+                        externalSeekCommand = videoSeekCommand,
+                        externalTogglePlaySeq = videoTogglePlaySeq,
+                        onPrevTrack = onPrev,
+                        onNextTrack = onNext,
+                        onDurationUpdate = { d -> if (d > 0L) videoDurationMs = d },
                         onOpenVideoMode = { mode = "VIDEO" },
                         onCloseVideo = {
                             videoSessionActive = false
@@ -1563,10 +1510,11 @@ fun PlayerTabScreen(
                         },
                         onSponsorIntroOffsetResolved = { sbMs ->
                             videoSponsorIntroOffsetMs = sbMs
-                        }
+                        },
+                        modifier = if (mode == "VIDEO" && !isBorderlessVideoPip) Modifier.weight(1f) else Modifier
                     )
 
-                    if (!isBorderlessVideoPip) {
+                    if (!isBorderlessVideoPip && mode != "VIDEO") {
                         AnimatedContent(
                         targetState = mode,
                         transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(130)) },
@@ -1575,39 +1523,7 @@ fun PlayerTabScreen(
                     ) { activeMode ->
                         when (activeMode) {
                             "VIDEO" -> {
-                                PlayerVideoModePanel(
-                                    track = track,
-                                    playback = playback,
-                                    telemetry = telemetry,
-                                    triLineBundle = triLineBundle,
-                                    healedTranslations = healedTranslations,
-                                    videoLivePosMs = liveSmoothLyricPosMs,
-                                    offsetMs = offsetMs,
-                                    autoVocalOffsetMs = playerAutoVocalOffsetMs,
-                                    showVideoLyricsPanel = showVideoLyricsPanel,
-                                    showPronunciation = showPronunciation,
-                                    showTranslation = showTranslation,
-                                    onOpenFullLyrics = {
-                                        if (triLineBundle.items.isEmpty() && track != null) {
-                                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
-                                        }
-                                        mode = "LYRICS"
-                                    },
-                                    onFireReaction = { ic, tint -> fireVideoVectorBurst(ic, tint) },
-                                    onPrev = onPrev,
-                                    onSwitchToAudio = {
-                                        videoSessionActive = false
-                                        mode = "DECK"
-                                        onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
-                                    },
-                                    onNext = onNext,
-                                    onFetchLyrics = { t -> onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, t.title, t.artist) },
-                                    onSaveMp4 = {
-                                        onDownloadCurrentTrack(true)
-                                        onTriggerSlapStamp("SAVING MP4", Color(0xFF7CD4FF))
-                                    },
-                                    onSelectTrack = onSelectTrack
-                                )
+                                Spacer(Modifier.height(0.dp))
                             }
 
                             "LYRICS" -> {
@@ -1858,12 +1774,12 @@ fun PlayerTabScreen(
                                     iterations = Int.MAX_VALUE,
                                     initialDelayMillis = 0,
                                     repeatDelayMillis = 0,
-                                    spacing = MarqueeSpacing(22.dp),
+                                    spacing = MarqueeSpacing(0.dp),
                                     velocity = 42.dp
                                 )
                         ) {
-                            val doubled = specItems + specItems
-                            doubled.forEachIndexed { idx, specChip ->
+                            val repeated = specItems + specItems + specItems + specItems
+                            repeated.forEachIndexed { idx, specChip ->
                                 Text(
                                     text = specChip,
                                     style = MaterialTheme.typography.labelSmall.copy(
@@ -1875,38 +1791,47 @@ fun PlayerTabScreen(
                                     maxLines = 1,
                                     softWrap = false
                                 )
-                                if (idx < doubled.lastIndex) {
-                                    Spacer(Modifier.width(12.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(5.dp)
-                                            .graphicsLayer { rotationZ = 45f }
-                                            .background(Color(0xFFFF9DE2))
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                }
+                                Spacer(Modifier.width(12.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.5.dp)
+                                        .height(10.dp)
+                                        .background(Color(0xFFCCFF00).copy(alpha = 0.55f))
+                                )
+                                Spacer(Modifier.width(12.dp))
                             }
                         }
                     }
                 }
 
-                // 4 & 5. all 12 seekbars + transport row
-                if (!isFullScreenPanel && !isDominantIpodMode) {
+                // 4 & 5. all 12 seekbars + unified Audio/Video transport row
+                if (!isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
+                    val isVideoTransportActive = mode == "VIDEO" && videoSessionActive
+                    val unifiedPosMs = if (isVideoTransportActive && videoLivePosMs > 0L) videoLivePosMs else playback.positionMs
+                    val unifiedDurMs = if (isVideoTransportActive && videoDurationMs > 0L) videoDurationMs else playback.durationMs
+                    val unifiedPlaying = if (isVideoTransportActive) videoIsLivePlaying else playback.isPlaying
                     if (!hideExternalProgressBar) {
                         Box(modifier = Modifier.fillMaxWidth().coachAnchor("coach_player_seekbar")) {
                         BounzeMultiStyleScrubber(
                             seekbarStyle = activeSeekbar,
                             peaksJson = extractedWaveformJson,
-                            positionMs = playback.positionMs,
-                            durationMs = playback.durationMs,
-                            abStartFrac = playback.abLoopStartMs?.let { it.toFloat() / playback.durationMs.coerceAtLeast(1L) },
-                            abEndFrac = playback.abLoopEndMs?.let { it.toFloat() / playback.durationMs.coerceAtLeast(1L) },
+                            positionMs = unifiedPosMs,
+                            durationMs = unifiedDurMs,
+                            abStartFrac = playback.abLoopStartMs?.let { it.toFloat() / unifiedDurMs.coerceAtLeast(1L) },
+                            abEndFrac = playback.abLoopEndMs?.let { it.toFloat() / unifiedDurMs.coerceAtLeast(1L) },
                             buddyId = companionBuddyId,
-                            codecBadge = track?.codec ?: "HI-RES",
+                            codecBadge = if (isVideoTransportActive) "HD VIDEO" else (track?.codec ?: "HI-RES"),
                             telemetry = telemetry,
-                            isPlaying = playback.isPlaying,
+                            isPlaying = unifiedPlaying,
                             onScrubbingChanged = onScrubbingChanged,
-                            onSeekMs = onSeekMs
+                            onSeekMs = { targetMs ->
+                                if (isVideoTransportActive) {
+                                    videoLivePosMs = targetMs
+                                    videoSeekCommand = ((videoSeekCommand?.first ?: 0) + 1) to targetMs
+                                } else {
+                                    onSeekMs(targetMs)
+                                }
+                            }
                         )
                         }
                     }
@@ -1943,7 +1868,13 @@ fun PlayerTabScreen(
                         }
 
                         BrutalMechanicalButton(
-                            onClick = { onTogglePlay() },
+                            onClick = {
+                                if (isVideoTransportActive) {
+                                    videoTogglePlaySeq += 1
+                                } else {
+                                    onTogglePlay()
+                                }
+                            },
                             containerColor = Color(0xFFCCFF00),
                             borderColor = Color(0xFF111111),
                             shadowOffset = 5.dp,
@@ -1955,8 +1886,8 @@ fun PlayerTabScreen(
                                 .testTag("np_play_pause_btn")
                         ) {
                             Icon(
-                                if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (playback.isPlaying) "Pause" else "Play",
+                                if (unifiedPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (unifiedPlaying) "Pause" else "Play",
                                 tint = Color(0xFF111111),
                                 modifier = Modifier.size(36.dp)
                             )
@@ -2058,7 +1989,7 @@ fun PlayerTabScreen(
                                 .matchParentSize()
                                 .offset(x = 3.dp, y = 3.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(tokens.palette.ink)
+                                .background(tokens.shadowColor)
                         )
                         Row(
                             modifier = Modifier
@@ -2078,7 +2009,7 @@ fun PlayerTabScreen(
                                 Triple("INFO", Icons.Rounded.Info, "Info")
                             )
                             dockItems.forEach { (key, icon, cd) ->
-                                val active = mode == key
+                                val active = mode == key || (key == "DECK" && mode == "VIDEO")
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -2088,7 +2019,13 @@ fun PlayerTabScreen(
                                         .background(if (active) Color(0xFFCCFF00) else Color.Transparent)
                                         .then(if (active) Modifier.border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)) else Modifier)
                                         .bouncyClick {
-                                            mode = key
+                                            if (key == "DECK" && mode == "VIDEO") {
+                                                videoSessionActive = false
+                                                mode = "DECK"
+                                                onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
+                                            } else {
+                                                mode = key
+                                            }
                                             if (key == "LYRICS" && triLineBundle.items.isEmpty() && track != null) {
                                                 onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
                                             }
@@ -2680,7 +2617,7 @@ private fun PlayerTrackTitleCard(
                         .matchParentSize()
                         .offset(x = 2.dp, y = 2.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(tokens.palette.ink)
+                        .background(tokens.shadowColor)
                 )
                 Box(
                     modifier = Modifier
@@ -2706,7 +2643,7 @@ private fun PlayerTrackTitleCard(
                         .matchParentSize()
                         .offset(x = 2.dp, y = 2.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(tokens.palette.ink)
+                        .background(tokens.shadowColor)
                 )
                 Box(
                     modifier = Modifier
@@ -2824,7 +2761,7 @@ private fun PlayerQueueManageOverlay(
                                     .matchParentSize()
                                     .offset(x = 3.dp, y = 3.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                             Row(
                                 modifier = Modifier
@@ -3047,7 +2984,6 @@ private fun PlayerLyricsModePanel(
     val view = LocalView.current
     val lyricsListState = rememberLazyListState()
     var readerMode by remember { mutableStateOf(false) }
-    var showDictionaryDialog by remember { mutableStateOf(false) }
     LaunchedEffect(activeLyricIdx) {
         if (activeLyricIdx >= 0 && activeLyricIdx < triLineBundle.items.size) {
             runCatching {
@@ -3262,10 +3198,6 @@ private fun PlayerLyricsModePanel(
                         modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { onOpenLyricStory() },
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = Color(0xFFFF9DE2), modifier = Modifier.size(18.dp)) }
-                    Box(
-                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { showDictionaryDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.MenuBook, contentDescription = "Define Lyrics & Flashcards", tint = Color(0xFFFFD84D), modifier = Modifier.size(18.dp)) }
                     Spacer(Modifier.weight(1f))
                     Box(
                         modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C2030)).border(1.8.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)).bouncyClick { readerMode = true },
@@ -3593,11 +3525,8 @@ private fun PlayerLyricsModePanel(
                     val line2Secondary = item.line2Secondary
                     val line3English = item.line3Translation.ifBlank { healedTranslations[idx].orEmpty() }
                     val lineProgress = if (isCurrent && parsedLyrics.isSynced && effectiveLyricsPosMs >= 0L) {
-                        if (playerActiveLinePlan?.lineIndex == idx) {
-                            playerVocalSnap.voiceAdjustedProgress.coerceIn(0f, 1f)
-                        } else {
-                            TriLineLyricsResolver.computeLineProgress(item, effectiveLyricsPosMs)
-                        }
+                        // Lock syllable sweep strictly to true audio timestamps (zero RMS drum-jitter warping!)
+                        TriLineLyricsResolver.computeLineProgress(item, effectiveLyricsPosMs).coerceIn(0f, 1f)
                     } else if (isPast) 1f else 0f
 
                     // Section 65 Borderless Kinetic Editorial Lyrics (NO cluttered boxes around every line!)
@@ -3781,16 +3710,6 @@ private fun PlayerLyricsModePanel(
             }
         }
     }
-    if (showDictionaryDialog) {
-        val activeLineTxt = triLineBundle.items.getOrNull(activeLyricIdx)?.line1Original
-            ?: triLineBundle.items.firstOrNull()?.line1Original.orEmpty()
-        com.example.orng.lyrics.BounzeLyricDictionaryDialog(
-            activeLyricLine = activeLineTxt,
-            trackLabel = "${track?.title.orEmpty()} - ${track?.artist.orEmpty()}".trim(' ', '-'),
-            onShowToast = {},
-            onDismiss = { showDictionaryDialog = false }
-        )
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -3840,7 +3759,7 @@ private fun PlayerVideoModePanel(
                     .matchParentSize()
                     .offset(x = 4.dp, y = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.ink)
+                    .background(tokens.shadowColor)
             )
             Column(
                 modifier = Modifier
@@ -3902,22 +3821,19 @@ private fun PlayerVideoModePanel(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BrutalMechanicalButton(onClick = onPrev, containerColor = tokens.palette.surface2, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                            Text("PREV", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                        }
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
                     }
-                    BrutalMechanicalButton(onClick = onSwitchToAudio, containerColor = Color(0xFFCCFF00), modifier = Modifier.weight(1.3f), contentPadding = PaddingValues(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(17.dp))
-                            Text("AUDIO", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                        }
+                    BrutalMechanicalButton(onClick = onSwitchToAudio, containerColor = Color(0xFFCCFF00), modifier = Modifier.weight(1.2f), contentPadding = PaddingValues(vertical = 10.dp)) {
+                        Icon(Icons.Rounded.Headphones, contentDescription = "Switch to Official Audio", tint = Color(0xFF111111), modifier = Modifier.size(21.dp))
                     }
                     BrutalMechanicalButton(onClick = onNext, containerColor = tokens.palette.surface2, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("NEXT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                            Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                        }
+                        Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
+                    }
+                    BrutalMechanicalButton(onClick = onSaveMp4, containerColor = Color(0xFF7CD4FF), modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) {
+                        Icon(Icons.Rounded.Download, contentDescription = "Save Video", tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                    }
+                    BrutalMechanicalButton(onClick = onOpenFullLyrics, containerColor = Color(0xFFFFD84D), modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) {
+                        Icon(Icons.Rounded.Lyrics, contentDescription = "Full Lyrics", tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
                     }
                 }
 
@@ -3980,20 +3896,7 @@ private fun PlayerVideoModePanel(
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BrutalMechanicalButton(onClick = onSaveMp4, containerColor = Color(0xFF7CD4FF), modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 9.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                            Text("SAVE MP4", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = Color(0xFF111111))
-                        }
-                    }
-                    BrutalMechanicalButton(onClick = onOpenFullLyrics, containerColor = Color(0xFFFFD84D), modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 9.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                            Text("LYRICS", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = Color(0xFF111111))
-                        }
-                    }
-                }
+                // Secondary actions merged cleanly into the icon-only bar above (zero text button clutter)
             }
         }
 
@@ -4845,7 +4748,7 @@ private fun PlayerTrackInfoModePanel(
                     .matchParentSize()
                     .offset(x = 4.dp, y = 4.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(tokens.palette.ink)
+                    .background(tokens.shadowColor)
             )
             Row(
                 modifier = Modifier
@@ -4929,7 +4832,7 @@ private fun PlayerTrackInfoModePanel(
                         .matchParentSize()
                         .offset(x = 4.dp, y = 4.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(tokens.palette.ink)
+                        .background(tokens.shadowColor)
                 )
                 Column(
                     modifier = Modifier
@@ -5088,7 +4991,7 @@ private fun PlayerTrackInfoModePanel(
                         .matchParentSize()
                         .offset(x = 3.dp, y = 3.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(tokens.palette.ink)
+                        .background(tokens.shadowColor)
                 )
                 Column(
                     modifier = Modifier
@@ -5284,7 +5187,7 @@ private fun InfoMetricTile(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -5632,12 +5535,18 @@ private fun PlayerPersistentVideoSlot(
     videoVectorBursts: List<PlayerVideoVectorBurst>,
     startPositionMs: Long = 0L,
     isBorderlessPip: Boolean = false,
+    externalSeekCommand: Pair<Int, Long>? = null,
+    externalTogglePlaySeq: Int = 0,
+    onPrevTrack: (() -> Unit)? = null,
+    onNextTrack: (() -> Unit)? = null,
+    onDurationUpdate: ((Long) -> Unit)? = null,
     onOpenVideoMode: () -> Unit,
     onCloseVideo: () -> Unit,
     onDownloadVideoById: (String) -> Unit,
     onPositionUpdate: (Long, Boolean) -> Unit,
     onResolvedVideoId: (String?) -> Unit = {},
-    onSponsorIntroOffsetResolved: (Long) -> Unit = {}
+    onSponsorIntroOffsetResolved: (Long) -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
     val latestAudioPosMs by rememberUpdatedState(startPositionMs)
@@ -5744,38 +5653,34 @@ private fun PlayerPersistentVideoSlot(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     modifier = Modifier
+                        .size(28.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(Color(0xFF7CD4FF))
                         .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                        .bouncyClick { showMiniVideoInLyrics = !showMiniVideoInLyrics }
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .bouncyClick { showMiniVideoInLyrics = !showMiniVideoInLyrics },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (showMiniVideoInLyrics) "HIDE MINI" else "MINI VIDEO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp
-                        ),
-                        color = Color(0xFF111111)
+                    Icon(
+                        imageVector = if (showMiniVideoInLyrics) Icons.Rounded.VisibilityOff else Icons.Rounded.PictureInPictureAlt,
+                        contentDescription = if (showMiniVideoInLyrics) "Hide Mini Video" else "Show Mini Video",
+                        tint = Color(0xFF111111),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
+                        .size(28.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(Color(0xFFCCFF00))
                         .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                        .bouncyClick(onClick = onOpenVideoMode)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .bouncyClick(onClick = onOpenVideoMode),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "VIDEO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp
-                        ),
-                        color = Color(0xFF111111)
+                    Icon(
+                        imageVector = Icons.Rounded.SmartDisplay,
+                        contentDescription = "Open Full Video",
+                        tint = Color(0xFF111111),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
@@ -5784,9 +5689,12 @@ private fun PlayerPersistentVideoSlot(
 
     Box(
         modifier = when {
-            isBorderlessPip -> Modifier.fillMaxSize().background(Color.Black)
+            isBorderlessPip -> modifier.fillMaxSize().background(Color.Black)
             isHiddenBackgroundVideo -> Modifier.size(1.dp).graphicsLayer { alpha = 0f }
-            else -> Modifier
+            isVideoScreen -> modifier
+                .fillMaxWidth()
+                .padding(end = 4.dp, top = 6.dp, bottom = 6.dp)
+            else -> modifier
                 .fillMaxWidth()
                 .padding(
                     start = if (isMiniDocked) 16.dp else 0.dp,
@@ -5794,27 +5702,28 @@ private fun PlayerPersistentVideoSlot(
                     top = if (isMiniDocked) 2.dp else 8.dp,
                     bottom = if (isMiniDocked) 6.dp else 4.dp
                 )
-        }
+        },
+        contentAlignment = Alignment.Center
     ) {
-        if (!isHiddenBackgroundVideo && !isBorderlessPip) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 4.dp, y = 4.dp)
-                    .clip(RoundedCornerShape(if (isMiniDocked) 14.dp else 18.dp))
-                    .background(tokens.palette.ink)
-            )
-        }
         Box(modifier = if (isBorderlessPip) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
+            if (!isHiddenBackgroundVideo && !isBorderlessPip) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .offset(x = 4.dp, y = 4.dp)
+                        .clip(RoundedCornerShape(if (isMiniDocked) 14.dp else 18.dp))
+                        .background(tokens.shadowColor)
+                )
+            }
             if (resolvingOfficialMv) {
                 Box(
-                    modifier = (if (isBorderlessPip) Modifier.fillMaxSize() else if (isHiddenBackgroundVideo) Modifier.size(1.dp) else if (isMiniDocked) Modifier.fillMaxWidth().height(132.dp) else Modifier.fillMaxWidth().aspectRatio(16f / 10.2f))
+                    modifier = (if (isBorderlessPip) Modifier.fillMaxSize() else if (isHiddenBackgroundVideo) Modifier.size(1.dp) else if (isMiniDocked) Modifier.fillMaxWidth().height(132.dp) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                         .clip(RoundedCornerShape(if (isBorderlessPip) 0.dp else if (isMiniDocked) 14.dp else 18.dp))
                         .background(Color(0xFF0E1019))
                         .then(if (isBorderlessPip) Modifier else Modifier.border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(if (isMiniDocked) 14.dp else 18.dp))),
                     contentAlignment = Alignment.Center
                 ) {
-                    BounzeMascotLoader(label = "FINDING OFFICIAL MUSIC VIDEO...")
+                    BounzeMascotLoader(label = "FINDING OFFICIAL MUSIC VIDEO")
                 }
             } else {
                 val isExplicitMvTrack = (!baseAudioVid.isNullOrBlank() &&
@@ -5840,11 +5749,17 @@ private fun PlayerPersistentVideoSlot(
                         onCloseVideo()
                     },
                     onDownloadVideo = onDownloadVideoById,
+                    onPreviousTrack = onPrevTrack,
+                    onNextTrack = onNextTrack,
+                    onTrackEnded = onNextTrack,
                     onPositionUpdate = onPositionUpdate,
                     isInPipMode = isBorderlessPip,
                     preferExactVideoId = !resolvedVid.isNullOrBlank() && (isExplicitMvTrack || resolvedVid != baseAudioVid),
                     startPositionMs = lockedVideoStartPosMs,
                     forceStartPosition = true,
+                    externalSeekCommand = externalSeekCommand,
+                    externalTogglePlaySeq = externalTogglePlaySeq,
+                    onDurationUpdate = onDurationUpdate,
                     modifier = when {
                         isBorderlessPip -> Modifier.fillMaxSize()
                         isHiddenBackgroundVideo -> Modifier.size(1.dp)
@@ -5867,16 +5782,18 @@ private fun PlayerPersistentVideoSlot(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp))
                         .background(Color(0xE6CCFF00))
-                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                        .bouncyClick(onClick = onOpenVideoMode)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                        .bouncyClick(onClick = onOpenVideoMode),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "EXPAND VIDEO",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                        color = Color(0xFF111111)
+                    Icon(
+                        imageVector = Icons.Rounded.OpenInFull,
+                        contentDescription = "Expand Video",
+                        tint = Color(0xFF111111),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -5953,10 +5870,17 @@ private fun PlayerDeckModePanel(
         } else {
             maxWidth
         }
-        Box(
+        Column(
             modifier = Modifier
                 .width(boundedStageWidth)
                 .fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             contentAlignment = Alignment.Center
         ) {
         when {
@@ -6239,7 +6163,7 @@ private fun PlayerDeckModePanel(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    val squareSide = (minOf(maxWidth, maxHeight) - 10.dp).coerceAtLeast(180.dp)
+                    val squareSide = (minOf(maxWidth, maxHeight) - 6.dp).coerceAtLeast(180.dp)
                     val targetScale = when (coverZoomMode) {
                         1 -> 1.12f
                         2 -> 1.24f
@@ -6253,13 +6177,8 @@ private fun PlayerDeckModePanel(
                         ),
                         label = "coverZoomAnim"
                     )
-                    val zoomLabel = when (coverZoomMode) {
-                        1 -> "ZOOM FILL"
-                        2 -> "CINEMA"
-                        else -> "SQUARE FIT"
-                    }
                     val coverRadius = 18.dp
-                    val shadowSize = 7.dp
+                    val shadowSize = 6.dp
 
                     Box(
                         modifier = Modifier
@@ -6271,14 +6190,14 @@ private fun PlayerDeckModePanel(
                                 .matchParentSize()
                                 .offset(x = shadowSize, y = shadowSize)
                                 .clip(RoundedCornerShape(coverRadius))
-                                .background(tokens.palette.ink)
+                                .background(tokens.shadowColor)
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(coverRadius))
                                 .background(tokens.palette.surface)
-                                .border(3.dp, tokens.palette.borderColor, RoundedCornerShape(coverRadius))
+                                .border(2.5.dp, tokens.palette.borderColor, RoundedCornerShape(coverRadius))
                                 .combinedClickable(
                                     onClick = {
                                         if (activeLyricLine.isNotBlank()) onOpenLyricsMode()
@@ -6302,69 +6221,56 @@ private fun PlayerDeckModePanel(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            Row(
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .fillMaxWidth()
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(Color(0xFFCCFF00))
-                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                                            .bouncyClick(onClick = onOpenStageGrid)
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = track.codec.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp),
-                                            color = Color(0xFF111111)
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(Color(0xFFFF9DE2))
-                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                                            .bouncyClick { onChangeCoverZoomMode((coverZoomMode + 1) % 3) }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                            .testTag("np_cover_zoom_btn")
-                                    ) {
-                                        Text(
-                                            text = if (coverZoomMode == 0) "${track.bpm} BPM" else zoomLabel,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp),
-                                            color = Color(0xFF111111)
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (activeLyricLine.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(10.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xF0111111))
-                                        .border(2.2.dp, Color(0xFFCCFF00), RoundedCornerShape(10.dp))
-                                        .bouncyClick(onClick = onOpenLyricsMode)
-                                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        text = activeLyricLine,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
-                                        color = Color(0xFFCCFF00),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
                         }
                     }
+                }
+            }
+        }
+        }
+        if (track != null && activeLyricLine.isNotBlank()) {
+            val lyricBg = if (tokens.isDark) Color(0xFF171A24) else Color(0xFF111218)
+            val lyricBorder = if (tokens.isDark) Color(0xFF33394D) else Color(0xFF111111)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .padding(end = 3.dp, bottom = 3.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .offset(x = 3.dp, y = 3.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tokens.shadowColor)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(lyricBg)
+                        .border(2.dp, lyricBorder, RoundedCornerShape(12.dp))
+                        .bouncyClick(onClick = onOpenLyricsMode)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lyrics,
+                        contentDescription = "Synced Lyrics",
+                        tint = Color(0xFFCCFF00),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = activeLyricLine,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.5.sp
+                        ),
+                        color = Color(0xFFCCFF00),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -6419,7 +6325,7 @@ private fun PlayerTabletSidePanel(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(panelShape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

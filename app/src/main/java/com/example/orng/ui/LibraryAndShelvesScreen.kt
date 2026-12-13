@@ -766,24 +766,30 @@ fun LibraryAndShelvesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
-                                InteractiveBounzyBuddy(
-                                    defaultMood = BounzyMood.HAPPY_BOUNCE,
-                                    size = 42.dp
-                                )
                                 Text(
-                                    text = "LIBRARY",
+                                    text = "Library",
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black,
-                                        letterSpacing = 1.sp
+                                        letterSpacing = (-0.4).sp
                                     ),
                                     color = tokens.palette.ink,
                                     maxLines = 1
+                                )
+                                Text(
+                                    text = "BOUNZE! | ${cleanTracks.size} LOCAL TRACKS",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    ),
+                                    color = tokens.palette.inkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

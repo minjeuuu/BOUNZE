@@ -164,7 +164,7 @@ fun RetroD3VisualizerStage(
                 .matchParentSize()
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -505,7 +505,7 @@ fun RetroD3VisualizerStage(
                                             .matchParentSize()
                                             .offset(x = 2.dp, y = 2.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(tokens.palette.ink)
+                                            .background(tokens.shadowColor)
                                     )
                                 }
                                 Box(

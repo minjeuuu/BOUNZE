@@ -1624,7 +1624,7 @@ private fun WidgetLivePreviewCard(
                 Image(
                     bitmap = livePreviewBmp.asImageBitmap(),
                     contentDescription = "$widgetId live widget preview",
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {

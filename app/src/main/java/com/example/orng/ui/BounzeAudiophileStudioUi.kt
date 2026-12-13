@@ -80,9 +80,7 @@ import com.example.orng.audio.BounzeAudiophileEngine
 import com.example.orng.audio.LosslessVerificationReport
 import com.example.orng.audio.ReplayGainMode
 import com.example.orng.data.TrackEntity
-import com.example.orng.lyrics.BounzeDictionaryAndFlashcardEngine
 import com.example.orng.lyrics.BounzeLyricsSuperAggregator
-import com.example.orng.lyrics.LyricWordDefinition
 import com.example.orng.lyrics.LyricsTimingCalibratorStore
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.Dispatchers
@@ -114,7 +112,9 @@ fun BounzeSignalPathDialog(
             bitDepth = track?.bitDepth?.takeIf { it > 0 } ?: 16,
             bitrateKbps = track?.bitrateKbps ?: 0,
             eqActive = eqActive,
-            karaokeActive = karaokeActive
+            karaokeActive = karaokeActive,
+            filePath = track?.filePath,
+            durationMs = track?.durationMs ?: 0L
         )
     }
 
@@ -175,12 +175,49 @@ fun BounzeSignalPathDialog(
                             color = Color(0xFF111111)
                         )
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.Verified,
-                        contentDescription = null,
-                        tint = Color(0xFF111111),
-                        modifier = Modifier.size(28.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val sweep = (signalPath.fidelityScore.coerceIn(0, 100) / 100f) * 360f
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeW = 7.dp.toPx()
+                            drawArc(
+                                color = Color(0x33111111),
+                                startAngle = -90f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = strokeW)
+                            )
+                            drawArc(
+                                color = Color(0xFF111111),
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                style = Stroke(width = strokeW)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "${signalPath.fidelityScore}",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = tokens.displayFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 18.sp
+                                ),
+                                color = Color(0xFF111111)
+                            )
+                            Text(
+                                text = "/100",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                ),
+                                color = Color(0xFF111111)
+                            )
+                        }
+                    }
                 }
 
                 signalPath.stages.forEachIndexed { idx, stage ->
@@ -1224,16 +1261,37 @@ fun BounzeAudiophileProLabDialog(
                                     color = tokens.palette.inkMuted
                                 )
                                 if (isBusy) {
+                                    val pctInt = (st.progress * 100f).roundToInt().coerceIn(0, 100)
+                                    val dlMb = st.downloadedBytes / (1024f * 1024f)
                                     Text(
-                                        text = if (st.status == AiPackInstallStatus.VERIFYING) "VERIFYING SHA-256..." else "DOWNLOADING: ${(st.progress * 100f).roundToInt()}%",
+                                        text = if (st.status == AiPackInstallStatus.VERIFYING) {
+                                            "VERIFYING SHA-256 CHECKSUM"
+                                        } else {
+                                            "DOWNLOADING $pctInt% (${String.format(Locale.US, "%.1f", dlMb)} / ${pack.approxSizeMb} MB)"
+                                        },
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                         color = tokens.palette.ink
                                     )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(10.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(Color(0xFF1E2230))
+                                            .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(st.progress.coerceIn(0.04f, 1f))
+                                                .fillMaxHeight()
+                                                .background(Color(0xFFCCFF00))
+                                        )
+                                    }
                                 } else if (st.errorText.isNotBlank()) {
                                     Text(
                                         text = st.errorText,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFB91C1C)
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFFDC2626)
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1255,7 +1313,7 @@ fun BounzeAudiophileProLabDialog(
                                         else -> {
                                             NeoLabBtn("DOWNLOAD PACK (${pack.approxSizeMb} MB)", Color(0xFF7CD4FF), Modifier.fillMaxWidth()) {
                                                 BounzeAiPackManager.startDownload(context, pack.id)
-                                                onShowToast("Downloading ${pack.title}...")
+                                                onShowToast("Downloading ${pack.title}")
                                             }
                                         }
                                     }
@@ -1289,17 +1347,12 @@ fun BounzeLyricsTimingAndVocabDialog(
     val isLandscapeTablet = cfg.screenWidthDp >= 720 && cfg.screenWidthDp > cfg.screenHeightDp
 
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("TIMING", "TAP-SYNC", "DICTIONARY")
+    val tabs = listOf("TIMING OFFSET", "TAP-TO-SYNC LRC")
 
     var offsetMs by remember(track.id) { mutableLongStateOf(LyricsTimingCalibratorStore.getOffsetMs(context, track.id)) }
     val stampedMap = remember(track.id) { mutableStateListOf<Pair<Long, String>>() }
     var cursorLineIdx by remember(track.id) { mutableIntStateOf(0) }
     var publishing by remember { mutableStateOf(false) }
-
-    var lookupQuery by remember { mutableStateOf("") }
-    var lookupLoading by remember { mutableStateOf(false) }
-    var lookupResult by remember { mutableStateOf<LyricWordDefinition?>(null) }
-    var flashcards by remember { mutableStateOf(BounzeDictionaryAndFlashcardEngine.loadFlashcards(context)) }
 
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -1517,194 +1570,6 @@ fun BounzeLyricsTimingAndVocabDialog(
                                         color = tokens.palette.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = lookupQuery,
-                                onValueChange = { lookupQuery = it },
-                                placeholder = { Text("Enter any word (EN/JA/ZH-TW/KO)...") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            NeoLabBtn(
-                                label = if (lookupLoading) "..." else "DEFINE",
-                                bg = Color(0xFFCCFF00),
-                                modifier = Modifier.width(86.dp)
-                            ) {
-                                if (lookupQuery.isNotBlank() && !lookupLoading) {
-                                    lookupLoading = true
-                                    scope.launch {
-                                        lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(
-                                            rawWord = lookupQuery,
-                                            detectedLangCode = "auto",
-                                            fullSongContext = rawLines.joinToString("\n"),
-                                            songTitle = track.title,
-                                            songArtist = track.artist
-                                        )
-                                        lookupLoading = false
-                                    }
-                                }
-                            }
-                        }
-
-                        val sampleWords = remember(rawLines) {
-                            rawLines.take(8)
-                                .flatMap { it.split(Regex("\\s+")) }
-                                .map { it.trim(',', '.', '!', '?', '"', '\'', '(', ')') }
-                                .filter { it.length >= 2 }
-                                .distinct()
-                                .take(14)
-                        }
-                        if (sampleWords.isNotEmpty()) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                sampleWords.forEach { w ->
-                                    Text(
-                                        text = w,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = tokens.monoFont,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = tokens.palette.ink,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(tokens.palette.surface)
-                                            .border(1.5.dp, tokens.palette.ink, RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                lookupQuery = w
-                                                lookupLoading = true
-                                                scope.launch {
-                                                    lookupResult = BounzeDictionaryAndFlashcardEngine.lookupWord(
-                                                        rawWord = w,
-                                                        detectedLangCode = "auto",
-                                                        fullSongContext = rawLines.joinToString("\n"),
-                                                        songTitle = track.title,
-                                                        songArtist = track.artist
-                                                    )
-                                                    lookupLoading = false
-                                                }
-                                            }
-                                            .padding(horizontal = 8.dp, vertical = 5.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        lookupResult?.let { res ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFFCCFF00))
-                                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${res.word} (${res.sourceLabel.ifBlank { res.languageCode.uppercase(Locale.US) }})",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                                            color = Color(0xFF111111)
-                                        )
-                                        if (res.reading.isNotBlank()) {
-                                            Text(
-                                                text = res.reading,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                                                color = Color(0xFF222222)
-                                            )
-                                        }
-                                    }
-                                    NeoLabBtn("SAVE CARD", Color(0xFF111111), textColor = Color(0xFFCCFF00)) {
-                                        flashcards = BounzeDictionaryAndFlashcardEngine.saveFlashcard(
-                                            context = context,
-                                            def = res,
-                                            songTitle = track.title
-                                        )
-                                        onShowToast("Saved to Lyric Flashcards")
-                                    }
-                                }
-                                res.meanings.take(3).forEach { def ->
-                                    Text(
-                                        text = def,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                        color = Color(0xFF111111)
-                                    )
-                                }
-                                if (res.exampleSentence.isNotBlank()) {
-                                    Text(
-                                        text = "Example: ${res.exampleSentence}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF222222)
-                                    )
-                                }
-                            }
-                        }
-
-                        Text(
-                            text = "SAVED FLASHCARDS (${flashcards.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black
-                            ),
-                            color = tokens.palette.inkMuted
-                        )
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            items(flashcards, key = { it.id }) { card ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(tokens.palette.surface)
-                                        .border(1.8.dp, tokens.palette.ink, RoundedCornerShape(12.dp))
-                                        .padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${card.word} | ${card.reading}",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
-                                            color = tokens.palette.ink
-                                        )
-                                        Text(
-                                            text = card.meaning,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = tokens.palette.inkMuted,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = Icons.Rounded.Delete,
-                                        contentDescription = "Delete",
-                                        tint = tokens.palette.inkMuted,
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clickable {
-                                                flashcards = BounzeDictionaryAndFlashcardEngine.deleteFlashcard(context, card.id)
-                                            }
                                     )
                                 }
                             }

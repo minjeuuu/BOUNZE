@@ -1104,7 +1104,7 @@
     const fadeEl = document.getElementById('heroFadingPhrase');
     const phrases = [
       '4-Stem Studio Karaoke & Audiophile Signal Path',
-      '38+ Lyrics Sources with Kanji & zh-TW Dictionary',
+      '38+ Lyrics Sources with CJK Phonetics & Translation',
       'Edge-to-Edge 3D World Broadcast Globe & Radio DVR',
       'Open Aux Speaker Array & Ricochet P2P Transfers',
       'Bounceback Stories, Listening Stats & 36 Live Widgets',
@@ -1181,7 +1181,7 @@
   })();
 
 
-  // Interactive Pro Labs: 3D Broadcast Globe, Signal Path + 4-Stem, Lyrics + Dictionary
+  // Interactive Pro Labs: 3D Broadcast Globe, Signal Path + 4-Stem, Lyrics + Story Studio
   (function initProLabsV12() {
     // 1. 3D Neo-Brutalist World Broadcast Globe + Pure-SVG Vector Flags
     const globeCanvas = document.getElementById('globeCanvas');
@@ -1459,7 +1459,7 @@
       requestAnimationFrame(renderFft);
     }
 
-    // 3. 30+ Lyrics + Tap-to-Define Dictionary + 9:16 Lyric Story Studio
+    // 3. 38+ Lyrics + Phonetic Romanization + 9:16 Lyric Story Studio
     const dictWordStage = document.getElementById('dictWordStage');
     const dictWordHead = document.getElementById('dictWordHead');
     const dictSourceBadge = document.getElementById('dictSourceBadge');
@@ -1469,11 +1469,11 @@
     const storyThemePills = document.getElementById('storyThemePills');
 
     const WORDS = [
-      { word: '桜', reading: 'Sakura', src: 'JISHO.ORG | JP KANJI', def: 'Cherry blossom; cherry tree. Disambiguated as Japanese Kanji (never misread as Chinese Hanzi).', quote: 'Under neon cherry blossoms, every beat hits crystal clear.' },
-      { word: '回憶', reading: 'Huiyi (zh-TW)', src: 'MOEDICT.TW | TAIWAN', def: 'Memories; reminiscence (Traditional Chinese - Taiwan standard Zhuyin & pronunciation).', quote: 'Every cassette replay brings back those golden memories.' },
-      { word: '별빛', reading: 'Byeolbit', src: 'WIKTIONARY | KOREAN', def: 'Starlight. Phonologically romanized with natural batchim flow for sing-along pronunciation.', quote: 'Chasing starlight across the midnight stage.' },
-      { word: '夜空', reading: 'Yozora', src: 'JISHO.ORG | JP KANJI', def: 'Night sky. Contextually paired with furigana reading and one-tap flashcard deck save.', quote: 'Singing straight into the open night sky.' },
-      { word: '青春', reading: 'Qingchun (zh-TW)', src: 'MOEDICT.TW | TAIWAN', def: 'Youth; springtime of life. Kept cleanly distinct from Simplified zh-CN phrasing.', quote: 'Turn the volume up for our brightest youth anthem.' }
+      { word: '桜', reading: 'Sakura', src: 'JP ROMAJI | KANJI GUARD', def: 'Japanese Kanji reading preserved as Romaji instead of being misread as Chinese Hanzi.', quote: 'Under neon cherry blossoms, every beat hits crystal clear.' },
+      { word: '回憶', reading: 'Huiyi (zh-TW)', src: 'TAIWAN MANDARIN | ZH-TW', def: 'Traditional Chinese Taiwan pronunciation and translation kept distinct from Simplified zh-CN.', quote: 'Every cassette replay brings back those golden memories.' },
+      { word: '별빛', reading: 'Byeolbit', src: 'KOREAN HANGUL | ROMANIZED', def: 'Phonologically romanized Korean with natural batchim flow for sing-along lyrics.', quote: 'Chasing starlight across the midnight stage.' },
+      { word: '夜空', reading: 'Yozora', src: 'JP ROMAJI | KANJI GUARD', def: 'Natural Japanese Romaji line paired with syllable-level word highlighting.', quote: 'Singing straight into the open night sky.' },
+      { word: '青春', reading: 'Qingchun (zh-TW)', src: 'TAIWAN MANDARIN | ZH-TW', def: 'Synchronized Mandarin Pinyin line locked to exact TTML and QRC timings.', quote: 'Turn the volume up for our brightest youth anthem.' }
     ];
 
     if (dictWordStage) {

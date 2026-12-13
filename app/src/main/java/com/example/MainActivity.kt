@@ -1375,7 +1375,7 @@ private fun RetroMuseRootApp(
                                         .padding(end = 5.dp, bottom = 5.dp)
                                         .offset(x = 5.dp, y = 5.dp)
                                         .clip(consoleShape)
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Column(
                                     modifier = Modifier
@@ -1500,7 +1500,7 @@ private fun RetroMuseRootApp(
                                                         .matchParentSize()
                                                         .offset(x = 3.dp, y = 3.dp)
                                                         .clip(padShape)
-                                                        .background(tokens.palette.ink)
+                                                        .background(tokens.shadowColor)
                                                 )
                                             }
                                             Box(
@@ -2987,7 +2987,7 @@ private fun TabletDockedStudioDeckPane(
                 .padding(end = 5.dp, bottom = 5.dp)
                 .offset(x = 5.dp, y = 5.dp)
                 .clip(deckShape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -3086,7 +3086,7 @@ private fun TabletDockedStudioDeckPane(
                         .matchParentSize()
                         .offset(x = 5.dp, y = 5.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(tokens.palette.ink)
+                        .background(tokens.shadowColor)
                 )
                 Box(
                     modifier = Modifier
@@ -3599,9 +3599,9 @@ private fun RetroMuseCapsuleDock(
                     )
                     val fgCol = if (selected) activePillInk else dockIconIdle
                     val itemShape = RoundedCornerShape(22.dp)
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(if (selected) 1.45f else 0.85f)
                             .height(46.dp)
                             .graphicsLayer {
                                 scaleX = pillScale
@@ -3624,15 +3624,32 @@ private fun RetroMuseCapsuleDock(
                                     onOpenCommandPalette()
                                 }
                             )
+                            .padding(horizontal = 6.dp)
                             .testTag(dest.testTag),
-                        contentAlignment = Alignment.Center
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = dest.icon,
                             contentDescription = dest.label,
                             tint = fgCol,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
+                        if (selected) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = dest.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 9.5.sp
+                                ),
+                                color = fgCol,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

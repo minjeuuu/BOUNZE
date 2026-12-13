@@ -618,28 +618,31 @@ fun ExploreStudioHub(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.weight(1f).padding(end = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            InteractiveBounzyBuddy(
-                                defaultMood = BounzyMood.DANCING_GROOVE,
-                                size = if (exploreIsTablet) 44.dp else 38.dp
-                            )
                             Text(
-                                text = "STUDIO HUB",
-                                style = MaterialTheme.typography.titleLarge.copy(
+                                text = "Explore",
+                                style = MaterialTheme.typography.headlineMedium.copy(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black,
-                                    fontSize = if (exploreIsTablet) 22.sp else 18.sp,
-                                    letterSpacing = 0.2.sp
+                                    letterSpacing = (-0.4).sp
                                 ),
                                 color = tokens.palette.ink,
                                 maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "BOUNZE! STUDIO | STREAM, BROADCAST & LAB",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                ),
+                                color = tokens.palette.inkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(headerGap), verticalAlignment = Alignment.CenterVertically) {
@@ -750,12 +753,21 @@ fun ExploreStudioHub(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            BounzeMascotCanvas(
-                                mood = BounzyMood.PAINTING_STUDIO,
-                                accentColor = Color(0xFFFF9DE2),
-                                secondaryColor = Color(0xFF7CD4FF),
-                                modifier = Modifier.size(36.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF111111))
+                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = "Creative Studio",
+                                    tint = Color(0xFFCCFF00),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = "CREATIVE EXPORT LAB",
@@ -863,7 +875,7 @@ fun ExploreStudioHub(
                                         .matchParentSize()
                                         .offset(x = 4.dp, y = 4.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Column(
                                     modifier = Modifier
@@ -997,7 +1009,7 @@ fun ExploreStudioHub(
                                         .matchParentSize()
                                         .offset(x = 4.dp, y = 4.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Column(
                                     modifier = Modifier
@@ -2617,7 +2629,7 @@ private fun LiveWebRadioScreen(
                             .matchParentSize()
                             .offset(x = 4.dp, y = 4.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Row(
                         modifier = Modifier
@@ -3476,7 +3488,7 @@ private fun AestheticLiveTvScreen(
                             .matchParentSize()
                             .offset(x = 3.dp, y = 3.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Row(
                         modifier = Modifier

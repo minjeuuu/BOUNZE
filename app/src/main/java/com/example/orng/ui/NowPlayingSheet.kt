@@ -215,7 +215,7 @@ fun NowPlayingSheet(
                             .matchParentSize()
                             .offset(x = 4.dp, y = 4.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     AdFreeYouTubeVideoStage(
                         videoId = resolvedVid,
@@ -270,7 +270,7 @@ fun NowPlayingSheet(
                             .matchParentSize()
                             .offset(x = 3.dp, y = 3.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Row(
                         modifier = Modifier
@@ -631,7 +631,7 @@ fun NowPlayingSheet(
                                         .matchParentSize()
                                         .offset(x = 2.dp, y = 2.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Box(
                                     modifier = Modifier

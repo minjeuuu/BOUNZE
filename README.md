@@ -1,97 +1,138 @@
 <div align="center">
 
-<img src="docs/social-preview.png" alt="BOUNZE! Android Music Workstation" width="100%" />
+![BOUNZE! Flagship Preview](docs/social-preview.png)
 
 # BOUNZE!
 
-**A Neo-Brutalist Android music, video, 4-stem karaoke, synced lyrics, live radio, and live TV player with real-time DSP, an edge-to-edge 3D world broadcast globe, Open Aux listening rooms, Ricochet P2P transfers, Bounceback stories, 36 live home widgets, and 16 custom app icons.**
+**High-craft Neo-Brutalist Hi-Res Audio Player, Global Streaming Hub, Live TV/Radio Globe & Lyrics Studio for Android.**
 
-Created by **Matthew Corpuz**
+[![Release](https://img.shields.io/github/v/release/minjeuuu/BOUNZE?color=CCFF00&labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-7CD4FF?labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
+[![16 KB Page Size](https://img.shields.io/badge/ELF-16%20KB%20Aligned-FF9DE2?labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
+[![Website](https://img.shields.io/badge/Website-Live%20Docs-FFD84D?labelColor=111111&style=for-the-badge)](https://minjeuuu.github.io/BOUNZE/)
+[![Support](https://img.shields.io/badge/Ko--fi-Support%20BOUNZE!-FF6B6B?labelColor=111111&style=for-the-badge)](https://ko-fi.com/minjeuuu)
 
-[![Latest Release](https://img.shields.io/github/v/release/minjeuuu/BOUNZE?style=for-the-badge&color=CCFF00&labelColor=0B0B0F&logo=android&logoColor=CCFF00)](https://github.com/minjeuuu/BOUNZE/releases/latest)
-[![Android](https://img.shields.io/badge/ANDROID-8.0%2B-FF5C93?style=for-the-badge&labelColor=0B0B0F&logo=android&logoColor=FF5C93)](https://github.com/minjeuuu/BOUNZE/releases/latest)
-[![Ko-fi](https://img.shields.io/badge/SUPPORT%20ON-KO--FI-FFD447?style=for-the-badge&labelColor=0B0B0F&logo=kofi&logoColor=FFD447)](https://ko-fi.com/minjeuuu)
-[![Downloads](https://img.shields.io/github/downloads/minjeuuu/BOUNZE/total?style=for-the-badge&color=7CD4FF&labelColor=0B0B0F)](https://github.com/minjeuuu/BOUNZE/releases)
-
-[Website](https://minjeuuu.github.io/BOUNZE/) | [Latest Release](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Wiki](https://github.com/minjeuuu/BOUNZE/wiki) | [Ko-fi](https://ko-fi.com/minjeuuu) | [Issues](https://github.com/minjeuuu/BOUNZE/issues)
+[Download Signed APK](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Official Website](https://minjeuuu.github.io/BOUNZE/) | [Documentation Wiki](docs/wiki/Home.md) | [Obtainium Setup](docs/wiki/Installation-and-Obtainium.md) | [Support on Ko-fi](https://ko-fi.com/minjeuuu)
 
 </div>
 
 ---
 
-## Install & Updates
+## Visual Tour
 
-| Method | Package / Link | Notes |
-| --- | --- | --- |
-| **Signed Universal APK** | [`BOUNZE-release.apk`](https://github.com/minjeuuu/BOUNZE/releases/latest) | Includes `arm64-v8a`, `armeabi-v7a`, and `x86_64` with 16 KB ELF alignment. Verify with attached `SHA256SUMS.txt`. |
-| **Obtainium** | `https://github.com/minjeuuu/BOUNZE` | Automatic release checks and background installs directly from GitHub Releases. |
-| **In-App Updater** | **Vault & About -> Check for Updates** | Downloads and verifies new signed releases from GitHub. |
+### Unified Now Playing, Early-Exit Syllable Lyrics & Artist Identity
+![BOUNZE! Now Playing, Lyrics and Artist Studio](docs/assets/preview-player-lyrics.png)
 
-### Verify APK Checksum
+### 3D World Broadcast Globe, Audiophile Pro Lab & Bounceback Recaps
+![BOUNZE! 3D Globe, Audiophile Lab and Bounceback](docs/assets/preview-audiophile-globe.png)
+
+### Tactile App Icons, 36 Home Widgets, Open Aux & Ricochet P2P
+![BOUNZE! App Icons, Widgets and Connected Ecosystem](docs/assets/preview-icons-ecosystem.png)
+
+---
+
+## Core Architecture & Feature Highlights
+
+### 1. Unified Audio + Video Now Playing & Stage Studio
+- **Seamless Audio/Video Switching:** Official Studio Audio (ATV) and Official Music Video (OMV) play inside the exact same unified Now Playing stage. Transport controls, seekbar, SponsorBlock intro alignment, and synced lyrics stay locked to the current millisecond with zero restarts or separate player screens.
+- **26+ Neo-Brutalist & Editorial Stage Styles:** Brutal Cover, Oversized 135% Off-Center Picture-Disc Vinyl with articulated metallic tonearm, Curved-Arc Lyrics Header, Swiss Poster, Bauhaus Grid, Riso Halftone, Zine Poster, Vinyl Turntable, CD Discman, Transparent Cassette Deck, iPod Classic Click-Wheel, Hi-Res MiniDisc, Walkman, Reel-to-Reel, Dual DJ Deck, Analog Dual-Channel VU Console, Dot-Matrix Oscilloscope, CRT Monitor, Photocard, Polaroid, and 28 real-time Canvas/D3 audio visualizers.
+- **Uncluttered Canvas Discipline:** Live synced lyrics appear cleanly beneath every stage style with zero badges covering album artwork, crisp dark-mode ink shadows (never white shadows on dark surfaces), and automatic WCAG contrast enforcement across dynamic album palettes.
+
+### 2. Early-Exit Synced Lyrics Engine & Karaoke Studio
+- **38+ Quality-Tiered Lyrics Providers:** Races local sidecars (`.ttml`, `.elrc`, `.lrc`, `.srt`, `.vtt`, `.krc`, `.qrc`) and embedded audio tags (`SYLT`, `USLT`, Vorbis, MP4) first, then launches an early-exit parallel race across `lrc.red`, AMLL TTML DB, Spicy Lyrics, BetterLyrics / Portato, Musixmatch Richsync, NetEase YRC, KuGou KRC, KuWo, QQ QRC, PetitLyrics, ALSong, LRCLIB, SimpMusic, YouTube TimedText, Genius, Vagalume, LyricsTranslate, VocaDB, UtaiteDB, Eurovisionworld, and regional wikis.
+- **Word-Preserving Syllable Highlighting:** Words never break across lines at syllable boundaries. Active syllables illuminate smoothly in place using exact provider timestamps with zero destructive RMS drift.
+- **CJK Pronunciation & Translation:** Keeps Japanese Kanji Romaji, Korean Hangul romanization, Traditional Taiwanese Mandarin (`zh-TW`), and Simplified Chinese (`zh-CN`) cleanly separated, with distraction-free Reader Mode and 1080x1920 Lyric Story card export.
+- **4-Stem Mixer & Studio Karaoke:** Phase-coherent 2048-point STFT vocal nulling plus on-demand ONNX neural stem models (`UVR_MDXNET_KARA_2`, `UVR-MDX-NET-Inst_HQ_5`, `Silero VAD`, `Basic Pitch`) hosted on verified HTTP 200 mirrors with resumable downloads and integrity checks.
+
+### 3. Audiophile DSP Engine & Hardware Signal Path
+- **64-Bit Float DSP & Bit-Perfect USB DAC:** Direct Volume Control (DVC) headroom, dynamic USB DAC sample-rate routing (44.1 kHz to 384 kHz + DSD/DoP), ReplayGain 2.0 / EBU R128 loudness normalization, Bauer Crossfeed, Analog Warmth, Stereo Width, L/R Balance, Night Mode DRC, and click-free 15-25ms gain ramps.
+- **Live Audio Signal Path (100-Point Fidelity Gauge):** Inspect source codec, true calculated FLAC/ALAC/WAV bitrate, Media3 decoder pipeline, active DSP stages, and hardware Bluetooth/USB DAC transport in real time.
+- **Audiophile Verification Suite:** Built-in Fake-FLAC FFT spectral cutoff & EBU Dynamic Range (DR) verifier, AutoEQ Headphone/IEM/Open-Ear parametric database with Squiglink `.txt` import/export, Built-in ABX Blind Listening Test Lab with exact binomial p-value statistics, Per-Ear Hearing Calibration Sweep, A-B Loop Repeater with `-100ms`/`+100ms` nudge, and Real-Time Audio-to-Haptics LRA vibration synthesis.
+
+### 4. Exact-Match Streaming, Archival Catalogs & Animated Artist Identity
+- **Strict Official Audio (ATV) Lock:** Prioritizes verified `MUSIC_VIDEO_TYPE_ATV` and official Topic audio over music videos or fan re-uploads using 5-point duration, version-lock, CJK character/bigram, and exact Latin token verification.
+- **Full Global & Archival Discographies:** Combines YouTube Music, Apple Music/iTunes regional catalogs, Deezer, MusicBrainz, NetEase, QQ, VocaDB, Eurovisionworld, Wayback CDX, and C-Pop/K-Pop/JESC wikis so full discographies including singles, OSTs, region-locked Chinese/Japanese catalogs, and delisted competition albums stay browsable and playable.
+- **Animated Canvases, Official Logos & Ultra-HD Art:** Fetches Apple Music `.m3u8` animated artist/album canvases, official ClearLOGO wordmarks and handwritten signatures (TheAudioDB, Wikipedia/Wikimedia, Wikidata `P154`/`P109`, Fandom), Cover Art Archive physical liner galleries, and CDN master URL upgrades (`3000x3000bb.jpg` / Ben Dodson uncompressed iTunes masters, Deezer `1400x1400`, Bandcamp `_0`, Spotify `ab67616d000082c1`, Qobuz `_max`, Tidal `1280x1280`, NetEase raw).
+
+### 5. 3D Broadcast Globe, Live TV/FAST & Hardware Radio DVR
+- **Edge-to-Edge 3D World Globe:** Interactive 60fps globe with 247 clickable countries and 100% pure-vector flags binding Live TV and Internet Radio directly to every country.
+- **Multi-Source Live TV & Self-Healing Recovery:** Aggregates IPTV-org, Free-TV, Pluto TV, Samsung TV Plus, Plex, Roku, and Tubi FAST playlists (supporting HTTP, HTTPS, HLS, DASH, MPEG-TS, and RTSP) with per-country EPGShare01 XMLTV guides, a 5-stage silent protocol/demuxer/decoder recovery ladder, and a 30-minute offline health cache.
+- **Live Global Radio & ICY Track-Splitting DVR:** Pulls live stations from Radio Browser, Radio Garden, Icecast YP, and SomaFM with live ICY stream recording that automatically splits and tags individual songs to storage.
+
+### 6. Connected Ecosystem, Recaps, Collector Tools & Adaptive Layout
+- **Open Aux:** Global internet listening rooms and Multi-Device Synchronized Speaker Array (Stereo / Left / Right / Mono) with short room codes and OpenGraph `/share` invite previews (zero raw IP links).
+- **Ricochet:** Encrypted cross-network peer-to-peer transfer of full albums, tracks, and playlists using share codes and QR tickets.
+- **Bounceback & Listening Stats:** Automated periodic animated recaps featuring 16 data-driven Music Archetypes and 1080p story exports, kept cleanly separate from everyday Listening Stats dashboards.
+- **Scrobbling, Discord RPC & Collector Vault:** ListenBrainz, Last.fm, Maloja, native Discord Gateway WebSocket Rich Presence, NFC `bounze://` tap-to-play physical release & photocard vault, smart dynamic playlists, duplicate quality upgrader, PIN-protected private vault, 36 Glance home widgets, 7 pure-vector adaptive app icons, and full responsive layouts for phones, tablets, foldables, Samsung DeX, DAPs, and Android TV.
+
+---
+
+## Installation & Verification
+
+### Direct Signed Release APK
+1. Open the [latest GitHub Release](https://github.com/minjeuuu/BOUNZE/releases/latest).
+2. Download `BOUNZE-release.apk` and `SHA256SUMS.txt`.
+3. Verify integrity before installing:
+
 ```bash
 sha256sum -c SHA256SUMS.txt
 ```
 
----
-
-## What is Inside BOUNZE!
-
-### Audiophile Playback, Signal Path & Pro DSP Lab
-- **Live Audio Signal Path:** Inspect source codec, bit depth, sample rate, ReplayGain, DSP stage, and output hardware path (USB DAC, Bluetooth LDAC/aptX, wired jack, or speaker).
-- **True Lossless & Fake-FLAC Verifier:** Runs FFT frequency-cutoff inspection and dynamic range scoring on local audio files.
-- **ABX Blind Test & Per-Ear Hearing Calibration:** Run randomized 10, 16, or 20-trial ABX comparisons with binomial p-value readout and left/right ear tone sweeps (125 Hz to 12 kHz) to build a custom EQ curve.
-- **AutoEQ & Squiglink PEQ:** Search headphone/IEM profiles or paste Parametric EQ text profiles directly into the 10-band equalizer.
-- **4-Stem Mixer, Studio Karaoke & On-Demand AI Packs:** Phase-coherent 2048-point STFT karaoke DSP (off by default) with independent Vocals, Drums, Bass, and Other controls, plus optional downloadable model packs managed inside Audiophile Lab.
-- **A-B Loop Repeater & Audio-to-Haptics:** Precision loop markers with `-100ms / +100ms` nudging, live FFT/oscilloscope visualizers, Camelot harmonic keys, Tap-Tempo BPM, and beat-synced haptics.
-
-### Synced Lyrics, Dictionary & Story Studio
-- **38+ Synced Lyrics Sources:** Quality-tiered parallel lookup across syllable-level TTML, enhanced LRC, East Asian sources (NetEase YRC, KuGou KRC, KuWo, PetitLyrics, ALSong, AMLL, lrc.red, Spicy Lyrics, SimpMusic), LRCLIB, and archival databases.
-- **Word-Preserving Highlighting & Curved-Arc Stage:** Keeps full words intact while sweeping active syllables smoothly, with full-screen Distraction-Free Reader Mode and toggleable Pronunciation and Translation lines.
-- **Tap-to-Define Dictionary & Flashcards:** Look up lyric words across Jisho.org (Japanese Kanji + Furigana), MOEDict (Traditional Taiwanese Mandarin), FreeDictionaryAPI, Wiktionary, and Tatoeba, then save vocabulary to your flashcard deck.
-- **Timing Calibrator & Tap-to-Sync:** Save per-track millisecond offsets (`-500ms` to `+500ms`), stamp custom synced `.lrc` files line by line, and publish timing to LRCLIB.
-- **Lyric Story Studio:** Pick lines from any track and export crisp 1080x1920 PNG poster cards.
-
-### Edge-to-Edge 3D World Globe, Live TV & Radio
-- **3D Broadcast Globe & 2D Atlas:** Pinch-to-zoom, spin with inertia, jump by continent, and tap any of 247 country beacons with pure-vector flags.
-- **Multi-Source Live TV & Global Radio:** Combines IPTV-org, Free-TV, Pluto TV, Samsung TV Plus, Plex FAST, Radio Browser, Radio Garden, Icecast YP, and SomaFM with XMLTV EPG guides and full HTTP/HTTPS stream support.
-- **Live Radio ICY Lyrics & Auto-Splitting DVR:** Syncs live lyrics to radio metadata transitions and records streams with automatic track splitting.
-- **Zero-Restart PiP & Cast:** Keeps video and Live TV playback seamless across fullscreen, Picture-in-Picture, and Chromecast/DLNA TV projection.
-
-### Streaming Hub, Official Audio/Video Hot-Swap & Deep Metadata
-- **Time-Synced Audio <-> Video Switch:** Flip between Official Studio Audio and the Official Music Video mid-song while preserving your live playback position with SponsorBlock intro alignment.
-- **Global Charts & Open Archive Recovery:** Browse live Apple Music RSS and Deezer global charts, MusicBrainz Song DNA relations, Cover Art Archive scans, regional iTunes storefront switching, and OpenSubsonic / Navidrome / Jellyfin cloud servers.
-
-### Open Aux, Ricochet P2P, Social & Bounceback
-- **Open Aux:** Host synchronized listening rooms with invite codes, clean web links, shared queues, and Multi-Device Speaker Array routing (Stereo, Left, Right, Mono).
-- **Ricochet:** Transfer full-quality tracks, album bundles, tags, HD cover art, and synced `.lrc` files cleanly with short tickets and QR codes.
-- **Scrobbling & Discord Gateway RPC:** Connect ListenBrainz, Last.fm, Maloja, and Discord Rich Presence with direct sign-in and Taste Chemistry friend blends.
-- **Bounceback & Listening Stats:** Automated periodic Bounceback story drops with 1080p MP4 export alongside a dedicated Listening Stats dashboard for Weekly, Monthly, Quarterly, Yearly, and All-Time totals.
-- **Collector Vault, Music Arcade, 36 Widgets & 16 Icons:** Track physical CD/Vinyl/Cassette/Photocard collections with `bounze://` NFC tags, play 13 music arcade cartridges including live OpenTDB Music Trivia, place 36 audio-reactive home widgets, and choose from 16 redesigned adaptive launcher icons.
-
-<div align="center">
-  <img src="docs/assets/icons/acid_wink.svg" width="44" alt="Acid B-Note" />
-  <img src="docs/assets/icons/pink_pop.svg" width="44" alt="Star Pop" />
-  <img src="docs/assets/icons/cyan_wave.svg" width="44" alt="Cyan Wave" />
-  <img src="docs/assets/icons/obsidian.svg" width="44" alt="Obsidian B" />
-  <img src="docs/assets/icons/poster_gold.svg" width="44" alt="Gold B" />
-  <img src="docs/assets/icons/matcha.svg" width="44" alt="Matcha Synth" />
-  <img src="docs/assets/icons/lavender.svg" width="44" alt="Lavender Disc" />
-  <img src="docs/assets/icons/coral.svg" width="44" alt="Coral Bars" />
-  <img src="docs/assets/icons/vinyl.svg" width="44" alt="Vinyl Press" />
-  <img src="docs/assets/icons/cyber.svg" width="44" alt="Cyber Tape" />
-  <img src="docs/assets/icons/chrome.svg" width="44" alt="Chrome B" />
-  <img src="docs/assets/icons/cherry.svg" width="44" alt="Sonic Heart" />
-  <img src="docs/assets/icons/studio.svg" width="44" alt="Studio Cans" />
-  <img src="docs/assets/icons/radio.svg" width="44" alt="Retro FM" />
-  <img src="docs/assets/icons/volt.svg" width="44" alt="Volt Surge" />
-  <img src="docs/assets/icons/note.svg" width="44" alt="Beamed Note" />
-</div>
+### Automatic Updates via Obtainium
+Add `https://github.com/minjeuuu/BOUNZE` inside [Obtainium](https://github.com/ImranR98/Obtainium) to track every signed release automatically. Inside BOUNZE!, **Settings -> About & Updates** also supports direct in-app GitHub Release checks and SHA-256 verification (automatically stepping back when Obtainium manages installs).
 
 ---
 
-## Links & Support
+## Documentation Wiki
 
-- **Website:** [minjeuuu.github.io/BOUNZE](https://minjeuuu.github.io/BOUNZE/)
-- **Support on Ko-fi:** [ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
-- **Creator:** Matthew Corpuz | [GitHub](https://github.com/minjeuuu) | [Facebook](https://www.facebook.com/anmnso) | [Instagram](https://www.instagram.com/an_mnso)
-- **Documentation:** [BOUNZE! Wiki](https://github.com/minjeuuu/BOUNZE/wiki) | [In-Repo Guides](docs/wiki/Home.md)
+Explore full guides inside [docs/wiki/Home.md](docs/wiki/Home.md):
+
+- [Installation & Obtainium Guide](docs/wiki/Installation-and-Obtainium.md)
+- [Audio Pipeline, USB DAC & Pro DSP](docs/wiki/Audio-Pipeline-and-USB-DAC.md)
+- [Lyrics Super-Aggregator & Archival Recovery](docs/wiki/Lyrics-and-Unreleased-Archives.md)
+- [Karaoke 4-Stem Mixer & On-Demand AI Packs](docs/wiki/Karaoke-and-AI-Packs.md)
+- [Live TV, Radio DVR & 3D Broadcast Globe](docs/wiki/Live-TV-Radio-and-3D-Globe.md)
+- [Open Aux Rooms & Ricochet P2P Sharing](docs/wiki/Open-Aux-and-Ricochet-P2P.md)
+- [Bounceback Recaps & Export Lab](docs/wiki/Bounceback-and-Export-Lab.md)
+- [Themes, 36 Glance Widgets & NFC Collector Vault](docs/wiki/Themes-Widgets-and-NFC-Collector.md)
+
+---
+
+## Open-Source Libraries, Datasets, APIs & Licenses
+
+BOUNZE! stands on the shoulders of the open-source audio, Android, cartography, and music-archival communities. Full license notices are also accessible inside **Settings -> About & Updates -> Open-Source Licenses**.
+
+| Component / Source | Role in BOUNZE! | License / Terms |
+| :--- | :--- | :--- |
+| **AndroidX Jetpack Compose, Material 3, Navigation** | Declarative 60/120fps Neo-Brutalist UI & multi-pane adaptation | Apache-2.0 |
+| **AndroidX Media3 / ExoPlayer / MediaLibraryService** | Gapless playback, HLS/DASH/RTSP, USB/Spatial routing & PiP | Apache-2.0 |
+| **AndroidX Room, DataStore, WorkManager, Glance** | Local SQLite catalog, preferences, DVR scheduling & 36 home widgets | Apache-2.0 |
+| **Kotlin Coroutines & Serialization** | Parallel provider races, structured concurrency & JSON models | Apache-2.0 |
+| **OkHttp, Retrofit & Coil** | HTTP/2 networking, caching & zero-flicker downsampled artwork | Apache-2.0 |
+| **NewPipeExtractor & yt-dlp-ejs** | Multi-platform audio/video stream extraction & JS challenge solving | GPL-3.0 / Unlicense |
+| **Meriyah & Astring** | JavaScript AST parsing & code generation for stream solver pipelines | ISC / MIT |
+| **Librespot & Bungee** | Optional Spotify playback integration & artifact-free time-stretching | MIT / MPL-2.0 |
+| **FFmpeg & Google Oboe** | Extended audio decoding, format inspection & low-latency audio I/O | LGPL / Apache-2.0 |
+| **ONNX Runtime Mobile, Sherpa-ONNX, whisper.cpp** | On-device Silero VAD, forced alignment & neural stem inference | MIT / Apache-2.0 |
+| **AudioSeparatorONNX / UVR5 MDX-Net** | On-demand downloadable neural karaoke vocal separation weights | MIT |
+| **Spotify Basic Pitch** | On-demand polyphonic note & chord detection model | Apache-2.0 |
+| **Iroh & Snapcast** | Encrypted QUIC P2P transfer & drift-compensated speaker array protocol | MIT / Apache-2.0 / GPL-3.0 |
+| **AutoEq & Squiglink** | Parametric headphone, IEM & open-ear target frequency response profiles | MIT |
+| **Spicy Lyrics, BetterLyrics / Portato, AMLL TTML DB** | Community syllable/word-synced TTML & rich karaoke timelines | CC0 / MIT |
+| **lrc.red, LRCLIB, SimpMusic, YouLyPlus** | Open synced lyrics repositories & timing databases | MIT / Open API |
+| **MusicBrainz & Cover Art Archive** | Canonical discography IDs, release chronology & physical cover scans | CC0 / GPL |
+| **Fanart.tv, TheAudioDB, Wikidata & Wikimedia Commons** | Official artist ClearLOGO marks, handwritten signatures & fanart | CC0 / CC BY-SA 4.0 |
+| **IPTV-org, Free-TV & EPGShare01** | Open global Live TV channel directories & per-country XMLTV EPG feeds | Public / MIT |
+| **Radio Browser, Radio Garden, Icecast YP & SomaFM** | Global Internet Radio directories & ICY metadata streams | Public Domain / Open API |
+| **Natural Earth & Lipis Flag Icons** | 3D World Globe vector coastlines & country flag geometry references | Public Domain / MIT |
+| **OpenCC** | Traditional (`zh-TW`) and Simplified (`zh-CN`) Chinese conversion tables | Apache-2.0 |
+| **Android Bionic, libgcc_s & libatomic** | Standard Android native runtime & compiler support libraries | BSD / GPL-3.0 with GCC Runtime Exception |
+
+---
+
+## Support BOUNZE!
+
+BOUNZE! is built independently with zero ads, zero tracking SDKs, and zero paywalls. If BOUNZE! upgrades your daily listening, consider supporting ongoing development:
+
+- **Ko-fi:** [https://ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
+- **GitHub Releases & Issues:** [https://github.com/minjeuuu/BOUNZE](https://github.com/minjeuuu/BOUNZE)

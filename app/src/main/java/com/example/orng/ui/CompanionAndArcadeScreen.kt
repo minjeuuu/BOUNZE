@@ -468,7 +468,7 @@ fun CompanionAndArcadeScreen(
                                         .matchParentSize()
                                         .offset(x = 4.dp, y = 4.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Column(
                                     modifier = Modifier
@@ -923,7 +923,7 @@ private fun ArcadeSummaryStatCard(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier

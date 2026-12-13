@@ -70,9 +70,66 @@ data class RadioDvrState(
     val lastSavedPath: String = ""
 )
 
+enum class TvDemuxerOverride(val label: String) {
+    AUTO("Auto Detect"),
+    FORCE_HLS("Force HLS"),
+    FORCE_DASH("Force DASH"),
+    FORCE_PROGRESSIVE("Force MPEG-TS / Progressive"),
+    FORCE_RTSP("Force RTSP / FFmpeg")
+}
+
+data class TvRecoveryStep(
+    val stepIndex: Int,
+    val demuxer: TvDemuxerOverride,
+    val userAgent: String,
+    val referer: String,
+    val preferSoftwareDecoder: Boolean,
+    val statusLabel: String
+)
+
 object BounzeBroadcastDirectoryEngine {
 
-    private const val UA = "BOUNZE/1.2.0 (Android; https://github.com/minjeuuu/BOUNZE)"
+    private const val UA = "BOUNZE/1.1.0 (Android; https://github.com/minjeuuu/BOUNZE)"
+    private const val CHROME_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    private const val VLC_UA = "VLC/3.0.20 LibVLC/3.0.20"
+    private const val OFFLINE_TTL_MS = 30L * 60L * 1000L
+
+    private val offlineStreamCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val winningProfileCache = java.util.concurrent.ConcurrentHashMap<String, TvRecoveryStep>()
+
+    fun markStreamOffline(streamUrl: String) {
+        if (streamUrl.isNotBlank()) offlineStreamCache[streamUrl.trim()] = System.currentTimeMillis()
+    }
+
+    fun isStreamTemporarilyOffline(streamUrl: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val ts = offlineStreamCache[streamUrl.trim()] ?: return false
+        if (nowMs - ts > OFFLINE_TTL_MS) {
+            offlineStreamCache.remove(streamUrl.trim())
+            return false
+        }
+        return true
+    }
+
+    fun recordWinningTvProfile(channelId: String, step: TvRecoveryStep) {
+        if (channelId.isNotBlank()) winningProfileCache[channelId] = step
+    }
+
+    fun buildTvRecoveryLadder(channelId: String, streamUrl: String, customUa: String = "", customReferer: String = ""): List<TvRecoveryStep> {
+        val saved = winningProfileCache[channelId]
+        val origin = runCatching {
+            val u = URL(streamUrl)
+            "${u.protocol}://${u.host}/"
+        }.getOrDefault("")
+        val primaryUa = customUa.ifBlank { UA }
+        val ladder = listOf(
+            TvRecoveryStep(0, TvDemuxerOverride.AUTO, primaryUa, customReferer, false, "Connecting"),
+            TvRecoveryStep(1, TvDemuxerOverride.FORCE_HLS, CHROME_UA, customReferer.ifBlank { origin }, false, "Trying HLS"),
+            TvRecoveryStep(2, TvDemuxerOverride.FORCE_DASH, CHROME_UA, origin, false, "Trying DASH"),
+            TvRecoveryStep(3, TvDemuxerOverride.FORCE_PROGRESSIVE, VLC_UA, origin, true, "Trying MPEG-TS"),
+            TvRecoveryStep(4, TvDemuxerOverride.FORCE_RTSP, VLC_UA, "", true, "Switching Software Decoder")
+        )
+        return if (saved != null) listOf(saved) + ladder.filterNot { it.stepIndex == saved.stepIndex } else ladder
+    }
 
     private val dvrScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var dvrJob: Job? = null
@@ -366,12 +423,24 @@ object BounzeBroadcastDirectoryEngine {
                         url = "https://i.mjh.nz/Plex/$cc.m3u8",
                         fallbackCountry = ccUpper,
                         providerName = "Plex FAST"
+                    ) + parseM3uPlaylist(
+                        url = "https://i.mjh.nz/Roku/$cc.m3u8",
+                        fallbackCountry = ccUpper,
+                        providerName = "Roku FAST"
+                    ) + parseM3uPlaylist(
+                        url = "https://i.mjh.nz/Tubi/$cc.m3u8",
+                        fallbackCountry = ccUpper,
+                        providerName = "Tubi FAST"
                     )
                 } else emptyList()
             }
 
             val combined = (iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
-                .filter { it.streamUrl.startsWith("http://", true) || it.streamUrl.startsWith("https://", true) }
+                .filter {
+                    val u = it.streamUrl.trim()
+                    (u.startsWith("http://", true) || u.startsWith("https://", true) || u.startsWith("rtsp://", true)) &&
+                        !isStreamTemporarilyOffline(u)
+                }
                 .distinctBy { it.streamUrl.trim() }
                 .sortedBy { it.name.lowercase(Locale.US) }
 

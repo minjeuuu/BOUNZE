@@ -151,7 +151,8 @@ object TrackVersionGuard {
     fun scoreCandidate(
         requestedTitle: String,
         requestedArtist: String,
-        candidate: YtMusicItem
+        candidate: YtMusicItem,
+        targetDurationSec: Long = 0L
     ): Int {
         var score = 0
         val reqLow = requestedTitle.lowercase(Locale.US).trim()
@@ -177,10 +178,23 @@ object TrackVersionGuard {
             "feat", "ft", "ver", "version", "original", "remastered", "single", "edit", "explicit"
         )
 
-        // 1. Exact core title match is king; extra/missing words are heavily penalized so
-        //    "Star" by CRAVITY can NEVER tie with or lose to "Wish Upon a Star" by CRAVITY!
-        if (candLow == reqLow || (reqCore.isNotBlank() && candCore == reqCore)) {
+        // 1. Exact core title match is king; CJK titles use character/bigram & substring fidelity
+        //    so Chinese/Japanese/Korean tracks without spaces match accurately without false penalties.
+        val reqCompact = reqCore.replace(" ", "")
+        val candCompact = candCore.replace(" ", "")
+        if (candLow == reqLow || (reqCore.isNotBlank() && (candCore == reqCore || candCompact == reqCompact))) {
             score += 320
+        } else if (YouTubeOfficialMetadataResolver.containsCjk(reqCore)) {
+            val cjkOverlap = YouTubeOfficialMetadataResolver.tokenOverlap(reqCore, candCore)
+            if (reqCompact.length >= 2 && candCompact.contains(reqCompact)) {
+                score += 245
+                score -= YouTubeOfficialMetadataResolver.extraTitleWordPenalty(reqCore, candCore, cleanReqArtistNorm)
+            } else if (cjkOverlap >= 0.65f) {
+                score += (cjkOverlap * 195f).toInt()
+                score -= YouTubeOfficialMetadataResolver.extraTitleWordPenalty(reqCore, candCore, cleanReqArtistNorm)
+            } else {
+                score -= 220
+            }
         } else if (reqWords.isNotEmpty()) {
             val matchedWords = reqWords.intersect(candWords).size
             val missingWords = (reqWords - candWords).size
@@ -222,21 +236,38 @@ object TrackVersionGuard {
             if (candLow.contains(w)) score += 38
         }
 
-        // 5. Prefer official Topic / audio over unofficial MVs
+        // 5. Prefer official ATV / Topic audio over OMV Music Videos
         val artistLow = candidate.artist.lowercase(Locale.US)
+        if (YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isAtv(candidate.videoId)) score += 85
+        if (YouTubeStreamVersionRouter.AudioTrackTypeRegistry.isOmv(candidate.videoId)) score -= 180
         if (artistLow.endsWith("- topic")) score += 45
         if (!candidate.isVideo) score += 35
         if (looksLikeMusicVideoTitle(candidate.title) && !looksLikeMusicVideoTitle(requestedTitle)) {
-            score -= 40
+            score -= 65
         }
 
-        // 6. Artist sanity check
+        // 6. Artist sanity check (also checks title for artist prefix on Chinese/Asian uploads)
         val cleanReqArtist = requestedArtist
             .replace(Regex("""\s*-\s*Topic$""", RegexOption.IGNORE_CASE), "")
             .lowercase(Locale.US)
             .trim()
-        if (cleanReqArtist.length >= 2 && artistLow.contains(cleanReqArtist)) {
-            score += 32
+        if (cleanReqArtist.length >= 2) {
+            when {
+                artistLow.contains(cleanReqArtist) -> score += 45
+                candLow.contains(cleanReqArtist) -> score += 28
+                else -> score -= 45
+            }
+        }
+
+        // 7. Duration accuracy check (prevents matching unrelated songs or 1-hour medleys/MVs)
+        if (targetDurationSec > 30L && candidate.durationSec > 0L) {
+            val diff = kotlin.math.abs(candidate.durationSec - targetDurationSec)
+            when {
+                diff <= 5L -> score += 60
+                diff <= 14L -> score += 24
+                diff > 45L -> score -= 120
+                diff > 25L -> score -= 50
+            }
         }
 
         return score
@@ -245,11 +276,24 @@ object TrackVersionGuard {
     fun pickBestVersionMatch(
         requestedTitle: String,
         requestedArtist: String,
-        candidates: List<YtMusicItem>
+        candidates: List<YtMusicItem>,
+        targetDurationSec: Long = 0L
     ): YtMusicItem? {
         if (candidates.isEmpty()) return null
         val compatible = candidates.filter { isVersionCompatible(requestedTitle, it.title) }
         val pool = compatible.ifEmpty { candidates }
-        return pool.maxByOrNull { scoreCandidate(requestedTitle, requestedArtist, it) }
+        val reqCore = YouTubeOfficialMetadataResolver.normalizeText(
+            requestedTitle.replace(noiseTagRx, " ").replace(Regex("""[\(\[].*?[\)\]]"""), " ")
+        )
+        val scored = pool.map { cand ->
+            val candCore = YouTubeOfficialMetadataResolver.normalizeText(
+                cand.title.replace(noiseTagRx, " ").replace(Regex("""[\(\[].*?[\)\]]"""), " ")
+            )
+            val overlap = YouTubeOfficialMetadataResolver.tokenOverlap(reqCore, candCore)
+            Triple(cand, scoreCandidate(requestedTitle, requestedArtist, cand, targetDurationSec), overlap)
+        }
+        val titleMatched = scored.filter { it.third >= 0.42f }
+        val best = (titleMatched.ifEmpty { scored }).maxByOrNull { it.second } ?: return null
+        return if (best.third >= 0.35f || best.second >= 45) best.first else null
     }
 }

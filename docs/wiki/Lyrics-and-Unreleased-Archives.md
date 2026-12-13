@@ -12,11 +12,11 @@ BOUNZE! races verified lyric sources in quality tiers:
 
 Full words stay unbroken while active syllables highlight smoothly in sequence. Tap the open lyrics canvas to enter Distraction-Free Reader Mode, and toggle Pronunciation or Translation lines anytime from the bottom corners.
 
-## Timing Calibrator, Tap-to-Sync & Dictionary
+## Timing Calibrator, Pronunciation & Story Cards
 
-- **Offset Calibrator:** Save per-track `-500ms` to `+500ms` timing nudges.
+- **Offset Calibrator:** Save per-track `-500ms` to `+500ms` timing nudges with zero automatic RMS drift.
 - **Tap-to-Sync:** Stamp synced timestamps line by line on unsynced lyrics and publish directly to LRCLIB.
-- **Word Dictionary & Flashcards:** Look up words across Jisho.org (Japanese Kanji + Furigana), MOEDict (Traditional Taiwanese Mandarin), FreeDictionaryAPI, Wiktionary, and Tatoeba, then save cards to your personal deck.
+- **Pronunciation & Translation:** Toggle Japanese Romaji, Korean Hangul romanization, Mandarin Pinyin, and multilingual translations cleanly without splitting words.
 
 ## SponsorBlock Audio <-> Video Sync
 

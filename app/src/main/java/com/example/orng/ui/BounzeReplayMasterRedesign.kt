@@ -205,37 +205,161 @@ object BounzeReplayCreativeBrain {
 
     fun analyzePersona(data: ReplayCollectorSummaryData): ReplayListeningPersona {
         val topArtist = data.topArtists.firstOrNull()?.first?.ifBlank { "Your #1 Artist" } ?: "Your #1 Artist"
+        val secondArtist = data.topArtists.getOrNull(1)?.first?.ifBlank { "your runner-up" } ?: "your runner-up"
         val topTrack = data.topTracks.firstOrNull()?.first?.ifBlank { "that #1 anthem" } ?: "that #1 anthem"
-        return when {
-            data.totalMinutes >= 20_000L -> ReplayListeningPersona(
+        val topTrackPlays = data.topTracks.firstOrNull()?.second?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+        val avgPlaysPerTrack = if (data.uniqueTracksCount > 0) data.totalPlays.toFloat() / data.uniqueTracksCount.toFloat() else 0f
+        val artistDiversity = if (data.totalPlays > 0) data.uniqueArtistsCount.toFloat() / data.totalPlays.toFloat() else 0f
+        val avgMinPerPlay = if (data.totalPlays > 0) data.totalMinutes.toFloat() / data.totalPlays.toFloat() else 3.2f
+        val peak = data.peakListeningWindow.lowercase()
+        val period = data.editionTitle.lowercase()
+
+        val catalog = listOf(
+            // 0: Ultra high-minute audiophile marathoner
+            ReplayListeningPersona(
                 archetypeTitle = "THE SONIC ARCHITECT",
                 badgeCode = "TIER S+ | AUDIOPHILE",
-                wittyMascotQuote = "$topArtist owes you royalties. ${data.totalMinutes} mins on repeat is legendary.",
+                wittyMascotQuote = "$topArtist owes you royalties. ${data.totalMinutes} mins on full blast is legendary.",
                 rotatingHeadlines = listOf("UNSTOPPABLE.", "PURE DECIBELS.", "HALL OF FAME."),
                 auraTag = "HIGH VOLTAGE"
-            )
-            data.totalMinutes >= 5_000L -> ReplayListeningPersona(
+            ),
+            // 1: Late-night / midnight peak listener
+            ReplayListeningPersona(
+                archetypeTitle = "MIDNIGHT FREQUENCY",
+                badgeCode = "AFTER-HOURS | NOCTURNE",
+                wittyMascotQuote = "Headphones glowing past midnight with $topArtist on the deck.",
+                rotatingHeadlines = listOf("AFTER HOURS.", "NEON STATIC.", "NIGHT SIGNAL."),
+                auraTag = "NOCTURNE PULSE"
+            ),
+            // 2: Early morning / dawn commuter
+            ReplayListeningPersona(
+                archetypeTitle = "DAWN SIGNAL RUNNER",
+                badgeCode = "SUNRISE | FIRST PLAY",
+                wittyMascotQuote = "Before the city even wakes up, \"$topTrack\" is already spinning.",
+                rotatingHeadlines = listOf("FIRST LIGHT.", "FRESH PRESS.", "WIDE AWAKE."),
+                auraTag = "SOLAR BEAT"
+            ),
+            // 3: Obsessive single-track repeater
+            ReplayListeningPersona(
                 archetypeTitle = "THE LOOP ALCHEMIST",
-                badgeCode = "TIER A+ | NO SKIPS",
-                wittyMascotQuote = "You spun \"$topTrack\" like it was paying rent - elite taste.",
-                rotatingHeadlines = listOf("ZERO SKIPS.", "ELITE TASTE.", "LOUD & CLEAR."),
-                auraTag = "MAIN CHARACTER"
-            )
-            data.uniqueArtistsCount >= 25 -> ReplayListeningPersona(
+                badgeCode = "REPEAT LOCK | ZERO SKIPS",
+                wittyMascotQuote = "You spun \"$topTrack\" like it was paying rent. Zero skips allowed.",
+                rotatingHeadlines = listOf("ZERO SKIPS.", "ON REPEAT.", "HOOK LOCKED."),
+                auraTag = "INFINITE LOOP"
+            ),
+            // 4: Wide explorer across many artists
+            ReplayListeningPersona(
                 archetypeTitle = "THE GENRE VOYAGER",
                 badgeCode = "CURATOR | ${data.uniqueArtistsCount} ARTISTS",
-                wittyMascotQuote = "Stamped across ${data.uniqueArtistsCount} artists with zero filler in the queue.",
+                wittyMascotQuote = "Stamped across ${data.uniqueArtistsCount} artists from $topArtist to $secondArtist.",
                 rotatingHeadlines = listOf("BORDERLESS.", "CURATED.", "ALWAYS FRESH."),
-                auraTag = "CURATOR AURA"
-            )
-            else -> ReplayListeningPersona(
+                auraTag = "WORLD CURATOR"
+            ),
+            // 5: Long-form / full-album purist
+            ReplayListeningPersona(
+                archetypeTitle = "THE ALBUM PURIST",
+                badgeCode = "SIDE A TO B | FULL PLAY",
+                wittyMascotQuote = "Track-by-track discipline. You let every outro breathe with $topArtist.",
+                rotatingHeadlines = listOf("FRONT TO BACK.", "PURE VINYL.", "NO SHUFFLE."),
+                auraTag = "ANALOG SOUL"
+            ),
+            // 6: Deep discography devotee
+            ReplayListeningPersona(
+                archetypeTitle = "DISCOGRAPHY DEVOTEE",
+                badgeCode = "VAULT | DEEP CUTS",
+                wittyMascotQuote = "Not just the singles. You live in $topArtist's B-sides and hidden gems.",
+                rotatingHeadlines = listOf("DEEP CUTS.", "TRUE STAN.", "ARCHIVIST."),
+                auraTag = "CRATE DIGGER"
+            ),
+            // 7: High-tempo hook addict
+            ReplayListeningPersona(
+                archetypeTitle = "THE HOOK ADDICT",
+                badgeCode = "CHORUS CHASER | PEAK",
+                wittyMascotQuote = "Once \"$topTrack\" hits the bridge, the volume knob goes straight to 11.",
+                rotatingHeadlines = listOf("MAX VOLUME.", "INSTANT HIT.", "ALL CHORUS."),
+                auraTag = "MAIN CHARACTER"
+            ),
+            // 8: Weekly sprinter
+            ReplayListeningPersona(
+                archetypeTitle = "THE VELOCITY SPRINTER",
+                badgeCode = "7-DAY SURGE | LIVE",
+                wittyMascotQuote = "Fast rotation, zero filler. ${data.totalPlays} plays packed into one tight streak.",
+                rotatingHeadlines = listOf("FAST LANE.", "HIGH TEMPO.", "NONSTOP."),
+                auraTag = "HYPER DRIVE"
+            ),
+            // 9: Monthly mood curator
+            ReplayListeningPersona(
+                archetypeTitle = "THE MOOD SCULPTOR",
+                badgeCode = "ERA CURATOR | MONTHLY",
+                wittyMascotQuote = "Every chapter this month had $topArtist scoring the soundtrack.",
+                rotatingHeadlines = listOf("CINEMATIC.", "ERA LOCKED.", "PURE MOOD."),
+                auraTag = "VELVET AURA"
+            ),
+            // 10: Superfan prime
+            ReplayListeningPersona(
+                archetypeTitle = "SUPERFAN PRIME",
+                badgeCode = "TOP 1% | FRONT ROW",
+                wittyMascotQuote = "If $topArtist drops a surprise demo at 3 AM, you are already queued up.",
+                rotatingHeadlines = listOf("FRONT ROW.", "DAY ONE.", "ENCORE READY."),
+                auraTag = "LIGHTSTICK WAVE"
+            ),
+            // 11: Velvet repeater
+            ReplayListeningPersona(
                 archetypeTitle = "THE VELVET REPEATER",
                 badgeCode = "BOUNZE! COLLECTOR",
                 wittyMascotQuote = "All killer, no filler. $topArtist owns your headphones right now.",
                 rotatingHeadlines = listOf("ALL KILLER.", "PURE VIBE.", "CERTIFIED."),
                 auraTag = "GOLDEN EAR"
+            ),
+            // 12: Lyric scholar
+            ReplayListeningPersona(
+                archetypeTitle = "THE LYRIC SCHOLAR",
+                badgeCode = "WORD FOR WORD | SYNC",
+                wittyMascotQuote = "Every syllable of \"$topTrack\" memorized down to the millisecond.",
+                rotatingHeadlines = listOf("EVERY WORD.", "KARAOKE PRO.", "SYNCED IN."),
+                auraTag = "POET FREQUENCY"
+            ),
+            // 13: Global radio / broadcast tuner
+            ReplayListeningPersona(
+                archetypeTitle = "THE GLOBAL TUNER",
+                badgeCode = "SIGNAL | MULTI-REGION",
+                wittyMascotQuote = "Crossing borders effortlessly between $topArtist and $secondArtist.",
+                rotatingHeadlines = listOf("WORLDWIDE.", "OPEN SIGNAL.", "NO BORDERS."),
+                auraTag = "SATELLITE"
+            ),
+            // 14: Bass & rhythm chaser
+            ReplayListeningPersona(
+                archetypeTitle = "THE BASS CHASER",
+                badgeCode = "SUB-HZ | HEAVY GROOVE",
+                wittyMascotQuote = "Built for low-end punch. Your queue shakes the floor from track one.",
+                rotatingHeadlines = listOf("SUB BASS.", "HEAVY HIT.", "FEEL THE KICK."),
+                auraTag = "BASSLINE"
+            ),
+            // 15: Melody collector
+            ReplayListeningPersona(
+                archetypeTitle = "THE MELODY ARCHIVIST",
+                badgeCode = "VAULT | TIMELESS",
+                wittyMascotQuote = "Hand-picked keepers only. Your library reads like a museum exhibit.",
+                rotatingHeadlines = listOf("TIMELESS.", "CURATED.", "KEEPERS ONLY."),
+                auraTag = "ARCHIVE GOLD"
             )
+        )
+
+        val pickedIndex = when {
+            data.totalMinutes >= 15_000L -> 0
+            "night" in peak || "late" in peak || "midnight" in peak -> 1
+            "morning" in peak || "dawn" in peak || "early" in peak -> 2
+            topTrackPlays >= 18 || avgPlaysPerTrack >= 4.5f -> 3
+            data.uniqueArtistsCount >= 22 || artistDiversity >= 0.42f -> 4
+            avgMinPerPlay >= 4.2f -> 5
+            data.uniqueTracksCount >= 40 && data.uniqueArtistsCount <= 12 -> 6
+            topTrackPlays >= 8 -> 7
+            "week" in period -> 8 + (abs(data.seedHash) % 4)
+            "month" in period -> 9 + (abs(data.seedHash) % 5)
+            "quarter" in period || "mid" in period -> 10 + (abs(data.seedHash) % 5)
+            else -> abs(data.seedHash + data.totalPlays + data.uniqueArtistsCount * 7) % catalog.size
         }
+        return catalog[pickedIndex.coerceIn(0, catalog.lastIndex)]
     }
 }
 

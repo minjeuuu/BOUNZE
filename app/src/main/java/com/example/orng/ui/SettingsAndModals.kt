@@ -593,6 +593,9 @@ fun BounzeFullBleedDialog(
                 val attrs = w.attributes
                 attrs.width = WindowManager.LayoutParams.MATCH_PARENT
                 attrs.height = WindowManager.LayoutParams.MATCH_PARENT
+                attrs.x = 0
+                attrs.y = 0
+                attrs.gravity = Gravity.TOP or Gravity.FILL_HORIZONTAL or Gravity.FILL_VERTICAL
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     attrs.fitInsetsTypes = 0
                     attrs.setFitInsetsIgnoringVisibility(true)
@@ -758,20 +761,12 @@ fun BrutalModalTopHeader(
                 }
                 if (trailingAction != null) {
                     trailingAction.invoke()
-                } else if (mascotMood != null) {
-                    BounzeMascotCanvas(
-                        mood = mascotMood,
-                        accentColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFFFFD84D),
-                        secondaryColor = Color(0xFFFF4D9E),
-                        forceLightRim = isDarkHeader,
-                        modifier = Modifier.size(40.dp)
-                    )
                 }
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
+                    .height(2.4.dp)
                     .background(Color(0xFF111111))
             )
         }
@@ -1247,36 +1242,31 @@ fun SettingsFullScreen(
                                 )
                             }
 
-                            InteractiveBounzyBuddy(
-                                defaultMood = BounzyMood.WINK_GUIDE,
-                                size = 42.dp
-                            )
-
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    text = (activeSpec?.title ?: "SETTINGS").uppercase(Locale.US),
-                                    style = MaterialTheme.typography.titleLarge.copy(
+                                    text = activeSpec?.title ?: "Settings",
+                                    style = MaterialTheme.typography.headlineSmall.copy(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = FontWeight.Black,
-                                        letterSpacing = 0.4.sp
+                                        letterSpacing = (-0.3).sp
                                     ),
                                     color = headerInk,
                                     softWrap = true
                                 )
-                                if (activeSpec != null) {
-                                    Text(
-                                        text = activeSpec.subtitle,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = tokens.monoFont,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = headerSubInk,
-                                        softWrap = true
-                                    )
-                                }
+                                Text(
+                                    text = activeSpec?.subtitle ?: "BOUNZE! PREFERENCES | ${settings.audioOutputPlugin}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = tokens.monoFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.5.sp
+                                    ),
+                                    color = headerSubInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
 
                             if (onToggleDarkMode != null) {
@@ -1458,7 +1448,7 @@ fun SettingsFullScreen(
                                         Box(modifier = Modifier.weight(1f)) {
                                             if (searchQuery.isEmpty()) {
                                                 Text(
-                                                    text = "Search settings, audio, icons, langs...",
+                                                    text = "Search settings, audio, icons, languages",
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = tokens.palette.inkMuted,
                                                     softWrap = true
@@ -1548,84 +1538,117 @@ fun SettingsFullScreen(
                                 )
                             }
 
-                            item {
-                                SettingsLiveQuickSwitchDeck(
-                                    settings = settings,
-                                    onUpdateSettings = onUpdateSettings,
-                                    onFeedback = { msg -> appliedDspToast = msg }
-                                )
-                            }
+                            // Clean Apple Music / ReChord Grouped Neo-Brutalist Settings Sections
+                            val groupedSections = listOf(
+                                "PLAYBACK & SOUND" to listOf("AUDIO", "EQ", "HEADSET", "SLEEP"),
+                                "APPEARANCE & DISPLAY" to listOf("LOOK", "ALBUM_ART", "VISUALIZATION", "BACKGROUND", "LOCK_SCREEN"),
+                                "LIBRARY & LYRICS" to listOf("LYRICS", "LIBRARY", "LISTS", "GESTURES"),
+                                "SYSTEM & ABOUT" to listOf("BACKUP", "ABOUT")
+                            )
+                            val catById = filteredCategories.associateBy { it.id }
 
-                            item {
-                                SettingsGroupCard("Quick DSP Profiles", Color(0xFFCCFF00)) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        audiophileDspProfiles.forEach { profile ->
-                                            NeoBrutalOptionPill(
-                                                label = profile.label,
-                                                selected = true,
-                                                selectedColor = profile.badgeBg,
-                                                onClick = {
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                    onUpdateSettings(profile.apply)
-                                                    appliedDspToast = "${profile.label}: ${profile.summary}"
-                                                }
-                                            )
-                                        }
-                                    }
-                                    if (appliedDspToast != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(Color(0xFF111111))
-                                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                        ) {
+                            groupedSections.forEach { (groupTitle, ids) ->
+                                val groupItems = ids.mapNotNull { catById[it] }
+                                if (groupItems.isNotEmpty()) {
+                                    item(key = "grp_$groupTitle") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(
-                                                text = appliedDspToast.orEmpty(),
+                                                text = groupTitle,
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = tokens.monoFont,
                                                     fontWeight = FontWeight.Black,
-                                                    fontSize = 9.sp
+                                                    fontSize = 10.sp,
+                                                    letterSpacing = 1.sp
                                                 ),
-                                                color = Color(0xFFCCFF00)
+                                                color = tokens.palette.inkMuted,
+                                                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
                                             )
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(end = 4.dp, bottom = 4.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .matchParentSize()
+                                                        .offset(x = 4.dp, y = 4.dp)
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(tokens.shadowColor)
+                                                )
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(16.dp))
+                                                        .background(tokens.palette.surface)
+                                                        .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                                                ) {
+                                                    groupItems.forEachIndexed { idx, cat ->
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .bouncyClick { activeCategory = cat.id }
+                                                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(38.dp)
+                                                                    .clip(RoundedCornerShape(10.dp))
+                                                                    .background(cat.badgeBg)
+                                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = cat.icon,
+                                                                    contentDescription = cat.title,
+                                                                    tint = Color(0xFF111111),
+                                                                    modifier = Modifier.size(20.dp)
+                                                                )
+                                                            }
+                                                            Column(
+                                                                modifier = Modifier.weight(1f),
+                                                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = cat.title,
+                                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                                        fontFamily = tokens.displayFont,
+                                                                        fontWeight = FontWeight.Black,
+                                                                        fontSize = 14.sp
+                                                                    ),
+                                                                    color = tokens.palette.ink,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                                Text(
+                                                                    text = cat.subtitle,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = tokens.palette.inkMuted,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis
+                                                                )
+                                                            }
+                                                            Icon(
+                                                                imageVector = Icons.Rounded.ChevronRight,
+                                                                contentDescription = null,
+                                                                tint = tokens.palette.inkMuted,
+                                                                modifier = Modifier.size(20.dp)
+                                                            )
+                                                        }
+                                                        if (idx < groupItems.lastIndex) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(start = 62.dp)
+                                                                    .height(1.2.dp)
+                                                                    .background(tokens.palette.borderColor.copy(alpha = 0.16f))
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
-                                    }
-                                }
-                            }
-
-                            item {
-                                NeoBrutalTickerBar(
-                                    items = listOf(
-                                        "OUT: ${settings.audioOutputPlugin}",
-                                        if (settings.sampleRateHz == 0) "AUTO KHZ" else "${settings.sampleRateHz / 1000} KHZ",
-                                        "${settings.bitDepth}-BIT DSP",
-                                        if (settings.directVolumeControl) "DVC ON" else "STD VOL",
-                                        "LANG: ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}",
-                                        "EQ: ${settings.eqMode.replace('_', ' ')}"
-                                    )
-                                )
-                            }
-
-                            val rows = filteredCategories.chunked(bentoCols)
-                            items(rows) { rowCats ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    rowCats.forEach { cat ->
-                                        SettingsCategoryBentoTile(
-                                            spec = cat,
-                                            onClick = { activeCategory = cat.id },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    repeat(bentoCols - rowCats.size) {
-                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -1794,7 +1817,7 @@ private fun SettingsAccountSignInCard(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Row(
             modifier = Modifier
@@ -1992,7 +2015,7 @@ private fun SettingsLiveQuickSwitchDeck(
                                     .matchParentSize()
                                     .offset(x = 3.dp, y = 3.dp)
                                     .clip(shape)
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                         }
                         Column(
@@ -4165,13 +4188,23 @@ private fun AboutAndDiagnosticsSettingsPage(
         )
         if (showLicenses) {
             val libs = listOf(
-                "AndroidX Jetpack Compose & Material 3 (Apache 2.0)",
-                "AndroidX Media3 / ExoPlayer / Session (Apache 2.0)",
-                "AndroidX Glance AppWidgets (Apache 2.0)",
-                "AndroidX Room & DataStore (Apache 2.0)",
+                "AndroidX Jetpack Compose, Material 3 & Navigation (Apache 2.0)",
+                "AndroidX Media3, ExoPlayer & MediaLibraryService (Apache 2.0)",
+                "AndroidX Glance AppWidgets, Room, WorkManager & DataStore (Apache 2.0)",
                 "Kotlin Coroutines & Serialization (Apache 2.0)",
-                "OkHttp & Coil Compose (Apache 2.0)",
-                "Public Music & Broadcast APIs (LRCLIB, MusicBrainz, Cover Art Archive, TheAudioDB, Radio Browser, IPTV-org, OpenStreetMap/Natural Earth)"
+                "OkHttp, Retrofit & Coil Image Loader (Apache 2.0)",
+                "NewPipeExtractor & yt-dlp-ejs (GPL-3.0 / Unlicense)",
+                "Meriyah (ISC) & Astring (MIT)",
+                "Librespot (MIT) & Bungee Audio Time-Stretch (MPL-2.0)",
+                "FFmpeg & Oboe Low-Latency Audio (LGPL / Apache 2.0)",
+                "ONNX Runtime Mobile, Sherpa-ONNX, whisper.cpp & AudioSeparatorONNX (MIT / Apache 2.0)",
+                "Iroh QUIC P2P Relay & Snapcast Multi-Room Protocol (MIT / Apache 2.0 / GPL-3.0)",
+                "AutoEq & Squiglink Parametric EQ Measurements (MIT)",
+                "Spicy Lyrics, BetterLyrics / Portato, AMLL TTML DB (CC0), lrc.red & LRCLIB",
+                "MusicBrainz, Cover Art Archive, Fanart.tv, TheAudioDB, Wikidata & Wikimedia Commons (CC0 / CC BY-SA)",
+                "IPTV-org, Free-TV, EPGShare01, Radio Browser, Radio Garden, Icecast & SomaFM",
+                "Natural Earth Cartography (Public Domain), OpenCC (Apache 2.0) & Lipis Flag Icons (MIT)",
+                "Android Bionic, libgcc_s & libatomic Runtime Attributions"
             )
             libs.forEach { lib ->
                 Text(
@@ -5070,7 +5103,7 @@ private fun SignalStageBlock(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -5338,7 +5371,7 @@ fun QueueManagerFullScreen(
                                     .matchParentSize()
                                     .offset(x = 3.dp, y = 3.dp)
                                     .clip(shape)
-                                    .background(tokens.palette.ink)
+                                    .background(tokens.shadowColor)
                             )
                             Row(
                                 modifier = Modifier
@@ -6148,7 +6181,7 @@ fun QuickJumpPaletteDialog(
                                         .matchParentSize()
                                         .offset(x = 3.dp, y = 3.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Row(
                                     modifier = Modifier
@@ -6197,7 +6230,7 @@ fun QuickJumpPaletteDialog(
                                         .matchParentSize()
                                         .offset(x = 3.dp, y = 3.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(tokens.palette.ink)
+                                        .background(tokens.shadowColor)
                                 )
                                 Row(
                                     modifier = Modifier

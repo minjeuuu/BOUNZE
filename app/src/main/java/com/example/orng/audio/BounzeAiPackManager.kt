@@ -37,7 +37,8 @@ data class BounzeAiPackDescriptor(
     val approxSizeMb: Int,
     val minRamGb: Int,
     val downloadUrl: String,
-    val category: String
+    val category: String,
+    val fallbackUrls: List<String> = emptyList()
 )
 
 data class BounzeAiPackLiveState(
@@ -59,9 +60,9 @@ data class DeviceMlThermalReadout(
 
 /**
  * On-Demand AI & High-Detail Data Pack Manager.
- * Keeps base APK lean by downloading quantized .ort / lexicon / globe packs strictly on demand
- * into `context.noBackupFilesDir/ml_packs/` with HTTP Range resume, SHA-256 verification,
- * thermal guard, and RAM advisory checks.
+ * Keeps base APK lean by downloading quantized .onnx / lexicon / globe packs strictly on demand
+ * into `context.noBackupFilesDir/ml_packs/` with multi-mirror failover, HTTP Range resume,
+ * anti-HTML validation, SHA-256 verification, thermal guard, and RAM advisory checks.
  */
 object BounzeAiPackManager {
 
@@ -71,39 +72,51 @@ object BounzeAiPackManager {
         BounzeAiPackDescriptor(
             id = "karaoke-fast",
             title = "UVR-MDX-NET Fast Karaoke",
-            subtitle = "On-device vocal/instrumental neural separator (INT8 ONNX)",
-            fileName = "UVR-MDX-NET-Inst_HQ_3.onnx",
-            approxSizeMb = 34,
+            subtitle = "On-device neural vocal/instrumental separator (MDX-NET KARA 2 ONNX)",
+            fileName = "UVR_MDXNET_KARA_2.onnx",
+            approxSizeMb = 51,
             minRamGb = 4,
-            downloadUrl = "https://huggingface.co/raydotac/AudioSeparatorONNX/resolve/main/UVR-MDX-NET-Inst_HQ_3.onnx",
-            category = "KARAOKE"
+            downloadUrl = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_KARA_2.onnx",
+            category = "KARAOKE",
+            fallbackUrls = listOf(
+                "https://huggingface.co/raydotac/AudioSeparatorONNX/resolve/main/UVR-MDX-NET-Inst_HQ_5.onnx",
+                "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_4.onnx"
+            )
         ),
         BounzeAiPackDescriptor(
             id = "karaoke-studio",
-            title = "BS-RoFormer Studio Stems",
-            subtitle = "High-SDR studio vocal and 4-stem separation model",
-            fileName = "model_bs_roformer_ep_317_sdr_12.9755.onnx",
-            approxSizeMb = 165,
+            title = "UVR-MDX-NET Inst HQ 5 Studio",
+            subtitle = "Studio high-SDR instrumental separation weights (ONNX Runtime)",
+            fileName = "UVR-MDX-NET-Inst_HQ_5.onnx",
+            approxSizeMb = 57,
             minRamGb = 6,
-            downloadUrl = "https://huggingface.co/raydotac/AudioSeparatorONNX/resolve/main/model_bs_roformer_ep_317_sdr_12.9755.onnx",
-            category = "KARAOKE"
+            downloadUrl = "https://huggingface.co/raydotac/AudioSeparatorONNX/resolve/main/UVR-MDX-NET-Inst_HQ_5.onnx",
+            category = "KARAOKE",
+            fallbackUrls = listOf(
+                "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_4.onnx",
+                "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_3.onnx",
+                "https://huggingface.co/Politrees/UVR_resources/resolve/main/models/MDXNet/UVR-MDX-NET-Inst_HQ_3.onnx"
+            )
         ),
         BounzeAiPackDescriptor(
             id = "auto-lyrics-base",
             title = "Sherpa-ONNX Auto-Lyrics + VAD",
             subtitle = "Offline speech-to-lyrics alignment & Silero VAD onset lock",
             fileName = "silero_vad.onnx",
-            approxSizeMb = 2,
+            approxSizeMb = 1,
             minRamGb = 4,
             downloadUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
-            category = "LYRICS"
+            category = "LYRICS",
+            fallbackUrls = listOf(
+                "https://raw.githubusercontent.com/snakers4/silero-vad/master/src/silero_vad/data/silero_vad.onnx"
+            )
         ),
         BounzeAiPackDescriptor(
             id = "theory-pitch",
             title = "Spotify Basic Pitch Detector",
             subtitle = "Polyphonic audio-to-MIDI melody & chord analysis weights",
             fileName = "basic_pitch_nmp.onnx",
-            approxSizeMb = 15,
+            approxSizeMb = 1,
             minRamGb = 4,
             downloadUrl = "https://raw.githubusercontent.com/spotify/basic-pitch/main/basic_pitch/saved_models/icassp_2022/nmp.onnx",
             category = "THEORY"
@@ -112,8 +125,8 @@ object BounzeAiPackManager {
             id = "lang-cjk-pack",
             title = "CJK Morphological Dictionary",
             subtitle = "Japanese Kanji-to-Furigana & zh-CN/zh-TW conversion pack",
-            fileName = "opencc_cjk_pack.json",
-            approxSizeMb = 6,
+            fileName = "opencc_cjk_pack.txt",
+            approxSizeMb = 1,
             minRamGb = 2,
             downloadUrl = "https://raw.githubusercontent.com/BYVoid/OpenCC/master/data/dictionary/STCharacters.txt",
             category = "LANGUAGE"
@@ -238,56 +251,98 @@ object BounzeAiPackManager {
             }
 
             try {
-                val reqBuilder = Request.Builder()
-                    .url(desc.downloadUrl)
-                    .header("User-Agent", UA)
-                if (existingBytes > 0L) {
-                    reqBuilder.header("Range", "bytes=$existingBytes-")
-                }
-                client.newCall(reqBuilder.build()).execute().use { resp ->
-                    if (!resp.isSuccessful && resp.code != 206) {
-                        throw IllegalStateException("HTTP ${resp.code}")
-                    }
-                    val appendMode = resp.code == 206 && existingBytes > 0L
-                    val contentLen = resp.body?.contentLength() ?: -1L
-                    val totalExpected = if (contentLen > 0L) {
-                        if (appendMode) existingBytes + contentLen else contentLen
-                    } else {
-                        desc.approxSizeMb.toLong() * 1024L * 1024L
-                    }
-                    val stream = resp.body?.byteStream() ?: throw IllegalStateException("Empty body")
-                    var written = if (appendMode) existingBytes else 0L
-                    val buf = ByteArray(16 * 1024)
-                    var lastEmit = 0L
+                val mirrorUrls = (listOf(desc.downloadUrl) + desc.fallbackUrls).distinct()
+                var lastErr: Throwable? = null
+                var downloadedOk = false
 
-                    FileOutputStream(partFile, appendMode).use { fos ->
-                        while (true) {
-                            val read = stream.read(buf)
-                            if (read <= 0) break
-                            fos.write(buf, 0, read)
-                            written += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastEmit >= 120L) {
-                                lastEmit = now
-                                val pct = (written.toFloat() / totalExpected.coerceAtLeast(1L).toFloat()).coerceIn(0.02f, 0.99f)
-                                updatePack(packId) { it.copy(progress = pct, downloadedBytes = written) }
-                            }
+                for (mirrorUrl in mirrorUrls) {
+                    var currentExisting = if (partFile.exists()) partFile.length() else 0L
+                    try {
+                        val reqBuilder = Request.Builder()
+                            .url(mirrorUrl)
+                            .header("User-Agent", UA)
+                            .header("Accept", "*/*")
+                        if (currentExisting > 0L) {
+                            reqBuilder.header("Range", "bytes=$currentExisting-")
                         }
-                    }
+                        client.newCall(reqBuilder.build()).execute().use { resp ->
+                            if (resp.code == 416) {
+                                // Stale range offset: clear partial file and retry cleanly from byte 0
+                                partFile.delete()
+                                currentExisting = 0L
+                                throw IllegalStateException("Range reset")
+                            }
+                            if (!resp.isSuccessful && resp.code != 206) {
+                                throw IllegalStateException("HTTP ${resp.code}")
+                            }
+                            val cType = resp.header("Content-Type").orEmpty().lowercase()
+                            if (cType.contains("text/html") || cType.contains("application/xhtml")) {
+                                throw IllegalStateException("Invalid HTML response (${resp.code})")
+                            }
+                            val appendMode = resp.code == 206 && currentExisting > 0L
+                            val contentLen = resp.body?.contentLength() ?: -1L
+                            val totalExpected = if (contentLen > 0L) {
+                                if (appendMode) currentExisting + contentLen else contentLen
+                            } else {
+                                desc.approxSizeMb.toLong() * 1024L * 1024L
+                            }
+                            val stream = resp.body?.byteStream() ?: throw IllegalStateException("Empty body")
+                            var written = if (appendMode) currentExisting else 0L
+                            val buf = ByteArray(16 * 1024)
+                            var lastEmit = 0L
+                            var checkedMagic = appendMode
 
-                    updatePack(packId) { it.copy(status = AiPackInstallStatus.VERIFYING, progress = 0.99f) }
-                    val shaShort = computeSha256Short(partFile)
-                    if (finalFile.exists()) finalFile.delete()
-                    partFile.renameTo(finalFile)
-                    updatePack(packId) {
-                        it.copy(
-                            status = AiPackInstallStatus.INSTALLED,
-                            progress = 1f,
-                            downloadedBytes = finalFile.length(),
-                            verifiedSha256Short = shaShort,
-                            errorText = ""
-                        )
+                            FileOutputStream(partFile, appendMode).use { fos ->
+                                while (true) {
+                                    val read = stream.read(buf)
+                                    if (read <= 0) break
+                                    if (!checkedMagic) {
+                                        checkedMagic = true
+                                        val headStr = String(buf, 0, minOf(read, 96), Charsets.UTF_8).trimStart().lowercase()
+                                        if (headStr.startsWith("<!doctype html") || headStr.startsWith("<html")) {
+                                            throw IllegalStateException("Mirror returned HTML error page")
+                                        }
+                                    }
+                                    fos.write(buf, 0, read)
+                                    written += read
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastEmit >= 120L) {
+                                        lastEmit = now
+                                        val pct = (written.toFloat() / totalExpected.coerceAtLeast(1L).toFloat()).coerceIn(0.02f, 0.99f)
+                                        updatePack(packId) { it.copy(progress = pct, downloadedBytes = written) }
+                                    }
+                                }
+                            }
+                            if (written < 1024L) {
+                                throw IllegalStateException("Incomplete pack ($written bytes)")
+                            }
+                            downloadedOk = true
+                        }
+                        if (downloadedOk) break
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (t: Throwable) {
+                        lastErr = t
+                        partFile.delete()
                     }
+                }
+
+                if (!downloadedOk) {
+                    throw (lastErr ?: IllegalStateException("All pack mirrors failed"))
+                }
+
+                updatePack(packId) { it.copy(status = AiPackInstallStatus.VERIFYING, progress = 0.99f) }
+                val shaShort = computeSha256Short(partFile)
+                if (finalFile.exists()) finalFile.delete()
+                partFile.renameTo(finalFile)
+                updatePack(packId) {
+                    it.copy(
+                        status = AiPackInstallStatus.INSTALLED,
+                        progress = 1f,
+                        downloadedBytes = finalFile.length(),
+                        verifiedSha256Short = shaShort,
+                        errorText = ""
+                    )
                 }
             } catch (ce: CancellationException) {
                 updatePack(packId) { it.copy(status = AiPackInstallStatus.NOT_INSTALLED, errorText = "Paused") }

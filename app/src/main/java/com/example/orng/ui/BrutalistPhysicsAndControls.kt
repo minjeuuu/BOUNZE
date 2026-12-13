@@ -250,7 +250,7 @@ fun BrutalMechanicalButton(
                     .matchParentSize()
                     .offset(x = effectiveShadow, y = effectiveShadow)
                     .clip(shape)
-                    .background(tokens.palette.ink)
+                    .background(tokens.shadowColor)
             )
         }
         Box(

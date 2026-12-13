@@ -139,6 +139,17 @@ private data class ResolvedStoryPalette(
     val isDark: Boolean
 )
 
+private fun parseStoryHexColor(raw: String, fallback: Color): Color {
+    val clean = raw.trim()
+    if (clean.isBlank()) return fallback
+    return runCatching {
+        val normalized = if (clean.startsWith("#")) clean else "#$clean"
+        Color(android.graphics.Color.parseColor(normalized))
+    }.getOrElse {
+        runCatching { Color(clean.toLong(16).toInt()) }.getOrDefault(fallback)
+    }
+}
+
 private fun resolvePaletteForTrack(theme: LyricStoryTheme, track: TrackEntity): ResolvedStoryPalette {
     if (theme != LyricStoryTheme.ALBUM_WASH) {
         return ResolvedStoryPalette(
@@ -154,8 +165,8 @@ private fun resolvePaletteForTrack(theme: LyricStoryTheme, track: TrackEntity): 
             isDark = theme.isDark
         )
     }
-    val seed = Color(track.artSeedColorHex.toInt())
-    val accentRaw = Color(track.artAccentColorHex.toInt())
+    val seed = parseStoryHexColor(track.artSeedColorHex, Color(0xFF1F263B))
+    val accentRaw = parseStoryHexColor(track.artAccentColorHex, Color(0xFFCCFF00))
     val deepTop = Color(
         red = (seed.red * 0.42f).coerceIn(0.06f, 0.34f),
         green = (seed.green * 0.42f).coerceIn(0.06f, 0.34f),
@@ -247,32 +258,46 @@ fun BounzeLyricStoryStudioDialog(
         if (isExporting) return
         isExporting = true
         scope.launch {
-            val coverBmp = withContext(Dispatchers.IO) {
-                loadTrackCoverBitmapForStory(context, track.artUri)
-            }
-            val bmp = withContext(Dispatchers.Default) {
-                renderLyricStoryBitmap(
-                    context = context,
-                    track = track,
-                    coverBmp = coverBmp,
-                    lines = chosenLines,
-                    pal = resolvedPal,
-                    aspect = activeAspect,
-                    fontMode = activeFont,
-                    showBounzeLogo = showBounzeLogo,
-                    includeMascotStamp = includeMascotStamp
-                )
-            }
-            if (coverBmp != null && !coverBmp.isRecycled) coverBmp.recycle()
-            val resultMsg = withContext(Dispatchers.IO) {
-                when (mode) {
-                    "GALLERY" -> saveStoryBitmapToGallery(context, bmp, track.title)
-                    "INSTAGRAM" -> shareToInstagramStory(context, bmp, resolvedPal)
-                    else -> shareStoryToAnyApp(context, bmp, track.title)
+            var bmp: Bitmap? = null
+            var coverBmp: Bitmap? = null
+            val resultMsg = try {
+                coverBmp = withContext(Dispatchers.IO) {
+                    loadTrackCoverBitmapForStory(context, track.artUri)
                 }
+                bmp = withContext(Dispatchers.Default) {
+                    renderLyricStoryBitmap(
+                        context = context,
+                        track = track,
+                        coverBmp = coverBmp,
+                        lines = chosenLines,
+                        pal = resolvedPal,
+                        aspect = activeAspect,
+                        fontMode = activeFont,
+                        showBounzeLogo = showBounzeLogo,
+                        includeMascotStamp = includeMascotStamp
+                    )
+                }
+                val rendered = bmp ?: error("Could not render card")
+                when (mode) {
+                    "GALLERY" -> withContext(Dispatchers.IO) {
+                        saveStoryBitmapToGallery(context, rendered, track.title)
+                    }
+                    "INSTAGRAM" -> {
+                        val uri = withContext(Dispatchers.IO) { writeTempStoryFileUri(context, rendered, "bounze_lyric_story") }
+                        withContext(Dispatchers.Main) { launchInstagramStoryIntent(context, uri, resolvedPal) }
+                    }
+                    else -> {
+                        val uri = withContext(Dispatchers.IO) { writeTempStoryFileUri(context, rendered, "bounze_lyric_share") }
+                        withContext(Dispatchers.Main) { launchAnyAppShareIntent(context, uri, track.title) }
+                    }
+                }
+            } catch (t: Throwable) {
+                "Export failed: ${t.localizedMessage ?: "try again"}"
+            } finally {
+                if (coverBmp != null && !coverBmp.isRecycled) coverBmp.recycle()
+                if (bmp != null && !bmp.isRecycled) bmp.recycle()
+                isExporting = false
             }
-            bmp.recycle()
-            isExporting = false
             onToast(resultMsg)
         }
     }
@@ -765,7 +790,7 @@ private fun loadTrackCoverBitmapForStory(context: Context, artUri: String?): Bit
                     connectTimeout = 5000
                     readTimeout = 6000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "BOUNZE/1.2.0 (Android)")
+                    setRequestProperty("User-Agent", "BOUNZE/1.1.0 (Android)")
                 }
                 try {
                     if (conn.responseCode in 200..299) {
@@ -985,13 +1010,15 @@ private fun saveStoryBitmapToGallery(context: Context, bmp: Bitmap, title: Strin
     }.getOrElse { "Save failed: ${it.message}" }
 }
 
-private fun shareToInstagramStory(context: Context, bmp: Bitmap, pal: ResolvedStoryPalette): String {
-    return runCatching {
-        val dir = File(context.cacheDir, "shared_stories").apply { mkdirs() }
-        val file = File(dir, "bounze_lyric_story_${System.currentTimeMillis()}.png")
-        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+private fun writeTempStoryFileUri(context: Context, bmp: Bitmap, prefix: String): Uri {
+    val dir = File(context.cacheDir, "shared_stories").apply { mkdirs() }
+    val file = File(dir, "${prefix}_${System.currentTimeMillis()}.png")
+    FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
 
+private fun launchInstagramStoryIntent(context: Context, uri: Uri, pal: ResolvedStoryPalette): String {
+    return runCatching {
         val igIntent = Intent("com.instagram.share.ADD_TO_STORY").apply {
             setDataAndType(uri, "image/png")
             putExtra("source_application", context.packageName)
@@ -1005,30 +1032,23 @@ private fun shareToInstagramStory(context: Context, bmp: Bitmap, pal: ResolvedSt
             context.startActivity(igIntent)
             "Opened in Instagram Stories"
         } else {
-            val fallback = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(Intent.createChooser(fallback, "Share Lyric Story").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            "Opened system share sheet"
+            launchAnyAppShareIntent(context, uri, "BOUNZE! Lyric Story")
         }
     }.getOrElse { "Share failed: ${it.message}" }
 }
 
-private fun shareStoryToAnyApp(context: Context, bmp: Bitmap, title: String): String {
+private fun launchAnyAppShareIntent(context: Context, uri: Uri, title: String): String {
     return runCatching {
-        val dir = File(context.cacheDir, "shared_stories").apply { mkdirs() }
-        val file = File(dir, "bounze_lyric_share_${System.currentTimeMillis()}.png")
-        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, "$title on BOUNZE!")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Share Lyric Card").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val chooser = Intent.createChooser(intent, "Share Lyric Card").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooser)
         "Sharing HD Lyric Story Card"
     }.getOrElse { "Share failed: ${it.message}" }
 }

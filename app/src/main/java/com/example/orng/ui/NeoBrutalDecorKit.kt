@@ -1316,7 +1316,7 @@ fun NeoBrutalSquashBadge(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Box(
             modifier = Modifier
@@ -1364,7 +1364,7 @@ fun NeoBrutalPerforatedTicketCard(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Column(
             modifier = Modifier
@@ -1808,7 +1808,7 @@ fun NeoBrutalRisoPatternBox(
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
                 .clip(shape)
-                .background(tokens.palette.ink)
+                .background(tokens.shadowColor)
         )
         Box(
             modifier = Modifier

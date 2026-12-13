@@ -19,7 +19,7 @@ To keep the base APK fast and compact, heavy neural model packs are downloaded o
 - **Karaoke Studio BS-RoFormer** (high-precision studio stem separation)
 - **Auto-Lyrics Whisper & Silero VAD** (offline forced alignment and auto-transcription)
 - **Harmonic Pitch & Chord Pack** (chord progression and BPM telemetry)
-- **Offline CJK Dictionary Pack** (offline Japanese and Mandarin lookup)
+- **OpenCC Script Pack** (Traditional and Simplified Chinese text conversion)
 - **3D Globe HD Vectors** (high-resolution coastlines)
 
 Downloads support HTTP Range resume and SHA-256 verification, and any pack can be removed anytime to reclaim storage.

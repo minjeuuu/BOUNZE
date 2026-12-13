@@ -227,7 +227,7 @@ fun VisualizerTunerSheetContent(
                                 .matchParentSize()
                                 .offset(x = 4.dp, y = 4.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(tokens.palette.ink)
+                                .background(tokens.shadowColor)
                         )
                         Row(
                             modifier = Modifier
@@ -325,7 +325,7 @@ fun VisualizerTunerSheetContent(
                             .matchParentSize()
                             .offset(x = 3.dp, y = 3.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(tokens.palette.ink)
+                            .background(tokens.shadowColor)
                     )
                     Row(
                         modifier = Modifier
@@ -779,7 +779,7 @@ private fun BrutalVisChip(
                     .matchParentSize()
                     .offset(x = 2.5.dp, y = 2.5.dp)
                     .clip(shape)
-                    .background(tokens.palette.ink)
+                    .background(tokens.shadowColor)
             )
         }
         Row(

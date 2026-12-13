@@ -2525,6 +2525,9 @@ fun AdFreeYouTubeVideoStage(
     preferExactVideoId: Boolean = false,
     startPositionMs: Long = 0L,
     forceStartPosition: Boolean = false,
+    externalSeekCommand: Pair<Int, Long>? = null,
+    externalTogglePlaySeq: Int = 0,
+    onDurationUpdate: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
@@ -3064,7 +3067,28 @@ fun AdFreeYouTubeVideoStage(
         }
     }
 
+    LaunchedEffect(externalSeekCommand?.first) {
+        val target = externalSeekCommand?.second ?: return@LaunchedEffect
+        if (target >= 0L) {
+            runCatching { exoPlayer.seekTo(target) }
+        }
+    }
+
+    LaunchedEffect(externalTogglePlaySeq) {
+        if (externalTogglePlaySeq > 0) {
+            runCatching {
+                if (exoPlayer.isPlaying || exoPlayer.playWhenReady) {
+                    exoPlayer.playWhenReady = false
+                } else {
+                    exoPlayer.playWhenReady = true
+                }
+            }
+        }
+    }
+
     LaunchedEffect(isPlaying, streamKey) {
+        val dur = exoPlayer.duration
+        if (dur > 0L) onDurationUpdate?.invoke(dur)
         if (isPlaying) {
             delay(12_000L)
             if (isPlaying) {

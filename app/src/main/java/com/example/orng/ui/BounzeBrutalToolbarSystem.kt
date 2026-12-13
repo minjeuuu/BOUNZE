@@ -105,7 +105,10 @@ fun BounzeBrutalKeyButton(
 
     val shape = RoundedCornerShape(cornerRadius)
 
-    Box(modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset)) {
+    Box(
+        modifier = modifier.padding(end = shadowOffset, bottom = shadowOffset),
+        propagateMinConstraints = true
+    ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
