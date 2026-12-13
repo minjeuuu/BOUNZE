@@ -1,112 +1,98 @@
 <div align="center">
 
-<img src="docs/assets/bounze-icon.svg" width="92" height="92" alt="BOUNZE! Vector App Icon" />
+<a href="docs/assets/wide-01-bounze-banner.png"><img src="docs/assets/wide-01-bounze-banner.png" width="100%" alt="BOUNZE! Neo-Brutalist Hi-Res Android Music Studio Flagship Hero Banner" /></a>
 
 # BOUNZE!
 
-**Neo-Brutalist Hi-Res Audio Player, Global Streaming Hub, Live TV/Radio Globe & Lyrics Studio for Android.**
+**High-craft Neo-Brutalist Hi-Res Audio Player, Global Streaming Hub, Live TV/Radio Globe & Lyrics Studio for Android.**
 
 [![Release](https://img.shields.io/github/v/release/minjeuuu/BOUNZE?color=CCFF00&labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-7CD4FF?labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
 [![16 KB Page Size](https://img.shields.io/badge/ELF-16%20KB%20Aligned-FF9DE2?labelColor=111111&style=for-the-badge)](https://github.com/minjeuuu/BOUNZE/releases/latest)
-[![Website](https://img.shields.io/badge/Website-Live%20Interactive%20Demo-FFD84D?labelColor=111111&style=for-the-badge)](https://minjeuuu.github.io/BOUNZE/)
+[![Website](https://img.shields.io/badge/Website-Live%20Docs-FFD84D?labelColor=111111&style=for-the-badge)](https://minjeuuu.github.io/BOUNZE/)
 [![Support](https://img.shields.io/badge/Ko--fi-Support%20BOUNZE!-FF6B6B?labelColor=111111&style=for-the-badge)](https://ko-fi.com/minjeuuu)
 
-[Download Signed APK](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Official Website & Interactive Demos](https://minjeuuu.github.io/BOUNZE/) | [Documentation Wiki](docs/wiki/Home.md) | [Obtainium Setup](docs/wiki/Installation-and-Obtainium.md) | [Support on Ko-fi](https://ko-fi.com/minjeuuu)
+[Download Signed APK](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Official Website](https://minjeuuu.github.io/BOUNZE/) | [Documentation Wiki](docs/wiki/Home.md) | [Obtainium Setup](docs/wiki/Installation-and-Obtainium.md) | [Support on Ko-fi](https://ko-fi.com/minjeuuu)
 
 </div>
 
 ---
 
-## Real Compiled Android Glance Home Widgets (36 Built-In Decks)
+## Visual Showcase (14 Studio Plates & Play Store Posters)
 
-Genuine unmodified Android Glance widget assets shipped inside `BOUNZE!`:
+Click any wide plate (`1920x1080`) or portrait Play Store poster (`1080x1920`) below to view full resolution.
 
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/cassette_tape.png" alt="Cassette Tape Glance Widget" /><br/>
-      <strong>Cassette Deck</strong>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-01-bounze-hero.png"><img src="docs/assets/shot-01-bounze-hero.png" width="420" alt="BOUNZE! Flagship Hero Poster with Dual Phones and Bounzy Mascots" /></a><br/>
+      <strong>01. BOUNZE! Studio Overview &amp; Flagship Decks</strong>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/cd_jewel.png" alt="CD Jewel Case Glance Widget" /><br/>
-      <strong>CD Jewel Case</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/dual_dj_deck.png" alt="Dual DJ Deck Glance Widget" /><br/>
-      <strong>Dual DJ Deck</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/bounzy_mascot.png" alt="Bounzy Mascot Live Glance Widget" /><br/>
-      <strong>Bounzy Live Companion</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/karaoke_stage.png" alt="Karaoke Stage Glance Widget" /><br/>
-      <strong>Karaoke Stage</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/studio_deck_pro.png" alt="Studio Deck Pro Glance Widget" /><br/>
-      <strong>Pro Studio Deck</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/lyric_poster.png" alt="Lyric Poster Glance Widget" /><br/>
-      <strong>Synced Lyric Poster</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/walkman.png" alt="Clear Walkman Glance Widget" /><br/>
-      <strong>Clear Walkman</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/compact_vinyl.png" width="140" alt="Compact Vinyl Glance Widget" /><br/>
-      <strong>Compact Vinyl LP</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/photocard_holo.png" width="140" alt="Holo Photocard Glance Widget" /><br/>
-      <strong>Holo Photocard</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/polaroid_card.png" width="140" alt="Polaroid Instant Glance Widget" /><br/>
-      <strong>Polaroid Instant</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/widgets/ipod_classic.png" width="110" alt="Click-Wheel Classic Glance Widget" /><br/>
-      <strong>Click-Wheel Classic</strong>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-02-now-playing.png"><img src="docs/assets/shot-02-now-playing.png" width="420" alt="Unified Now Playing with 135% Picture-Disc Vinyl and Edge-to-Edge Brutal Cover" /></a><br/>
+      <strong>02. Unified Audio + Video &amp; 26+ Tactile Stages</strong>
     </td>
   </tr>
 </table>
 
----
-
-## 16 Adaptive Pure-Vector Launcher Icons
-
-Switch between 16 selectable adaptive icons inside **Settings -> App Icon Studio**:
-
 <p align="center">
-  <img src="docs/assets/icons/note.svg" width="52" alt="Note" />
-  <img src="docs/assets/icons/vinyl.svg" width="52" alt="Vinyl" />
-  <img src="docs/assets/icons/acid_wink.svg" width="52" alt="Acid Lime" />
-  <img src="docs/assets/icons/pink_pop.svg" width="52" alt="Pink Pop" />
-  <img src="docs/assets/icons/cyan_wave.svg" width="52" alt="Cyan Wave" />
-  <img src="docs/assets/icons/poster_gold.svg" width="52" alt="Poster Gold" />
-  <img src="docs/assets/icons/obsidian.svg" width="52" alt="Obsidian" />
-  <img src="docs/assets/icons/chrome.svg" width="52" alt="Chrome" />
-  <img src="docs/assets/icons/cherry.svg" width="52" alt="Cherry" />
-  <img src="docs/assets/icons/coral.svg" width="52" alt="Coral" />
-  <img src="docs/assets/icons/cyber.svg" width="52" alt="Cyber" />
-  <img src="docs/assets/icons/lavender.svg" width="52" alt="Lavender" />
-  <img src="docs/assets/icons/matcha.svg" width="52" alt="Matcha" />
-  <img src="docs/assets/icons/radio.svg" width="52" alt="Radio" />
-  <img src="docs/assets/icons/studio.svg" width="52" alt="Studio" />
-  <img src="docs/assets/icons/volt.svg" width="52" alt="Volt" />
+  <a href="docs/assets/wide-02-audio-karaoke.png"><img src="docs/assets/wide-02-audio-karaoke.png" width="100%" alt="64-Bit DSP Live Signal Path, 38+ Kinetic Lyrics and 4-Stem BS-RoFormer Karaoke Console" /></a>
 </p>
 
-> Try the live interactive Turntable, 3D Broadcast Globe, 64-Bit Signal Path, 4-Stem Karaoke Mixer, Synced Lyrics Preview, and Bounzy Playground directly in your browser at **[minjeuuu.github.io/BOUNZE](https://minjeuuu.github.io/BOUNZE/)**.
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-03-synced-lyrics.png"><img src="docs/assets/shot-03-synced-lyrics.png" width="290" alt="38+ Early-Exit Word-Preserving Syllable Lyrics and 4-Stem Karaoke Studio" /></a><br/>
+      <strong>03. Syllable Sync &amp; 4-Stem Karaoke</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-04-artist-catalog.png"><img src="docs/assets/shot-04-artist-catalog.png" width="290" alt="Artist Studio Hero with Animated HLS Canvas, ClearLOGO and Full Archival Discography" /></a><br/>
+      <strong>04. Artist Studio &amp; Full Archives</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-05-broadcast-globe.png"><img src="docs/assets/shot-05-broadcast-globe.png" width="290" alt="Edge-to-Edge 3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" /></a><br/>
+      <strong>05. 3D World TV &amp; Radio Globe</strong>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/wide-03-globe-artists.png"><img src="docs/assets/wide-03-globe-artists.png" width="100%" alt="3D World Broadcast Globe, Animated Artist Hero, Open Aux Rooms and Ricochet P2P" /></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-06-audiophile-lab.png"><img src="docs/assets/shot-06-audiophile-lab.png" width="290" alt="Studio 64-Bit Audio Lab with 100-Point Live Signal Path and Standalone Global Equalizer" /></a><br/>
+      <strong>06. Audiophile Lab &amp; Global EQ</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-07-home-shelves.png"><img src="docs/assets/shot-07-home-shelves.png" width="290" alt="Editorial Home Hub with Physical Record Shelves and Harmonic Mixed DJ Playlists" /></a><br/>
+      <strong>07. Physics Shelves &amp; Mixed Playlists</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-08-bounceback-stats.png"><img src="docs/assets/shot-08-bounceback-stats.png" width="290" alt="Bounceback 16 Music Archetypes Story Export and Offline Listening Stats Dashboard" /></a><br/>
+      <strong>08. Bounceback &amp; Listening Stats</strong>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/wide-04-widgets-icons.png"><img src="docs/assets/wide-04-widgets-icons.png" width="100%" alt="36 Live Audio-Reactive Glance Home Widgets, 16 Pure-Vector App Icons and Bounceback" /></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-09-openaux-packs.png"><img src="docs/assets/shot-09-openaux-packs.png" width="420" alt="Open Aux Global Listening Rooms, Ricochet Encrypted P2P and Downloadable AI Packs" /></a><br/>
+      <strong>09. Open Aux, Ricochet P2P &amp; AI Packs</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/shot-10-widgets-icons.png"><img src="docs/assets/shot-10-widgets-icons.png" width="420" alt="36 Live Glance Home Widgets, 16 Adaptive B-Note Launcher Icons and Settings Theme Studio" /></a><br/>
+      <strong>10. 36 Live Widgets, 16 Icons &amp; Themes</strong>
+    </td>
+  </tr>
+</table>
 
 ---
 

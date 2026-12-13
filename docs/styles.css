@@ -3651,11 +3651,7 @@ a {
   overflow: hidden;
   border: 2.2px solid #111111;
   background: #0E1017;
-  aspect-ratio: 16 / 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px;
+  aspect-ratio: 9 / 16;
 }
 
 .shot-frame-wide {
@@ -3665,7 +3661,7 @@ a {
 .shot-frame img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
