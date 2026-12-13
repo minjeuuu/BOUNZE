@@ -1,7 +1,5 @@
 <div align="center">
 
-![BOUNZE! Flagship Preview](docs/social-preview.png)
-
 # BOUNZE!
 
 **High-craft Neo-Brutalist Hi-Res Audio Player, Global Streaming Hub, Live TV/Radio Globe & Lyrics Studio for Android.**
@@ -18,16 +16,68 @@
 
 ---
 
-## Visual Tour
+## Portrait Visual Tour (12 Ultra-HD Screens)
 
-### Unified Now Playing, Early-Exit Syllable Lyrics & Artist Identity
-![BOUNZE! Now Playing, Lyrics and Artist Studio](docs/assets/preview-player-lyrics.png)
+Click any portrait card below to inspect the full `1080x1935` supersampled showcase view.
 
-### 3D World Broadcast Globe, Audiophile Pro Lab & Bounceback Recaps
-![BOUNZE! 3D Globe, Audiophile Lab and Bounceback](docs/assets/preview-audiophile-globe.png)
-
-### Tactile App Icons, 36 Home Widgets, Open Aux & Ricochet P2P
-![BOUNZE! App Icons, Widgets and Connected Ecosystem](docs/assets/preview-icons-ecosystem.png)
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-01-now-playing.png"><img src="docs/assets/shot-01-now-playing.png" width="290" alt="Unified Now Playing and Oversized Picture-Disc Vinyl Stage" /></a><br/>
+      <strong>01. Unified Now Playing &amp; LP Stage</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-02-synced-lyrics.png"><img src="docs/assets/shot-02-synced-lyrics.png" width="290" alt="Curved-Arc Word-Preserving Syllable Synced Lyrics and Phonetics" /></a><br/>
+      <strong>02. Syllable Sync &amp; CJK Phonetics</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-03-artist-catalog.png"><img src="docs/assets/shot-03-artist-catalog.png" width="290" alt="Artist Studio Profile with Animated Canvas, ClearLOGO and Full Archival Discography" /></a><br/>
+      <strong>03. Artist Studio &amp; Archival Catalog</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-04-broadcast-globe.png"><img src="docs/assets/shot-04-broadcast-globe.png" width="290" alt="Edge-to-Edge 3D World Broadcast Globe with 247 Clickable Countries, Live TV and Radio DVR" /></a><br/>
+      <strong>04. 3D Broadcast Globe &amp; Live TV</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-05-audiophile-lab.png"><img src="docs/assets/shot-05-audiophile-lab.png" width="290" alt="Audiophile Pro Lab with 100-Point Live Signal Path, FFT Spectrum and Global EQ" /></a><br/>
+      <strong>05. Audiophile Lab &amp; Global EQ</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-06-bounceback-ecosystem.png"><img src="docs/assets/shot-06-bounceback-ecosystem.png" width="290" alt="Bounceback 16 Archetypes, Open Aux Rooms, Ricochet P2P, 16 Icons and 36 Widgets" /></a><br/>
+      <strong>06. Bounceback, Open Aux &amp; Widgets</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-07-home-shelves.png"><img src="docs/assets/shot-07-home-shelves.png" width="290" alt="Editorial Home Hub, Continue Listening Carousel and Physics Record Shelves" /></a><br/>
+      <strong>07. Editorial Home &amp; Physics Shelves</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-08-karaoke-stems.png"><img src="docs/assets/shot-08-karaoke-stems.png" width="290" alt="BS-RoFormer 4-Stem Real-Time Karaoke Mixer and Vocal Pitch Guide" /></a><br/>
+      <strong>08. 4-Stem Studio Karaoke Mixer</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-09-walkthrough-packs.png"><img src="docs/assets/shot-09-walkthrough-packs.png" width="290" alt="7-Step Calibration Walkthrough with Downloadable Verified AI Packs" /></a><br/>
+      <strong>09. Calibration &amp; On-Demand AI Packs</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-10-mixed-playlists.png"><img src="docs/assets/shot-10-mixed-playlists.png" width="290" alt="Mixed DJ-Transition Playlists with Harmonic BPM Crossfades and Smart Queue" /></a><br/>
+      <strong>10. Mixed Playlists &amp; Smart Queue</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-11-listening-stats.png"><img src="docs/assets/shot-11-listening-stats.png" width="290" alt="Offline Listening Stats Dashboard, 24-Hour Clock Heatmap and Collector Milestones" /></a><br/>
+      <strong>11. Listening Stats &amp; Clock Heatmap</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/assets/shot-12-settings-themes.png"><img src="docs/assets/shot-12-settings-themes.png" width="290" alt="Neo-Editorial Settings Studio with Curated Palettes and WCAG Contrast Guard" /></a><br/>
+      <strong>12. Settings &amp; Theme Studio</strong>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -44,8 +94,9 @@
 - **CJK Pronunciation & Translation:** Keeps Japanese Kanji Romaji, Korean Hangul romanization, Traditional Taiwanese Mandarin (`zh-TW`), and Simplified Chinese (`zh-CN`) cleanly separated, with distraction-free Reader Mode and 1080x1920 Lyric Story card export.
 - **4-Stem Mixer & Studio Karaoke:** Phase-coherent 2048-point STFT vocal nulling plus on-demand ONNX neural stem models (`UVR_MDXNET_KARA_2`, `UVR-MDX-NET-Inst_HQ_5`, `Silero VAD`, `Basic Pitch`) hosted on verified HTTP 200 mirrors with resumable downloads and integrity checks.
 
-### 3. Audiophile DSP Engine & Hardware Signal Path
-- **64-Bit Float DSP & Bit-Perfect USB DAC:** Direct Volume Control (DVC) headroom, dynamic USB DAC sample-rate routing (44.1 kHz to 384 kHz + DSD/DoP), ReplayGain 2.0 / EBU R128 loudness normalization, Bauer Crossfeed, Analog Warmth, Stereo Width, L/R Balance, Night Mode DRC, and click-free 15-25ms gain ramps.
+### 3. Audiophile DSP Engine, Standalone Global EQ & Hardware Signal Path
+- **64-Bit Float DSP & Bit-Perfect USB DAC:** Direct Volume Control (DVC) headroom, dynamic USB DAC sample-rate routing (44.1 kHz to 384 kHz + DSD/DoP), ReplayGain 2.0 / EBU R128 loudness normalization, Bauer 700 Hz Stereophonic-to-Binaural Crossfeed, Analog Tube Warmth, Stereo Width, L/R Balance, Night Mode DRC, and click-free 15-25ms gain ramps.
+- **Standalone Global Equalizer Mode:** Toggle Poweramp-style global system audio processing (`DynamicsProcessing` + legacy `Equalizer`/`BassBoost` fallback) with per-app player whitelisting to attach BOUNZE!'s EQ, DVC, limiter, and AutoEQ device curves onto external media apps.
 - **Live Audio Signal Path (100-Point Fidelity Gauge):** Inspect source codec, true calculated FLAC/ALAC/WAV bitrate, Media3 decoder pipeline, active DSP stages, and hardware Bluetooth/USB DAC transport in real time.
 - **Audiophile Verification Suite:** Built-in Fake-FLAC FFT spectral cutoff & EBU Dynamic Range (DR) verifier, AutoEQ Headphone/IEM/Open-Ear parametric database with Squiglink `.txt` import/export, Built-in ABX Blind Listening Test Lab with exact binomial p-value statistics, Per-Ear Hearing Calibration Sweep, A-B Loop Repeater with `-100ms`/`+100ms` nudge, and Real-Time Audio-to-Haptics LRA vibration synthesis.
 
@@ -63,7 +114,7 @@
 - **Open Aux:** Global internet listening rooms and Multi-Device Synchronized Speaker Array (Stereo / Left / Right / Mono) with short room codes and OpenGraph `/share` invite previews (zero raw IP links).
 - **Ricochet:** Encrypted cross-network peer-to-peer transfer of full albums, tracks, and playlists using share codes and QR tickets.
 - **Bounceback & Listening Stats:** Automated periodic animated recaps featuring 16 data-driven Music Archetypes and 1080p story exports, kept cleanly separate from everyday Listening Stats dashboards.
-- **Scrobbling, Discord RPC & Collector Vault:** ListenBrainz, Last.fm, Maloja, native Discord Gateway WebSocket Rich Presence, NFC `bounze://` tap-to-play physical release & photocard vault, smart dynamic playlists, duplicate quality upgrader, PIN-protected private vault, 36 Glance home widgets, 7 pure-vector adaptive app icons, and full responsive layouts for phones, tablets, foldables, Samsung DeX, DAPs, and Android TV.
+- **Scrobbling, Mixed Playlists, Discord RPC & Collector Vault:** ListenBrainz, Last.fm, Maloja, native Discord Gateway WebSocket Rich Presence with in-app login, Mixed DJ-Transition Playlists with harmonic BPM/Camelot crossfade curves (`Linear`, `Logarithmic`, `S-Curve`, `Filter Sweep`) preserved inside `.bounze` & JSPF exports, 7-step interactive calibration walkthrough with downloadable AI packs, NFC `bounze://` tap-to-play physical release & photocard vault, smart dynamic playlists, duplicate quality upgrader, PIN-protected private vault, 36 Glance home widgets, 16 pure-vector adaptive B-Note app icons, and full responsive layouts for phones, tablets, foldables, Samsung DeX, DAPs, and Android TV.
 
 ---
 

@@ -1505,6 +1505,86 @@
     }
   })();
 
+  // Interactive 12-Screen Ultra-HD Portrait Gallery + Fullscreen Lightbox
+  (function initPortraitGallery() {
+    const filters = document.getElementById('galleryFilters');
+    const grid = document.getElementById('portraitGalleryGrid');
+    const lightbox = document.getElementById('shotLightbox');
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll('.shot-card'));
+    const lbImg = document.getElementById('lightboxImg');
+    const lbTitle = document.getElementById('lightboxTitle');
+    const lbCaption = document.getElementById('lightboxCaption');
+    const lbCounter = document.getElementById('lightboxCounter');
+    const lbFullLink = document.getElementById('lightboxFullLink');
+    const lbClose = document.getElementById('lightboxCloseBtn');
+    const lbBackdrop = document.getElementById('lightboxBackdrop');
+    const lbPrev = document.getElementById('lightboxPrevBtn');
+    const lbNext = document.getElementById('lightboxNextBtn');
+
+    let currentIdx = 0;
+
+    function openLightbox(idx) {
+      if (!lightbox || !cards.length) return;
+      currentIdx = (idx + cards.length) % cards.length;
+      const card = cards[currentIdx];
+      const img = card.querySelector('img');
+      const title = card.querySelector('h3');
+      const desc = card.querySelector('p');
+      const src = img ? img.getAttribute('src') : '';
+      if (lbImg) {
+        lbImg.src = src;
+        lbImg.alt = img ? img.alt : 'BOUNZE! showcase screen';
+      }
+      if (lbTitle) lbTitle.textContent = title ? title.textContent : '';
+      if (lbCaption) lbCaption.textContent = desc ? desc.textContent : '';
+      if (lbCounter) lbCounter.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
+      if (lbFullLink) lbFullLink.href = src;
+      lightbox.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    if (filters) {
+      filters.querySelectorAll('.gal-filter').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const cat = btn.dataset.gcat || 'all';
+          filters.querySelectorAll('.gal-filter').forEach((b) => b.classList.toggle('active', b === btn));
+          cards.forEach((c) => {
+            const match = cat === 'all' || c.dataset.gcat === cat;
+            c.classList.toggle('is-hidden', !match);
+          });
+          burstSparks(e.clientX, e.clientY);
+        });
+      });
+    }
+
+    cards.forEach((card, idx) => {
+      card.addEventListener('click', (e) => {
+        burstSparks(e.clientX, e.clientY);
+        openLightbox(idx);
+      });
+    });
+
+    if (lbClose) lbClose.addEventListener('click', closeLightbox);
+    if (lbBackdrop) lbBackdrop.addEventListener('click', closeLightbox);
+    if (lbPrev) lbPrev.addEventListener('click', () => openLightbox(currentIdx - 1));
+    if (lbNext) lbNext.addEventListener('click', () => openLightbox(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox || lightbox.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') openLightbox(currentIdx - 1);
+      else if (e.key === 'ArrowRight') openLightbox(currentIdx + 1);
+    });
+  })();
+
   // Re-sync dark outlines now that all mascot canvases are attached
   applySkin(SITE_SKINS[activeSkinIdx].id);
 
