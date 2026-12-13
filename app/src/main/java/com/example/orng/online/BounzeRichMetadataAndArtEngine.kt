@@ -619,7 +619,7 @@ object BounzeRichMetadataAndArtEngine {
     data class AlbumRichExtras(
         val firstReleaseYear: String = "",
         val originalLabel: String = "",
-        val reviews: List<CritiqueReview> = emptyList(),
+        val reviews: List<String> = emptyList(),
         val coverGallery: List<Pair<String, String>> = emptyList(),
         val animatedCoverUrl: String = "",
         val editorialNote: String = "",
@@ -716,12 +716,12 @@ object BounzeRichMetadataAndArtEngine {
             val (edNote, edSrc) = editorialJob.await().let { (n, s) ->
                 if (n.isNotBlank()) n to s
                 else {
-                    val cb = reviews.firstOrNull()?.excerpt.orEmpty()
+                    val cb = reviews.firstOrNull().orEmpty()
                     if (cb.length >= 40) sanitizeEditorialText(cb) to "CritiqueBrainz" else "" to ""
                 }
             }
             AlbumRichExtras(
-                firstReleaseYear = firstYear,
+                firstReleaseYear = if (firstYear > 0) firstYear.toString() else "",
                 originalLabel = label,
                 reviews = reviews,
                 coverGallery = galleryJob.await(),
@@ -770,7 +770,7 @@ object BounzeRichMetadataAndArtEngine {
                         artistName = artistName,
                         tourName = name,
                         venueName = venue.ifBlank { "Live Stage" },
-                        city = city.ifBlank { "World Tour" },
+                        cityCountry = city.ifBlank { "World Tour" },
                         eventDate = date,
                         songs = if (parsedSetlist.isNotEmpty()) parsedSetlist else fallbackSongs.take(10)
                     )

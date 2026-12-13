@@ -1415,7 +1415,7 @@ fun LibraryAndShelvesScreen(
                         }
                     } else if (currentTrackListForActions.size >= 6) {
                         currentTrackListForActions.forEachIndexed { idx, track ->
-                            val sortField = when (effectiveSort) {
+                            val sortField = when (librarySortOrder) {
                                 "ARTIST" -> track.artist
                                 "ALBUM" -> track.album
                                 else -> track.title

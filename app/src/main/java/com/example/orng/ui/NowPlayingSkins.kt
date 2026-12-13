@@ -2199,7 +2199,7 @@ private fun VinylTurntableSkin(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(16.dp))
                 Text(
                     text = activeLyricLine,
                     style = MaterialTheme.typography.bodySmall.copy(

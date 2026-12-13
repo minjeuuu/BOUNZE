@@ -3069,12 +3069,12 @@ fun StreamAlbumDetailScreen(
                                     }
                                     richExtras.reviews.take(2).forEach { rev ->
                                         Text(
-                                            text = "CRITIQUEBRAINZ (${rev.rating}/5) | ${rev.reviewer}",
+                                            text = "CRITIQUEBRAINZ REVIEW",
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                             color = tokens.palette.ink
                                         )
                                         Text(
-                                            text = rev.excerpt,
+                                            text = rev,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = tokens.palette.inkMuted,
                                             maxLines = 3,
@@ -3285,7 +3285,7 @@ fun StreamAlbumDetailScreen(
                 // Apple Music-Style Editorial Album Notes (3-line preview + Neo-Brutalist MORE toggle; zero box when empty)
                 if (richExtras.editorialNote.isNotBlank()) {
                     item {
-                        var expandEditorial by remember(detail?.browseId) { mutableStateOf(false) }
+                        var expandEditorial by remember(album.browseId) { mutableStateOf(false) }
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -3487,12 +3487,12 @@ fun StreamAlbumDetailScreen(
                         }
                         richExtras.reviews.take(2).forEach { rev ->
                             Text(
-                                text = "CRITIQUEBRAINZ (${rev.rating}/5) | ${rev.reviewer}",
+                                text = "CRITIQUEBRAINZ REVIEW",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                 color = tokens.palette.ink
                             )
                             Text(
-                                text = rev.excerpt,
+                                text = rev,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.palette.inkMuted,
                                 maxLines = 3,
@@ -4037,6 +4037,7 @@ fun StreamArtistDetailScreen(
                             ArtistProfileTab.ALL_SONGS -> Color(0xFF7CD4FF)
                             ArtistProfileTab.DISCOGRAPHY -> Color(0xFFFFD84D)
                             ArtistProfileTab.VIDEOS -> Color(0xFFFF9DE2)
+                            ArtistProfileTab.CONCERTS -> Color(0xFF8CFF9B)
                         }
                         Box(
                             modifier = Modifier
@@ -4580,7 +4581,7 @@ fun StreamArtistDetailScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${sl.venueName} | ${sl.city} | ${sl.eventDate}",
+                                            text = "${sl.venueName} | ${sl.cityCountry} | ${sl.eventDate}",
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,

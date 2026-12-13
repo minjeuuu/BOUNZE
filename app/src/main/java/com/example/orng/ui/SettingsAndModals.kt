@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -3832,7 +3833,7 @@ private fun AboutAndDiagnosticsSettingsPage(
                 mood = BounzyMood.WINK_GUIDE,
                 accentColor = Color(0xFFCCFF00),
                 secondaryColor = Color(0xFFFF9DE2),
-                forceLightRim = tokens.palette.background.luminance() < 0.35f,
+                forceLightRim = tokens.palette.bg.luminance() < 0.35f,
                 modifier = Modifier.size(62.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

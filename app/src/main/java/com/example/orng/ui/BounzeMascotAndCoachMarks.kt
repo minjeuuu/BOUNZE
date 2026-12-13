@@ -3295,12 +3295,13 @@ fun BounzeCoachMarkOverlay(
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            activeSteps.indices.forEach { idx ->
+                            steps.indices.forEach { idx ->
+                                val isCur = idx == (currentStepNumber - 1).coerceIn(0, steps.lastIndex)
                                 Box(
                                     modifier = Modifier
-                                        .size(if (idx == stepIndex.coerceIn(0, activeSteps.lastIndex)) 9.dp else 6.dp)
+                                        .size(if (isCur) 9.dp else 6.dp)
                                         .clip(CircleShape)
-                                        .background(if (idx == stepIndex.coerceIn(0, activeSteps.lastIndex)) Color(0xFFCCFF00) else Color(0xFF475569))
+                                        .background(if (isCur) Color(0xFFCCFF00) else Color(0xFF475569))
                                 )
                             }
                         }

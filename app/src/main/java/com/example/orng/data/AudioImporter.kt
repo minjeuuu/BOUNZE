@@ -1195,8 +1195,23 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
             durationMs = safeDur,
             codec = codec,
             sampleRateHz = sampleRate,
-            bitDepth = if (codec == "FLAC" || codec == "ALAC") 24 else bitDepth,
-            bitrateKbps = if (bitrateKbps > 0) bitrateKbps else (sampleRate * bitDepth * channels / 1000),
+            bitDepth = if (codec == "FLAC" || codec == "ALAC") maxOf(bitDepth, 16) else bitDepth,
+            bitrateKbps = run {
+                val isLosslessCodec = codec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSF", "DFF", "WV", "APE")
+                val fileBytes = runCatching {
+                    context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
+                }.getOrDefault(0L)
+                val computedFromBytes = if (fileBytes > 0L && safeDur >= 1000L) {
+                    ((fileBytes * 8.0) / (safeDur / 1000.0) / 1000.0).toInt().coerceIn(32, 24000)
+                } else 0
+                when {
+                    isLosslessCodec && computedFromBytes >= 420 -> computedFromBytes
+                    isLosslessCodec && bitrateKbps < 420 -> (sampleRate * maxOf(bitDepth, 16) * channels * 68) / 100_000
+                    bitrateKbps > 0 -> bitrateKbps
+                    computedFromBytes > 0 -> computedFromBytes
+                    else -> (sampleRate * bitDepth * channels / 1000)
+                }
+            },
             channels = channels,
             bpm = estBpm,
             artUri = artPath,

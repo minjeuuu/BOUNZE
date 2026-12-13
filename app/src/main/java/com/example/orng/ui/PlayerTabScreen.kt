@@ -1848,11 +1848,19 @@ fun PlayerTabScreen(
                     } else {
                         String.format(Locale.US, "%.1fKHZ", track.sampleRateHz / 1000f)
                     }
+                    val normCodecSpec = track.codec.uppercase(Locale.US)
+                    val isLosslessSpec = normCodecSpec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSD", "DSF", "DFF", "WV", "APE")
+                    val displayBitrateKbps = if (isLosslessSpec && track.bitrateKbps in 1..420) {
+                        val pcmKbps = (track.sampleRateHz.coerceAtLeast(44100) * track.bitDepth.coerceAtLeast(16) * track.channels.coerceIn(1, 2)) / 1000
+                        (pcmKbps * 68) / 100
+                    } else {
+                        track.bitrateKbps
+                    }
                     val specItems = listOfNotNull(
-                        track.codec.uppercase().takeIf { it.isNotBlank() },
+                        normCodecSpec.takeIf { it.isNotBlank() },
                         "${track.bitDepth}-BIT",
                         khzText,
-                        "${track.bitrateKbps} KBPS",
+                        "$displayBitrateKbps KBPS",
                         "${track.bpm} BPM",
                         if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "STREAM" else "LOCAL"
                     )
@@ -1863,6 +1871,7 @@ fun PlayerTabScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF111111))
                             .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                            .clickable { onOpenAudioInfo() }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Row(
@@ -3325,10 +3334,10 @@ private fun PlayerLyricsModePanel(
                                         com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { cur ->
                                             val nextGain = if (gainVal > 0.05f) 0f else 1f
                                             when (stemKey) {
-                                                "vocals" -> cur.copy(vocalsGain = nextGain, soloStem = null)
-                                                "drums" -> cur.copy(drumsGain = nextGain, soloStem = null)
-                                                "bass" -> cur.copy(bassGain = nextGain, soloStem = null)
-                                                else -> cur.copy(otherGain = nextGain, soloStem = null)
+                                                "vocals" -> cur.copy(vocalsGain = nextGain, soloStem = "")
+                                                "drums" -> cur.copy(drumsGain = nextGain, soloStem = "")
+                                                "bass" -> cur.copy(bassGain = nextGain, soloStem = "")
+                                                else -> cur.copy(otherGain = nextGain, soloStem = "")
                                             }
                                         }
                                     }
@@ -4890,7 +4899,7 @@ private fun PlayerTrackInfoModePanel(
                 }.getOrNull()
             }
             richDossier?.let { dossier ->
-                if (dossier.songDna.isNotEmpty() || dossier.firstReleaseYear.isNotBlank() || dossier.archivalNote.isNotBlank()) {
+                if (dossier.songDna.isNotEmpty() || dossier.firstReleaseYear > 0 || dossier.archivalNote.isNotBlank()) {
                     OrngCard(containerColor = tokens.palette.surface) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -4903,7 +4912,7 @@ private fun PlayerTrackInfoModePanel(
                                     style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                     color = tokens.palette.ink
                                 )
-                                if (dossier.firstReleaseYear.isNotBlank()) {
+                                if (dossier.firstReleaseYear > 0) {
                                     OrngPillBadge(text = "ORIG ${dossier.firstReleaseYear}", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                 }
                             }

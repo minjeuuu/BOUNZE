@@ -820,7 +820,7 @@ private fun RetroMuseRootApp(
                 familySafeMode = settings.familySafeMode,
                 keepScreenAwake = settings.keepScreenAwakeApp,
                 interruptionAutoRewindSec = settings.interruptionRewindSec.coerceIn(0, 10),
-                smartShuffleAlgorithm = shuffleEnum
+                shuffleAlgorithm = shuffleEnum
             )
         }
     }

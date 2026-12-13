@@ -2055,6 +2055,7 @@ private fun StickerBombStudioTab(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RisographFilterStudioTab(
     tracks: List<TrackEntity>,

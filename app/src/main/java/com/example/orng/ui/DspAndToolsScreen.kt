@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -881,7 +882,7 @@ fun DspAndToolsScreen(
                                                         .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
                                                         .clickable {
                                                             com.example.orng.audio.BounzeAudiophileEngine.updateStemMix {
-                                                                com.example.orng.audio.StemMixState()
+                                                                com.example.orng.audio.FourStemMixState()
                                                             }
                                                         }
                                                         .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -890,16 +891,16 @@ fun DspAndToolsScreen(
                                                 }
                                             }
                                             DspSliderRow("Vocals Stem", "${(liveStems.vocalsGain * 100).toInt()}%", liveStems.vocalsGain, 0f..1.5f) { v ->
-                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(vocalsGain = v, soloStem = null) }
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(vocalsGain = v, soloStem = "") }
                                             }
                                             DspSliderRow("Drums Stem", "${(liveStems.drumsGain * 100).toInt()}%", liveStems.drumsGain, 0f..1.5f) { v ->
-                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(drumsGain = v, soloStem = null) }
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(drumsGain = v, soloStem = "") }
                                             }
                                             DspSliderRow("Bass Stem", "${(liveStems.bassGain * 100).toInt()}%", liveStems.bassGain, 0f..1.5f) { v ->
-                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(bassGain = v, soloStem = null) }
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(bassGain = v, soloStem = "") }
                                             }
                                             DspSliderRow("Other / Harmony", "${(liveStems.otherGain * 100).toInt()}%", liveStems.otherGain, 0f..1.5f) { v ->
-                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(otherGain = v, soloStem = null) }
+                                                com.example.orng.audio.BounzeAudiophileEngine.updateStemMix { it.copy(otherGain = v, soloStem = "") }
                                             }
                                         }
 
