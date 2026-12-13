@@ -638,7 +638,7 @@ fun YouTubeMusicHubScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Zero-Collision ReChord / Apple Music Editorial Hub Top Header
+        // 1. Zero-Collision Bounze / Apple Music Editorial Hub Top Header
         item {
             val primaryHubTab = when (section) {
                 "YT_HOME", "FOR_YOU" -> "HUB_HOME"
@@ -815,7 +815,7 @@ fun YouTubeMusicHubScreen(
                     }
                 }
 
-                // On Tablet/DeX (or embedded fallback when no external ReChord bottom dock is attached), show crisp 4-Tab Bar
+                // On Tablet/DeX (or embedded fallback when no external Bounze bottom dock is attached), show crisp 4-Tab Bar
                 if (externalPrimaryTab == null || ytIsTablet) {
                     val primaryTabs = listOf(
                         Quad("HUB_HOME", Icons.Rounded.Home, "HOME", Color(0xFFCCFF00)),
@@ -2241,7 +2241,7 @@ fun YouTubeMusicHubScreen(
             }
 
             if (section == "YT_HOME") {
-                // ReChord Editorial "CONTINUE LISTENING" Hero Carousel
+                // Bounze Editorial "CONTINUE LISTENING" Hero Carousel
                 if (displayedItems.isNotEmpty()) {
                     item {
                         Row(
@@ -2350,7 +2350,7 @@ fun YouTubeMusicHubScreen(
                         }
                     }
 
-                    // Editorial Apple Music / ReChord "LISTEN AGAIN" 2-Column Square Cover Grid
+                    // Editorial Apple Music / Bounze "LISTEN AGAIN" 2-Column Square Cover Grid
                     val listenAgainPicks = displayedItems.drop(1).take(4)
                     if (listenAgainPicks.size >= 2) {
                         item {
@@ -2447,7 +2447,7 @@ fun YouTubeMusicHubScreen(
                     }
                 }
 
-                // ReChord Bold Flat-Color "FIND YOUR MOOD" Graphic Square Cards
+                // Bounze Bold Flat-Color "FIND YOUR MOOD" Graphic Square Cards
                 item {
                     Text(
                         text = "FIND YOUR MOOD",
@@ -2456,7 +2456,7 @@ fun YouTubeMusicHubScreen(
                     )
                 }
                 item {
-                    val rechordMoods = remember {
+                    val BounzeMoods = remember {
                         listOf(
                             Quad("ENERGY", Icons.Rounded.Bolt, "upbeat pop dance energy hits", Color(0xFFCCFF00)),
                             Quad("RELAX", Icons.Rounded.Spa, "chill acoustic relax lo-fi music", Color(0xFF7CD4FF)),
@@ -2467,7 +2467,7 @@ fun YouTubeMusicHubScreen(
                         )
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(rechordMoods, key = { _, m -> "mood_sq_${m.first}" }) { _, mood ->
+                        itemsIndexed(BounzeMoods, key = { _, m -> "mood_sq_${m.first}" }) { _, mood ->
                             val isDarkTile = mood.fourth == Color(0xFF2563EB)
                             val fg = if (isDarkTile) Color.White else Color(0xFF111111)
                             Box(
@@ -2829,7 +2829,7 @@ fun YouTubeMusicHubScreen(
         }
     }
 
-        // Inline Full-Screen Artist & Album Detail Views (keeps Persistent Floating Mini-Player & ReChord Dock 100% live!)
+        // Inline Full-Screen Artist & Album Detail Views (keeps Persistent Floating Mini-Player & Bounze Dock 100% live!)
         activeHubArtist?.let { art ->
             androidx.activity.compose.BackHandler(enabled = activeHubAlbum == null) {
                 activeHubArtist = null

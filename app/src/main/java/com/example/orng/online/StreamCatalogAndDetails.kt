@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.example.orng.online
 
+import androidx.compose.runtime.produceState
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -758,8 +760,13 @@ object YouTubeCatalogService {
         val cleanArtist = track.artist.split("\u00B7", "\u2022", ",", "feat.", "ft.").firstOrNull()?.trim()
             .orEmpty().ifBlank { track.artist }
         val hits = searchArtists(cleanArtist)
-        hits.firstOrNull { it.name.equals(cleanArtist, ignoreCase = true) }
-            ?: hits.firstOrNull()
+        BounzeArtistClickLock.pickStrictArtistCandidate(
+            requestedName = cleanArtist,
+            preferredBrowseId = null,
+            candidates = hits,
+            idSelector = { it.browseId },
+            nameSelector = { it.name }
+        )
             ?: YtArtistItem(
                 browseId = "search_artist_${cleanArtist.lowercase(Locale.US).hashCode()}",
                 name = cleanArtist,
@@ -4192,20 +4199,36 @@ fun StreamArtistDetailScreen(
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    text = resolvedArtist.name,
-                                    style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = if (artistIsTablet) 44.sp else 36.sp,
-                                        lineHeight = if (artistIsTablet) 46.sp else 38.sp,
-                                        letterSpacing = (-0.5).sp
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
+                                val officialArtistLogoUrl by produceState<String?>(initialValue = null, key1 = resolvedArtist.name) {
+                                    value = runCatching {
+                                        BounzeArtistLogoAndDossierEngine.resolveArtistBranding(resolvedArtist.name).officialLogoUrl
+                                    }.getOrNull()
+                                }
+                                if (!officialArtistLogoUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = officialArtistLogoUrl,
+                                        contentDescription = resolvedArtist.name,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.76f)
+                                            .height(68.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = resolvedArtist.name,
+                                        style = MaterialTheme.typography.headlineLarge.copy(
+                                            fontFamily = tokens.displayFont,
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = if (artistIsTablet) 44.sp else 36.sp,
+                                            lineHeight = if (artistIsTablet) 46.sp else 38.sp,
+                                            letterSpacing = (-0.5).sp
+                                        ),
+                                        color = Color.White,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                }
                                 if (visualIdentity.signatureUrl.isNotBlank()) {
                                     AsyncImage(
                                         model = visualIdentity.signatureUrl,

@@ -2244,10 +2244,10 @@ private fun RetroMuseRootApp(
                             AnimatedContent(
                                 targetState = selectedTab == 1,
                                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                                label = "local_vs_rechord_hub_dock"
+                                label = "local_vs_Bounze_hub_dock"
                             ) { inHubMode ->
                                 if (inHubMode) {
-                                    ReChordHubFloatingDock(
+                                    BounzeHubFloatingDock(
                                         activeHubTab = hubPrimaryTab,
                                         onSelectHubTab = { tab ->
                                             playClickFeedback()
@@ -3721,7 +3721,7 @@ private fun RetroMuseCapsuleDock(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ReChordHubFloatingDock(
+private fun BounzeHubFloatingDock(
     activeHubTab: String,
     onSelectHubTab: (String) -> Unit,
     onOpenCommandPalette: () -> Unit = {}
@@ -3747,7 +3747,7 @@ private fun ReChordHubFloatingDock(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Floating ReChord / Apple Music Capsule Pill: Home | Explore | Library
+        // Floating Bounze / Apple Music Capsule Pill: Home | Explore | Library
         Box(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -3811,7 +3811,7 @@ private fun ReChordHubFloatingDock(
                                     onOpenCommandPalette()
                                 }
                             )
-                            .testTag("rechord_dock_${tabId.lowercase(Locale.US)}"),
+                            .testTag("Bounze_dock_${tabId.lowercase(Locale.US)}"),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3840,7 +3840,7 @@ private fun ReChordHubFloatingDock(
             }
         }
 
-        // Detached Circular Search Button on the Right (Signature Apple Music / ReChord Neo-Brutal Form!)
+        // Detached Circular Search Button on the Right (Signature Apple Music / Bounze Neo-Brutal Form!)
         Box(modifier = Modifier.padding(end = shadowDp, bottom = shadowDp)) {
             Box(
                 modifier = Modifier
@@ -3864,7 +3864,7 @@ private fun ReChordHubFloatingDock(
                             onOpenCommandPalette()
                         }
                     )
-                    .testTag("rechord_dock_hub_search"),
+                    .testTag("Bounze_dock_hub_search"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

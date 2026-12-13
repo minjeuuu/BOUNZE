@@ -1,5 +1,7 @@
 package com.example.bounze.core.integration
 
+import com.example.orng.online.BounzeArtistClickLock
+
 import com.example.bounze.ui.stages.RechordStageLayout
 import com.example.bounze.ui.stages.VinylPressingFinish
 
@@ -30,4 +32,6 @@ object BounzeMasterIntegration {
     fun availableRechordStages(): List<RechordStageLayout> = RechordStageLayout.values().toList()
 
     fun availableVinylPressings(): List<VinylPressingFinish> = VinylPressingFinish.values().toList()
+
+    fun isExactArtistNameMatch(a: String, b: String): Boolean = BounzeArtistClickLock.isExactArtistNameMatch(a, b)
 }
