@@ -167,7 +167,7 @@ object BounzeNativeGoogleAccountPicker {
             } else {
                 val token = result.accessToken
                 if (!token.isNullOrBlank()) {
-                    NativeYouTubeAuthOutcome.Granted(token, result.grantedScopes)
+                    NativeYouTubeAuthOutcome.Granted(token, result.grantedScopes.orEmpty())
                 } else {
                     NativeYouTubeAuthOutcome.Failed("Google returned an empty YouTube access token")
                 }
@@ -186,7 +186,7 @@ object BounzeNativeGoogleAccountPicker {
                 .getAuthorizationResultFromIntent(resultData)
             val token = authResult.accessToken
             if (!token.isNullOrBlank()) {
-                NativeYouTubeAuthOutcome.Granted(token, authResult.grantedScopes)
+                NativeYouTubeAuthOutcome.Granted(token, authResult.grantedScopes.orEmpty())
             } else {
                 NativeYouTubeAuthOutcome.Failed("YouTube permission was not granted")
             }
