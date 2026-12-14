@@ -603,7 +603,7 @@ object BounzePiecewiseVocalAligner {
                     break
                 }
             }
-            if (actualBuckets < 400) return@try null
+            if (actualBuckets < 400) return null
 
             val rawVocal = FloatArray(actualBuckets)
             var peakVocal = 1e-5f
