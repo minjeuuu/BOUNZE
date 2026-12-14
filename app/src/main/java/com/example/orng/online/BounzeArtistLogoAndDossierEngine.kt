@@ -161,7 +161,8 @@ object BounzeArtistLogoAndDossierEngine {
                         val p154 = extractWikidataStringClaim(claims, "P154")
                         if (!p154.isNullOrBlank()) {
                             val resolved = resolveWikimediaCommonsFileUrl(p154)
-                            if (resolved != null && isTransparentAssetUrl(resolved)) {
+                            val badEntityLogo = resolved?.lowercase()?.let { u -> u.contains("neuchatel") || u.contains("neuch%c3%a2tel") || u.contains("university") || u.contains("college") } == true
+                            if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
                                 logoUrl = resolved
                                 logoSource = "Wikidata"
                             }

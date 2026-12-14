@@ -834,9 +834,16 @@ object BounzeRichMetadataAndArtEngine {
             val tLow = t.lowercase(Locale.US)
             val nameOk = tLow.contains(clean.lowercase(Locale.US)) ||
                 (normArtistTokens.isNotEmpty() && normArtistTokens.all { tLow.contains(it) })
-            val musicHint = snip.contains("singer") || snip.contains("band") || snip.contains("group") ||
-                snip.contains("rapper") || snip.contains("musician") || snip.contains("album") ||
-                snip.contains("song") || tLow.equals(clean.lowercase(Locale.US))
+            val nonMusicReject = snip.contains("university") || snip.contains("neuchâtel") || snip.contains("neuchatel") ||
+                snip.contains("college") || snip.contains("municipality") || snip.contains("corporation") ||
+                snip.contains("software") || snip.contains("airline") || snip.contains("football") ||
+                tLow.contains("university") || tLow.contains("neuchâtel") || tLow.contains("neuchatel")
+            val musicHint = !nonMusicReject && (
+                snip.contains("singer") || snip.contains("band") || snip.contains("boy band") ||
+                    snip.contains("girl group") || snip.contains("group") || snip.contains("rapper") ||
+                    snip.contains("musician") || snip.contains("album") || snip.contains("song") ||
+                    snip.contains("idol") || snip.contains("produce") || snip.contains("c-pop") || snip.contains("k-pop")
+                )
             if (nameOk && musicHint) {
                 pageTitle = t
                 break
@@ -1054,34 +1061,78 @@ object BounzeRichMetadataAndArtEngine {
 
     private fun fetchAlbumEditorialNotes(artistName: String, albumTitle: String): Pair<String, String> {
         if (albumTitle.isBlank()) return "" to ""
-        // 1. TheAudioDB Album Editorial Description
+
+        fun cleanOfficialNote(raw: String): String {
+            var t = raw
+                .replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""</p>""", RegexOption.IGNORE_CASE), "\n\n")
+                .replace(Regex("""<[^>]+>"""), " ")
+                .replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&nbsp;", " ")
+                .replace(Regex("""\[\d+]"""), "")
+                .replace(Regex("""\[citation needed]""", RegexOption.IGNORE_CASE), "")
+                .replace(
+                    Regex("""(?is)(?:retrieved\s+from|from\s+wikipedia,?\s+the\s+free\s+encyclopedia|description\s+provided\s+by\s+wikipedia|source\s*:\s*wikipedia|provided\s+to\s+youtube\s+by|auto-generated\s+by\s+youtube|read\s+more\s+on\s+last\.fm).*$"""),
+                    ""
+                )
+                .replace(Regex("""[ \t]{2,}"""), " ")
+                .replace(Regex("""\n{3,}"""), "\n\n")
+                .trim()
+            t = sanitizeEditorialText(t)
+            return if (t.length >= 32) t else ""
+        }
+
+        // 1. Official Apple Music Editorial Notes (via iTunes album lookup -> Apple Music page)
+        runCatching {
+            val term = enc("$artistName $albumTitle".trim())
+            val itunes = httpGetJson("https://itunes.apple.com/search?term=$term&entity=album&limit=4", 2800)
+            val results = itunes?.optJSONArray("results")
+            if (results != null) {
+                val targetAlb = albumTitle.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                val targetArt = artistName.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                var bestUrl = ""
+                for (i in 0 until results.length()) {
+                    val r = results.optJSONObject(i) ?: continue
+                    val colName = r.optString("collectionName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                    val artName = r.optString("artistName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                    val viewUrl = r.optString("collectionViewUrl").trim()
+                    if (viewUrl.startsWith("http") &&
+                        (colName.contains(targetAlb) || targetAlb.contains(colName)) &&
+                        (targetArt.isBlank() || artName.contains(targetArt) || targetArt.contains(artName))
+                    ) {
+                        bestUrl = viewUrl
+                        break
+                    }
+                }
+                if (bestUrl.isNotBlank()) {
+                    val html = httpGetText(bestUrl, 3600, customUa = BROWSER_UA).orEmpty()
+                    val stdMatch = Regex("\"editorialNotes\"\\s*:\\s*\\{[^}]{0,3500}?\"standard\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)+)\"").find(html)
+                    val shortMatch = Regex("\"editorialNotes\"\\s*:\\s*\\{[^}]{0,3500}?\"short\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)+)\"").find(html)
+                    val rawJsonStr = (stdMatch ?: shortMatch)?.groupValues?.getOrNull(1).orEmpty()
+                    if (rawJsonStr.isNotBlank()) {
+                        val decoded = runCatching {
+                            org.json.JSONObject("{\"v\":\"$rawJsonStr\"}").optString("v")
+                        }.getOrDefault(rawJsonStr)
+                        val cleanAm = cleanOfficialNote(decoded)
+                        if (cleanAm.length >= 35) return cleanAm to "Apple Music"
+                    }
+                }
+            }
+        }
+
+        // 2. Official TheAudioDB Album Editorial Description
         val adbJson = httpGetJson(
             "https://www.theaudiodb.com/api/v1/json/2/searchalbum.php?s=${enc(artistName)}&a=${enc(albumTitle)}",
             2800
         )
         val adbDesc = adbJson?.optJSONArray("album")?.optJSONObject(0)
             ?.optString("strDescriptionEN").orEmpty()
-        val cleanAdb = sanitizeEditorialText(adbDesc)
-        if (cleanAdb.length >= 45) return cleanAdb to "TheAudioDB Editorial"
+        val cleanAdb = cleanOfficialNote(adbDesc)
+        if (cleanAdb.length >= 45) return cleanAdb to "Official Notes"
 
-        // 2. Wikipedia REST API Album Summary (tries "<Album> (album)" then "<Album>")
-        val candidates = listOf(
-            "${albumTitle.trim()} (album)",
-            "${albumTitle.trim()} (EP)",
-            albumTitle.trim()
-        )
-        for (cand in candidates) {
-            val slug = enc(cand.replace(" ", "_"))
-            val wiki = httpGetJson("https://en.wikipedia.org/api/rest_v1/page/summary/$slug", 2600) ?: continue
-            val extract = sanitizeEditorialText(wiki.optString("extract"))
-            val lower = extract.lowercase(Locale.US)
-            val looksMusic = lower.contains("album") || lower.contains("ep") || lower.contains("single") ||
-                lower.contains("record") || lower.contains("song") ||
-                (artistName.length >= 3 && lower.contains(artistName.lowercase(Locale.US)))
-            if (extract.length >= 50 && looksMusic) {
-                return extract to "Wikipedia Editorial"
-            }
-        }
         return "" to ""
     }
 
@@ -1436,4 +1487,29 @@ object BounzeRichMetadataAndArtEngine {
         val txt = httpGetText(urlStr, timeoutMs) ?: return null
         return runCatching { JSONObject(txt) }.getOrNull()
     }
+
+    suspend fun fetchSharpAlbumCoverUrl(artistName: String, albumTitle: String): String = withContext(Dispatchers.IO) {
+        if (albumTitle.isBlank()) return@withContext ""
+        val term = enc("$artistName $albumTitle".trim())
+        val itunes = httpGetJson("https://itunes.apple.com/search?term=$term&entity=album&limit=5", 2800)
+            ?: return@withContext ""
+        val results = itunes.optJSONArray("results") ?: return@withContext ""
+        val targetAlb = albumTitle.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+        val targetArt = artistName.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+        var fallbackArt = ""
+        for (i in 0 until results.length()) {
+            val r = results.optJSONObject(i) ?: continue
+            val col = r.optString("collectionName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+            val art = r.optString("artistName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+            val raw100 = r.optString("artworkUrl100").trim()
+            if (!raw100.startsWith("http")) continue
+            val hd = raw100.replace(Regex("""/\d+x\d+[^/]*$"""), "/1400x1400bb.jpg")
+            if (fallbackArt.isBlank()) fallbackArt = hd
+            val titleMatch = targetAlb.isNotBlank() && (col.contains(targetAlb) || targetAlb.contains(col))
+            val artistMatch = targetArt.isBlank() || art.contains(targetArt) || targetArt.contains(art)
+            if (titleMatch && artistMatch) return@withContext hd
+        }
+        fallbackArt
+    }
+
 }

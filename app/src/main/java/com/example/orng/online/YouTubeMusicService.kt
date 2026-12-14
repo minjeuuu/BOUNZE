@@ -1693,6 +1693,15 @@ object YouTubeMusicService {
                 jobs.forEach { it.cancel() }
                 firstVerified
             }
+        }
+
+        if (resolved == null && fallbackAudioCandidate.get() == null && !requireVideo) {
+            val recovered = resolveBlockedVideoFallback(videoId)
+            if (recovered != null) {
+                resolvedCache[videoId] = System.currentTimeMillis() to recovered
+                registerStreamsInUaRegistry(recovered)
+                return@withContext recovered
+            }
         } ?: fallbackAudioCandidate.get() ?: return@withContext null
 
         val (cTitle, cArtist) = cleanTrackMetadata(resolved.title, resolved.artist)
@@ -1709,6 +1718,73 @@ object YouTubeMusicService {
         }
         finalStreams
     }
+
+    private suspend fun resolveBlockedVideoFallback(blockedVideoId: String): YtResolvedStreams? {
+        val remembered = BounzeMultiSourceMediaBridge.getRememberedPlaybackItem(blockedVideoId)
+        var title = remembered?.title.orEmpty().trim()
+        var artist = remembered?.artist.orEmpty().trim()
+        val album = remembered?.album.orEmpty().trim()
+        val durSec = remembered?.durationSec ?: 0L
+        val thumb = remembered?.thumbnailUrl.orEmpty()
+
+        // If track metadata wasn't cached yet, fetch title + author quickly via YouTube oEmbed
+        if (title.isBlank()) {
+            val oembed = runCatching {
+                val req = okhttp3.Request.Builder()
+                    .url("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$blockedVideoId&format=json")
+                    .header("User-Agent", "Mozilla/5.0 (Android 14; Mobile) AppleWebKit/537.36")
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) resp.body?.string() else null
+                }
+            }.getOrNull()
+            if (!oembed.isNullOrBlank()) {
+                runCatching {
+                    val obj = JSONObject(oembed)
+                    title = obj.optString("title").trim()
+                    artist = obj.optString("author_name").replace(" - Topic", "", ignoreCase = true).trim()
+                }
+            }
+        }
+        if (title.isBlank()) return null
+
+        // 1. Try Multi-Source Audio Resolver (NetEase / QQ / iTunes / alternate lossless mirrors - essential for UNINE, NINE PERCENT, R1SE)
+        val multiHit = runCatching {
+            resolveMultiSourceAudioByMetadata(
+                videoId = blockedVideoId,
+                title = title,
+                artist = artist,
+                album = album,
+                durationSec = durSec,
+                thumbnailUrl = thumb
+            )
+        }.getOrNull()
+        if (multiHit != null && !multiHit.audioStreamUrl.isNullOrBlank()) {
+            return multiHit
+        }
+
+        // 2. Search YouTube for an alternate unblocked upload of the same song
+        val cleanSearch = listOf(title, artist.replace(" - Topic", "", ignoreCase = true))
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        val altCandidates = runCatching {
+            searchMusic("$cleanSearch audio", videosOnly = false)
+        }.getOrDefault(emptyList())
+            .filter { it.videoId.isNotBlank() && it.videoId != blockedVideoId && !it.videoId.startsWith("search_") }
+            .take(3)
+
+        for (alt in altCandidates) {
+            for (profile in playerProfiles.take(3)) {
+                val parsed = runCatching { resolveViaInnerTubeProfileAsync(alt.videoId, profile) }.getOrNull()
+                val aUrl = parsed?.audioStreamUrl
+                if (parsed != null && !aUrl.isNullOrBlank() && quickVerifyStreamUrlAsync(aUrl, profile.userAgent)) {
+                    return parsed.copy(videoId = blockedVideoId)
+                }
+            }
+        }
+        return null
+    }
+
 
     private suspend fun quickVerifyStreamUrlAsync(url: String, userAgent: String): Boolean = runCatching {
         if (!url.startsWith("http")) return false

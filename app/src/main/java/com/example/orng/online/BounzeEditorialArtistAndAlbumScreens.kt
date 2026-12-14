@@ -1,4 +1,17 @@
 package com.example.orng.online
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -88,6 +101,258 @@ private val BounzeSky = Color(0xFF7CD4FF)
 private val BounzePink = Color(0xFFFF9DE2)
 private val BounzeInkDark = Color(0xFF111114)
 
+
+private object BounzeTransparentLogoProcessor {
+
+    private val bmpCache = ConcurrentHashMap<String, ImageBitmap>()
+    private val rejectedCache = ConcurrentHashMap<String, Boolean>()
+
+    suspend fun loadTransparentWordmark(rawUrl: String, forceWhiteInk: Boolean): ImageBitmap? = withContext(Dispatchers.IO) {
+        val clean = ensureUncroppedLogoUrl(rawUrl)
+        if (!clean.startsWith("http")) return@withContext null
+        val cacheKey = "$clean|$forceWhiteInk"
+        bmpCache[cacheKey]?.let { return@withContext it }
+        if (rejectedCache.containsKey(cacheKey)) return@withContext null
+
+        val processed = runCatching {
+            var conn: HttpURLConnection? = null
+            val rawBmp = try {
+                conn = (URL(clean).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 6500
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) AppleWebKit/537.36")
+                }
+                if (conn.responseCode !in 200..299) null
+                else {
+                    val opts = BitmapFactory.Options().apply {
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    conn.inputStream.use { BitmapFactory.decodeStream(it, null, opts) }
+                }
+            } finally {
+                conn?.disconnect()
+            } ?: return@runCatching null
+
+            try {
+                processLogoBitmap(rawBmp, forceWhiteInk)
+            } finally {
+                rawBmp.recycle()
+            }
+        }.getOrNull()
+
+        if (processed != null) {
+            if (bmpCache.size > 48) bmpCache.clear()
+            val img = processed.asImageBitmap()
+            bmpCache[cacheKey] = img
+            img
+        } else {
+            if (rejectedCache.size > 96) rejectedCache.clear()
+            rejectedCache[cacheKey] = true
+            null
+        }
+    }
+
+    private fun processLogoBitmap(src: Bitmap, forceWhiteInk: Boolean): Bitmap? {
+        val sw = src.width
+        val sh = src.height
+        if (sw < 16 || sh < 16) return null
+
+        val maxDim = 1024
+        val working = if (sw > maxDim || sh > maxDim) {
+            val scale = maxDim.toFloat() / max(sw, sh).toFloat()
+            Bitmap.createScaledBitmap(src, (sw * scale).toInt().coerceAtLeast(16), (sh * scale).toInt().coerceAtLeast(16), true)
+        } else {
+            src.copy(Bitmap.Config.ARGB_8888, true)
+        }
+
+        val w = working.width
+        val h = working.height
+        val px = IntArray(w * h)
+        working.getPixels(px, 0, w, 0, 0, w, h)
+
+        var borderTotal = 0
+        var borderTransparent = 0
+        var sumR = 0L; var sumG = 0L; var sumB = 0L; var opaqueBorderCount = 0
+
+        fun sampleBorder(x: Int, y: Int) {
+            borderTotal++
+            val c = px[y * w + x]
+            val a = (c ushr 24) and 0xFF
+            if (a < 28) {
+                borderTransparent++
+            } else {
+                sumR += (c ushr 16) and 0xFF
+                sumG += (c ushr 8) and 0xFF
+                sumB += c and 0xFF
+                opaqueBorderCount++
+            }
+        }
+        val stepX = max(1, w / 48)
+        val stepY = max(1, h / 48)
+        var bx = 0
+        while (bx < w) {
+            sampleBorder(bx, 0)
+            sampleBorder(bx, h - 1)
+            bx += stepX
+        }
+        var by = 0
+        while (by < h) {
+            sampleBorder(0, by)
+            sampleBorder(w - 1, by)
+            by += stepY
+        }
+
+        val alreadyTransparent = borderTransparent.toFloat() / max(1, borderTotal) >= 0.22f
+        var keyedOffWhiteMatte = false
+
+        if (!alreadyTransparent) {
+            if (opaqueBorderCount == 0) {
+                working.recycle()
+                return null
+            }
+            val bgR = (sumR / opaqueBorderCount).toInt()
+            val bgG = (sumG / opaqueBorderCount).toInt()
+            val bgB = (sumB / opaqueBorderCount).toInt()
+
+            var uniformCount = 0
+            fun checkUniform(x: Int, y: Int) {
+                val c = px[y * w + x]
+                val dr = ((c ushr 16) and 0xFF) - bgR
+                val dg = ((c ushr 8) and 0xFF) - bgG
+                val db = (c and 0xFF) - bgB
+                if (dr * dr + dg * dg + db * db <= 38 * 38) uniformCount++
+            }
+            bx = 0
+            while (bx < w) {
+                checkUniform(bx, 0); checkUniform(bx, h - 1); bx += stepX
+            }
+            by = 0
+            while (by < h) {
+                checkUniform(0, by); checkUniform(w - 1, by); by += stepY
+            }
+            val uniformRatio = uniformCount.toFloat() / max(1, borderTotal)
+            if (uniformRatio < 0.72f) {
+                working.recycle()
+                return null
+            }
+
+            keyedOffWhiteMatte = (bgR + bgG + bgB) / 3 >= 175
+
+            val visited = BooleanArray(w * h)
+            val queue = IntArray(w * h)
+            var qHead = 0
+            var qTail = 0
+            val hardDistSq = 36 * 36
+            val softDistSq = 74 * 74
+
+            fun colorDistSq(c: Int): Int {
+                val dr = ((c ushr 16) and 0xFF) - bgR
+                val dg = ((c ushr 8) and 0xFF) - bgG
+                val db = (c and 0xFF) - bgB
+                return dr * dr + dg * dg + db * db
+            }
+
+            fun trySeed(x: Int, y: Int) {
+                val idx = y * w + x
+                if (visited[idx]) return
+                if (colorDistSq(px[idx]) <= softDistSq) {
+                    visited[idx] = true
+                    queue[qTail++] = idx
+                }
+            }
+
+            for (x in 0 until w) {
+                trySeed(x, 0)
+                trySeed(x, h - 1)
+            }
+            for (y in 0 until h) {
+                trySeed(0, y)
+                trySeed(w - 1, y)
+            }
+
+            while (qHead < qTail) {
+                val cur = queue[qHead++]
+                val distSq = colorDistSq(px[cur])
+                if (distSq <= hardDistSq) {
+                    px[cur] = 0x00000000
+                    val cx = cur % w
+                    val cy = cur / w
+                    if (cx > 0) trySeed(cx - 1, cy)
+                    if (cx + 1 < w) trySeed(cx + 1, cy)
+                    if (cy > 0) trySeed(cx, cy - 1)
+                    if (cy + 1 < h) trySeed(cx, cy + 1)
+                } else {
+                    val dist = sqrt(distSq.toFloat())
+                    val alphaFrac = ((dist - 36f) / (74f - 36f)).coerceIn(0f, 1f)
+                    val newA = (alphaFrac * 255f).toInt().coerceIn(0, 255)
+                    px[cur] = (newA shl 24) or (px[cur] and 0x00FFFFFF)
+                }
+            }
+
+            val tightHoleDistSq = 24 * 24
+            for (i in px.indices) {
+                val a = (px[i] ushr 24) and 0xFF
+                if (a > 0 && colorDistSq(px[i]) <= tightHoleDistSq) {
+                    px[i] = 0x00000000
+                }
+            }
+        }
+
+        var minX = w; var minY = h; var maxX = -1; var maxY = -1
+        var fgLumSum = 0.0; var fgCount = 0L
+        var fgSatSum = 0.0
+        for (y in 0 until h) {
+            val rowOff = y * w
+            for (x in 0 until w) {
+                val c = px[rowOff + x]
+                val a = (c ushr 24) and 0xFF
+                if (a >= 24) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                    val r = (c ushr 16) and 0xFF
+                    val g = (c ushr 8) and 0xFF
+                    val b = c and 0xFF
+                    fgLumSum += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                    val maxC = max(r, max(g, b))
+                    val minC = min(r, min(g, b))
+                    fgSatSum += (maxC - minC) / 255.0
+                    fgCount++
+                }
+            }
+        }
+        if (maxX <= minX || maxY <= minY || fgCount < 60L) {
+            working.recycle()
+            return null
+        }
+
+        val avgLum = (fgLumSum / fgCount).toFloat()
+        val avgSat = (fgSatSum / fgCount).toFloat()
+        val shouldInvertToWhite = forceWhiteInk || (avgLum < 0.36f && avgSat < 0.22f) || (keyedOffWhiteMatte && avgLum < 0.52f && avgSat < 0.20f)
+        if (shouldInvertToWhite) {
+            for (i in px.indices) {
+                val a = (px[i] ushr 24) and 0xFF
+                if (a > 0) {
+                    px[i] = (a shl 24) or 0x00FFFFFF
+                }
+            }
+        }
+
+        working.setPixels(px, 0, w, 0, 0, w, h)
+
+        val pad = 6
+        val cropX = (minX - pad).coerceAtLeast(0)
+        val cropY = (minY - pad).coerceAtLeast(0)
+        val cropW = (maxX - minX + 1 + pad * 2).coerceAtMost(w - cropX)
+        val cropH = (maxY - minY + 1 + pad * 2).coerceAtMost(h - cropY)
+        val trimmed = Bitmap.createBitmap(working, cropX, cropY, cropW, cropH)
+        working.recycle()
+        trimmed
+    }
+}
+
 private fun ensureUncroppedLogoUrl(raw: String): String {
     val clean = raw.trim().replace("http://", "https://")
     if (clean.isBlank()) return ""
@@ -126,28 +391,32 @@ private fun BounzeUncroppedWordmark(
     isTablet: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val tokens = LocalOrngTokens.current
     val safeUrl = remember(logoUrl) { ensureUncroppedLogoUrl(logoUrl) }
-    if (safeUrl.isNotBlank()) {
-        // 4-sided unclipped safe zone with ContentScale.Fit so tall flourishes & wide curves never clip
+    val processedLogo by produceState<ImageBitmap?>(initialValue = null, key1 = safeUrl, key2 = isWikimediaTint) {
+        value = if (safeUrl.isNotBlank()) {
+            BounzeTransparentLogoProcessor.loadTransparentWordmark(safeUrl, forceWhiteInk = isWikimediaTint)
+        } else null
+    }
+
+    if (processedLogo != null) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 14.dp)
         ) {
-            AsyncImage(
-                model = safeUrl,
+            Image(
+                bitmap = processedLogo!!,
                 contentDescription = artistName,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
-                colorFilter = if (isWikimediaTint) ColorFilter.tint(Color.White) else null,
                 modifier = Modifier
-                    .fillMaxWidth(if (isTablet) 0.56f else 0.84f)
+                    .fillMaxWidth(if (isTablet) 0.56f else 0.82f)
                     .heightIn(min = 54.dp, max = if (isTablet) 114.dp else 94.dp)
             )
         }
     } else {
-        val tokens = LocalOrngTokens.current
         Text(
             text = artistName,
             color = Color.White,
@@ -581,7 +850,7 @@ fun BounzePerfectedArtistProfileScreen(
             )
         }
         val related = data?.relatedArtists.orEmpty()
-        val bioText = data?.description.orEmpty().trim()
+        val bioText = data?.description.orEmpty().replace(Regex("""(?is)(?:retrieved\s+from|from\s+wikipedia,?\s+the\s+free\s+encyclopedia|description\s+provided\s+by\s+wikipedia).*$"""), "").trim()
 
         val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
         val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
@@ -1431,8 +1700,14 @@ fun BounzePerfectedAlbumDetailScreen(
     }
 
     val resolvedAlbum = details?.album ?: album
-    val albumCover = remember(resolvedAlbum.thumbnailUrl) {
-        YouTubeCatalogService.upgradeArtworkUrl(resolvedAlbum.thumbnailUrl, 1000)
+    val sharpItunesCover by produceState(initialValue = "", key1 = resolvedAlbum.artist, key2 = resolvedAlbum.title) {
+        value = runCatching {
+            BounzeRichMetadataAndArtEngine.fetchSharpAlbumCoverUrl(resolvedAlbum.artist, resolvedAlbum.title)
+        }.getOrDefault("")
+    }
+    val albumCover = remember(resolvedAlbum.thumbnailUrl, sharpItunesCover) {
+        val baseHd = YouTubeCatalogService.upgradeArtworkUrl(resolvedAlbum.thumbnailUrl, 1400)
+        if (sharpItunesCover.startsWith("http")) sharpItunesCover else baseHd
     }
 
     OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -1466,7 +1741,21 @@ fun BounzePerfectedAlbumDetailScreen(
             )
         }
         val videos = remember(classifiedVideos) { classifiedVideos.map { it.item } }
-        val editorialNotes = details?.description.orEmpty().ifBlank { "" }.trim()
+        val editorialNotes = remember(richExtras.editorialNote, details?.description) {
+            fun stripWikiCrud(raw: String): String {
+                val cleaned = raw
+                    .replace(
+                        Regex("""(?is)(?:retrieved\s+from|from\s+wikipedia,?\s+the\s+free\s+encyclopedia|description\s+provided\s+by\s+wikipedia|source\s*:\s*wikipedia|provided\s+to\s+youtube\s+by|auto-generated\s+by\s+youtube).*$"""),
+                        ""
+                    )
+                    .replace(Regex("""\[\d+]"""), "")
+                    .replace(Regex("""\s{2,}"""), " ")
+                    .trim()
+                return if (cleaned.length >= 35) cleaned else ""
+            }
+            val official = stripWikiCrud(richExtras.editorialNote)
+            if (official.isNotBlank()) official else stripWikiCrud(details?.description.orEmpty())
+        }
         val recordLabel = "".trim()
         val genreText = "".trim()
         val releaseYear = resolvedAlbum.year.ifBlank { "".take(4) }

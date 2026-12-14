@@ -443,29 +443,58 @@ object YouTubeCatalogService {
     fun upgradeArtworkUrl(rawUrl: String, targetSizePx: Int = 720, portraitFocus: Boolean = false): String {
         val trimmed = rawUrl.trim()
         if (trimmed.isBlank()) return ""
-        val clean = if (trimmed.startsWith("//")) "https:$trimmed" else trimmed
+        val clean = when {
+            trimmed.startsWith("//") -> "https:$trimmed"
+            trimmed.startsWith("http://") -> "https://${trimmed.removePrefix("http://")}"
+            else -> trimmed
+        }
+        val effectivePx = targetSizePx.coerceAtLeast(1080)
 
+        // 1. Google / YouTube Music / YouTube Channel art (upgrades every size token cleanly)
         if (clean.contains("googleusercontent.com", ignoreCase = true) ||
             clean.contains("ggpht.com", ignoreCase = true)
         ) {
             val suffix = if (portraitFocus) {
-                "=w$targetSizePx-h$targetSizePx-p-l95-rj"
+                "=w$effectivePx-h$effectivePx-p-l95-rj"
             } else {
-                "=w$targetSizePx-h$targetSizePx-l95-rj"
+                "=w$effectivePx-h$effectivePx-l95-rj"
             }
+            val eqIdx = clean.lastIndexOf('=')
+            val slashIdx = clean.lastIndexOf('/')
             return when {
                 googleSizeParamRegex.containsMatchIn(clean) ->
                     clean.replace(googleSizeParamRegex, suffix)
                 googleSquareParamRegex.containsMatchIn(clean) ->
-                    clean.replace(googleSquareParamRegex, "=s$targetSizePx-c-k-c0x00ffffff-no-rj")
-                else -> clean
+                    clean.replace(googleSquareParamRegex, "=s$effectivePx-c-k-c0x00ffffff-no-rj")
+                eqIdx > slashIdx && eqIdx > 0 ->
+                    clean.substring(0, eqIdx) + suffix
+                else -> clean + suffix
             }
         }
 
+        // 2. Apple Music / iTunes high-res square covers (never leave 60x60 or 100x100 blurry thumbnails)
+        if (clean.contains("mzstatic.com", ignoreCase = true)) {
+            val ext = if (clean.endsWith(".png", ignoreCase = true)) "png" else "jpg"
+            return clean.replace(Regex("""/\d+x\d+[^/]*$"""), "/${effectivePx}x${effectivePx}bb.$ext")
+        }
+
+        // 3. NetEase Cloud Music covers (strip tiny ?param=130y130)
+        if (clean.contains("music.126.net", ignoreCase = true)) {
+            val base = clean.substringBefore("?")
+            return "$base?param=${effectivePx}y${effectivePx}"
+        }
+
+        // 4. QQ Music covers (upgrade T002R150x150 / T002R300x300 -> T002R800x800)
+        if (clean.contains("y.gtimg.cn", ignoreCase = true) || clean.contains("y.qq.com", ignoreCase = true)) {
+            return clean.replace(Regex("""T002R\d+x\d+M000"""), "T002R800x800M000")
+        }
+
+        // 5. YouTube Video Thumbnails (upgrade blurry default/mqdefault/hqdefault -> sddefault)
         if (clean.contains("i.ytimg.com/vi/", ignoreCase = true)) {
             return when {
-                clean.contains("/default.jpg") -> clean.replace("/default.jpg", "/hqdefault.jpg")
-                clean.contains("/mqdefault.jpg") -> clean.replace("/mqdefault.jpg", "/hqdefault.jpg")
+                clean.contains("/default.jpg") -> clean.replace("/default.jpg", "/sddefault.jpg")
+                clean.contains("/mqdefault.jpg") -> clean.replace("/mqdefault.jpg", "/sddefault.jpg")
+                clean.contains("/hqdefault.jpg") -> clean.replace("/hqdefault.jpg", "/sddefault.jpg")
                 else -> clean
             }
         }
