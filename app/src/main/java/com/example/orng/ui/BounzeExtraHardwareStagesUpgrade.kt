@@ -53,7 +53,23 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-__COVER_ART_FN__
+@Composable
+private fun ExtraStageCoverArt(
+    model: Any?,
+    fallbackColor: Color,
+    modifier: Modifier = Modifier
+) {
+    if (model != null && model.toString().isNotBlank()) {
+        AsyncImage(
+            model = model,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else {
+        Box(modifier = modifier.background(fallbackColor))
+    }
+}
 
 private enum class VuMeterBacklight(val label: String, val dialTop: Color, val dialBot: Color, val scaleCol: Color, val needleCol: Color) {
     AMBER("WARM", Color(0xFF3E2D14), Color(0xFF1F160A), Color(0xFFFFE199), Color(0xFFFF5A36)),
