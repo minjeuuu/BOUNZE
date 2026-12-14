@@ -663,13 +663,6 @@ fun BounzePerfectedArtistProfileScreen(
                 subLabel = currentArtist.name,
                 modifier = Modifier.align(Alignment.Center)
             )
-            CatalogFloatingNowPlayingBar(
-                onDismissParentAndOpenPlayer = onOpenNowPlaying,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarBottom)
-                    .widthIn(max = 720.dp)
-            )
         }
         return
     }
@@ -1468,13 +1461,6 @@ fun BounzePerfectedArtistProfileScreen(
             }
         }
 
-        CatalogFloatingNowPlayingBar(
-            onDismissParentAndOpenPlayer = onOpenNowPlaying,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = navBarBottom)
-                .widthIn(max = 720.dp)
-        )
     }
 }
 
@@ -1578,13 +1564,6 @@ fun BounzePerfectedAlbumDetailScreen(
                 label = "LOADING ALBUM",
                 subLabel = album.title,
                 modifier = Modifier.align(Alignment.Center)
-            )
-            CatalogFloatingNowPlayingBar(
-                onDismissParentAndOpenPlayer = onOpenNowPlaying,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarBottom)
-                    .widthIn(max = 720.dp)
             )
         }
         return
@@ -1920,12 +1899,5 @@ fun BounzePerfectedAlbumDetailScreen(
             }
         }
 
-        CatalogFloatingNowPlayingBar(
-            onDismissParentAndOpenPlayer = onOpenNowPlaying,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = navBarBottom)
-                .widthIn(max = 720.dp)
-        )
     }
 }
