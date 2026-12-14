@@ -519,7 +519,7 @@ internal class OkHttpStreamDataSource(
         var lastErr: IOException? = null
         for (attempt in 0..3) {
             try {
-                val resp = httpClient.newCall(request).execute()
+                val resp = httpClient.newCall(BounzeStreamHeaderRegistry.enrichOkHttpRequest(request)).execute()
                 if (resp.code in 500..599 && attempt < 3) {
                     resp.close()
                     continue
@@ -1458,13 +1458,107 @@ object YouTubeMusicService {
         }
     }
 
+    suspend fun resolveMultiSourceAudioAsYtStreams(
+        item: YtMusicItem
+    ): YtResolvedStreams? = withContext(Dispatchers.IO) {
+        val resolved = BounzeMultiSourceMediaBridge.resolveVerifiedAudioForItem(
+            videoId = item.videoId,
+            title = item.title,
+            artist = item.artist,
+            albumTitle = item.album.takeIf { it.isNotBlank() },
+            expectedDurationSec = item.durationSec
+        ) ?: return@withContext null
+
+        val resolvedUa = resolved.headers["User-Agent"]
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_PLAYBACK_UA
+        BounzeStreamHeaderRegistry.register(
+            url = resolved.streamUrl,
+            headers = resolved.headers,
+            providerName = resolved.providerName
+        )
+        StreamUserAgentRegistry.register(resolved.streamUrl, resolvedUa)
+
+        YtResolvedStreams(
+            videoId = item.videoId.ifBlank { "ms_${resolved.streamUrl.hashCode()}" },
+            audioStreamUrl = resolved.streamUrl,
+            videoStreamUrl = null,
+            title = item.title.ifBlank { resolved.matchedTitle },
+            artist = item.artist.ifBlank { resolved.matchedArtist },
+            thumbnailUrl = item.thumbnailUrl,
+            durationSec = if (resolved.durationSec > 0L) resolved.durationSec else item.durationSec,
+            videoVariants = emptyList(),
+            userAgent = resolvedUa,
+            sourceClient = "BOUNZE_" + resolved.providerName.uppercase(java.util.Locale.US).replace(" ", "_"),
+            description = "Verified via " + resolved.providerName
+        )
+    }
+
+    suspend fun resolveMultiSourceAudioByMetadata(
+        videoId: String,
+        title: String,
+        artist: String,
+        album: String = "",
+        durationSec: Long = 0L,
+        thumbnailUrl: String = ""
+    ): YtResolvedStreams? = withContext(Dispatchers.IO) {
+        val resolved = BounzeMultiSourceMediaBridge.resolveVerifiedAudioForItem(
+            videoId = videoId,
+            title = title,
+            artist = artist,
+            albumTitle = album.takeIf { it.isNotBlank() },
+            expectedDurationSec = durationSec
+        ) ?: return@withContext null
+
+        val resolvedUa = resolved.headers["User-Agent"]
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_PLAYBACK_UA
+        BounzeStreamHeaderRegistry.register(
+            url = resolved.streamUrl,
+            headers = resolved.headers,
+            providerName = resolved.providerName
+        )
+        StreamUserAgentRegistry.register(resolved.streamUrl, resolvedUa)
+
+        val streams = YtResolvedStreams(
+            videoId = videoId.ifBlank { "search_ms_${resolved.streamUrl.hashCode()}" },
+            audioStreamUrl = resolved.streamUrl,
+            videoStreamUrl = null,
+            title = title.ifBlank { resolved.matchedTitle },
+            artist = artist.ifBlank { resolved.matchedArtist },
+            thumbnailUrl = thumbnailUrl,
+            durationSec = if (resolved.durationSec > 0L) resolved.durationSec else durationSec,
+            videoVariants = emptyList(),
+            userAgent = resolvedUa,
+            sourceClient = "BOUNZE_" + resolved.providerName.uppercase(java.util.Locale.US).replace(" ", "_"),
+            description = "Verified via " + resolved.providerName
+        )
+        registerStreamsInUaRegistry(streams)
+        streams
+    }
+
     suspend fun resolveStreams(
         videoId: String,
         forceRefresh: Boolean = false,
         excludeClients: Set<String> = emptySet(),
         requireVideo: Boolean = false
     ): YtResolvedStreams? = withContext(Dispatchers.IO) {
-        if (videoId.isBlank() || videoId.startsWith("search_")) return@withContext null
+        if (videoId.isBlank() || videoId.startsWith("search_")) {
+            if (!requireVideo && videoId.isNotBlank()) {
+                val pending = BounzeMultiSourceMediaBridge.getRememberedPlaybackItem(videoId)
+                if (pending != null) {
+                    return@withContext resolveMultiSourceAudioByMetadata(
+                        videoId = pending.videoId,
+                        title = pending.title,
+                        artist = pending.artist,
+                        album = pending.album,
+                        durationSec = pending.durationSec,
+                        thumbnailUrl = pending.thumbnailUrl
+                    )
+                }
+            }
+            return@withContext null
+        }
 
         if (!forceRefresh && excludeClients.isEmpty()) {
             resolvedCache[videoId]?.let { (ts, cached) ->

@@ -2388,6 +2388,14 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 ytCleanArtist
             )
             val cleanedItem = item.copy(title = cleanTitle, artist = cleanArtist)
+            com.example.orng.online.BounzeMultiSourceMediaBridge.rememberPlaybackItem(
+                videoId = cleanedItem.videoId.ifBlank { "search_ms_${(cleanArtist + "|" + cleanTitle).hashCode()}" },
+                title = cleanTitle,
+                artist = cleanArtist,
+                album = item.album,
+                durationSec = item.durationSec,
+                thumbnailUrl = item.thumbnailUrl
+            )
 
             val prevSession = _nativeStreamSession.value
             val updatedRecent = (listOf(cleanedItem) + prevSession.recentStreams.filterNot { it.videoId == cleanedItem.videoId }).take(24)
@@ -2542,42 +2550,106 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         val cVer = listOf(c.title, c.album).filter { it.isNotBlank() }.joinToString(" ")
                         com.example.orng.online.TrackVersionGuard.isVersionCompatible(versionSpec, cVer)
                     }
-                    val pool = compatible.ifEmpty { sameArtistSongs }.ifEmpty { nonOmvSongs }
-                    com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
-                        requestedTitle = targetTitle,
-                        requestedArtist = targetArtist,
-                        candidates = pool,
-                        targetDurationSec = item.durationSec
-                    )?.let { hit ->
-                        hit.copy(
-                            title = targetTitle,
-                            artist = targetArtist,
-                            album = targetAlbum.ifBlank { item.album },
-                            durationSec = if (item.durationSec > 0L) item.durationSec else hit.durationSec,
-                            thumbnailUrl = item.thumbnailUrl.ifBlank { hit.thumbnailUrl },
-                            isVideo = false
+                    val strictVerifiedPool = compatible.ifEmpty { sameArtistSongs }.filter { c ->
+                        com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
+                            requestedTitle = targetTitle,
+                            requestedArtist = targetArtist,
+                            expectedDurationSec = item.durationSec,
+                            candidateTitle = c.title,
+                            candidateArtist = c.artist,
+                            candidateDurationSec = c.durationSec
                         )
                     }
+                    val preferMultiSource = !openVideo && com.example.orng.online.BounzeMultiSourceMediaBridge.shouldPreferMultiSourceFirst(
+                        videoId = item.videoId,
+                        title = targetTitle,
+                        artist = targetArtist,
+                        albumTitle = targetAlbum
+                    )
+                    val pool = if (strictVerifiedPool.isNotEmpty()) {
+                        strictVerifiedPool
+                    } else if (preferMultiSource) {
+                        emptyList()
+                    } else {
+                        compatible.ifEmpty { sameArtistSongs }
+                    }
+                    if (pool.isEmpty()) {
+                        null
+                    } else {
+                        com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
+                            requestedTitle = targetTitle,
+                            requestedArtist = targetArtist,
+                            candidates = pool,
+                            targetDurationSec = item.durationSec
+                        )?.let { hit ->
+                            hit.copy(
+                                title = targetTitle,
+                                artist = targetArtist,
+                                album = targetAlbum.ifBlank { item.album },
+                                durationSec = if (item.durationSec > 0L) item.durationSec else hit.durationSec,
+                                thumbnailUrl = item.thumbnailUrl.ifBlank { hit.thumbnailUrl },
+                                isVideo = false
+                            )
+                        }
+                    }
                 }
-                albumSongHit ?: withTimeoutOrNull(4500L) {
-                    val broadHits = YouTubeMusicService.searchMusic("$targetArtist $targetTitle".trim(), videosOnly = false)
-                        .filter { it.videoId.length == 11 }
-                    com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
-                        requestedTitle = targetTitle,
-                        requestedArtist = targetArtist,
-                        candidates = broadHits,
-                        targetDurationSec = item.durationSec
-                    )?.copy(
+                val preferMultiSourceFallback = !openVideo && com.example.orng.online.BounzeMultiSourceMediaBridge.shouldPreferMultiSourceFirst(
+                    videoId = item.videoId,
+                    title = targetTitle,
+                    artist = targetArtist,
+                    albumTitle = targetAlbum
+                )
+                albumSongHit ?: if (preferMultiSourceFallback) {
+                    val msKey = item.videoId.takeIf { it.startsWith("search_") }
+                        ?: "search_ms_${(targetArtist + "|" + targetTitle).hashCode()}"
+                    com.example.orng.online.BounzeMultiSourceMediaBridge.rememberPlaybackItem(
+                        videoId = msKey,
                         title = targetTitle,
                         artist = targetArtist,
                         album = targetAlbum.ifBlank { item.album },
-                        thumbnailUrl = item.thumbnailUrl.ifBlank { "" },
-                        isVideo = false
-                    ) ?: YouTubeMusicService.findVideoIdForTrack(
-                        officialMeta?.title ?: targetTitle,
-                        officialMeta?.artist ?: targetArtist
+                        durationSec = item.durationSec,
+                        thumbnailUrl = item.thumbnailUrl
                     )
-                } ?: cleanedItem
+                    cleanedItem.copy(videoId = msKey, isVideo = false)
+                } else {
+                    withTimeoutOrNull(4500L) {
+                        val broadHits = YouTubeMusicService.searchMusic("$targetArtist $targetTitle".trim(), videosOnly = false)
+                            .filter { c ->
+                                c.videoId.length == 11 && com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
+                                    requestedTitle = targetTitle,
+                                    requestedArtist = targetArtist,
+                                    expectedDurationSec = item.durationSec,
+                                    candidateTitle = c.title,
+                                    candidateArtist = c.artist,
+                                    candidateDurationSec = c.durationSec
+                                )
+                            }
+                        com.example.orng.online.TrackVersionGuard.pickBestVersionMatch(
+                            requestedTitle = targetTitle,
+                            requestedArtist = targetArtist,
+                            candidates = broadHits,
+                            targetDurationSec = item.durationSec
+                        )?.copy(
+                            title = targetTitle,
+                            artist = targetArtist,
+                            album = targetAlbum.ifBlank { item.album },
+                            thumbnailUrl = item.thumbnailUrl.ifBlank { "" },
+                            isVideo = false
+                        )
+                    } ?: run {
+                        val msKey = item.videoId.takeIf { it.startsWith("search_") }
+                            ?: "search_ms_${(targetArtist + "|" + targetTitle).hashCode()}"
+                        com.example.orng.online.BounzeMultiSourceMediaBridge.rememberPlaybackItem(
+                            videoId = msKey,
+                            title = targetTitle,
+                            artist = targetArtist,
+                            album = targetAlbum.ifBlank { item.album },
+                            durationSec = item.durationSec,
+                            thumbnailUrl = item.thumbnailUrl
+                        )
+                        cleanedItem.copy(videoId = msKey, isVideo = false)
+                    }
+                }
             } else {
                 // Keep exact raw title & album for Album View tracks so (Live)/(Acoustic)/(Remastered) aren't stripped
                 if (isSpecificAlbumTrack) item.copy(artist = cleanArtist.ifBlank { item.artist }, isVideo = false)
@@ -2614,6 +2686,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     (openVideo && item.isVideo)
                 )
             val routedItem = when {
+                !openVideo && baseItem.videoId.startsWith("search_") -> baseItem.copy(isVideo = false)
                 alreadyMatchesMode -> baseItem.copy(isVideo = openVideo)
                 openVideo -> {
                     withTimeoutOrNull(3_200L) {
@@ -2621,12 +2694,21 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     } ?: baseItem.copy(isVideo = true)
                 }
                 else -> {
-                    // Always verify & route to pure Official Studio Audio ("- Topic" / Art Track)
-                    // so clicking a track inside an Album never plays MV audio or unofficial reuploads,
-                    // while strictly preserving the user's chosen version's album title & cover art!
-                    val studioAudio = withTimeoutOrNull(3_600L) {
+                    val studioCandidate = withTimeoutOrNull(3_600L) {
                         YouTubeStreamVersionRouter.resolveBestOfficialAudioItem(baseItem, officialMeta)
-                    } ?: baseItem.copy(isVideo = false)
+                    }
+                    val studioValid = studioCandidate != null && (
+                        studioCandidate.videoId == baseItem.videoId ||
+                            com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
+                                requestedTitle = item.title.ifBlank { cleanTitle },
+                                requestedArtist = cleanArtist.ifBlank { item.artist },
+                                expectedDurationSec = item.durationSec,
+                                candidateTitle = studioCandidate.title,
+                                candidateArtist = studioCandidate.artist,
+                                candidateDurationSec = studioCandidate.durationSec
+                            )
+                        )
+                    val studioAudio = if (studioValid) studioCandidate!! else baseItem.copy(isVideo = false)
                     if (isSpecificAlbumTrack) {
                         studioAudio.copy(
                             title = item.title.ifBlank { studioAudio.title },
@@ -2648,7 +2730,21 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             streamErrorRetryIds.remove(routedItem.videoId)
             silentTrackRecoveryIds.remove(routedItem.videoId)
 
-            var resolved = if (routedItem.videoId == initialVideoId && eagerStreamDeferred != null) {
+            var resolved = if (!openVideo && routedItem.videoId.startsWith("search_")) {
+                eagerStreamDeferred?.cancel()
+                getCachedResolvedStreams(routedItem.videoId)
+                    ?.takeIf { !it.audioStreamUrl.isNullOrBlank() }
+                    ?: withTimeoutOrNull(14_000L) {
+                        YouTubeMusicService.resolveMultiSourceAudioByMetadata(
+                            videoId = routedItem.videoId,
+                            title = item.title.ifBlank { cleanTitle },
+                            artist = cleanArtist.ifBlank { item.artist },
+                            album = item.album,
+                            durationSec = item.durationSec,
+                            thumbnailUrl = item.thumbnailUrl
+                        )
+                    }?.also { cacheResolvedStreams(it) }
+            } else if (routedItem.videoId == initialVideoId && eagerStreamDeferred != null) {
                 eagerStreamDeferred.await()
             } else {
                 eagerStreamDeferred?.cancel()
@@ -2661,19 +2757,44 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
             if (myToken != playbackRequestToken.get()) return@launch
 
-            // If routed stream failed, retry with forceRefresh or fall back to original videoId
             if (resolved == null || (openVideo && resolved.videoStreamUrl.isNullOrBlank() && resolved.videoVariants.isEmpty()) ||
                 (!openVideo && resolved.audioStreamUrl.isNullOrBlank() && resolved.videoStreamUrl.isNullOrBlank())
             ) {
                 streamResolutionCache.remove(routedItem.videoId)
-                resolved = withTimeoutOrNull(8500L) {
-                    YouTubeMusicService.resolveStreams(routedItem.videoId, forceRefresh = true, requireVideo = openVideo)
-                }?.also { cacheResolvedStreams(it) }
-                    ?: if (routedItem.videoId != baseItem.videoId && baseItem.videoId.isNotBlank()) {
-                        withTimeoutOrNull(8000L) {
-                            YouTubeMusicService.resolveStreams(baseItem.videoId, forceRefresh = true, requireVideo = openVideo)
-                        }?.also { cacheResolvedStreams(it) }
-                    } else null
+                resolved = if (!openVideo && routedItem.videoId.startsWith("search_")) {
+                    withTimeoutOrNull(14_000L) {
+                        YouTubeMusicService.resolveMultiSourceAudioByMetadata(
+                            videoId = routedItem.videoId,
+                            title = item.title.ifBlank { cleanTitle },
+                            artist = cleanArtist.ifBlank { item.artist },
+                            album = item.album,
+                            durationSec = item.durationSec,
+                            thumbnailUrl = item.thumbnailUrl
+                        )
+                    }?.also { cacheResolvedStreams(it) }
+                } else {
+                    withTimeoutOrNull(8500L) {
+                        YouTubeMusicService.resolveStreams(routedItem.videoId, forceRefresh = true, requireVideo = openVideo)
+                    }?.also { cacheResolvedStreams(it) }
+                        ?: if (routedItem.videoId != baseItem.videoId && baseItem.videoId.isNotBlank()) {
+                            withTimeoutOrNull(8000L) {
+                                YouTubeMusicService.resolveStreams(baseItem.videoId, forceRefresh = true, requireVideo = openVideo)
+                            }?.also { cacheResolvedStreams(it) }
+                        } else null
+                }
+
+                if (!openVideo && (resolved == null || (resolved.audioStreamUrl.isNullOrBlank() && resolved.videoStreamUrl.isNullOrBlank()))) {
+                    resolved = withTimeoutOrNull(14_000L) {
+                        YouTubeMusicService.resolveMultiSourceAudioByMetadata(
+                            videoId = routedItem.videoId.ifBlank { baseItem.videoId },
+                            title = item.title.ifBlank { cleanTitle },
+                            artist = cleanArtist.ifBlank { item.artist },
+                            album = item.album,
+                            durationSec = item.durationSec,
+                            thumbnailUrl = item.thumbnailUrl
+                        )
+                    }?.also { cacheResolvedStreams(it) }
+                }
             }
             if (myToken != playbackRequestToken.get()) return@launch
 

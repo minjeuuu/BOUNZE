@@ -168,7 +168,7 @@ class YouTubeChunkedDataSource(
 
         if (!isGoogleVideo || isLiveHls) {
             isManagedGoogleVideo = false
-            val len = upstream.open(dataSpec)
+            val len = upstream.open(BounzeStreamHeaderRegistry.applyHeadersToDataSpec(dataSpec))
             isUpstreamOpen = true
             return len
         }

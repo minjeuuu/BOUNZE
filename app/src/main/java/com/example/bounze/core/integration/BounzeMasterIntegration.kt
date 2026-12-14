@@ -1,5 +1,9 @@
 package com.example.bounze.core.integration
 
+import com.example.orng.online.BounzeMultiSourceMediaBridge
+
+import com.example.orng.online.BounzeMultiSourceAudioResolver
+
 import com.example.orng.online.BounzeNativeGoogleAccountPicker
 
 import com.example.orng.online.BounzeArtistClickLock
@@ -38,4 +42,8 @@ object BounzeMasterIntegration {
     fun isExactArtistNameMatch(a: String, b: String): Boolean = BounzeArtistClickLock.isExactArtistNameMatch(a, b)
 
     fun youtubeReadOnlyScope(): String = BounzeNativeGoogleAccountPicker.YOUTUBE_READONLY_SCOPE
+
+    fun multiSourceAudioReady(): Boolean = BounzeMultiSourceAudioResolver.containsCjkOrAsianScript("R1SE 曜")
+
+    fun shouldPreferMultiSourceFirst(videoId: String, title: String, artist: String): Boolean = BounzeMultiSourceMediaBridge.shouldPreferMultiSourceFirst(videoId, title, artist)
 }
