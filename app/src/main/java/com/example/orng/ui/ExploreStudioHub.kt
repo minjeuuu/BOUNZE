@@ -327,6 +327,8 @@ fun ExploreStudioHub(
     var showPulseArchiveDialog by remember { mutableStateOf(false) }
     var showSocialScrobbleDialog by remember { mutableStateOf(false) }
     var showCollectorAboutDialog by remember { mutableStateOf(false) }
+    var showStreamingPlatformsDialog by remember { mutableStateOf(false) }
+    var streamingDialogTab by remember { mutableStateOf(0) }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
@@ -901,6 +903,133 @@ fun ExploreStudioHub(
                         }
                     }
 
+                    
+                    // 3B. Streaming Platforms & Universal Playlist Importer Studio Deck
+                    item {
+                        val ctxPlat = androidx.compose.ui.platform.LocalContext.current
+                        val connectedCnt = remember(showStreamingPlatformsDialog, account.isSignedIn) {
+                            com.example.orng.online.BounzeMultiServicePlaylistEngine.getConnectedServiceSet(ctxPlat).size
+                        }
+                        val importedCnt = remember(showStreamingPlatformsDialog) {
+                            com.example.orng.online.BounzeMultiServicePlaylistEngine.getSavedImportedPlaylists(ctxPlat).size
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "PLATFORMS & PLAYLIST IMPORTER",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.monoFont,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = tokens.palette.inkMuted
+                            )
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(cardSurface)
+                                    .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                    .padding(16.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Connected Music Platforms",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black
+                                            ),
+                                            color = tokens.palette.ink
+                                        )
+                                        Text(
+                                            text = "Spotify, Apple Music, Deezer, Qobuz, Tidal, Amazon, Audiomack & more",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tokens.palette.inkMuted,
+                                            maxLines = 2
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFCCFF00))
+                                            .border(1.5.dp, Color(0xFF111111), CircleShape)
+                                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "$connectedCnt LINKED",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 9.sp
+                                            ),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xFF7CD4FF))
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(13.dp))
+                                            .bouncyClick {
+                                                streamingDialogTab = 0
+                                                showStreamingPlatformsDialog = true
+                                            }
+                                            .padding(vertical = 11.dp)
+                                    ) {
+                                        Text(
+                                            text = "CONNECT SERVICES",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xFFFF9DE2))
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(13.dp))
+                                            .bouncyClick {
+                                                streamingDialogTab = 1
+                                                showStreamingPlatformsDialog = true
+                                            }
+                                            .padding(vertical = 11.dp)
+                                    ) {
+                                        Text(
+                                            text = if (importedCnt > 0) "IMPORT ($importedCnt)" else "IMPORT PLAYLIST",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // 4. Social & Offline Transfer Section: Open Aux + Ricochet + Creative Export Lab
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1177,6 +1306,20 @@ fun ExploreStudioHub(
                 onPlaySnippetTrack(t)
             },
             onDismiss = { showPulseArchiveDialog = false }
+        )
+    }
+
+    if (showStreamingPlatformsDialog) {
+        BounzeStreamingPlatformsDialog(
+            initialTab = streamingDialogTab,
+            isGoogleSignedIn = account.isSignedIn,
+            onSignInGoogle = onOpenAccount,
+            onPlayTrack = { item ->
+                showStreamingPlatformsDialog = false
+                onPlayYouTubeAudio(item)
+            },
+            onShowToast = onShowToast,
+            onDismiss = { showStreamingPlatformsDialog = false }
         )
     }
 
