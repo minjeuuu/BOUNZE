@@ -855,7 +855,7 @@ fun PlayerTabScreen(
             }
             val speedNow = if (videoNow || isRadioStream) 1f else latestPlaybackSpeed
             // Smooth 60fps monotonic extrapolation across up to 420ms between MediaController position ticks
-            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 420L)
+            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 1_200L)
             val rawSmoothMs = if (playingNow) {
                 lastAnchorPosMs + (elapsedSinceAnchor * speedNow).toLong()
             } else {
@@ -883,11 +883,11 @@ fun PlayerTabScreen(
             liveSmoothLyricPosMs = smoothPosMs
 
             val embeddedOff = triLineBundle.parsed.embeddedOffsetMs
-            val appliedAutoOff = if (allowAutoGlobal) playerAutoVocalOffsetMs else 0L
+            val appliedAutoOff = if (allowAutoGlobal || localPreScanDetectedOffset) playerAutoVocalOffsetMs else 0L
             val appliedLeadMs = if (isRadioStream) 0L else lyricsLatencyPreset.leadMs
             val basePos = when {
                 isRadioStream -> smoothPosMs.coerceAtLeast(0L)
-                else -> (smoothPosMs + appliedLeadMs + offsetMs + embeddedOff).coerceAtLeast(0L)
+                else -> (smoothPosMs + appliedLeadMs + offsetMs + appliedAutoOff + embeddedOff).coerceAtLeast(0L)
             }
             val rawCurIdx = LrcParser.activeLineIndex(
                 parsed = triLineBundle.parsed,
@@ -965,7 +965,7 @@ fun PlayerTabScreen(
                 if (safeNextOff != playerAutoVocalOffsetMs) {
                     playerAutoVocalOffsetMs = safeNextOff
                 }
-            } else if (playerAutoVocalOffsetMs != 0L) {
+            } else if (!localPreScanDetectedOffset && playerAutoVocalOffsetMs != 0L) {
                 playerAutoVocalOffsetMs = 0L
             }
             delay(if (playingNow) 16L else 85L)

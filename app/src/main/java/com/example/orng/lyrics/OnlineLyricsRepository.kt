@@ -533,6 +533,49 @@ object OnlineLyricsRepository {
                                 LyricsProvider.APPLE_MUSIC
                             )
                         },
+                        {
+                            com.example.orng.online.BounzePrecisionLyricsFetcher.fetchBestSyncedLyrics(
+                                title = cleanTitle,
+                                artist = cleanArtist,
+                                album = album,
+                                durationMs = durationMs,
+                                targetLang = "en",
+                                isVideoMode = false,
+                                skipLinguisticEnrichment = true
+                            )?.takeIf { it.isSynced && it.lines.size >= 4 }?.let { bundle ->
+                                val builtLrc = buildString {
+                                    for (ln in bundle.lines) {
+                                        val ms = ln.timeMs.coerceAtLeast(0L)
+                                        val mins = ms / 60_000L
+                                        val secs = (ms % 60_000L) / 1000L
+                                        val cs = (ms % 1000L) / 10L
+                                        append(String.format(Locale.US, "[%02d:%02d.%02d]", mins, secs, cs))
+                                        if (ln.words.isNotEmpty()) {
+                                            for (w in ln.words) {
+                                                val wms = w.startMs.coerceAtLeast(0L)
+                                                val wMin = wms / 60_000L
+                                                val wSec = (wms % 60_000L) / 1000L
+                                                val wCs = (wms % 1000L) / 10L
+                                                append(String.format(Locale.US, "<%02d:%02d.%02d>", wMin, wSec, wCs))
+                                                append(w.text)
+                                            }
+                                        } else {
+                                            append(ln.text)
+                                        }
+                                        append('\n')
+                                    }
+                                }
+                                OnlineLyricsResult(
+                                    provider = if (bundle.sourceName.contains("NetEase", ignoreCase = true)) LyricsProvider.NETEASE else LyricsProvider.LRCLIB,
+                                    lrcText = builtLrc,
+                                    isSynced = true,
+                                    isWordSynced = bundle.hasWordTiming,
+                                    matchedTitle = cleanTitle,
+                                    matchedArtist = cleanArtist,
+                                    confidenceScore = if (bundle.hasWordTiming) 98 else 92
+                                )
+                            }
+                        },
                         { fetchLrclib(cleanTitle, cleanArtist, album, durationMs) },
                         { fetchBetterLyrics(cleanTitle, cleanArtist) },
                         { fetchNetEase(cleanTitle, cleanArtist, durationMs) },

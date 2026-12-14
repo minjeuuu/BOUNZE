@@ -4021,8 +4021,21 @@ object LyricsTranslator {
 
         val p = profileScripts(plain)
         // Use CjkPhoneticLexicon disambiguator so Kanji-heavy Japanese lyrics are never misclassified as Chinese
-        val cjkLangHint = if (p.cjk > 0 || p.kana > 0 || p.hangul > 0) {
+        val masterTrackLang = if (p.cjk > 0 || p.kana > 0 || p.hangul > 0) {
             runCatching {
+                com.example.orng.online.BounzeTrackLanguageResolver.detectTrackDominantLanguage(
+                    allLines = plain.lines(),
+                    title = trackContext.title,
+                    artist = trackContext.artist
+                )
+            }.getOrNull()
+        } else null
+        val cjkLangHint = when {
+            p.kana >= 2 && p.kana >= p.hangul -> "ja"
+            p.kana >= 1 && p.cjk > 0 && p.hangul == 0 -> "ja"
+            masterTrackLang == "ja" -> "ja"
+            p.hangul >= 2 && p.kana == 0 -> "ko"
+            p.cjk > 0 || p.kana > 0 || p.hangul > 0 -> runCatching {
                 CjkPhoneticLexicon.detectCjkLanguage(
                     line = plain,
                     fullSongContext = plain,
@@ -4031,8 +4044,9 @@ object LyricsTranslator {
                     album = trackContext.album,
                     genre = trackContext.genre
                 )
-            }.getOrNull()
-        } else null
+            }.getOrNull() ?: masterTrackLang
+            else -> null
+        }
         val jaScore = when {
             cjkLangHint == "ja" -> (p.kana * 3 + p.cjk).coerceAtLeast(p.cjk + 2)
             p.kana >= 1 -> p.kana * 3 + p.cjk
@@ -4339,7 +4353,7 @@ object LyricsTranslator {
 
         // 1. Check translation cache FIRST (before any network / MusicBrainz call!)
         val baseMetaSig = if (trackContext.isEmpty) 0 else trackContext.hashCode()
-        val fastCacheKey = "v35_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$baseMetaSig"
+        val fastCacheKey = "v36_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$baseMetaSig"
         translationCache[fastCacheKey]?.let { return@withContext it }
 
         // 2. Only call MusicBrainz country lookup for ambiguous pure-LATIN songs (never stall on Korean/Japanese/Armenian/etc.!)
@@ -4356,7 +4370,7 @@ object LyricsTranslator {
         }
 
         val metaSig = if (enrichedContext.isEmpty) 0 else enrichedContext.hashCode()
-        val cacheKey = "v35_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$metaSig"
+        val cacheKey = "v36_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$metaSig"
         translationCache[cacheKey]?.let { return@withContext it }
 
         val parsed = LrcParser.parse(lrcText)
@@ -4405,14 +4419,18 @@ object LyricsTranslator {
                                 it.code in 0x4E00..0x9FFF || it.code in 0xAC00..0xD7AF
                         }
                         rawLineLangs[orig] = if (hasCjkScript) {
-                            CjkPhoneticLexicon.detectCjkLanguage(
-                                line = orig,
-                                fullSongContext = lrcText,
-                                title = enrichedContext.title,
-                                artist = enrichedContext.artist,
-                                album = enrichedContext.album,
-                                genre = enrichedContext.genre
-                            )
+                            val dominantForCjk = when {
+                                fullSongDetected == "ja" || songDefaultLang == "ja" -> "ja"
+                                fullSongDetected == "ko" || songDefaultLang == "ko" -> "ko"
+                                fullSongDetected in setOf("zh-CN", "zh-TW") -> fullSongDetected
+                                songDefaultLang in setOf("zh-CN", "zh-TW") -> songDefaultLang
+                                else -> com.example.orng.online.BounzeTrackLanguageResolver.detectTrackDominantLanguage(
+                                    allLines = uniqueNonBlank,
+                                    title = enrichedContext.title,
+                                    artist = enrichedContext.artist
+                                )
+                            }
+                            com.example.orng.online.BounzeTrackLanguageResolver.detectLineLanguage(orig, dominantForCjk)
                         } else {
                             detectSingleLineLanguage(orig, songDefaultLang)
                         }
@@ -5501,7 +5519,7 @@ object LyricsTranslator {
 
     suspend fun romanizeLrc(lrcText: String): String = withContext(Dispatchers.IO) {
         if (lrcText.isBlank()) return@withContext ""
-        val cacheKey = "${lrcText.hashCode()}|${lrcText.length}"
+        val cacheKey = "v2_master|${lrcText.hashCode()}|${lrcText.length}"
         romanizationCache[cacheKey]?.let { return@withContext it }
 
         val parsed = LrcParser.parse(lrcText)
@@ -5509,8 +5527,43 @@ object LyricsTranslator {
 
         val texts = parsed.lines.map { cleanInputText(it.text) }
         val uniqueLines = texts.filter { it.isNotBlank() }.distinct()
-        val songLanguage = detectSourceLanguageHint(lrcText)
-        val romUnique = romanizeBatchParallel(uniqueLines, songLanguage)
+        val masterLang = com.example.orng.online.BounzeTrackLanguageResolver.detectTrackDominantLanguage(uniqueLines)
+        val hintLang = detectSourceLanguageHint(lrcText)
+        val songLanguage = if (masterLang in setOf("ja", "ko", "zh-CN", "zh-TW")) masterLang else hintLang
+        val romUnique = romanizeBatchParallel(uniqueLines, songLanguage).toMutableList()
+        val needContextualFixIndices = uniqueLines.indices.filter { idx ->
+            val src = uniqueLines[idx]
+            val cur = romUnique.getOrNull(idx).orEmpty().trim()
+            val needsRom = com.example.orng.online.BounzeTrackLanguageResolver.needsRomanization(src)
+            needsRom && (
+                songLanguage == "ja" ||
+                    cur.isBlank() ||
+                    com.example.orng.online.BounzeTrackLanguageResolver.needsRomanization(cur)
+                )
+        }
+        if (needContextualFixIndices.isNotEmpty()) {
+            val toEnrich = needContextualFixIndices.map { idx ->
+                com.example.orng.online.PrecisionLyricLine(
+                    timeMs = idx.toLong(),
+                    endTimeMs = idx.toLong() + 1000L,
+                    text = uniqueLines[idx]
+                )
+            }
+            val enriched = runCatching {
+                com.example.orng.online.BounzeLinguisticEngine.enrichLinesWithRomanizationAndTranslation(
+                    lines = toEnrich,
+                    dominantLang = songLanguage,
+                    targetTranslationLang = activeTargetLanguageCode
+                )
+            }.getOrDefault(emptyList())
+            needContextualFixIndices.forEachIndexed { pos, origIdx ->
+                val better = enriched.getOrNull(pos)?.romanization.orEmpty().trim()
+                if (better.isNotBlank() && !com.example.orng.online.BounzeTrackLanguageResolver.needsRomanization(better)) {
+                    while (romUnique.size <= origIdx) romUnique.add("")
+                    romUnique[origIdx] = better
+                }
+            }
+        }
         val romMap = uniqueLines.indices.associate { i -> uniqueLines[i] to romUnique.getOrNull(i).orEmpty().trim() }
 
         val formatted = buildString {

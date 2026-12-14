@@ -1,4 +1,6 @@
 package com.example.orng.online
+import androidx.compose.ui.text.font.FontFamily
+import com.example.orng.ui.BounzeVideoLyricsOverlay
 
 import android.app.Activity
 import android.content.Context
@@ -2684,6 +2686,8 @@ fun AdFreeYouTubeVideoStage(
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
     var isTempBoost2x by remember { mutableStateOf(false) }
     var showQualityMenu by remember { mutableStateOf(false) }
+    var showVideoLyrics by remember(streamKey) { mutableStateOf(false) }
+    var videoLyricsExpanded by remember(streamKey) { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
     var showTelemetry by remember { mutableStateOf(false) }
 
@@ -3545,8 +3549,8 @@ fun AdFreeYouTubeVideoStage(
         }
     }
 
-    LaunchedEffect(hudInteractionNonce, isPlaying, audioOnlyMode, showQualityMenu, showSpeedMenu, isLocked) {
-        if (isHudVisible && isPlaying && !audioOnlyMode && !showQualityMenu && !showSpeedMenu) {
+    LaunchedEffect(hudInteractionNonce, isPlaying, audioOnlyMode, showQualityMenu, showSpeedMenu, isLocked, videoLyricsExpanded) {
+        if (isHudVisible && isPlaying && !audioOnlyMode && !showQualityMenu && !showSpeedMenu && !videoLyricsExpanded) {
             delay(3_400L)
             isHudVisible = false
         }
@@ -4477,6 +4481,59 @@ fun AdFreeYouTubeVideoStage(
                             }
                         }
                     }
+                }
+            }
+
+            BounzeVideoLyricsOverlay(
+                trackId = resolvedVideoId ?: effectiveVideoId.orEmpty(),
+                trackTitle = cleanTitle.ifBlank { effectiveTitle },
+                trackArtist = cleanArtist.ifBlank { effectiveArtist },
+                positionMs = positionMs,
+                durationMs = durationMs,
+                isPlaying = isPlaying,
+                playbackSpeed = playbackSpeed,
+                visible = showVideoLyrics && !isInPipMode,
+                expanded = videoLyricsExpanded,
+                onToggleExpanded = { videoLyricsExpanded = !videoLyricsExpanded },
+                onClose = {
+                    showVideoLyrics = false
+                    videoLyricsExpanded = false
+                },
+                onSeekToMs = { targetMs ->
+                    val safeMs = targetMs.coerceAtLeast(0L)
+                    exoPlayer.seekTo(safeMs)
+                    positionMs = safeMs
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+
+            if ((isHudVisible || showVideoLyrics) && !isInPipMode && !videoLyricsExpanded) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 56.dp, end = 12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (showVideoLyrics) Color(0xFFCCFF00) else Color(0xB811131A))
+                        .border(
+                            width = 1.dp,
+                            color = if (showVideoLyrics) Color(0xFF111114) else Color.White.copy(alpha = 0.28f),
+                            shape = RoundedCornerShape(50)
+                        )
+                        .clickable {
+                            showVideoLyrics = !showVideoLyrics
+                            if (!showVideoLyrics) videoLyricsExpanded = false
+                            hudInteractionNonce++
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = if (showVideoLyrics) "LYRICS ON" else "LYRICS",
+                        color = if (showVideoLyrics) Color(0xFF111114) else Color(0xFFFAF9F6),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black
+                    )
                 }
             }
 
