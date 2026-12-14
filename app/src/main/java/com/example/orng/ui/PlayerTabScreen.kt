@@ -569,19 +569,55 @@ fun PlayerTabScreen(
     val trackLanguageContext = remember(safeTrackId, isRadioStream, liveRadioLyrics.songTitle, liveRadioLyrics.songArtist) {
         buildPlayerTrackLangContext(track, isRadioStream, liveRadioLyrics)
     }
+    val rawManualOffsetMs = lyricsEntity?.offsetMs ?: 0L
+    var piecewiseAlignedBundle by remember(safeTrackId, activeDisplayLrcText, track?.uriString, rawManualOffsetMs, isRadioStream, videoSessionActive) {
+        mutableStateOf<com.example.orng.lyrics.PiecewiseAlignedLrcBundle?>(null)
+    }
+    LaunchedEffect(safeTrackId, activeDisplayLrcText, track?.uriString, rawManualOffsetMs, isRadioStream, videoSessionActive) {
+        if (!isRadioStream && !videoSessionActive && rawManualOffsetMs == 0L && track != null &&
+            activeDisplayLrcText.isNotBlank() &&
+            com.example.orng.lyrics.BounzePiecewiseVocalAligner.canAnalyzeUri(track.uriString)
+        ) {
+            piecewiseAlignedBundle = com.example.orng.lyrics.BounzePiecewiseVocalAligner.alignFullSong(
+                context = context,
+                trackId = track.id,
+                uriString = track.uriString,
+                rawLrcText = activeDisplayLrcText
+            )
+        } else {
+            piecewiseAlignedBundle = null
+        }
+    }
+    val effectiveAlignedLrcText = piecewiseAlignedBundle?.alignedLrcText ?: activeDisplayLrcText
+    val effectiveAlignedTransText = remember(activeDisplayTransText, piecewiseAlignedBundle) {
+        val aligned = piecewiseAlignedBundle
+        if (aligned != null && activeDisplayTransText.isNotBlank()) {
+            com.example.orng.lyrics.BounzePiecewiseVocalAligner.remapCompanionLrc(activeDisplayTransText, aligned)
+        } else {
+            activeDisplayTransText
+        }
+    }
+    val effectiveAlignedPronText = remember(activeDisplayPronText, piecewiseAlignedBundle) {
+        val aligned = piecewiseAlignedBundle
+        if (aligned != null && activeDisplayPronText.isNotBlank()) {
+            com.example.orng.lyrics.BounzePiecewiseVocalAligner.remapCompanionLrc(activeDisplayPronText, aligned)
+        } else {
+            activeDisplayPronText
+        }
+    }
     val triLineBundle = remember(
-        activeDisplayLrcText,
-        activeDisplayTransText,
-        activeDisplayPronText,
+        effectiveAlignedLrcText,
+        effectiveAlignedTransText,
+        effectiveAlignedPronText,
         liveRadioLyrics.pronunciationText,
         targetLangCode,
         playback.durationMs,
         trackLanguageContext
     ) {
         TriLineLyricsResolver.buildBundle(
-            lrcText = activeDisplayLrcText,
-            translationLrc = activeDisplayTransText,
-            pronunciationLrc = activeDisplayPronText.ifBlank { if (isRadioStream) liveRadioLyrics.pronunciationText else "" },
+            lrcText = effectiveAlignedLrcText,
+            translationLrc = effectiveAlignedTransText,
+            pronunciationLrc = effectiveAlignedPronText.ifBlank { if (isRadioStream) liveRadioLyrics.pronunciationText else "" },
             targetLangCode = targetLangCode,
             trackDurationMs = playback.durationMs,
             trackContext = trackLanguageContext
@@ -785,6 +821,9 @@ fun PlayerTabScreen(
         } else if (videoSessionActive && videoAlignedLyrics != null) {
             playerVocalTracker.applyPreScannedLocalOffset(0L, isSignificantLock = true)
             playerAutoVocalOffsetMs = 0L
+        } else if (piecewiseAlignedBundle != null) {
+            playerVocalTracker.applyPreScannedLocalOffset(0L, isSignificantLock = true)
+            playerAutoVocalOffsetMs = 0L
         } else if (!isRadioStream && !videoSessionActive && triLineBundle.parsed.isSynced && track != null) {
             val scan = com.example.orng.lyrics.LocalTrackVocalOffsetScanner.scanExactOffset(
                 context = context,
@@ -816,7 +855,7 @@ fun PlayerTabScreen(
             return@LaunchedEffect
         }
         // Keep exact synced LRC/TTML/YRC/KRC timestamps locked cleanly without FFT drum-RMS drift!
-        val allowAutoGlobal = false
+        val allowAutoGlobal = !isRadioStream && !videoSessionActive && offsetMs == 0L && piecewiseAlignedBundle == null && !isTrustedLocalLrc
 
         var lastAnchorPosMs = when {
             isRadioStream -> latestRadioClockMs
@@ -943,7 +982,7 @@ fun PlayerTabScreen(
             playerActiveLinePlan = plan
             playerVocalSnap = snap
             if (allowAutoGlobal) {
-                val targetOff = snap.recommendedGlobalOffsetMs.coerceIn(-90_000L, 45_000L)
+                val targetOff = snap.recommendedGlobalOffsetMs.coerceIn(-1_800L, 1_800L)
                 val deltaOff = targetOff - playerAutoVocalOffsetMs
                 val candidateNextOff = when {
                     kotlin.math.abs(deltaOff) >= 1_200L -> targetOff

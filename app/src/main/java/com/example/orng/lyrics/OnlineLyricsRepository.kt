@@ -463,7 +463,7 @@ object OnlineLyricsRepository {
         val cleanArtist = cleanArtistQuery(artist)
         if (cleanTitle.isBlank()) return@withContext null
 
-        val cacheKey = "${preferredProvider.id}|${cleanTitle.lowercase(Locale.US)}|${cleanArtist.lowercase(Locale.US)}|${durationMs / 5000L}"
+        val cacheKey = "v2_exact|${preferredProvider.id}|${cleanTitle.lowercase(Locale.US)}|${cleanArtist.lowercase(Locale.US)}|${durationMs / 4000L}"
         cache[cacheKey]?.let { (ts, cached) ->
             if (System.currentTimeMillis() - ts < CACHE_TTL_MS) {
                 return@withContext cached
@@ -483,17 +483,26 @@ object OnlineLyricsRepository {
             val estDurMs = if (parsedCheck.isSynced) {
                 (parsedCheck.lines.lastOrNull()?.timestampMs ?: 0L) + 4_000L
             } else 0L
+            if (parsedCheck.isSynced && durationMs >= 45_000L) {
+                val lastTsMs = parsedCheck.lines.lastOrNull()?.timestampMs ?: 0L
+                val nonEmptyLines = parsedCheck.lines.count { it.text.trim().length >= 2 }
+                if (nonEmptyLines < 4) return null
+                if (lastTsMs < (durationMs * 0.28).toLong() || lastTsMs > durationMs + 18_000L) {
+                    if (preferredProvider == LyricsProvider.AUTO) return null
+                }
+            }
             val matchScore = scoreCandidateMatch(
-                expectedTitle = cleanTitle,
+                expectedTitle = title,
                 expectedArtist = cleanArtist,
-                candidateTitle = rawResult.matchedTitle.ifBlank { cleanTitle },
-                candidateArtist = rawResult.matchedArtist.ifBlank { cleanArtist },
+                candidateTitle = rawResult.matchedTitle,
+                candidateArtist = rawResult.matchedArtist,
                 expectedDurationMs = durationMs,
                 candidateDurationMs = estDurMs,
                 isSynced = parsedCheck.isSynced,
                 isWordSynced = parsedCheck.isEnhanced
             )
-            if (matchScore < 35 && preferredProvider == LyricsProvider.AUTO) return null
+            val minAccept = if (parsedCheck.isSynced) 240 else 155
+            if (matchScore < minAccept && preferredProvider == LyricsProvider.AUTO) return null
             return rawResult.copy(
                 lrcText = cleanLrc,
                 translationText = cleanTrans,
@@ -766,52 +775,76 @@ object OnlineLyricsRepository {
         isSynced: Boolean,
         isWordSynced: Boolean
     ): Int {
-        val titleSim = computeTextSimilarity(expectedTitle, candidateTitle)
-        // Cross-script guard: allow CJK / non-Latin synced matches when local tag is Romanized (or vice versa)
-        // if duration aligns closely instead of throwing away valid synced lyrics!
-        val expHasNonLatin = expectedTitle.any { it.code > 0x024F && it.isLetter() }
-        val candHasNonLatin = candidateTitle.any { it.code > 0x024F && it.isLetter() }
-        val isCrossScript = expHasNonLatin != candHasNonLatin
+        val expClean = cleanQuery(expectedTitle)
+        val hasCandTitle = candidateTitle.isNotBlank()
+        val hasCandArtist = candidateArtist.isNotBlank()
+        val candTitleEff = if (hasCandTitle) candidateTitle else expClean
+        val candArtistEff = if (hasCandArtist) candidateArtist else expectedArtist
+
+        val titleSim = computeTextSimilarity(expClean, candTitleEff)
+        val expHasNonLatin = expClean.any { it.code > 0x024F && it.isLetter() }
+        val candHasNonLatin = candTitleEff.any { it.code > 0x024F && it.isLetter() }
+        val isCrossScript = hasCandTitle && (expHasNonLatin != candHasNonLatin)
         val durDiffSec = if (expectedDurationMs > 0L && candidateDurationMs > 0L) {
             abs(expectedDurationMs - candidateDurationMs) / 1000L
         } else {
             -1L
         }
-        val artistSim = if (expectedArtist.isNotBlank() && candidateArtist.isNotBlank()) {
-            computeTextSimilarity(expectedArtist, candidateArtist)
+        val artistSim = if (expectedArtist.isNotBlank() && candArtistEff.isNotBlank()) {
+            computeTextSimilarity(expectedArtist, candArtistEff)
         } else {
-            0.5f
-        }
-        val crossScriptAllowed = isCrossScript && isSynced && (durDiffSec in 0L..8L || artistSim >= 0.45f)
-        if (titleSim < 0.34f && !crossScriptAllowed) return -100
-
-        var score = if (crossScriptAllowed && titleSim < 0.34f) {
-            135
-        } else {
-            (titleSim * 220f).toInt()
+            0.55f
         }
 
-        if (expectedArtist.isNotBlank() && candidateArtist.isNotBlank()) {
-            score += if (artistSim >= 0.45f) {
-                (artistSim * 180f).toInt()
-            } else if (crossScriptAllowed && durDiffSec in 0L..5L) {
-                60
-            } else {
-                -90
+        val expLow = expectedTitle.lowercase(Locale.US)
+        val candLow = candTitleEff.lowercase(Locale.US)
+        val wantInstrumental = expLow.contains("instrumental") || expLow.contains("karaoke")
+        val isCandInstrumental = candLow.contains("instrumental") || candLow.contains("karaoke") || candLow.contains("off vocal")
+        if (isCandInstrumental && !wantInstrumental) return -500
+
+        val versionTags = listOf(
+            "live", "acoustic", "remix", "sped up", "slowed", "nightcore", "demo",
+            "unplugged", "orchestral", "piano", "extended", "radio edit",
+            "japanese ver", "english ver", "korean ver", "chinese ver", "acoustic ver"
+        )
+        var versionPenalty = 0
+        for (tag in versionTags) {
+            if (expLow.contains(tag) != candLow.contains(tag)) {
+                versionPenalty += 210
             }
+        }
+
+        // Cross-script matches require verified artist AND tight duration (never duration-only)
+        val crossScriptAllowed = isCrossScript && isSynced && artistSim >= 0.58f && durDiffSec in 0L..5L
+        if (titleSim < 0.58f && !crossScriptAllowed) return -300
+
+        var score = if (crossScriptAllowed && titleSim < 0.58f) 165 else (titleSim * 240f).toInt()
+
+        if (expectedArtist.isNotBlank() && hasCandArtist) {
+            when {
+                artistSim >= 0.78f -> score += (artistSim * 220f).toInt()
+                artistSim >= 0.50f -> score += (artistSim * 150f).toInt()
+                titleSim >= 0.90f && durDiffSec in 0L..5L -> score -= 140
+                else -> return -350
+            }
+        } else if (!hasCandTitle || !hasCandArtist) {
+            if (durDiffSec > 6L) return -250
+            score -= 55
         }
 
         if (durDiffSec >= 0L) {
+            if (durDiffSec > 16L && isSynced) return -320
             score += when {
-                durDiffSec <= 3L -> 105
-                durDiffSec <= 8L -> 65
-                durDiffSec <= 16L -> 20
-                durDiffSec > 45L -> -140
-                else -> -45
+                durDiffSec <= 2L -> 150
+                durDiffSec <= 5L -> 95
+                durDiffSec <= 10L -> 30
+                durDiffSec <= 16L -> -95
+                else -> -180
             }
         }
 
-        if (isSynced) score += 280
+        score -= versionPenalty
+        if (isSynced) score += 240
         if (isWordSynced) score += 95
         return score
     }
@@ -901,8 +934,8 @@ object OnlineLyricsRepository {
         if (lyricsArr.isEmpty()) return null
 
         val metaObj = root["metadata"]?.jsonObject
-        val matchedTitle = metaObj?.get("title")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: title
-        val matchedArtist = metaObj?.get("artist")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: artist
+        val matchedTitle = metaObj?.get("title")?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val matchedArtist = metaObj?.get("artist")?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
 
         var wordSynced = false
         val lrcBuilder = StringBuilder()
@@ -1549,6 +1582,7 @@ object OnlineLyricsRepository {
     private fun cleanQuery(raw: String): String = raw
         .replace(Regex("\\([^)]*(official|audio|video|lyric|remaster|feat\\.|ft\\.|jesc|eurovision|live|ver\\.|version)[^)]*\\)", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\[[^]]*(official|audio|video|lyric|flac|hi-res|jesc|live|hd|4k)[^]]*]", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\s*[-–—]\\s*(spotify singles?|single|from\\s+\"?[^\"]+\"?|official\\s+audio|official\\s+video|lyric\\s+video).*$", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\.(mp3|flac|wav|m4a|ogg|opus|aac|alac|wma)$", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\s{2,}"), " ")
         .trim()

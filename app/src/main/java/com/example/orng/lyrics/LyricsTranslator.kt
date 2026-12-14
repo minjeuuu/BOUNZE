@@ -4353,7 +4353,7 @@ object LyricsTranslator {
 
         // 1. Check translation cache FIRST (before any network / MusicBrainz call!)
         val baseMetaSig = if (trackContext.isEmpty) 0 else trackContext.hashCode()
-        val fastCacheKey = "v36_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$baseMetaSig"
+        val fastCacheKey = "v37_perfect_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$baseMetaSig"
         translationCache[fastCacheKey]?.let { return@withContext it }
 
         // 2. Only call MusicBrainz country lookup for ambiguous pure-LATIN songs (never stall on Korean/Japanese/Armenian/etc.!)
@@ -4370,7 +4370,7 @@ object LyricsTranslator {
         }
 
         val metaSig = if (enrichedContext.isEmpty) 0 else enrichedContext.hashCode()
-        val cacheKey = "v36_fast_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$metaSig"
+        val cacheKey = "v37_perfect_ctx|${lrcText.hashCode()}|${lrcText.length}|$effectiveTarget|$metaSig"
         translationCache[cacheKey]?.let { return@withContext it }
 
         val parsed = LrcParser.parse(lrcText)
@@ -5519,7 +5519,7 @@ object LyricsTranslator {
 
     suspend fun romanizeLrc(lrcText: String): String = withContext(Dispatchers.IO) {
         if (lrcText.isBlank()) return@withContext ""
-        val cacheKey = "v2_master|${lrcText.hashCode()}|${lrcText.length}"
+        val cacheKey = "v3_rm_perfect|${lrcText.hashCode()}|${lrcText.length}"
         romanizationCache[cacheKey]?.let { return@withContext it }
 
         val parsed = LrcParser.parse(lrcText)
@@ -5606,20 +5606,20 @@ object LyricsTranslator {
                 sem.withPermit {
                     val slice = lines.subList(start, end)
                     val joined = slice.joinToString("\n")
-                    val online = romanizeViaGtx(joined)
+                    val online = romanizeViaGtx(joined, sourceLanguage)
                     val onlineLines = online?.split('\n')
                     if (onlineLines != null && onlineLines.size == slice.size) {
                         slice.indices.map { i ->
                             val candidate = onlineLines[i].trim()
-                            candidate.ifBlank { offlinePhoneticTransliterate(slice[i], sourceLanguage) }
+                            polishRomanizationLine(candidate.ifBlank { romanizeViaGtx(slice[i], sourceLanguage).orEmpty() }.ifBlank { offlinePhoneticTransliterate(slice[i], sourceLanguage) }, slice[i], sourceLanguage)
                         }
                     } else if (slice.size > 3) {
                         // Retry in halves so one mixed-English line doesn't discard all online romanizations
                         val mid = slice.size / 2
                         val left = slice.subList(0, mid)
                         val right = slice.subList(mid, slice.size)
-                        val lLines = romanizeViaGtx(left.joinToString("\n"))?.split('\n')
-                        val rLines = romanizeViaGtx(right.joinToString("\n"))?.split('\n')
+                        val lLines = romanizeViaGtx(left.joinToString("\n"), sourceLanguage)?.split('\n')
+                        val rLines = romanizeViaGtx(right.joinToString("\n"), sourceLanguage)?.split('\n')
                         val lRes = if (lLines != null && lLines.size == left.size) {
                             left.indices.map { i -> lLines[i].trim().ifBlank { offlinePhoneticTransliterate(left[i], sourceLanguage) } }
                         } else left.map { offlinePhoneticTransliterate(it, sourceLanguage) }
@@ -5635,27 +5635,77 @@ object LyricsTranslator {
         }.awaitAll().flatten()
     }
 
-    private fun romanizeViaGtx(text: String): String? = runCatching {
-        val req = buildGtxPostRequest(text, "auto", "en", "rm")
+    private fun romanizeViaGtx(text: String, sourceLang: String = "auto"): String? = runCatching {
+        val effectiveSl = when (sourceLang.trim().lowercase(Locale.US)) {
+            "ja", "jp" -> "ja"
+            "ko", "kr" -> "ko"
+            "zh", "zh-cn", "zh-hans" -> "zh-CN"
+            "zh-tw", "zh-hant", "yue" -> "zh-TW"
+            "th", "ru", "uk", "el", "ar", "hi", "hy", "ka", "vi", "he", "iw" -> sourceLang.trim()
+            else -> "auto"
+        }
+        val req = buildGtxPostRequest(text, effectiveSl, "en", "rm")
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) return@runCatching null
             val body = resp.body?.string() ?: return@runCatching null
             val root = JSONArray(body)
             val sentences = root.optJSONArray(0) ?: return@runCatching null
-            val collected = buildString {
-                for (i in 0 until sentences.length()) {
-                    val seg = sentences.optJSONArray(i) ?: continue
-                    val rm = seg.optString(3).takeIf { it.isNotBlank() && it != "null" }
-                        ?: seg.optString(2).takeIf { it.isNotBlank() && it != "null" }
-                    if (!rm.isNullOrBlank()) {
-                        if (isNotEmpty()) append('\n')
-                        append(rm)
+
+            val expectedLines = text.split('\n').size
+            for (i in sentences.length() - 1 downTo 0) {
+                val seg = sentences.optJSONArray(i) ?: continue
+                val origSeg = seg.optString(1).takeIf { it != "null" }.orEmpty()
+                val rmSeg = seg.optString(3).takeIf { it.isNotBlank() && it != "null" }
+                    ?: seg.optString(2).takeIf { it.isNotBlank() && it != "null" }
+                if (origSeg.isBlank() && !rmSeg.isNullOrBlank()) {
+                    if (rmSeg.trim().split('\n').size == expectedLines) {
+                        return@runCatching rmSeg.trim()
                     }
                 }
-            }.trim()
-            collected.takeIf { it.isNotBlank() }
+            }
+
+            val collected = StringBuilder()
+            for (i in 0 until sentences.length()) {
+                val seg = sentences.optJSONArray(i) ?: continue
+                val origSeg = seg.optString(1).takeIf { it != "null" }.orEmpty()
+                val rm = seg.optString(3).takeIf { it.isNotBlank() && it != "null" }
+                    ?: seg.optString(2).takeIf { it.isNotBlank() && it != "null" }
+                if (!rm.isNullOrBlank()) {
+                    if (collected.isNotEmpty() && !collected.endsWith("\n") && !collected.endsWith(" ") && !rm.startsWith(" ")) {
+                        collected.append(' ')
+                    }
+                    collected.append(rm.trim())
+                    if (origSeg.endsWith("\n")) {
+                        collected.append('\n')
+                    }
+                }
+            }
+            collected.toString().trim().takeIf { it.isNotBlank() }
         }
     }.getOrNull()
+
+    private fun polishRomanizationLine(rawRom: String, origLine: String, sourceLang: String): String {
+        val base = rawRom.trim()
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s+([,.;!?])"), "$1")
+            .trim()
+        if (base.isBlank()) return ""
+
+        val nonLatinRun = Regex("[\\u3040-\\u30FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\u0400-\\u04FF\\u0E00-\\u0E7F\\u0600-\\u06FF\\u0370-\\u03FF]+")
+        val cleaned = if (nonLatinRun.containsMatchIn(base)) {
+            nonLatinRun.replace(base) { m ->
+                offlinePhoneticTransliterate(m.value, sourceLang).ifBlank { m.value }
+            }
+        } else {
+            base
+        }
+
+        return cleaned
+            .replace("’", "'")
+            .replace("‘", "'")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
+    }
 
     fun offlinePhoneticTransliterate(line: String, sourceLanguage: String = "auto"): String {
         if (line.isBlank()) return ""

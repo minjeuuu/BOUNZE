@@ -3606,7 +3606,7 @@ private fun RetroMuseCapsuleDock(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                destinations.forEachIndexed { idx, dest ->
+                destinations.withIndex().filterNot { (_, d) -> d.label.equals("Hub", ignoreCase = true) || d.testTag == "nav_hub" }.forEach { (idx, dest) ->
                     val selected = selectedTab == idx
                     val pillScale by animateFloatAsState(
                         targetValue = if (selected) 1.05f else 0.94f,
