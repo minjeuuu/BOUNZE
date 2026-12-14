@@ -828,6 +828,40 @@ object YouTubeCatalogService {
         val normTargetArtist = normalizeText(album.artist)
 
         // Direct handler for NetEase Chinese, Regional iTunes, MusicBrainz, Fandom/Wikipedia (JESC/Eurovision/Unreleased), and Wayback archival albums
+        if (BounzeCompleteDiscographyEngine.isCompleteCatalogId(album.browseId)) {
+            val completeTracks = runCatching {
+                BounzeCompleteDiscographyEngine.fetchReleaseTracks(
+                    releaseId = album.browseId,
+                    albumTitle = album.title,
+                    artistName = album.artist,
+                    fallbackArtworkUrl = album.thumbnailUrl
+                )
+            }.getOrDefault(emptyList())
+            if (completeTracks.isNotEmpty()) {
+                val mappedTracks = completeTracks.map { tr ->
+                    YtMusicItem(
+                        videoId = tr.sourceId,
+                        title = tr.title,
+                        artist = tr.artist.ifBlank { album.artist },
+                        album = tr.albumTitle.ifBlank { album.title },
+                        durationSec = tr.durationSec,
+                        thumbnailUrl = tr.artworkUrl.ifBlank { album.thumbnailUrl },
+                        isVideo = false
+                    )
+                }
+                val completeVideos = runCatching {
+                    searchOfficialVideos("${album.artist} ${album.title}", maxItems = 10)
+                }.getOrDefault(emptyList())
+                val resolvedComplete = YtAlbumDetails(
+                    album = album.copy(trackCountHint = mappedTracks.size),
+                    tracks = mappedTracks,
+                    musicVideos = completeVideos
+                )
+                albumDetailCache[cacheKey] = System.currentTimeMillis() to resolvedComplete
+                return@withContext resolvedComplete
+            }
+        }
+
         if (BounzeArchivalDiscographyEngine.isArchivalBrowseId(album.browseId)) {
             val archivalDetails = runCatching {
                 BounzeArchivalDiscographyEngine.fetchArchivalAlbumDetails(album)
@@ -1124,11 +1158,51 @@ object YouTubeCatalogService {
                 )
             }
 
+            val completeDiscogDef = async {
+                runCatching {
+                    BounzeCompleteDiscographyEngine.fetchCompleteDiscography(officialName)
+                }.getOrDefault(emptyList())
+            }
             val expandedSongs = fullSongsDef.await()
-            val (dzAlbums, dzSingles) = deezerDiscogDef.await()
+            val (rawDzAlbums, rawDzSingles) = deezerDiscogDef.await()
+            val dzAlbums = rawDzAlbums.filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) }
+            val dzSingles = rawDzSingles.filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) }
             val archivalBundle = archivalDiscogDef.await()
-            val ytAlbums = fullAlbumsDef.await()
-            val ytSingles = fullSinglesDef.await()
+            val completeDiscog = completeDiscogDef.await()
+            val completeAlbums = completeDiscog
+                .filterNot { it.releaseType.equals("Single", ignoreCase = true) }
+                .map { rel ->
+                    YtAlbumItem(
+                        browseId = rel.releaseId,
+                        playlistId = "",
+                        title = rel.title,
+                        artist = rel.artist.ifBlank { officialName },
+                        year = rel.releaseYear,
+                        thumbnailUrl = rel.artworkUrl,
+                        releaseType = rel.releaseType,
+                        trackCountHint = rel.trackCount
+                    )
+                }
+            val completeSingles = completeDiscog
+                .filter { it.releaseType.equals("Single", ignoreCase = true) }
+                .map { rel ->
+                    YtAlbumItem(
+                        browseId = rel.releaseId,
+                        playlistId = "",
+                        title = rel.title,
+                        artist = rel.artist.ifBlank { officialName },
+                        year = rel.releaseYear,
+                        thumbnailUrl = rel.artworkUrl,
+                        releaseType = rel.releaseType,
+                        trackCountHint = rel.trackCount
+                    )
+                }
+            val ytAlbums = (completeAlbums + fullAlbumsDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) })
+                .distinctBy { BounzeCjkScriptNormalizer.normalizeKey(it.title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "")) }
+                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+            val ytSingles = (completeSingles + fullSinglesDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) })
+                .distinctBy { BounzeCjkScriptNormalizer.normalizeKey(it.title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "")) }
+                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
             fun baseReleaseKey(title: String): String = normalizeText(
                 title.replace(Regex("""\s*[\(\[](?:deluxe|remaster(?:ed)?|expanded|special|edition|explicit|clean|bonus|anniversary)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE), "")
                     .replace(Regex("""\s*-\s*(Single|EP)$""", RegexOption.IGNORE_CASE), "")

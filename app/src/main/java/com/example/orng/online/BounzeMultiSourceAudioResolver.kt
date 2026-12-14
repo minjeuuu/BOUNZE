@@ -11,6 +11,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.Normalizer
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
@@ -44,13 +45,19 @@ private data class CachedAudioStreamEntry(
 object BounzeMultiSourceAudioResolver {
 
     private const val CACHE_TTL_MS = 45L * 60L * 1000L
-    private const val NEGATIVE_TTL_MS = 5L * 60L * 1000L
+    private const val NEGATIVE_TTL_MS = 4L * 60L * 1000L
     private const val BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     private val streamCache = ConcurrentHashMap<String, CachedAudioStreamEntry>()
+    private val sessionBuvid3: String by lazy {
+        "${UUID.randomUUID().toString().uppercase(Locale.US)}infoc"
+    }
+    private val sessionKgMid: String by lazy {
+        UUID.randomUUID().toString().replace("-", "")
+    }
 
     private val noiseBracketRegex = Regex(
-        "\\s*(\\(|\\[|\u3010|\u300A)\\s*(official[^)\\]\u3011\u300B]*|mv|music\\s*video|lyric\\s*video|lyrics|audio|hd|4k|hq|flac|hi-?res|remaster[^)\\]\u3011\u300B]*|feat\\.?[^)\\]\u3011\u300B]*|ft\\.?[^)\\]\u3011\u300B]*)(\\)|\\]|\u3011|\u300B)",
+        "\\s*(\\(|\\[|\u3010|\u300A)\\s*(official[^)\\]\u3011\u300B]*|mv|music\\s*video|lyric\\s*video|lyrics|audio|hd|4k|hq|flac|hi-?res|remaster[^)\\]\u3011\u300B]*|\u5B8C\u6574\u7248|\u7EAF\u4EAB\u7248|\u9AD8\u6E05|\u65E0\u635F|\u97F3\u8D28|feat\\.?[^)\\]\u3011\u300B]*|ft\\.?[^)\\]\u3011\u300B]*)(\\)|\\]|\u3011|\u300B)",
         RegexOption.IGNORE_CASE
     )
     private val htmlTagRegex = Regex("<[^>]+>")
@@ -61,7 +68,8 @@ object BounzeMultiSourceAudioResolver {
         "reaction", "reacts", "vlog", "interview", "behind the scenes", "making of",
         "dance practice", "fancam", "teaser", "trailer", "sped up", "slowed", "nightcore",
         "8d audio", "karaoke", "piano cover", "guitar cover", "vocal cover", "mashup",
-        "megamix", "medley", "1 hour", "full album", "compilation", "lyric prank", "unboxing"
+        "megamix", "medley", "1 hour", "full album", "compilation", "lyric prank", "unboxing",
+        "\u7FFB\u5531", "\u7EC3\u4E60\u5BA4", "\u76F4\u62CD", "\u4F34\u594F", "\u6D88\u97F3", "\u9884\u544A", "\u82B1\u7D6E"
     )
 
     private val asianPriorityKeywords = listOf(
@@ -83,7 +91,8 @@ object BounzeMultiSourceAudioResolver {
     )
 
     fun cleanTitleForMatch(raw: String): String {
-        val noHtml = htmlTagRegex.replace(raw, "")
+        val simp = BounzeCjkScriptNormalizer.toSimplified(raw)
+        val noHtml = htmlTagRegex.replace(simp, "")
         val noNoise = noiseBracketRegex.replace(noHtml, "")
         return noNoise
             .replace("\u300A", " ")
@@ -123,9 +132,9 @@ object BounzeMultiSourceAudioResolver {
         candidateArtist: String,
         candidateDurationSec: Long
     ): Int {
-        val reqTitleLower = query.title.lowercase(Locale.ROOT)
-        val candTitleLower = htmlTagRegex.replace(candidateTitle, "").lowercase(Locale.ROOT)
-        val candCombinedLower = "$candTitleLower ${candidateArtist.lowercase(Locale.ROOT)}"
+        val reqTitleLower = BounzeCjkScriptNormalizer.toSimplified(query.title).lowercase(Locale.ROOT)
+        val candTitleLower = BounzeCjkScriptNormalizer.toSimplified(htmlTagRegex.replace(candidateTitle, "")).lowercase(Locale.ROOT)
+        val candCombinedLower = "$candTitleLower ${BounzeCjkScriptNormalizer.toSimplified(candidateArtist).lowercase(Locale.ROOT)}"
 
         if (!query.allowCoversOrLive) {
             for (bad in blockedNoiseTerms) {
@@ -133,23 +142,15 @@ object BounzeMultiSourceAudioResolver {
                     return 0
                 }
             }
-            if ("cover" !in reqTitleLower && Regex("\\bcover\\b").containsMatchIn(candTitleLower)) {
-                return 0
-            }
-            if ("remix" !in reqTitleLower && Regex("\\bremix\\b").containsMatchIn(candTitleLower)) {
-                return 0
-            }
-            if ("live" !in reqTitleLower && Regex("(\\(|\\[|\\b)live\\s*(ver|version|stage|performance)?(\\)|\\]|\\b)").containsMatchIn(candTitleLower)) {
-                return 0
-            }
-            if ("instrumental" !in reqTitleLower && "instrumental" in candTitleLower) {
-                return 0
-            }
+            if ("cover" !in reqTitleLower && Regex("\\bcover\\b").containsMatchIn(candTitleLower)) return 0
+            if ("remix" !in reqTitleLower && Regex("\\bremix\\b").containsMatchIn(candTitleLower)) return 0
+            if ("live" !in reqTitleLower && Regex("(\\(|\\[|\\b)live\\s*(ver|version|stage|performance)?(\\)|\\]|\\b)").containsMatchIn(candTitleLower)) return 0
+            if ("instrumental" !in reqTitleLower && "instrumental" in candTitleLower) return 0
         }
 
         if (query.expectedDurationSec > 20L && candidateDurationSec > 0L) {
             val diff = abs(query.expectedDurationSec - candidateDurationSec)
-            if (diff > 14L) return 0
+            if (diff > 18L) return 0
         }
 
         val reqCompact = compactNorm(query.title)
@@ -162,14 +163,16 @@ object BounzeMultiSourceAudioResolver {
             .map { compactNorm(it) }
             .filter { it.isNotBlank() }
         val candArtistCompact = compactNorm(candidateArtist)
-        val candFullCompact = candTitleCompact + candArtistCompact
 
-        val artistMatched = allArtists.isEmpty() || allArtists.any { a ->
+        val artistInArtistField = allArtists.any { a ->
             candArtistCompact == a ||
                 candArtistCompact.contains(a) ||
-                a.contains(candArtistCompact) && candArtistCompact.length >= 3 ||
-                candTitleCompact.contains(a)
+                (a.contains(candArtistCompact) && candArtistCompact.length >= 3)
         }
+        val artistInTitleField = allArtists.any { a ->
+            a.length >= 3 && candTitleCompact.contains(a)
+        }
+        val artistMatched = allArtists.isEmpty() || artistInArtistField || artistInTitleField
         if (!artistMatched) return 0
 
         val titleWithoutArtist = allArtists.fold(candTitleCompact) { acc, a ->
@@ -177,17 +180,19 @@ object BounzeMultiSourceAudioResolver {
         }.trim()
 
         val exactTitleMatch = candTitleCompact == reqCompact || titleWithoutArtist == reqCompact
-        val isShortSingleWord = reqTokens.size == 1 && reqCompact.length <= 5 && !containsCjkOrAsianScript(reqCompact)
+        val isShortSingleWord = reqTokens.size == 1 && reqCompact.length <= 6 && !containsCjkOrAsianScript(reqCompact)
 
         val titleScore = when {
-            exactTitleMatch -> 70
+            exactTitleMatch -> 72
             isShortSingleWord -> {
                 val strippedTokens = candTokens.filterNot { tk -> allArtists.any { it == tk } }
-                if (strippedTokens == reqTokens) 66 else return 0
+                val hasExactWord = strippedTokens.contains(reqCompact)
+                val reasonableExtras = (strippedTokens.size - reqTokens.size) <= 2
+                if (hasExactWord && reasonableExtras && (artistInArtistField || artistInTitleField)) 66 else return 0
             }
             containsCjkOrAsianScript(reqCompact) && reqCompact.length >= 2 && candTitleCompact.contains(reqCompact) -> {
                 val extraLen = abs(titleWithoutArtist.length - reqCompact.length)
-                if (extraLen <= 6) 62 else 48
+                if (extraLen <= 8) 66 else 54
             }
             else -> {
                 val reqSet = reqTokens.toSet()
@@ -196,20 +201,95 @@ object BounzeMultiSourceAudioResolver {
                 val ratio = overlap.toFloat() / reqSet.size.coerceAtLeast(1).toFloat()
                 if (ratio < 0.80f) return 0
                 val extraTokens = (candSet - reqSet).filterNot { tk -> allArtists.any { it.contains(tk) } }
-                if (extraTokens.size > 3) return 0
-                (55f * ratio).toInt()
+                if (extraTokens.size > 4) return 0
+                (58f * ratio).toInt()
             }
         }
 
         val durationBonus = when {
             query.expectedDurationSec <= 0L || candidateDurationSec <= 0L -> 15
-            abs(query.expectedDurationSec - candidateDurationSec) <= 3L -> 30
-            abs(query.expectedDurationSec - candidateDurationSec) <= 7L -> 22
+            abs(query.expectedDurationSec - candidateDurationSec) <= 4L -> 28
+            abs(query.expectedDurationSec - candidateDurationSec) <= 9L -> 20
             else -> 10
         }
 
         val total = titleScore + durationBonus
         return if (total >= 68) total.coerceAtMost(100) else 0
+    }
+
+    fun resolveDirectByCatalogId(
+        videoId: String,
+        title: String,
+        artist: String,
+        durationSec: Long
+    ): ResolvedAudioStream? {
+        if (videoId.startsWith("search_kg_")) {
+            val parts = videoId.removePrefix("search_kg_").split("_", limit = 2)
+            val albumId = parts.getOrNull(0).orEmpty()
+            val hash = parts.getOrNull(1).orEmpty()
+            if (hash.length >= 24) {
+                val kgHeaders = mapOf(
+                    "User-Agent" to BROWSER_UA,
+                    "Referer" to "https://www.kugou.com/",
+                    "Cookie" to "kg_mid=$sessionKgMid; kg_dfid=123456"
+                )
+                val infoUrl = "https://wwwapi.kugou.com/yy/index.php?r=play/getdata&hash=${enc(hash)}&album_id=${enc(albumId)}&mid=$sessionKgMid"
+                val detailBody = httpGet(infoUrl, kgHeaders)
+                var playUrl = detailBody?.let {
+                    runCatching {
+                        val d = JSONObject(it).optJSONObject("data")
+                        val u = d?.optString("play_url").orEmpty()
+                        val isTrial = d?.optInt("is_free_part", 0) == 1
+                        if (u.startsWith("http") && !isTrial) u else ""
+                    }.getOrDefault("")
+                }.orEmpty()
+                if (!playUrl.startsWith("http")) {
+                    val mBody = httpGet("https://m.kugou.com/app/i/getSongInfo.php?cmd=playInfo&hash=${enc(hash)}", kgHeaders)
+                    playUrl = mBody?.let {
+                        runCatching {
+                            val obj = JSONObject(it)
+                            val u = obj.optString("url").orEmpty()
+                            val priv = obj.optInt("privilege", 0)
+                            if (u.startsWith("http") && priv < 10) u else ""
+                        }.getOrDefault("")
+                    }.orEmpty()
+                }
+                if (playUrl.startsWith("http")) {
+                    return ResolvedAudioStream(
+                        streamUrl = playUrl,
+                        providerName = "KuGou Direct",
+                        matchedTitle = title,
+                        matchedArtist = artist,
+                        durationSec = durationSec,
+                        bitrateKbps = 128,
+                        mimeType = "audio/mpeg",
+                        headers = mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://www.kugou.com/"),
+                        matchScore = 100
+                    )
+                }
+            }
+        } else if (videoId.startsWith("search_ne_")) {
+            val parts = videoId.removePrefix("search_ne_").split("_")
+            val songId = parts.lastOrNull()?.toLongOrNull() ?: 0L
+            if (songId > 0L) {
+                val headers = mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://music.163.com/")
+                val resolvedUrl = resolveValidAudioRedirect("https://music.163.com/song/media/outer/url?id=$songId.mp3", headers)
+                if (!resolvedUrl.isNullOrBlank()) {
+                    return ResolvedAudioStream(
+                        streamUrl = resolvedUrl,
+                        providerName = "NetEase Direct",
+                        matchedTitle = title,
+                        matchedArtist = artist,
+                        durationSec = durationSec,
+                        bitrateKbps = 128,
+                        mimeType = "audio/mpeg",
+                        headers = headers,
+                        matchScore = 100
+                    )
+                }
+            }
+        }
+        return null
     }
 
     suspend fun resolveBestPlayableAudio(query: AudioResolutionQuery): ResolvedAudioStream? =
@@ -231,8 +311,8 @@ object BounzeMultiSourceAudioResolver {
                 isAsianCatalog -> listOf(
                     "Bilibili" to { resolveFromBilibili(query) },
                     "KuGou" to { resolveFromKuGou(query) },
-                    "NetEase" to { resolveFromNetEase(query) },
                     "KuWo" to { resolveFromKuWo(query) },
+                    "NetEase" to { resolveFromNetEase(query) },
                     "Piped" to { resolveFromPiped(query) },
                     "Invidious" to { resolveFromInvidious(query) },
                     "Archive" to { resolveFromInternetArchive(query) },
@@ -277,12 +357,14 @@ object BounzeMultiSourceAudioResolver {
         val headers = mapOf(
             "User-Agent" to BROWSER_UA,
             "Referer" to "https://www.bilibili.com/",
-            "Origin" to "https://www.bilibili.com"
+            "Origin" to "https://www.bilibili.com",
+            "Cookie" to "buvid3=$sessionBuvid3; CURRENT_FNVAL=4048"
         )
-        val kw = enc("${query.artist} ${query.title}".trim())
-        val searchBody = httpGet("https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=$kw&page=1", headers)
-            ?: return null
-        val results = JSONObject(searchBody).optJSONObject("data")?.optJSONArray("result") ?: return null
+        val simpTitle = BounzeCjkScriptNormalizer.toSimplified(query.title).trim()
+        val queries = listOf(
+            "${query.artist} $simpTitle \u5B8C\u6574\u7248".trim(),
+            "${query.artist} $simpTitle".trim()
+        ).distinct()
 
         var bestBvid: String? = null
         var bestTitle = ""
@@ -290,21 +372,27 @@ object BounzeMultiSourceAudioResolver {
         var bestDur = 0L
         var bestScore = 0
 
-        for (i in 0 until minOf(results.length(), 10)) {
-            val item = results.optJSONObject(i) ?: continue
-            val bvid = item.optString("bvid").trim()
-            if (bvid.isBlank()) continue
-            val rawTitle = htmlTagRegex.replace(item.optString("title"), "").trim()
-            val author = item.optString("author").trim()
-            val durSec = parseColonDurationSec(item.optString("duration"))
-            val score = scoreAndVerifyCandidate(query, rawTitle, author, durSec)
-            if (score > bestScore) {
-                bestScore = score
-                bestBvid = bvid
-                bestTitle = rawTitle
-                bestAuthor = author
-                bestDur = durSec
+        for (qStr in queries) {
+            val searchBody = httpGet("https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${enc(qStr)}&page=1", headers)
+                ?: continue
+            val results = JSONObject(searchBody).optJSONObject("data")?.optJSONArray("result") ?: continue
+            for (i in 0 until minOf(results.length(), 12)) {
+                val item = results.optJSONObject(i) ?: continue
+                val bvid = item.optString("bvid").trim()
+                if (bvid.isBlank()) continue
+                val rawTitle = htmlTagRegex.replace(item.optString("title"), "").trim()
+                val author = item.optString("author").trim()
+                val durSec = parseColonDurationSec(item.optString("duration"))
+                val score = scoreAndVerifyCandidate(query, rawTitle, author, durSec)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestBvid = bvid
+                    bestTitle = rawTitle
+                    bestAuthor = author
+                    bestDur = durSec
+                }
             }
+            if (bestScore >= 85) break
         }
         val bvid = bestBvid ?: return null
 
@@ -337,7 +425,11 @@ object BounzeMultiSourceAudioResolver {
                     durationSec = bestDur,
                     bitrateKbps = if (bestBw > 0) bestBw / 1000 else 192,
                     mimeType = "audio/mp4",
-                    headers = headers,
+                    headers = mapOf(
+                        "User-Agent" to BROWSER_UA,
+                        "Referer" to "https://www.bilibili.com/",
+                        "Origin" to "https://www.bilibili.com"
+                    ),
                     matchScore = bestScore
                 )
             }
@@ -346,9 +438,10 @@ object BounzeMultiSourceAudioResolver {
     }
 
     fun resolveFromKuGou(query: AudioResolutionQuery): ResolvedAudioStream? {
-        val kw = enc("${query.artist} ${query.title}".trim())
+        val simpTitle = BounzeCjkScriptNormalizer.toSimplified(query.title).trim()
+        val kw = enc("${query.artist} $simpTitle".trim())
         val searchBody = httpGet(
-            "https://mobilecdn.kugou.com/api/v3/search/song?format=json&keyword=$kw&page=1&pagesize=8&showtype=1",
+            "https://mobilecdn.kugou.com/api/v3/search/song?format=json&keyword=$kw&page=1&pagesize=10&showtype=1",
             mapOf("User-Agent" to BROWSER_UA)
         ) ?: return null
         val info = JSONObject(searchBody).optJSONObject("data")?.optJSONArray("info") ?: return null
@@ -379,12 +472,14 @@ object BounzeMultiSourceAudioResolver {
         }
         if (bestHash.isBlank()) return null
 
-        val infoUrl = "https://wwwapi.kugou.com/yy/index.php?r=play/getdata&hash=$bestHash&album_id=${enc(bestAlbumId)}"
-        val detailBody = httpGet(
-            infoUrl,
-            mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://www.kugou.com/")
+        val kgHeaders = mapOf(
+            "User-Agent" to BROWSER_UA,
+            "Referer" to "https://www.kugou.com/",
+            "Cookie" to "kg_mid=$sessionKgMid; kg_dfid=123456"
         )
-        val playUrl = detailBody?.let {
+        val infoUrl = "https://wwwapi.kugou.com/yy/index.php?r=play/getdata&hash=$bestHash&album_id=${enc(bestAlbumId)}&mid=$sessionKgMid"
+        val detailBody = httpGet(infoUrl, kgHeaders)
+        var playUrl = detailBody?.let {
             runCatching {
                 val d = JSONObject(it).optJSONObject("data")
                 val u = d?.optString("play_url").orEmpty()
@@ -392,6 +487,18 @@ object BounzeMultiSourceAudioResolver {
                 if (u.startsWith("http") && !isFreeTrial) u else ""
             }.getOrDefault("")
         }.orEmpty()
+
+        if (!playUrl.startsWith("http")) {
+            val mobileBody = httpGet("https://m.kugou.com/app/i/getSongInfo.php?cmd=playInfo&hash=$bestHash", kgHeaders)
+            playUrl = mobileBody?.let {
+                runCatching {
+                    val obj = JSONObject(it)
+                    val u = obj.optString("url").orEmpty()
+                    val priv = obj.optInt("privilege", 0)
+                    if (u.startsWith("http") && priv < 10) u else ""
+                }.getOrDefault("")
+            }.orEmpty()
+        }
 
         if (playUrl.startsWith("http")) {
             return ResolvedAudioStream(
@@ -410,9 +517,10 @@ object BounzeMultiSourceAudioResolver {
     }
 
     fun resolveFromNetEase(query: AudioResolutionQuery): ResolvedAudioStream? {
-        val kw = enc("${query.artist} ${query.title}".trim())
+        val simpTitle = BounzeCjkScriptNormalizer.toSimplified(query.title).trim()
+        val kw = enc("${query.artist} $simpTitle".trim())
         val headers = mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://music.163.com/")
-        val body = httpGet("https://music.163.com/api/search/get/web?s=$kw&type=1&limit=8", headers)
+        val body = httpGet("https://music.163.com/api/search/get/web?s=$kw&type=1&limit=10", headers)
             ?: return null
         val songs = JSONObject(body).optJSONObject("result")?.optJSONArray("songs") ?: return null
 
@@ -459,9 +567,10 @@ object BounzeMultiSourceAudioResolver {
     }
 
     fun resolveFromKuWo(query: AudioResolutionQuery): ResolvedAudioStream? {
-        val kw = enc("${query.artist} ${query.title}".trim())
+        val simpTitle = BounzeCjkScriptNormalizer.toSimplified(query.title).trim()
+        val kw = enc("${query.artist} $simpTitle".trim())
         val headers = mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://www.kuwo.cn/")
-        val raw = httpGet("https://search.kuwo.cn/r.s?all=$kw&ft=music&rformat=json&encoding=utf8&pn=0&rn=8", headers)
+        val raw = httpGet("https://search.kuwo.cn/r.s?all=$kw&ft=music&rformat=json&encoding=utf8&pn=0&rn=10", headers)
             ?: return null
         val jsonSafe = raw.replace("'", "\"")
         val abslist = runCatching { JSONObject(jsonSafe).optJSONArray("abslist") }.getOrNull() ?: return null
@@ -490,10 +599,22 @@ object BounzeMultiSourceAudioResolver {
         }
         if (bestRid.isBlank()) return null
 
-        val playUrl = httpGet(
+        var playUrl = httpGet(
             "https://antiserver.kuwo.cn/anti.s?type=convert_url&rid=${enc(bestRid)}&format=mp3|aac&response=url",
             headers
         )?.trim().orEmpty()
+
+        if (!playUrl.startsWith("http")) {
+            val numericRid = bestRid.removePrefix("MUSIC_")
+            val mobiBody = httpGet(
+                "https://mobi.kuwo.cn/mobi.s?f=web&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk&type=convert_url_with_sign&rid=${enc(numericRid)}&br=320kmp3",
+                headers
+            )
+            playUrl = mobiBody?.let {
+                runCatching { JSONObject(it).optJSONObject("data")?.optString("url").orEmpty() }.getOrDefault("")
+            }.orEmpty()
+        }
+
         if (playUrl.startsWith("http")) {
             return ResolvedAudioStream(
                 streamUrl = playUrl,
@@ -501,7 +622,7 @@ object BounzeMultiSourceAudioResolver {
                 matchedTitle = bestTitle,
                 matchedArtist = bestArtist,
                 durationSec = bestDur,
-                bitrateKbps = 128,
+                bitrateKbps = 192,
                 mimeType = "audio/mpeg",
                 headers = headers,
                 matchScore = bestScore
@@ -522,7 +643,7 @@ object BounzeMultiSourceAudioResolver {
             var bestDur = 0L
             var bestScore = 0
 
-            for (i in 0 until minOf(items.length(), 8)) {
+            for (i in 0 until minOf(items.length(), 10)) {
                 val it = items.optJSONObject(i) ?: continue
                 val urlPart = it.optString("url")
                 val vid = urlPart.substringAfter("v=").substringBefore("&").trim()
@@ -584,7 +705,7 @@ object BounzeMultiSourceAudioResolver {
             var bestDur = 0L
             var bestScore = 0
 
-            for (i in 0 until minOf(arr.length(), 8)) {
+            for (i in 0 until minOf(arr.length(), 10)) {
                 val it = arr.optJSONObject(i) ?: continue
                 val vid = it.optString("videoId").trim()
                 if (vid.length != 11) continue

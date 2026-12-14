@@ -2798,6 +2798,39 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (myToken != playbackRequestToken.get()) return@launch
 
+            if (!openVideo &&
+                !isUnofficialUserUpload &&
+                resolved != null &&
+                !resolved.sourceClient.startsWith("BOUNZE_") &&
+                resolved.title.isNotBlank()
+            ) {
+                val reqTitleCheck = item.title.ifBlank { cleanTitle }
+                val reqArtistCheck = cleanArtist.ifBlank { item.artist }
+                val isYouTubeAudioValid = com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
+                    requestedTitle = reqTitleCheck,
+                    requestedArtist = reqArtistCheck,
+                    expectedDurationSec = item.durationSec,
+                    candidateTitle = resolved.title,
+                    candidateArtist = resolved.artist.ifBlank { reqArtistCheck },
+                    candidateDurationSec = resolved.durationSec
+                )
+                if (!isYouTubeAudioValid) {
+                    val verifiedMulti = withTimeoutOrNull(14_000L) {
+                        YouTubeMusicService.resolveMultiSourceAudioByMetadata(
+                            videoId = "search_ms_${(reqArtistCheck + "|" + reqTitleCheck).hashCode()}",
+                            title = reqTitleCheck,
+                            artist = reqArtistCheck,
+                            album = item.album,
+                            durationSec = item.durationSec,
+                            thumbnailUrl = item.thumbnailUrl
+                        )
+                    }?.also { cacheResolvedStreams(it) }
+                    if (verifiedMulti != null && !verifiedMulti.audioStreamUrl.isNullOrBlank()) {
+                        resolved = verifiedMulti
+                    }
+                }
+            }
+
             val metaTitleCompatible = officialMeta?.title?.takeIf {
                 it.isNotBlank() &&
                     !isUnofficialUserUpload &&

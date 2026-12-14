@@ -255,6 +255,19 @@ object BounzeMultiSourceMediaBridge {
         expectedDurationSec: Long = 0L,
         isrc: String? = null
     ): ResolvedAudioStream? = withContext(Dispatchers.IO) {
+        val directHit = runCatching {
+            BounzeMultiSourceAudioResolver.resolveDirectByCatalogId(
+                videoId = videoId,
+                title = title.trim(),
+                artist = artist.trim(),
+                durationSec = expectedDurationSec.coerceAtLeast(0L)
+            )
+        }.getOrNull()
+        if (directHit != null && probePlayableStream(directHit.streamUrl, directHit.headers)) {
+            BounzeStreamHeaderRegistry.register(directHit.streamUrl, directHit.headers, directHit.providerName)
+            return@withContext directHit
+        }
+
         val query = AudioResolutionQuery(
             title = title.trim(),
             artist = artist.trim(),
