@@ -250,49 +250,18 @@ fun NowPlayingSkinDeck(
     }
     Box(modifier = swipeModifier, contentAlignment = Alignment.Center) {
         when (skin) {
-            NowPlayingSkin.POWERAMP_PRO -> BounzeStudioProDeckStage(
+            NowPlayingSkin.SOFT_M3,
+            NowPlayingSkin.POWERAMP_PRO,
+            NowPlayingSkin.HYBRID_POWER_APPLE,
+            NowPlayingSkin.APPLE_GLASS -> BrutalFramedCoverSkin(
                 track = track,
                 isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                playbackSpeed = playbackSpeed,
                 envelope = envelope,
                 activeLyric = activeLyricLine,
                 reducedMotion = reducedMotion,
                 onTogglePlay = onTogglePlay
             )
-            NowPlayingSkin.APPLE_GLASS -> BounzeLiquidGlassLpStage(
-                track = track,
-                isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                envelope = envelope,
-                activeLyric = activeLyricLine,
-                reducedMotion = reducedMotion,
-                onTogglePlay = onTogglePlay
-            )
-            NowPlayingSkin.HYBRID_POWER_APPLE -> BounzeEditorialHiFiArcStage(
-                track = track,
-                isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                envelope = envelope,
-                activeLyric = activeLyricLine,
-                onTogglePlay = onTogglePlay,
-                onSeekMs = onSeekMs
-            )
-            NowPlayingSkin.SOFT_M3 -> BounzeSoftAtmosphereStage(
-                track = track,
-                isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                playbackSpeed = playbackSpeed,
-                envelope = envelope,
-                activeLyric = activeLyricLine,
-                reducedMotion = reducedMotion,
-                onTogglePlay = onTogglePlay
-            )
-            NowPlayingSkin.STATIONERY -> BounzeY2kWindowStudioStage(
+            NowPlayingSkin.STATIONERY -> StationeryCardSkin(
                 track = track,
                 isPlaying = isPlaying,
                 positionMs = positionMs,
@@ -305,7 +274,7 @@ fun NowPlayingSkinDeck(
                 onPrev = onPrev,
                 onSeekMs = onSeekMs
             )
-            NowPlayingSkin.NEOBRUTAL_CREAM -> BounzeNeobrutalCreamStudioStage(
+            NowPlayingSkin.NEOBRUTAL_CREAM -> NeobrutalCreamSkin(
                 track = track,
                 isPlaying = isPlaying,
                 positionMs = positionMs,
@@ -316,7 +285,7 @@ fun NowPlayingSkinDeck(
                 onPrev = onPrev,
                 onSeekMs = onSeekMs
             )
-            NowPlayingSkin.COVERFLOW_VINYL -> BounzeCoverflowVinylStudioStage(
+            NowPlayingSkin.COVERFLOW_VINYL -> CoverflowVinylSkin(
                 track = track,
                 queue = queue,
                 isPlaying = isPlaying,
@@ -327,7 +296,7 @@ fun NowPlayingSkinDeck(
                 onPrev = onPrev,
                 onSelectTrack = onSelectTrack
             )
-            NowPlayingSkin.IPOD_CLASSIC -> BounzeIpodClassicStudioStage(
+            NowPlayingSkin.IPOD_CLASSIC -> IpodClassicSkin(
                 track = track,
                 queue = queue,
                 isPlaying = isPlaying,
@@ -354,7 +323,7 @@ fun NowPlayingSkinDeck(
                 onTogglePlay = onTogglePlay,
                 onSpeedChange = onSpeedChange
             )
-            NowPlayingSkin.CASSETTE_DECK -> BounzeCassetteDeckStudioStage(
+            NowPlayingSkin.CASSETTE_DECK -> CassetteDeckSkin(
                 track = track,
                 isPlaying = isPlaying,
                 positionMs = positionMs,
@@ -366,7 +335,7 @@ fun NowPlayingSkinDeck(
                 onRewind = { onSeekMs((positionMs - 10_000L).coerceAtLeast(0L)) },
                 onFastForward = { onSeekMs((positionMs + 10_000L).coerceAtMost(durationMs)) }
             )
-            NowPlayingSkin.CD_DISCMAN -> BounzeCdJewelCaseStudioStage(
+            NowPlayingSkin.CD_DISCMAN -> CdDiscmanSkin(
                 track = track,
                 isPlaying = isPlaying,
                 positionMs = positionMs,
@@ -375,7 +344,7 @@ fun NowPlayingSkinDeck(
                 reducedMotion = reducedMotion,
                 onTogglePlay = onTogglePlay
             )
-            NowPlayingSkin.MINIDISC -> BounzeMiniDiscDeckStudioStage(
+            NowPlayingSkin.MINIDISC -> MiniDiscSkin(
                 track = track,
                 isPlaying = isPlaying,
                 positionMs = positionMs,
@@ -386,13 +355,13 @@ fun NowPlayingSkinDeck(
                 onNext = onNext,
                 onPrev = onPrev
             )
-            NowPlayingSkin.BOOK_SPREAD -> BounzeBookSpreadStudioStage(
+            NowPlayingSkin.BOOK_SPREAD -> BookSpreadSkin(
                 track = track,
                 queue = queue,
                 activeLyricLine = activeLyricLine,
                 onSelectTrack = onSelectTrack
             )
-            NowPlayingSkin.EDITORIAL -> BounzeEditorialGalleryStudioStage(
+            NowPlayingSkin.EDITORIAL -> EditorialGallerySkin(
                 track = track,
                 isPlaying = isPlaying,
                 envelope = envelope,
