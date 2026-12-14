@@ -3595,6 +3595,12 @@ private fun InAppYouTubeOAuthDialog(
                 )
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                BounzeSavedGoogleAccountBar(
+                    authUrl = oauthUrl,
+                    callbackSchemes = setOf("bounze", "orng", "com.example.orng"),
+                    onOAuthCallbackUri = { uri -> onShowToast(uri.toString()) }
+                )
+
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
