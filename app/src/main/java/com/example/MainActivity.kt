@@ -3821,20 +3821,7 @@ private fun BounzeHubFloatingDock(
                             tint = if (selected) Color(0xFF111111) else Color(0xFFC2C6D4),
                             modifier = Modifier.size(20.dp)
                         )
-                        if (selected) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 9.5.sp
-                                ),
-                                color = Color(0xFF111111),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        
                     }
                 }
             }

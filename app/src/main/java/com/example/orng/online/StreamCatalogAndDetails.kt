@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.example.orng.online
 
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.compose.runtime.produceState
 
 import androidx.compose.animation.AnimatedVisibility
@@ -970,22 +972,36 @@ object YouTubeCatalogService {
             }
         }
 
-        val resolvedBrowseId = if (artist.browseId.startsWith("UC")) {
-            artist.browseId
+        val lockedBrowseId = BounzeArtistClickLock.resolveLockedBrowseId(artist.name, artist.browseId)
+        val resolvedBrowseId = if (!lockedBrowseId.isNullOrBlank() && lockedBrowseId.startsWith("UC")) {
+            lockedBrowseId
         } else {
             val hits = searchArtists(artist.name)
-            hits.firstOrNull { it.browseId.startsWith("UC") && normalizeText(it.name) == normalizeText(artist.name) }?.browseId
-                ?: hits.firstOrNull { it.browseId.startsWith("UC") }?.browseId
-                ?: artist.browseId
+            BounzeArtistClickLock.pickStrictArtistCandidate(
+                requestedName = artist.name,
+                preferredBrowseId = artist.browseId.takeIf { it.startsWith("UC") },
+                candidates = hits.filter { it.browseId.startsWith("UC") },
+                idSelector = { it.browseId },
+                nameSelector = { it.name }
+            )?.browseId ?: artist.browseId
         }
 
-        val shell = if (resolvedBrowseId.startsWith("UC")) {
+        val rawShell = if (resolvedBrowseId.startsWith("UC")) {
             val body = postWebRemix("browse", JSONObject().put("browseId", resolvedBrowseId))
             if (body != null) parseRemixArtistPage(body, artist.copy(browseId = resolvedBrowseId)) else null
         } else null
 
+        val shellName = rawShell?.details?.artist?.name.orEmpty()
+        val shellMatchesRequested = shellName.isBlank() ||
+            BounzeArtistClickLock.isExactArtistNameMatch(artist.name, shellName)
+        val shell = if (shellMatchesRequested) rawShell else null
+
         val baseDetails = shell?.details
-        val officialName = baseDetails?.artist?.name?.takeIf { it.isNotBlank() } ?: artist.name
+        val officialName = if (shellMatchesRequested && !baseDetails?.artist?.name.isNullOrBlank()) {
+            baseDetails!!.artist.name
+        } else {
+            artist.name
+        }
         val normArtist = normalizeText(officialName)
 
         fun isExactArtistNameMatch(candidateArtist: String): Boolean {
@@ -4154,19 +4170,7 @@ fun StreamArtistDetailScreen(
                             ?.uppercase(Locale.US)
                             .orEmpty()
                         if (subInfo.isNotBlank()) {
-                            Text(
-                                text = subInfo,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 1.sp
-                                ),
-                                color = Color(0xFFCCFF00),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth().catalogMarquee()
-                            )
+                            
                         }
                         if (visualIdentity.clearLogoUrl.isNotBlank()) {
                             AsyncImage(
@@ -4205,14 +4209,7 @@ fun StreamArtistDetailScreen(
                                     }.getOrNull()
                                 }
                                 if (!officialArtistLogoUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = officialArtistLogoUrl,
-                                        contentDescription = resolvedArtist.name,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.76f)
-                                            .height(68.dp)
-                                    )
+                                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), contentAlignment = Alignment.Center) { AsyncImage(model = officialArtistLogoUrl, contentDescription = resolvedArtist.name, contentScale = ContentScale.Fit, alignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 92.dp)) }
                                 } else {
                                     Text(
                                         text = resolvedArtist.name,
@@ -4226,8 +4223,10 @@ fun StreamArtistDetailScreen(
                                         color = Color.White,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
+                                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                                    ,
+    textAlign = TextAlign.Center
+)
                                 }
                                 if (visualIdentity.signatureUrl.isNotBlank()) {
                                     AsyncImage(
@@ -5728,4 +5727,30 @@ internal fun CatalogAnimatedCanvasVideoLayer(
         },
         modifier = modifier.graphicsLayer { this.alpha = alpha }
     )
+}
+
+private fun bounzeFormatCleanBio(raw: String, expanded: Boolean): String {
+    val clean = raw
+        .replace("\u2014", ", ")
+        .replace("\u2013", ", ")
+        .replace(Regex("<[^>]+>"), " ")
+        .replace(Regex("\\[\\d+]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    if (expanded || clean.length <= 185) return clean
+    val boundaryWindow = clean.substring(0, 195.coerceAtMost(clean.length))
+    val lastSentenceEnd = maxOf(
+        boundaryWindow.lastIndexOf(". "),
+        boundaryWindow.lastIndexOf("! "),
+        boundaryWindow.lastIndexOf("? ")
+    )
+    if (lastSentenceEnd >= 70) {
+        return boundaryWindow.substring(0, lastSentenceEnd + 1).trim()
+    }
+    val lastSpace = boundaryWindow.lastIndexOf(' ')
+    return if (lastSpace >= 60) {
+        boundaryWindow.substring(0, lastSpace).trimEnd(',', ';', ':') + "."
+    } else {
+        boundaryWindow.trim()
+    }
 }

@@ -223,7 +223,7 @@ object BounzeArtistLogoAndDossierEngine {
         if (foundLogo == null) {
             directBrandLogoRegex.find(html)?.let { m ->
                 val raw = m.groupValues[1].replace("\\/", "/")
-                foundLogo = materializeAppleArtworkTemplate(raw, 1200, 400, forcePng = true)
+                foundLogo = materializeAppleArtworkTemplate(raw, 1600, 800, forcePng = true)
             }
         }
 
@@ -246,9 +246,6 @@ object BounzeArtistLogoAndDossierEngine {
                     if (!link.startsWith("https://music.apple.com/")) continue
                     val norm = name.lowercase().replace(Regex("[^a-z0-9]"), "")
                     if (norm == targetNorm) return@runCatching link
-                    if (fallbackLink == null && (norm.contains(targetNorm) || targetNorm.contains(norm))) {
-                        fallbackLink = link
-                    }
                 }
                 fallbackLink
             }.getOrNull()
@@ -287,13 +284,13 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun extractArtworkUrlFromNode(node: Any?, forcePng: Boolean): String? {
         if (node is String && node.contains("mzstatic.com")) {
-            return materializeAppleArtworkTemplate(node, 1200, 480, forcePng)
+            return materializeAppleArtworkTemplate(node, 1600, 800, forcePng)
         }
         if (node is JSONObject) {
             val rawUrl = node.optString("url").ifBlank { node.optString("template") }
             if (rawUrl.contains("mzstatic.com")) {
                 val w = node.optInt("width", if (forcePng) 1200 else 2400).coerceIn(400, 2400)
-                val h = node.optInt("height", if (forcePng) 480 else 1200).coerceIn(160, 2400)
+                val h = node.optInt("height", if (forcePng) 800 else 1200).coerceIn(160, 2400)
                 return materializeAppleArtworkTemplate(rawUrl, w, h, forcePng)
             }
             node.optJSONObject("artwork")?.let { nested ->

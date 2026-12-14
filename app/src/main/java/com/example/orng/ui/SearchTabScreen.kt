@@ -1,5 +1,7 @@
 package com.example.orng.ui
 
+import com.example.orng.online.BounzeArtistClickLock
+
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -2071,6 +2073,7 @@ fun SearchTabScreen(
                                                     artist = art,
                                                     onClick = {
                                                         recordRecent(query)
+                                                        BounzeArtistClickLock.recordArtistTap(art.name, art.browseId, art.thumbnailUrl)
                                                         activeOnlineArtist = art
                                                     },
                                                     modifier = Modifier.weight(1f)
@@ -2089,6 +2092,7 @@ fun SearchTabScreen(
                                             artist = art,
                                             onClick = {
                                                 recordRecent(query)
+                                                BounzeArtistClickLock.recordArtistTap(art.name, art.browseId, art.thumbnailUrl)
                                                 activeOnlineArtist = art
                                             }
                                         )
@@ -2542,6 +2546,7 @@ fun SearchTabScreen(
                     onOpenArtist = { artist ->
                         albumReturnArtist = null
                         activeOnlineAlbum = null
+                        BounzeArtistClickLock.recordArtistTap(artist.name, artist.browseId, artist.thumbnailUrl)
                         activeOnlineArtist = artist
                     },
                     onLongPressTrack = { track ->
