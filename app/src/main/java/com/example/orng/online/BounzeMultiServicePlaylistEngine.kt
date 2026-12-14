@@ -141,7 +141,7 @@ object BounzeMultiServicePlaylistEngine {
             val ytDef = async {
                 if (!ytHasToken) null
                 else runCatching {
-                    YouTubePersonalLibraryClient.fetchFullPersonalLibrary(context, forceRefresh = forceRefresh)
+                    YouTubePersonalLibraryClient.fetchFullPersonalLibrary(context)
                 }.getOrNull()
             }
             val spDef = async {
@@ -178,15 +178,16 @@ object BounzeMultiServicePlaylistEngine {
                 )
             }
             ytSnap?.playlists.orEmpty().forEach { pl ->
+                val plTracks: List<YtMusicItem> = emptyList()
                 ytConverted.add(
                     ConnectedServicePlaylist(
                         id = "ytm_${pl.id}",
                         service = StreamingServiceSource.YOUTUBE_MUSIC,
                         title = pl.title,
-                        subtitle = pl.channelTitle.ifBlank { "YouTube Music" },
+                        subtitle = (pl.description).ifBlank { "YouTube Music" },
                         artworkUrl = pl.thumbnailUrl,
-                        trackCount = pl.itemCount.coerceAtLeast(pl.tracks.size),
-                        tracks = pl.tracks
+                        trackCount = (pl.itemCount).coerceAtLeast(plTracks.size),
+                        tracks = plTracks
                     )
                 )
             }
@@ -200,7 +201,14 @@ object BounzeMultiServicePlaylistEngine {
                 isAppleMusicSignedIn = amUserToken.isNotBlank(),
                 playlists = mergedPlaylists,
                 likedTracks = ytSnap?.likedTracks.orEmpty(),
-                subscribedArtists = ytSnap?.subscribedArtists.orEmpty()
+                subscribedArtists = ytSnap?.subscribedArtists.orEmpty().map { a ->
+                    YtArtistItem(
+                        browseId = a.channelId,
+                        name = a.title,
+                        subscribersText = (a.description).ifBlank { "Subscribed" },
+                        thumbnailUrl = a.thumbnailUrl
+                    )
+                }
             )
         }
     }
@@ -212,11 +220,14 @@ object BounzeMultiServicePlaylistEngine {
         if (playlist.tracks.isNotEmpty()) return@withContext playlist.tracks
         when (playlist.service) {
             StreamingServiceSource.YOUTUBE_MUSIC -> {
+                val token = YouTubePersonalLibraryClient.getSavedGoogleProviderToken(context)
                 val rawId = playlist.id.removePrefix("ytm_")
-                if (rawId == "LL" || playlist.isLikedCollection) {
-                    YouTubePersonalLibraryClient.fetchLikedMusicTracks(context)
+                if (token.isBlank()) {
+                    emptyList()
+                } else if (rawId == "LL" || playlist.isLikedCollection) {
+                    YouTubePersonalLibraryClient.fetchLikedMusicTracks(token)
                 } else {
-                    YouTubePersonalLibraryClient.fetchPlaylistTracks(context, rawId)
+                    YouTubePersonalLibraryClient.fetchPlaylistTracks(token, rawId)
                 }
             }
             StreamingServiceSource.SPOTIFY -> {
@@ -376,7 +387,7 @@ object BounzeMultiServicePlaylistEngine {
         }
     }
 
-    private fun fetchPlaylistFromExternalUrl(rawUrl: String): ConnectedServicePlaylist? {
+    private suspend fun fetchPlaylistFromExternalUrl(rawUrl: String): ConnectedServicePlaylist? {
         val clean = rawUrl.trim()
         val ytPl = YouTubeMusicService.extractPlaylistId(clean)
         if (ytPl != null) {

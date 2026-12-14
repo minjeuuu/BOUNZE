@@ -89,7 +89,7 @@ import com.example.orng.online.ConnectedServicePlaylist
 import com.example.orng.online.ConnectedServicesSyncSnapshot
 import com.example.orng.online.DownloadTaskProgress
 import com.example.orng.online.OfflineDownloadItem
-import com.example.orng.online.SavedYouTubeTrackDoc
+import com.example.orng.auth.SavedYouTubeTrackDoc
 import com.example.orng.online.StreamAlbumDetailScreen
 import com.example.orng.online.StreamArtistDetailScreen
 import com.example.orng.online.YouTubeCatalogService
