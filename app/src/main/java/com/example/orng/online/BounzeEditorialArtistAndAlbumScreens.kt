@@ -1,9 +1,6 @@
 package com.example.orng.online
-import com.example.orng.ui.BounzeMascotLoader
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,7 +53,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -67,17 +63,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,155 +78,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
+import com.example.orng.ui.BounzeMascotLoader
+import com.example.orng.ui.OrngBackdrop
+import com.example.ui.theme.LocalOrngTokens
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
-@Immutable
-private data class EditorialBackdropPalette(
-    val canvas: Color,
-    val deepTint: Color,
-    val midGlow: Color,
-    val accent: Color
-)
-
-private object EditorialColorExtractor {
-
-    private val cache = ConcurrentHashMap<String, EditorialBackdropPalette>()
-
-    fun fallback(seed: String): EditorialBackdropPalette {
-        val presets = listOf(
-            EditorialBackdropPalette(Color(0xFF0C0E13), Color(0xFF151C26), Color(0xFF233246), Color(0xFFFA2D48)),
-            EditorialBackdropPalette(Color(0xFF0E0C12), Color(0xFF1E1728), Color(0xFF342648), Color(0xFFFF4F79)),
-            EditorialBackdropPalette(Color(0xFF0B1012), Color(0xFF122329), Color(0xFF1E3C46), Color(0xFF66E6FF)),
-            EditorialBackdropPalette(Color(0xFF110D0C), Color(0xFF261A16), Color(0xFF422C24), Color(0xFFFF9F43))
-        )
-        return presets[abs(seed.hashCode()) % presets.size]
-    }
-
-    suspend fun extract(imageUrl: String, seed: String): EditorialBackdropPalette {
-        val clean = imageUrl.trim()
-        if (!clean.startsWith("http")) return fallback(seed)
-        cache[clean]?.let { return it }
-
-        val computed = withContext(Dispatchers.IO) {
-            runCatching {
-                var conn: HttpURLConnection? = null
-                val bmp = try {
-                    conn = (URL(clean).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 4500
-                        readTimeout = 5000
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Bounze/3.5 (Android)")
-                    }
-                    if (conn.responseCode in 200..299) {
-                        val opts = BitmapFactory.Options().apply {
-                            inSampleSize = 8
-                            inPreferredConfig = Bitmap.Config.RGB_565
-                        }
-                        conn.inputStream.use { BitmapFactory.decodeStream(it, null, opts) }
-                    } else null
-                } finally {
-                    conn?.disconnect()
-                }
-                if (bmp == null) return@runCatching null
-                try {
-                    computeFromBitmap(bmp, seed)
-                } finally {
-                    bmp.recycle()
-                }
-            }.getOrNull()
-        }
-
-        val res = computed ?: fallback(seed)
-        if (cache.size > 120) {
-            cache.keys.take(30).forEach { cache.remove(it) }
-        }
-        cache[clean] = res
-        return res
-    }
-
-    private fun computeFromBitmap(bmp: Bitmap, seed: String): EditorialBackdropPalette {
-        val w = bmp.width.coerceAtLeast(1)
-        val h = bmp.height.coerceAtLeast(1)
-        val sx = (w / 14).coerceAtLeast(1)
-        val sy = (h / 14).coerceAtLeast(1)
-
-        var sumR = 0L
-        var sumG = 0L
-        var sumB = 0L
-        var cnt = 0L
-        var bestScore = -1f
-        var bestR = 250
-        var bestG = 45
-        var bestB = 72
-        val hsv = FloatArray(3)
-
-        var y = 0
-        while (y < h) {
-            var x = 0
-            while (x < w) {
-                val px = bmp.getPixel(x, y)
-                val r = android.graphics.Color.red(px)
-                val g = android.graphics.Color.green(px)
-                val b = android.graphics.Color.blue(px)
-                sumR += r
-                sumG += g
-                sumB += b
-                cnt++
-                android.graphics.Color.RGBToHSV(r, g, b, hsv)
-                if (hsv[1] > 0.24f && hsv[2] in 0.30f..0.95f) {
-                    val sc = hsv[1] * (1f - abs(hsv[2] - 0.65f))
-                    if (sc > bestScore) {
-                        bestScore = sc
-                        bestR = r
-                        bestG = g
-                        bestB = b
-                    }
-                }
-                x += sx
-            }
-            y += sy
-        }
-        if (cnt == 0L) return fallback(seed)
-        val avgR = (sumR / cnt).toInt()
-        val avgG = (sumG / cnt).toInt()
-        val avgB = (sumB / cnt).toInt()
-
-        val baseHsv = FloatArray(3)
-        android.graphics.Color.RGBToHSV(
-            if (bestScore > 0.20f) (avgR * 0.55f + bestR * 0.45f).toInt() else avgR,
-            if (bestScore > 0.20f) (avgG * 0.55f + bestG * 0.45f).toInt() else avgG,
-            if (bestScore > 0.20f) (avgB * 0.55f + bestB * 0.45f).toInt() else avgB,
-            baseHsv
-        )
-        val canvas = Color(android.graphics.Color.HSVToColor(floatArrayOf(baseHsv[0], (baseHsv[1] * 0.42f).coerceIn(0.08f, 0.32f), 0.08f)))
-        val deep = Color(android.graphics.Color.HSVToColor(floatArrayOf(baseHsv[0], (baseHsv[1] * 0.65f).coerceIn(0.14f, 0.54f), 0.16f)))
-        val mid = Color(android.graphics.Color.HSVToColor(floatArrayOf(baseHsv[0], (baseHsv[1] * 0.72f).coerceIn(0.18f, 0.64f), 0.30f)))
-
-        val accHsv = FloatArray(3)
-        android.graphics.Color.RGBToHSV(bestR, bestG, bestB, accHsv)
-        val accent = if (bestScore > 0.20f) {
-            Color(android.graphics.Color.HSVToColor(floatArrayOf(accHsv[0], accHsv[1].coerceIn(0.55f, 0.90f), accHsv[2].coerceIn(0.80f, 0.98f))))
-        } else {
-            Color(0xFFFA2D48)
-        }
-        return EditorialBackdropPalette(canvas, deep, mid, accent)
-    }
-}
-
-@Composable
-private fun rememberEditorialBackdrop(imageUrl: String, seed: String): EditorialBackdropPalette {
-    val initial = remember(seed) { EditorialColorExtractor.fallback(seed) }
-    val state by produceState(initialValue = initial, key1 = imageUrl, key2 = seed) {
-        value = EditorialColorExtractor.extract(imageUrl, seed)
-    }
-    return state
-}
+private val BounzeLime = Color(0xFFCCFF00)
+private val BounzeSky = Color(0xFF7CD4FF)
+private val BounzePink = Color(0xFFFF9DE2)
+private val BounzeInkDark = Color(0xFF111114)
 
 private fun ensureUncroppedLogoUrl(raw: String): String {
     val clean = raw.trim().replace("http://", "https://")
@@ -266,7 +119,7 @@ private fun formatTotalRuntime(tracks: List<YtMusicItem>): String {
 }
 
 @Composable
-private fun UncroppedArtistWordmark(
+private fun BounzeUncroppedWordmark(
     logoUrl: String,
     isWikimediaTint: Boolean,
     artistName: String,
@@ -275,7 +128,7 @@ private fun UncroppedArtistWordmark(
 ) {
     val safeUrl = remember(logoUrl) { ensureUncroppedLogoUrl(logoUrl) }
     if (safeUrl.isNotBlank()) {
-        // Generous 4-sided safe zone with zero clipping and pure ContentScale.Fit
+        // 4-sided unclipped safe zone with ContentScale.Fit so tall flourishes & wide curves never clip
         Box(
             contentAlignment = Alignment.Center,
             modifier = modifier
@@ -289,16 +142,18 @@ private fun UncroppedArtistWordmark(
                 alignment = Alignment.Center,
                 colorFilter = if (isWikimediaTint) ColorFilter.tint(Color.White) else null,
                 modifier = Modifier
-                    .fillMaxWidth(if (isTablet) 0.58f else 0.84f)
-                    .heightIn(min = 52.dp, max = if (isTablet) 114.dp else 94.dp)
+                    .fillMaxWidth(if (isTablet) 0.56f else 0.84f)
+                    .heightIn(min = 54.dp, max = if (isTablet) 114.dp else 94.dp)
             )
         }
     } else {
+        val tokens = LocalOrngTokens.current
         Text(
             text = artistName,
-            color = Color(0xFFFAF9F6),
-            fontSize = if (isTablet) 46.sp else 36.sp,
-            lineHeight = if (isTablet) 50.sp else 40.sp,
+            color = Color.White,
+            fontFamily = tokens.displayFont,
+            fontSize = if (isTablet) 44.sp else 35.sp,
+            lineHeight = if (isTablet) 48.sp else 39.sp,
             fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -311,13 +166,15 @@ private fun UncroppedArtistWordmark(
 }
 
 @Composable
-private fun EditorialArtThumb(
+private fun BounzeThemedThumb(
     primaryUrl: String,
     fallbackUrl: String,
     size: Dp,
     cornerRadius: Dp = 10.dp,
+    borderWidth: Dp = 1.2.dp,
     modifier: Modifier = Modifier
 ) {
+    val tokens = LocalOrngTokens.current
     val resolved = primaryUrl.trim().takeIf { it.startsWith("http") }
         ?: fallbackUrl.trim().takeIf { it.startsWith("http") }
     Box(
@@ -325,7 +182,8 @@ private fun EditorialArtThumb(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Color(0xFF1D202A))
+            .background(tokens.palette.surface2)
+            .border(borderWidth, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(cornerRadius))
     ) {
         if (resolved != null) {
             AsyncImage(
@@ -338,7 +196,7 @@ private fun EditorialArtThumb(
             Icon(
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.45f),
+                tint = tokens.palette.inkMuted,
                 modifier = Modifier.size(size * 0.44f)
             )
         }
@@ -346,18 +204,19 @@ private fun EditorialArtThumb(
 }
 
 @Composable
-private fun FrostedCircleIconButton(
+private fun BounzeNavCircleBtn(
     onClick: () -> Unit,
-    bgColor: Color = Color(0x8A12141B),
+    fillColor: Color,
     content: @Composable () -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(40.dp)
-            .clip(CircleShape)
-            .background(bgColor)
-            .border(0.8.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+            .clip(RoundedCornerShape(12.dp))
+            .background(fillColor)
+            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         content()
@@ -365,11 +224,12 @@ private fun FrostedCircleIconButton(
 }
 
 @Composable
-private fun EditorialSectionHeader(
+private fun BounzeSectionHeader(
     title: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
+    val tokens = LocalOrngTokens.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -381,38 +241,49 @@ private fun EditorialSectionHeader(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                color = Color(0xFFFAF9F6),
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
+                color = tokens.palette.ink,
+                fontFamily = tokens.displayFont,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black,
                 letterSpacing = (-0.3).sp
             )
             if (onAction != null) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.52f),
+                    tint = tokens.palette.inkMuted,
                     modifier = Modifier.size(22.dp)
                 )
             }
         }
         if (!actionLabel.isNullOrBlank() && onAction != null) {
-            Text(
-                text = actionLabel,
-                color = Color.White.copy(alpha = 0.65f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(tokens.palette.surface)
+                    .border(1.4.dp, tokens.palette.borderColor.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 11.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = tokens.palette.ink,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun EditorialReleaseCard(
+private fun BounzeReleaseCard(
     album: YtAlbumItem,
     fallbackArt: String,
-    width: Dp = 158.dp,
+    width: Dp = 156.dp,
     onClick: () -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     val artUrl = remember(album.thumbnailUrl, fallbackArt) {
         val raw = album.thumbnailUrl.ifBlank { fallbackArt }
         if (raw.startsWith("http")) YouTubeCatalogService.upgradeArtworkUrl(raw, 600) else ""
@@ -426,9 +297,9 @@ private fun EditorialReleaseCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF1A1D26))
+                .clip(RoundedCornerShape(14.dp))
+                .background(tokens.palette.surface2)
+                .border(1.6.dp, tokens.palette.borderColor.copy(alpha = 0.50f), RoundedCornerShape(14.dp))
         ) {
             if (artUrl.isNotBlank()) {
                 AsyncImage(
@@ -441,7 +312,7 @@ private fun EditorialReleaseCard(
                 Icon(
                     imageVector = Icons.Rounded.MusicNote,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.40f),
+                    tint = tokens.palette.inkMuted,
                     modifier = Modifier.size(40.dp).align(Alignment.Center)
                 )
             }
@@ -449,20 +320,23 @@ private fun EditorialReleaseCard(
         Spacer(modifier = Modifier.height(7.dp))
         Text(
             text = album.title,
-            color = Color(0xFFFAF9F6),
+            color = tokens.palette.ink,
+            fontFamily = tokens.displayFont,
             fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        val meta = listOf(album.releaseType.takeIf { it.isNotBlank() }, album.year.takeIf { it.isNotBlank() })
-            .filterNotNull()
-            .joinToString(" \u2022 ")
+        val meta = listOfNotNull(
+            album.releaseType.takeIf { it.isNotBlank() },
+            album.year.takeIf { it.isNotBlank() }
+        ).joinToString(" \u2022 ")
         if (meta.isNotBlank()) {
             Text(
                 text = meta,
-                color = Color.White.copy(alpha = 0.56f),
-                fontSize = 12.sp,
+                color = tokens.palette.inkMuted,
+                fontFamily = tokens.monoFont,
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -471,7 +345,7 @@ private fun EditorialReleaseCard(
 }
 
 @Composable
-private fun EditorialTrackRow(
+private fun BounzeCompactTrackRow(
     track: YtMusicItem,
     fallbackArt: String,
     indexNumber: Int? = null,
@@ -480,6 +354,7 @@ private fun EditorialTrackRow(
     onPlay: () -> Unit,
     onMore: () -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -491,39 +366,42 @@ private fun EditorialTrackRow(
         ) {
             if (indexNumber != null) {
                 Text(
-                    text = indexNumber.toString(),
-                    color = Color.White.copy(alpha = 0.48f),
-                    fontSize = 14.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Medium,
+                    text = String.format(Locale.US, "%02d", indexNumber),
+                    color = tokens.palette.inkMuted,
+                    fontSize = 12.5.sp,
+                    fontFamily = tokens.monoFont,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.width(24.dp)
+                    modifier = Modifier.width(26.dp)
                 )
             }
             if (showArtwork) {
-                EditorialArtThumb(
+                BounzeThemedThumb(
                     primaryUrl = track.thumbnailUrl,
                     fallbackUrl = fallbackArt,
                     size = 50.dp,
-                    cornerRadius = 8.dp
+                    cornerRadius = 10.dp
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = track.title,
-                    color = Color(0xFFFAF9F6),
+                    color = tokens.palette.ink,
+                    fontFamily = tokens.displayFont,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 val sub = secondaryText ?: track.album.takeIf {
-                    it.isNotBlank() && !it.equals("YouTube Music", ignoreCase = true)
+                    it.isNotBlank() &&
+                        !it.equals("YouTube Music", ignoreCase = true) &&
+                        !it.equals("Official Audio", ignoreCase = true)
                 } ?: track.artist
                 if (sub.isNotBlank()) {
                     Text(
                         text = sub,
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = tokens.palette.inkMuted,
                         fontSize = 12.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -534,9 +412,10 @@ private fun EditorialTrackRow(
             if (durStr.isNotBlank()) {
                 Text(
                     text = durStr,
-                    color = Color.White.copy(alpha = 0.48f),
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    color = tokens.palette.inkMuted,
+                    fontSize = 11.5.sp,
+                    fontFamily = tokens.monoFont,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Box(
@@ -549,15 +428,15 @@ private fun EditorialTrackRow(
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "Track options",
-                    tint = Color.White.copy(alpha = 0.62f),
+                    tint = tokens.palette.inkMuted,
                     modifier = Modifier.size(18.dp)
                 )
             }
         }
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.08f),
-            thickness = 0.6.dp,
-            modifier = Modifier.padding(start = if (showArtwork) 82.dp else 56.dp, end = 20.dp)
+            color = tokens.palette.borderColor.copy(alpha = 0.14f),
+            thickness = 0.8.dp,
+            modifier = Modifier.padding(start = if (showArtwork) 82.dp else 58.dp, end = 20.dp)
         )
     }
 }
@@ -573,6 +452,7 @@ fun BounzePerfectedArtistProfileScreen(
     onOpenRelatedArtist: ((YtArtistItem) -> Unit)? = null,
     onOpenNowPlaying: () -> Unit = {}
 ) {
+    val tokens = LocalOrngTokens.current
     val ctx = LocalContext.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -641,836 +521,845 @@ fun BounzePerfectedArtistProfileScreen(
             portraitFocus = true
         )
     }
-    val palette = rememberEditorialBackdrop(heroBannerUrl.ifBlank { avatarUrl }, resolvedArtist.name)
 
-    if (loading && details == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.canvas)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(16.dp)
-            ) {
-                FrostedCircleIconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            }
-            BounzeMascotLoader(
-                label = "LOADING ARTIST",
-                subLabel = currentArtist.name,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-        return
-    }
-
-    val data = details
-    val topTracks = data?.topTracks.orEmpty()
-    val archivalReleases = data?.archivalAndUnreleased.orEmpty()
-    val unreleasedTracks = data?.unreleasedTracks.orEmpty()
-    val allSongs = remember(data?.allSongs, topTracks, unreleasedTracks) {
-        val base = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
-        (base + unreleasedTracks).distinctBy { it.videoId }
-    }
-    val allAlbumsRaw = remember(data?.albums, archivalReleases) {
-        (data?.albums.orEmpty() + archivalReleases.filterNot { it.releaseType.equals("Single", ignoreCase = true) })
-            .distinctBy { it.browseId }
-            .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
-    }
-    val studioAlbums = remember(allAlbumsRaw) {
-        allAlbumsRaw.filterNot { it.releaseType.equals("EP", ignoreCase = true) }
-    }
-    val epsList = remember(allAlbumsRaw) {
-        allAlbumsRaw.filter { it.releaseType.equals("EP", ignoreCase = true) }
-    }
-    val singles = remember(data?.singles, archivalReleases) {
-        (data?.singles.orEmpty() + archivalReleases.filter { it.releaseType.equals("Single", ignoreCase = true) })
-            .distinctBy { it.browseId }
-            .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
-    }
-    val allReleases = remember(studioAlbums, epsList, singles) {
-        (studioAlbums + epsList + singles)
-            .distinctBy { it.browseId }
-            .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
-    }
-    val latestRelease = remember(allReleases) { allReleases.firstOrNull() }
-    val videos = remember(data?.musicVideos, resolvedArtist.name) {
-        OfficialVideoFilter.filterOfficialVideos(
-            items = data?.musicVideos.orEmpty(),
-            expectedArtist = resolvedArtist.name
-        )
-    }
-    val related = data?.relatedArtists.orEmpty()
-    val bioText = data?.description.orEmpty().trim()
-
-    val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
-    val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
-
-    val filterNorm = catalogFilter.trim().lowercase(Locale.US)
-    val filteredSongs = remember(allSongs, filterNorm) {
-        if (filterNorm.isBlank()) allSongs
-        else allSongs.filter {
-            it.title.lowercase(Locale.US).contains(filterNorm) ||
-                it.album.lowercase(Locale.US).contains(filterNorm)
-        }
-    }
-    val filteredReleases = remember(allReleases, filterNorm) {
-        if (filterNorm.isBlank()) allReleases
-        else allReleases.filter {
-            it.title.lowercase(Locale.US).contains(filterNorm) ||
-                it.year.contains(filterNorm) ||
-                it.releaseType.lowercase(Locale.US).contains(filterNorm)
-        }
-    }
-
-    val listState = rememberLazyListState()
-    val headerCollapsed by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 380
-        }
-    }
-
-    val heroHeight = if (isTablet) 480.dp else 448.dp
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.canvas)
-    ) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = navBarBottom + 148.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // 1. FULL-BLEED EDGE-TO-EDGE HERO (zero seam, zero MOTION ART, zero cropped logo)
-            item(key = "artist_hero") {
+    OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+        if (loading && details == null) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(heroHeight)
-                        .background(palette.canvas)
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(16.dp)
                 ) {
-                    if (heroBannerUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = heroBannerUrl,
-                            contentDescription = resolvedArtist.name,
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopCenter,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
+                    BounzeNavCircleBtn(onClick = onBack, fillColor = BounzePink) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
+                    }
+                }
+                BounzeMascotLoader(
+                    label = "LOADING ARTIST",
+                    subLabel = currentArtist.name,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            return@OrngBackdrop
+        }
+
+        val data = details
+        val topTracks = data?.topTracks.orEmpty()
+        val archivalReleases = data?.archivalAndUnreleased.orEmpty()
+        val unreleasedTracks = data?.unreleasedTracks.orEmpty()
+        val allSongs = remember(data?.allSongs, topTracks, unreleasedTracks) {
+            val base = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
+            (base + unreleasedTracks).distinctBy { it.videoId }
+        }
+        val allAlbumsRaw = remember(data?.albums, archivalReleases) {
+            (data?.albums.orEmpty() + archivalReleases.filterNot { it.releaseType.equals("Single", ignoreCase = true) })
+                .distinctBy { it.browseId }
+                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+        }
+        val studioAlbums = remember(allAlbumsRaw) {
+            allAlbumsRaw.filterNot { it.releaseType.equals("EP", ignoreCase = true) }
+        }
+        val epsList = remember(allAlbumsRaw) {
+            allAlbumsRaw.filter { it.releaseType.equals("EP", ignoreCase = true) }
+        }
+        val singles = remember(data?.singles, archivalReleases) {
+            (data?.singles.orEmpty() + archivalReleases.filter { it.releaseType.equals("Single", ignoreCase = true) })
+                .distinctBy { it.browseId }
+                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+        }
+        val allReleases = remember(studioAlbums, epsList, singles) {
+            (studioAlbums + epsList + singles)
+                .distinctBy { it.browseId }
+                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+        }
+        val latestRelease = remember(allReleases) { allReleases.firstOrNull() }
+        val videos = remember(data?.musicVideos, resolvedArtist.name) {
+            OfficialVideoFilter.filterOfficialVideos(
+                items = data?.musicVideos.orEmpty(),
+                expectedArtist = resolvedArtist.name
+            )
+        }
+        val related = data?.relatedArtists.orEmpty()
+        val bioText = data?.description.orEmpty().trim()
+
+        val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
+        val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
+
+        val filterNorm = catalogFilter.trim().lowercase(Locale.US)
+        val filteredSongs = remember(allSongs, filterNorm) {
+            if (filterNorm.isBlank()) allSongs
+            else allSongs.filter {
+                it.title.lowercase(Locale.US).contains(filterNorm) ||
+                    it.album.lowercase(Locale.US).contains(filterNorm)
+            }
+        }
+        val filteredReleases = remember(allReleases, filterNorm) {
+            if (filterNorm.isBlank()) allReleases
+            else allReleases.filter {
+                it.title.lowercase(Locale.US).contains(filterNorm) ||
+                    it.year.contains(filterNorm) ||
+                    it.releaseType.lowercase(Locale.US).contains(filterNorm)
+            }
+        }
+
+        val listState = rememberLazyListState()
+        val headerCollapsed by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 360
+            }
+        }
+
+        val heroHeight = if (isTablet) 460.dp else 432.dp
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = navBarBottom + 150.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // 1. FULL-BLEED HERO THAT MELTS SEAMLESSLY INTO BOUNZE'S BACKDROP
+                item(key = "artist_hero") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(heroHeight)
+                    ) {
+                        if (heroBannerUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = heroBannerUrl,
+                                contentDescription = resolvedArtist.name,
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(BounzeSky.copy(alpha = 0.45f), BounzePink.copy(alpha = 0.30f), tokens.palette.bg)
+                                        )
+                                    )
+                            )
+                        }
+
+                        // Dark readability vignette behind white artist logo + smooth bottom melt into tokens.palette.bg
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(palette.midGlow, palette.deepTint, palette.canvas)))
-                        )
-                    }
-
-                    // Top protective status-bar scrim
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(statusTop + 88.dp)
-                            .align(Alignment.TopCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color(0xAA000000),
-                                    0.6f to Color(0x44000000),
-                                    1.0f to Color.Transparent
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.00f to Color(0x66000000),
+                                        0.30f to Color(0x28000000),
+                                        0.56f to Color(0x99101218),
+                                        0.78f to Color(0xCC101218),
+                                        0.93f to tokens.palette.bg.copy(alpha = 0.96f),
+                                        1.00f to tokens.palette.bg
+                                    )
                                 )
-                            )
-                    )
-
-                    // Seamless 6-stop bottom atmospheric melt straight into palette.canvas (eliminates bottom seam)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.68f)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    0.00f to Color.Transparent,
-                                    0.32f to palette.canvas.copy(alpha = 0.28f),
-                                    0.58f to palette.canvas.copy(alpha = 0.70f),
-                                    0.80f to palette.canvas.copy(alpha = 0.94f),
-                                    0.94f to palette.canvas,
-                                    1.00f to palette.canvas
-                                )
-                            )
-                    )
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(bottom = 14.dp)
-                    ) {
-                        UncroppedArtistWordmark(
-                            logoUrl = effectiveLogoUrl,
-                            isWikimediaTint = isWikiLogo,
-                            artistName = resolvedArtist.name,
-                            isTablet = isTablet
                         )
 
-                        val audienceSub = buildList {
-                            data?.monthlyListenersText?.takeIf { it.isNotBlank() }?.let { add(it) }
-                            if (allSongs.isNotEmpty()) add("${allSongs.size} songs")
-                            if (allReleases.isNotEmpty()) add("${allReleases.size} releases")
-                        }.joinToString(" \u2022 ")
-                        if (audienceSub.isNotBlank()) {
-                            Text(
-                                text = audienceSub,
-                                color = Color.White.copy(alpha = 0.66f),
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                        }
-
-                        // Clean Apple Music style Play & Shuffle pills
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
+                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .widthIn(max = 520.dp)
-                                .padding(horizontal = 20.dp)
+                                .padding(bottom = 12.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(palette.accent)
-                                    .clickable(enabled = allSongs.isNotEmpty()) {
-                                        allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) }
-                                    }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Play",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Text(
-                                    text = "Play",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = 0.13f))
-                                    .clickable(enabled = allSongs.isNotEmpty()) {
-                                        val shuffled = allSongs.shuffled()
-                                        shuffled.firstOrNull()?.let { onPlayTrack(it, shuffled) }
-                                    }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Shuffle,
-                                    contentDescription = "Shuffle",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "Shuffle",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. SLEEK SEGMENTED TAB BAR
-            item(key = "artist_tabs") {
-                val tabs = buildList {
-                    add("OVERVIEW" to "Overview")
-                    add("SONGS" to "Songs (${allSongs.size})")
-                    add("DISCOGRAPHY" to "Discography (${allReleases.size})")
-                    if (videos.isNotEmpty()) add("VIDEOS" to "Videos (${videos.size})")
-                    if (setlists.isNotEmpty()) add("SETLISTS" to "Setlists")
-                }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(tabs) { (id, label) ->
-                        val selected = activeTab == id
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (selected) Color(0xFFFAF9F6) else Color.White.copy(alpha = 0.09f))
-                                .clickable { activeTab = id }
-                                .padding(horizontal = 15.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (selected) Color(0xFF101116) else Color.White.copy(alpha = 0.78f),
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            BounzeUncroppedWordmark(
+                                logoUrl = effectiveLogoUrl,
+                                isWikimediaTint = isWikiLogo,
+                                artistName = resolvedArtist.name,
+                                isTablet = isTablet
                             )
-                        }
-                    }
-                }
-            }
 
-            when (activeTab) {
-                "OVERVIEW" -> {
-                    // LATEST RELEASE SPOTLIGHT
-                    if (latestRelease != null) {
-                        item(key = "latest_release") {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            val metaPills = buildList {
+                                if (allSongs.isNotEmpty()) add("${allSongs.size} SONGS")
+                                if (studioAlbums.isNotEmpty()) add("${studioAlbums.size} ALBUMS")
+                                if (epsList.isNotEmpty()) add("${epsList.size} EPs")
+                                if (singles.isNotEmpty()) add("${singles.size} SINGLES")
+                            }
+                            if (metaPills.isNotEmpty()) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                    modifier = Modifier.padding(horizontal = 20.dp)
+                                ) {
+                                    metaPills.take(4).forEach { badge ->
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(tokens.palette.surface.copy(alpha = 0.92f))
+                                                .border(1.2.dp, tokens.palette.borderColor, CircleShape)
+                                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                        ) {
+                                            Text(
+                                                text = badge,
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.monoFont,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+
+                            // Tactile BOUNZE Play & Shuffle buttons with clean Apple Music proportions
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .widthIn(max = 520.dp)
                                     .padding(horizontal = 20.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.White.copy(alpha = 0.06f))
-                                    .clickable { onOpenAlbum(latestRelease) }
-                                    .padding(12.dp)
                             ) {
-                                EditorialArtThumb(
-                                    primaryUrl = YouTubeCatalogService.upgradeArtworkUrl(latestRelease.thumbnailUrl, 600),
-                                    fallbackUrl = avatarUrl,
-                                    size = 86.dp,
-                                    cornerRadius = 10.dp
-                                )
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = "LATEST RELEASE",
-                                        color = palette.accent,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp
-                                    )
-                                    Text(
-                                        text = latestRelease.title,
-                                        color = Color(0xFFFAF9F6),
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    val sub = listOfNotNull(
-                                        latestRelease.releaseType.takeIf { it.isNotBlank() },
-                                        latestRelease.year.takeIf { it.isNotBlank() },
-                                        latestRelease.trackCountHint.takeIf { it > 1 }?.let { "$it songs" }
-                                    ).joinToString(" \u2022 ")
-                                    if (sub.isNotBlank()) {
-                                        Text(
-                                            text = sub,
-                                            color = Color.White.copy(alpha = 0.58f),
-                                            fontSize = 12.5.sp
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.45f)
-                                )
-                            }
-                        }
-                    }
-
-                    // TOP SONGS
-                    if (topTracks.isNotEmpty()) {
-                        item(key = "top_songs_hdr") {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            EditorialSectionHeader(
-                                title = "Top Songs",
-                                actionLabel = if (allSongs.size > 6) "See All" else null,
-                                onAction = if (allSongs.size > 6) { { activeTab = "SONGS" } } else null
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
-                        itemsIndexed(topTracks.take(6), key = { idx, t -> "top_${idx}_${t.videoId}" }) { _, tr ->
-                            EditorialTrackRow(
-                                track = tr,
-                                fallbackArt = avatarUrl,
-                                onPlay = { onPlayTrack(tr, allSongs) },
-                                onMore = { onLongPressTrack(tr) }
-                            )
-                        }
-                    }
-
-                    // ALBUMS CAROUSEL
-                    if (studioAlbums.isNotEmpty()) {
-                        item(key = "albums_sec") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(
-                                title = "Albums",
-                                actionLabel = if (studioAlbums.size > 4) "See All" else null,
-                                onAction = { activeTab = "DISCOGRAPHY" }
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(studioAlbums, key = { "alb_${it.browseId}" }) { alb ->
-                                    EditorialReleaseCard(alb, avatarUrl) { onOpenAlbum(alb) }
-                                }
-                            }
-                        }
-                    }
-
-                    // EPs CAROUSEL
-                    if (epsList.isNotEmpty()) {
-                        item(key = "eps_sec") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(
-                                title = "EPs",
-                                actionLabel = if (epsList.size > 4) "See All" else null,
-                                onAction = { activeTab = "DISCOGRAPHY" }
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(epsList, key = { "ep_${it.browseId}" }) { ep ->
-                                    EditorialReleaseCard(ep, avatarUrl) { onOpenAlbum(ep) }
-                                }
-                            }
-                        }
-                    }
-
-                    // SINGLES CAROUSEL
-                    if (singles.isNotEmpty()) {
-                        item(key = "singles_sec") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(
-                                title = "Singles",
-                                actionLabel = if (singles.size > 4) "See All" else null,
-                                onAction = { activeTab = "DISCOGRAPHY" }
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(singles, key = { "sng_${it.browseId}" }) { sng ->
-                                    EditorialReleaseCard(sng, avatarUrl) { onOpenAlbum(sng) }
-                                }
-                            }
-                        }
-                    }
-
-                    // MUSIC VIDEOS CAROUSEL
-                    if (videos.isNotEmpty()) {
-                        item(key = "videos_sec") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(
-                                title = "Music Videos",
-                                actionLabel = if (videos.size > 3) "See All" else null,
-                                onAction = { activeTab = "VIDEOS" }
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(videos.take(10), key = { "vid_${it.videoId}" }) { vid ->
-                                    Column(
-                                        modifier = Modifier
-                                            .width(232.dp)
-                                            .clickable { onPlayVideo(vid) }
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .aspectRatio(16f / 9f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(Color(0xFF1A1D26))
-                                        ) {
-                                            AsyncImage(
-                                                model = vid.thumbnailUrl.ifBlank { avatarUrl },
-                                                contentDescription = vid.title,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(8.dp)
-                                                    .size(32.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xB80B0C10))
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.PlayArrow,
-                                                    contentDescription = "Play video",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(BounzeLime)
+                                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                        .clickable(enabled = allSongs.isNotEmpty()) {
+                                            allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) }
                                         }
-                                        Spacer(modifier = Modifier.height(7.dp))
-                                        Text(
-                                            text = vid.title,
-                                            color = Color(0xFFFAF9F6),
-                                            fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
+                                    Text(
+                                        text = "PLAY",
+                                        color = BounzeInkDark,
+                                        fontFamily = tokens.monoFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(BounzeSky)
+                                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                        .clickable(enabled = allSongs.isNotEmpty()) {
+                                            val shuffled = allSongs.shuffled()
+                                            shuffled.firstOrNull()?.let { onPlayTrack(it, shuffled) }
+                                        }
+                                ) {
+                                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = BounzeInkDark, modifier = Modifier.size(19.dp))
+                                    Text(
+                                        text = "SHUFFLE",
+                                        color = BounzeInkDark,
+                                        fontFamily = tokens.monoFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                             }
                         }
                     }
+                }
 
-                    // UNRELEASED, DEMOS & REGIONAL TRACKS (clean rows with automatic artwork fallback)
-                    if (unreleasedTracks.isNotEmpty()) {
-                        item(key = "vault_hdr") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(title = "Rare & Regional Tracks")
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
-                        itemsIndexed(unreleasedTracks.take(8), key = { idx, t -> "vault_${idx}_${t.videoId}" }) { _, tr ->
-                            EditorialTrackRow(
-                                track = tr,
-                                fallbackArt = avatarUrl,
-                                onPlay = { onPlayTrack(tr, unreleasedTracks) },
-                                onMore = { onLongPressTrack(tr) }
-                            )
+                // 2. SLEEK BOUNZE TAB PILLS
+                item(key = "artist_tabs") {
+                    val tabs = buildList {
+                        add("OVERVIEW" to "Overview")
+                        add("SONGS" to "Songs (${allSongs.size})")
+                        add("DISCOGRAPHY" to "Discography (${allReleases.size})")
+                        if (videos.isNotEmpty()) add("VIDEOS" to "Videos (${videos.size})")
+                        if (setlists.isNotEmpty()) add("SETLISTS" to "Setlists")
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(tabs) { (id, label) ->
+                            val selected = activeTab == id
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) BounzeLime else tokens.palette.surface)
+                                    .border(
+                                        width = if (selected) 1.8.dp else 1.2.dp,
+                                        color = if (selected) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.35f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable { activeTab = id }
+                                    .padding(horizontal = 15.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) BounzeInkDark else tokens.palette.ink,
+                                    fontFamily = tokens.displayFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
+                }
 
-                    // SIMILAR ARTISTS
-                    if (related.isNotEmpty()) {
-                        item(key = "related_sec") {
-                            Spacer(modifier = Modifier.height(26.dp))
-                            EditorialSectionHeader(title = "Similar Artists")
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                items(related.take(12), key = { "rel_${it.browseId}_${it.name}" }) { rel ->
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier
-                                            .width(96.dp)
-                                            .clickable {
-                                                if (onOpenRelatedArtist != null) onOpenRelatedArtist(rel)
-                                                else currentArtist = rel
-                                            }
-                                    ) {
+                when (activeTab) {
+                    "OVERVIEW" -> {
+                        // COMPACT LATEST RELEASE SPOTLIGHT
+                        if (latestRelease != null) {
+                            item(key = "latest_release") {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(tokens.palette.surface)
+                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
+                                        .clickable { onOpenAlbum(latestRelease) }
+                                        .padding(12.dp)
+                                ) {
+                                    BounzeThemedThumb(
+                                        primaryUrl = YouTubeCatalogService.upgradeArtworkUrl(latestRelease.thumbnailUrl, 600),
+                                        fallbackUrl = avatarUrl,
+                                        size = 82.dp,
+                                        cornerRadius = 12.dp
+                                    )
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Box(
                                             modifier = Modifier
-                                                .size(92.dp)
                                                 .clip(CircleShape)
-                                                .background(Color(0xFF1D202A))
+                                                .background(BounzeLime)
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
                                         ) {
-                                            val relArt = YouTubeCatalogService.upgradeArtworkUrl(rel.thumbnailUrl, 400, portraitFocus = true)
-                                            if (relArt.isNotBlank()) {
-                                                AsyncImage(
-                                                    model = relArt,
-                                                    contentDescription = rel.name,
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier.fillMaxSize()
-                                                )
-                                            }
+                                            Text(
+                                                text = "LATEST RELEASE",
+                                                color = BounzeInkDark,
+                                                fontFamily = tokens.monoFont,
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Black
+                                            )
                                         }
-                                        Spacer(modifier = Modifier.height(6.dp))
                                         Text(
-                                            text = rel.name,
-                                            color = Color(0xFFFAF9F6),
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            textAlign = TextAlign.Center,
+                                            text = latestRelease.title,
+                                            color = tokens.palette.ink,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Black,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        val sub = listOfNotNull(
+                                            latestRelease.releaseType.takeIf { it.isNotBlank() },
+                                            latestRelease.year.takeIf { it.isNotBlank() },
+                                            latestRelease.trackCountHint.takeIf { it > 1 }?.let { "$it songs" }
+                                        ).joinToString(" \u2022 ")
+                                        if (sub.isNotBlank()) {
+                                            Text(
+                                                text = sub,
+                                                color = tokens.palette.inkMuted,
+                                                fontFamily = tokens.monoFont,
+                                                fontSize = 11.5.sp
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = tokens.palette.inkMuted
+                                    )
+                                }
+                            }
+                        }
+
+                        // TOP SONGS
+                        if (topTracks.isNotEmpty()) {
+                            item(key = "top_songs_hdr") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzeSectionHeader(
+                                    title = "Top Songs",
+                                    actionLabel = if (allSongs.size > 6) "SEE ALL" else null,
+                                    onAction = if (allSongs.size > 6) { { activeTab = "SONGS" } } else null
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
+                            itemsIndexed(topTracks.take(6), key = { idx, t -> "top_${idx}_${t.videoId}" }) { _, tr ->
+                                BounzeCompactTrackRow(
+                                    track = tr,
+                                    fallbackArt = avatarUrl,
+                                    onPlay = { onPlayTrack(tr, allSongs) },
+                                    onMore = { onLongPressTrack(tr) }
+                                )
+                            }
+                        }
+
+                        // ALBUMS CAROUSEL
+                        if (studioAlbums.isNotEmpty()) {
+                            item(key = "albums_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(
+                                    title = "Albums",
+                                    actionLabel = if (studioAlbums.size > 4) "SEE ALL" else null,
+                                    onAction = { activeTab = "DISCOGRAPHY" }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(studioAlbums, key = { "alb_${it.browseId}" }) { alb ->
+                                        BounzeReleaseCard(alb, avatarUrl) { onOpenAlbum(alb) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // EPs CAROUSEL
+                        if (epsList.isNotEmpty()) {
+                            item(key = "eps_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(
+                                    title = "EPs",
+                                    actionLabel = if (epsList.size > 4) "SEE ALL" else null,
+                                    onAction = { activeTab = "DISCOGRAPHY" }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(epsList, key = { "ep_${it.browseId}" }) { ep ->
+                                        BounzeReleaseCard(ep, avatarUrl) { onOpenAlbum(ep) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // SINGLES CAROUSEL
+                        if (singles.isNotEmpty()) {
+                            item(key = "singles_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(
+                                    title = "Singles",
+                                    actionLabel = if (singles.size > 4) "SEE ALL" else null,
+                                    onAction = { activeTab = "DISCOGRAPHY" }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(singles, key = { "sng_${it.browseId}" }) { sng ->
+                                        BounzeReleaseCard(sng, avatarUrl) { onOpenAlbum(sng) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // MUSIC VIDEOS CAROUSEL
+                        if (videos.isNotEmpty()) {
+                            item(key = "videos_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(
+                                    title = "Music Videos",
+                                    actionLabel = if (videos.size > 3) "SEE ALL" else null,
+                                    onAction = { activeTab = "VIDEOS" }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(videos.take(10), key = { "vid_${it.videoId}" }) { vid ->
+                                        Column(
+                                            modifier = Modifier
+                                                .width(228.dp)
+                                                .clickable { onPlayVideo(vid) }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(16f / 9f)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(tokens.palette.surface2)
+                                                    .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                            ) {
+                                                AsyncImage(
+                                                    model = vid.thumbnailUrl.ifBlank { avatarUrl },
+                                                    contentDescription = vid.title,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .padding(8.dp)
+                                                        .size(32.dp)
+                                                        .clip(CircleShape)
+                                                        .background(BounzeLime)
+                                                        .border(1.4.dp, BounzeInkDark, CircleShape)
+                                                ) {
+                                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play video", tint = BounzeInkDark, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(7.dp))
+                                            Text(
+                                                text = vid.title,
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.displayFont,
+                                                fontSize = 13.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // RARE & REGIONAL TRACKS (clean rows with automatic artwork fallback)
+                        if (unreleasedTracks.isNotEmpty()) {
+                            item(key = "vault_hdr") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(title = "Rare & Regional Tracks")
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
+                            itemsIndexed(unreleasedTracks.take(8), key = { idx, t -> "vault_${idx}_${t.videoId}" }) { _, tr ->
+                                BounzeCompactTrackRow(
+                                    track = tr,
+                                    fallbackArt = avatarUrl,
+                                    onPlay = { onPlayTrack(tr, unreleasedTracks) },
+                                    onMore = { onLongPressTrack(tr) }
+                                )
+                            }
+                        }
+
+                        // SIMILAR ARTISTS
+                        if (related.isNotEmpty()) {
+                            item(key = "related_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(title = "Similar Artists")
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(related.take(12), key = { "rel_${it.browseId}_${it.name}" }) { rel ->
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier
+                                                .width(96.dp)
+                                                .clickable {
+                                                    if (onOpenRelatedArtist != null) onOpenRelatedArtist(rel)
+                                                    else currentArtist = rel
+                                                }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(92.dp)
+                                                    .clip(CircleShape)
+                                                    .background(tokens.palette.surface2)
+                                                    .border(1.6.dp, tokens.palette.borderColor.copy(alpha = 0.50f), CircleShape)
+                                            ) {
+                                                val relArt = YouTubeCatalogService.upgradeArtworkUrl(rel.thumbnailUrl, 400, portraitFocus = true)
+                                                if (relArt.isNotBlank()) {
+                                                    AsyncImage(
+                                                        model = relArt,
+                                                        contentDescription = rel.name,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier.fillMaxSize()
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = rel.name,
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.displayFont,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ABOUT CARD
+                        if (bioText.isNotBlank()) {
+                            item(key = "about_artist") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(tokens.palette.surface)
+                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
+                                        .clickable { bioExpanded = !bioExpanded }
+                                        .padding(16.dp)
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "About ${resolvedArtist.name}",
+                                            color = tokens.palette.ink,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                        Icon(
+                                            imageVector = if (bioExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            tint = tokens.palette.inkMuted
+                                        )
+                                    }
+                                    Text(
+                                        text = bioText,
+                                        color = tokens.palette.inkMuted,
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 20.sp,
+                                        maxLines = if (bioExpanded) 40 else 4,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (visualIdentity.signatureUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = ensureUncroppedLogoUrl(visualIdentity.signatureUrl),
+                                            contentDescription = "${resolvedArtist.name} signature",
+                                            contentScale = ContentScale.Fit,
+                                            alignment = Alignment.CenterStart,
+                                            colorFilter = ColorFilter.tint(tokens.palette.ink),
+                                            modifier = Modifier
+                                                .height(40.dp)
+                                                .widthIn(max = 170.dp)
+                                                .padding(top = 4.dp)
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    // EDITORIAL ABOUT CARD
-                    if (bioText.isNotBlank()) {
-                        item(key = "about_artist") {
-                            Spacer(modifier = Modifier.height(28.dp))
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    "SONGS" -> {
+                        item(key = "songs_filter") {
+                            BounzeFilterPill(
+                                value = catalogFilter,
+                                placeholder = "Filter ${allSongs.size} songs...",
+                                onValueChange = { catalogFilter = it }
+                            )
+                        }
+                        itemsIndexed(filteredSongs, key = { idx, t -> "all_${idx}_${t.videoId}" }) { idx, tr ->
+                            BounzeCompactTrackRow(
+                                track = tr,
+                                fallbackArt = avatarUrl,
+                                indexNumber = idx + 1,
+                                onPlay = { onPlayTrack(tr, filteredSongs) },
+                                onMore = { onLongPressTrack(tr) }
+                            )
+                        }
+                    }
+
+                    "DISCOGRAPHY" -> {
+                        item(key = "discog_filter") {
+                            BounzeFilterPill(
+                                value = catalogFilter,
+                                placeholder = "Filter albums, EPs, singles...",
+                                onValueChange = { catalogFilter = it }
+                            )
+                        }
+                        items(filteredReleases.chunked(if (isTablet) 4 else 2), key = { chunk -> "row_${chunk.first().browseId}" }) { rowItems ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(Color.White.copy(alpha = 0.06f))
-                                    .clickable { bioExpanded = !bioExpanded }
-                                    .padding(18.dp)
+                                    .padding(horizontal = 20.dp, vertical = 8.dp)
                             ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = "About ${resolvedArtist.name}",
-                                        color = Color(0xFFFAF9F6),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Icon(
-                                        imageVector = if (bioExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.65f)
-                                    )
+                                rowItems.forEach { rel ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        BounzeReleaseCard(
+                                            album = rel,
+                                            fallbackArt = avatarUrl,
+                                            width = 240.dp,
+                                            onClick = { onOpenAlbum(rel) }
+                                        )
+                                    }
                                 }
-                                Text(
-                                    text = bioText,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    fontSize = 14.sp,
-                                    lineHeight = 21.sp,
-                                    maxLines = if (bioExpanded) 40 else 4,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (visualIdentity.signatureUrl.isNotBlank()) {
-                                    AsyncImage(
-                                        model = ensureUncroppedLogoUrl(visualIdentity.signatureUrl),
-                                        contentDescription = "${resolvedArtist.name} signature",
-                                        contentScale = ContentScale.Fit,
-                                        alignment = Alignment.CenterStart,
-                                        colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.78f)),
-                                        modifier = Modifier
-                                            .height(42.dp)
-                                            .widthIn(max = 180.dp)
-                                            .padding(top = 4.dp)
-                                    )
+                                repeat((if (isTablet) 4 else 2) - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     }
-                }
 
-                "SONGS" -> {
-                    item(key = "songs_filter") {
-                        EditorialSearchPill(
-                            value = catalogFilter,
-                            placeholder = "Filter ${allSongs.size} songs...",
-                            onValueChange = { catalogFilter = it }
-                        )
-                    }
-                    itemsIndexed(filteredSongs, key = { idx, t -> "all_${idx}_${t.videoId}" }) { idx, tr ->
-                        EditorialTrackRow(
-                            track = tr,
-                            fallbackArt = avatarUrl,
-                            indexNumber = idx + 1,
-                            onPlay = { onPlayTrack(tr, filteredSongs) },
-                            onMore = { onLongPressTrack(tr) }
-                        )
-                    }
-                }
-
-                "DISCOGRAPHY" -> {
-                    item(key = "discog_filter") {
-                        EditorialSearchPill(
-                            value = catalogFilter,
-                            placeholder = "Filter albums, EPs, singles...",
-                            onValueChange = { catalogFilter = it }
-                        )
-                    }
-                    items(filteredReleases.chunked(if (isTablet) 4 else 2), key = { chunk -> "row_${chunk.first().browseId}" }) { rowItems ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 8.dp)
-                        ) {
-                            rowItems.forEach { rel ->
-                                Box(modifier = Modifier.weight(1f)) {
-                                    EditorialReleaseCard(
-                                        album = rel,
-                                        fallbackArt = avatarUrl,
-                                        width = 240.dp,
-                                        onClick = { onOpenAlbum(rel) }
-                                    )
-                                }
-                            }
-                            repeat((if (isTablet) 4 else 2) - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-
-                "VIDEOS" -> {
-                    items(videos, key = { "allvid_${it.videoId}" }) { vid ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onPlayVideo(vid) }
-                                .padding(horizontal = 20.dp, vertical = 8.dp)
-                        ) {
-                            Box(
+                    "VIDEOS" -> {
+                        items(videos, key = { "allvid_${it.videoId}" }) { vid ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier
-                                    .width(126.dp)
-                                    .aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF1A1D26))
+                                    .fillMaxWidth()
+                                    .clickable { onPlayVideo(vid) }
+                                    .padding(horizontal = 20.dp, vertical = 8.dp)
                             ) {
-                                AsyncImage(
-                                    model = vid.thumbnailUrl.ifBlank { avatarUrl },
-                                    contentDescription = vid.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(124.dp)
+                                        .aspectRatio(16f / 9f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                ) {
+                                    AsyncImage(
+                                        model = vid.thumbnailUrl.ifBlank { avatarUrl },
+                                        contentDescription = vid.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(vid.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    val dur = formatDurationSec(vid.durationSec)
+                                    if (dur.isNotBlank()) {
+                                        Text(dur, color = tokens.palette.inkMuted, fontSize = 11.5.sp, fontFamily = tokens.monoFont)
+                                    }
+                                }
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(vid.title, color = Color(0xFFFAF9F6), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                val dur = formatDurationSec(vid.durationSec)
-                                if (dur.isNotBlank()) {
-                                    Text(dur, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        }
+                    }
+
+                    "SETLISTS" -> {
+                        itemsIndexed(setlists, key = { idx, _ -> "setlist_$idx" }) { _, sl ->
+                            val tourName = sl.tourName.orEmpty().ifBlank { "Live Setlist" }
+                            val venue = sl.venueName.orEmpty()
+                            val date = sl.eventDate.orEmpty()
+                            val songs = sl.songs.orEmpty()
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(tokens.palette.surface)
+                                    .border(1.4.dp, tokens.palette.borderColor.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
+                                    .padding(16.dp)
+                            ) {
+                                Text(tourName, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                                val sub = listOf(venue, date).filter { it.isNotBlank() }.joinToString(" \u2022 ")
+                                if (sub.isNotBlank()) {
+                                    Text(sub, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.5.sp)
+                                }
+                                if (songs.isNotEmpty()) {
+                                    Text(
+                                        text = songs.take(10).joinToString(" \u2022 "),
+                                        color = tokens.palette.ink,
+                                        fontSize = 13.sp,
+                                        lineHeight = 19.sp
+                                    )
                                 }
                             }
                         }
                     }
                 }
-
-                "SETLISTS" -> {
-                    itemsIndexed(setlists, key = { idx, _ -> "setlist_$idx" }) { _, sl ->
-                        val tourName = sl.tourName.orEmpty().ifBlank { "Live Setlist" }
-                        val venue = sl.venueName.orEmpty()
-                        val date = sl.eventDate.orEmpty()
-                        val songs = sl.songs.orEmpty()
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 6.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .padding(16.dp)
-                        ) {
-                            Text(tourName, color = Color(0xFFFAF9F6), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            val sub = listOf(venue, date).filter { it.isNotBlank() }.joinToString(" \u2022 ")
-                            if (sub.isNotBlank()) {
-                                Text(sub, color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp)
-                            }
-                            if (songs.isNotEmpty()) {
-                                Text(
-                                    text = songs.take(10).joinToString(" \u2022 "),
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    fontSize = 13.sp,
-                                    lineHeight = 19.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // FLOATING TRANSLUCENT TOP BAR (smoothly reveals artist name + Play pill on scroll)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(if (headerCollapsed) palette.canvas.copy(alpha = 0.92f) else Color.Transparent)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            FrostedCircleIconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
 
-            AnimatedVisibility(
-                visible = headerCollapsed,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+            // FLOATING BOUNZE TOP BAR (smoothly reveals title + Play pill on scroll)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(if (headerCollapsed) tokens.palette.surface.copy(alpha = 0.95f) else Color.Transparent)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = resolvedArtist.name,
-                    color = Color(0xFFFAF9F6),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (headerCollapsed && allSongs.isNotEmpty()) {
-                    FrostedCircleIconButton(
-                        onClick = { allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) } },
-                        bgColor = palette.accent
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
+                BounzeNavCircleBtn(onClick = onBack, fillColor = BounzePink) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(CircleShape)
-                        .background(if (isFollowed) palette.accent else Color(0x8A12141B))
-                        .border(0.8.dp, Color.White.copy(alpha = if (isFollowed) 0.0f else 0.18f), CircleShape)
-                        .clickable {
-                            isFollowed = !isFollowed
-                            followPrefs.edit().putBoolean(followKey, isFollowed).apply()
-                        }
-                        .padding(horizontal = 13.dp)
+
+                AnimatedVisibility(
+                    visible = headerCollapsed,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isFollowed) Icons.Rounded.Check else Icons.Rounded.Add,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
                     Text(
-                        text = if (isFollowed) "Following" else "Follow",
-                        color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        text = resolvedArtist.name,
+                        color = tokens.palette.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (headerCollapsed && allSongs.isNotEmpty()) {
+                        BounzeNavCircleBtn(
+                            onClick = { allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) } },
+                            fillColor = BounzeLime
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .height(38.dp)
+                            .clip(CircleShape)
+                            .background(if (isFollowed) BounzeLime else tokens.palette.surface)
+                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
+                            .clickable {
+                                isFollowed = !isFollowed
+                                followPrefs.edit().putBoolean(followKey, isFollowed).apply()
+                            }
+                            .padding(horizontal = 13.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isFollowed) Icons.Rounded.Check else Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = if (isFollowed) BounzeInkDark else tokens.palette.ink,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (isFollowed) "FOLLOWING" else "FOLLOW",
+                            color = if (isFollowed) BounzeInkDark else tokens.palette.ink,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                 }
             }
         }
-
     }
 }
 
 @Composable
-private fun EditorialSearchPill(
+private fun BounzeFilterPill(
     value: String,
     placeholder: String,
     onValueChange: (String) -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1478,20 +1367,21 @@ private fun EditorialSearchPill(
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.09f))
+            .background(tokens.palette.surface)
+            .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Search, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(18.dp))
         Box(modifier = Modifier.weight(1f)) {
             if (value.isEmpty()) {
-                Text(placeholder, color = Color.White.copy(alpha = 0.45f), fontSize = 14.sp)
+                Text(placeholder, color = tokens.palette.inkMuted, fontSize = 13.5.sp)
             }
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = tokens.palette.ink, fontSize = 14.sp),
+                cursorBrush = SolidColor(tokens.palette.ink),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1499,7 +1389,7 @@ private fun EditorialSearchPill(
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = "Clear",
-                tint = Color.White.copy(alpha = 0.65f),
+                tint = tokens.palette.ink,
                 modifier = Modifier.size(18.dp).clickable { onValueChange("") }
             )
         }
@@ -1516,6 +1406,7 @@ fun BounzePerfectedAlbumDetailScreen(
     onOpenArtist: (YtArtistItem) -> Unit,
     onLongPressTrack: (YtMusicItem) -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
@@ -1543,91 +1434,72 @@ fun BounzePerfectedAlbumDetailScreen(
     val albumCover = remember(resolvedAlbum.thumbnailUrl) {
         YouTubeCatalogService.upgradeArtworkUrl(resolvedAlbum.thumbnailUrl, 1000)
     }
-    val palette = rememberEditorialBackdrop(albumCover, "${resolvedAlbum.artist}|${resolvedAlbum.title}")
 
-    if (loading && details == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.canvas)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(16.dp)
-            ) {
-                FrostedCircleIconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-            }
-            BounzeMascotLoader(
-                label = "LOADING ALBUM",
-                subLabel = album.title,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-        return
-    }
-
-    val tracks = details?.tracks.orEmpty()
-    val classifiedVideos = remember(details?.musicVideos, resolvedAlbum.artist, tracks) {
-        OfficialVideoFilter.filterAlbumOfficialVideoSuite(
-            items = details?.musicVideos.orEmpty(),
-            expectedArtist = resolvedAlbum.artist,
-            albumTrackTitles = tracks.map { it.title }
-        )
-    }
-    val videos = remember(classifiedVideos) { classifiedVideos.map { it.item } }
-    val editorialNotes = details?.description.orEmpty().ifBlank { "" }.trim()
-    val recordLabel = "".trim()
-    val genreText = "".trim()
-    val releaseYear = resolvedAlbum.year.ifBlank { "".take(4) }
-    val runtimeStr = remember(tracks) { formatTotalRuntime(tracks) }
-
-    val listState = rememberLazyListState()
-    val topBarVisible by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 340
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.canvas)
-    ) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = navBarBottom + 148.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // 1. FULL-BLEED DYNAMIC ALBUM HERO
-            item(key = "album_hero") {
+    OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+        if (loading && details == null) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                0.00f to palette.midGlow.copy(alpha = 0.90f),
-                                0.45f to palette.deepTint.copy(alpha = 0.85f),
-                                0.88f to palette.canvas,
-                                1.00f to palette.canvas
-                            )
-                        )
-                        .padding(top = statusTop + 58.dp, bottom = 18.dp, start = 20.dp, end = 20.dp)
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(16.dp)
                 ) {
+                    BounzeNavCircleBtn(onClick = onBack, fillColor = BounzeLime) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
+                    }
+                }
+                BounzeMascotLoader(
+                    label = "LOADING ALBUM",
+                    subLabel = album.title,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            return@OrngBackdrop
+        }
+
+        val tracks = details?.tracks.orEmpty()
+        val classifiedVideos = remember(details?.musicVideos, resolvedAlbum.artist, tracks) {
+            OfficialVideoFilter.filterAlbumOfficialVideoSuite(
+                items = details?.musicVideos.orEmpty(),
+                expectedArtist = resolvedAlbum.artist,
+                albumTrackTitles = tracks.map { it.title }
+            )
+        }
+        val videos = remember(classifiedVideos) { classifiedVideos.map { it.item } }
+        val editorialNotes = details?.description.orEmpty().ifBlank { "" }.trim()
+        val recordLabel = "".trim()
+        val genreText = "".trim()
+        val releaseYear = resolvedAlbum.year.ifBlank { "".take(4) }
+        val runtimeStr = remember(tracks) { formatTotalRuntime(tracks) }
+
+        val listState = rememberLazyListState()
+        val topBarVisible by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 320
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = navBarBottom + 150.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // 1. BOUNZE-THEMED APPLE MUSIC ALBUM HERO
+                item(key = "album_hero") {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = statusTop + 60.dp, bottom = 18.dp, start = 20.dp, end = 20.dp)
                     ) {
-                        val coverSize = if (isTablet) 280.dp else 248.dp
+                        val coverSize = if (isTablet) 276.dp else 238.dp
                         Box(
                             modifier = Modifier
                                 .size(coverSize)
-                                .shadow(28.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF1A1D26))
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(tokens.palette.surface2)
+                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
                         ) {
                             if (albumCover.isNotBlank()) {
                                 AsyncImage(
@@ -1640,38 +1512,34 @@ fun BounzePerfectedAlbumDetailScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.MusicNote,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.45f),
+                                    tint = tokens.palette.inkMuted,
                                     modifier = Modifier.size(64.dp).align(Alignment.Center)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
 
                         Text(
                             text = resolvedAlbum.title,
-                            color = Color(0xFFFAF9F6),
+                            color = tokens.palette.ink,
+                            fontFamily = tokens.displayFont,
                             fontSize = if (isTablet) 28.sp else 23.sp,
                             lineHeight = if (isTablet) 33.sp else 28.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 12.dp)
                         )
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                        Text(
-                            text = resolvedAlbum.artist,
-                            color = palette.accent,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
+                                .background(tokens.palette.surface)
+                                .border(1.4.dp, tokens.palette.borderColor.copy(alpha = 0.55f), CircleShape)
                                 .clickable {
                                     onOpenArtist(
                                         YtArtistItem(
@@ -1681,8 +1549,18 @@ fun BounzePerfectedAlbumDetailScreen(
                                         )
                                     )
                                 }
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
+                                .padding(horizontal = 14.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = resolvedAlbum.artist,
+                                color = tokens.palette.ink,
+                                fontFamily = tokens.displayFont,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
 
                         val metaLine = buildList {
                             if (genreText.isNotBlank()) add(genreText.uppercase(Locale.US))
@@ -1691,16 +1569,16 @@ fun BounzePerfectedAlbumDetailScreen(
                             add("LOSSLESS")
                         }.joinToString(" \u2022 ")
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = metaLine,
-                            color = Color.White.copy(alpha = 0.56f),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.5.sp
+                            color = tokens.palette.inkMuted,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
                         )
 
-                        Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1715,13 +1593,14 @@ fun BounzePerfectedAlbumDetailScreen(
                                     .weight(1f)
                                     .height(46.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(palette.accent)
+                                    .background(BounzeLime)
+                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
                                     .clickable(enabled = tracks.isNotEmpty()) {
                                         tracks.firstOrNull()?.let { onPlayTrack(it, tracks) }
                                     }
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(22.dp))
-                                Text("Play", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
+                                Text("PLAY", color = BounzeInkDark, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1730,175 +1609,181 @@ fun BounzePerfectedAlbumDetailScreen(
                                     .weight(1f)
                                     .height(46.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = 0.13f))
+                                    .background(BounzeSky)
+                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
                                     .clickable(enabled = tracks.isNotEmpty()) {
                                         val shuffled = tracks.shuffled()
                                         shuffled.firstOrNull()?.let { onPlayTrack(it, shuffled) }
                                     }
                             ) {
-                                Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = Color.White, modifier = Modifier.size(20.dp))
-                                Text("Shuffle", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = BounzeInkDark, modifier = Modifier.size(19.dp))
+                                Text("SHUFFLE", color = BounzeInkDark, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
                             }
                         }
 
                         if (editorialNotes.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                             Text(
                                 text = editorialNotes,
-                                color = Color.White.copy(alpha = 0.72f),
-                                fontSize = 13.5.sp,
-                                lineHeight = 20.sp,
+                                color = tokens.palette.inkMuted,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
                                 maxLines = if (notesExpanded) 30 else 3,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = 600.dp)
                                     .clip(RoundedCornerShape(12.dp))
+                                    .background(tokens.palette.surface)
+                                    .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                     .clickable { notesExpanded = !notesExpanded }
-                                    .padding(vertical = 4.dp)
+                                    .padding(12.dp)
                             )
                         }
                     }
+                    HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.22f), thickness = 1.dp)
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.10f), thickness = 0.6.dp)
-            }
 
-            // 2. CLEAN NUMBERED TRACKLIST
-            itemsIndexed(tracks, key = { idx, tr -> "alb_tr_${idx}_${tr.videoId}" }) { idx, tr ->
-                val showFeatArtist = tr.artist.isNotBlank() &&
-                    !tr.artist.equals(resolvedAlbum.artist, ignoreCase = true)
-                EditorialTrackRow(
-                    track = tr,
-                    fallbackArt = albumCover,
-                    indexNumber = idx + 1,
-                    showArtwork = false,
-                    secondaryText = if (showFeatArtist) tr.artist else "",
-                    onPlay = { onPlayTrack(tr, tracks) },
-                    onMore = { onLongPressTrack(tr) }
-                )
-            }
-
-            // 3. ALBUM FOOTER (Release year, song count, total runtime, label)
-            item(key = "album_footer") {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 18.dp)
-                ) {
-                    val summary = listOfNotNull(
-                        releaseYear.takeIf { it.isNotBlank() },
-                        if (tracks.isNotEmpty()) "${tracks.size} ${if (tracks.size == 1) "song" else "songs"}" else null,
-                        runtimeStr.takeIf { it.isNotBlank() }
-                    ).joinToString(" \u2022 ")
-                    if (summary.isNotBlank()) {
-                        Text(summary, color = Color.White.copy(alpha = 0.52f), fontSize = 12.5.sp)
-                    }
-                    if (recordLabel.isNotBlank()) {
-                        Text(recordLabel, color = Color.White.copy(alpha = 0.42f), fontSize = 11.5.sp)
-                    }
+                // 2. NUMBERED TRACKLIST
+                itemsIndexed(tracks, key = { idx, tr -> "alb_tr_${idx}_${tr.videoId}" }) { idx, tr ->
+                    val showFeatArtist = tr.artist.isNotBlank() &&
+                        !tr.artist.equals(resolvedAlbum.artist, ignoreCase = true)
+                    BounzeCompactTrackRow(
+                        track = tr,
+                        fallbackArt = albumCover,
+                        indexNumber = idx + 1,
+                        showArtwork = false,
+                        secondaryText = if (showFeatArtist) tr.artist else "",
+                        onPlay = { onPlayTrack(tr, tracks) },
+                        onMore = { onLongPressTrack(tr) }
+                    )
                 }
-            }
 
-            // 4. ALBUM MUSIC VIDEOS
-            if (videos.isNotEmpty()) {
-                item(key = "album_videos") {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    EditorialSectionHeader(title = "Music Videos")
-                    Spacer(modifier = Modifier.height(12.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                // 3. ALBUM FOOTER
+                item(key = "album_footer") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 18.dp)
                     ) {
-                        items(videos.take(10), key = { "alb_vid_${it.videoId}" }) { vid ->
-                            Column(
-                                modifier = Modifier
-                                    .width(232.dp)
-                                    .clickable { onPlayVideo(vid) }
-                            ) {
-                                Box(
+                        val summary = listOfNotNull(
+                            releaseYear.takeIf { it.isNotBlank() },
+                            if (tracks.isNotEmpty()) "${tracks.size} ${if (tracks.size == 1) "song" else "songs"}" else null,
+                            runtimeStr.takeIf { it.isNotBlank() }
+                        ).joinToString(" \u2022 ")
+                        if (summary.isNotBlank()) {
+                            Text(summary, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.5.sp)
+                        }
+                        if (recordLabel.isNotBlank()) {
+                            Text(recordLabel, color = tokens.palette.inkMuted.copy(alpha = 0.78f), fontSize = 11.5.sp)
+                        }
+                    }
+                }
+
+                // 4. MUSIC VIDEOS
+                if (videos.isNotEmpty()) {
+                    item(key = "album_videos") {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        BounzeSectionHeader(title = "Music Videos")
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            items(videos.take(10), key = { "alb_vid_${it.videoId}" }) { vid ->
+                                Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(16f / 9f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFF1A1D26))
+                                        .width(228.dp)
+                                        .clickable { onPlayVideo(vid) }
                                 ) {
-                                    AsyncImage(
-                                        model = vid.thumbnailUrl.ifBlank { albumCover },
-                                        contentDescription = vid.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
                                     Box(
-                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(8.dp)
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xB80B0C10))
+                                            .fillMaxWidth()
+                                            .aspectRatio(16f / 9f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(tokens.palette.surface2)
+                                            .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                                     ) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Play video", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        AsyncImage(
+                                            model = vid.thumbnailUrl.ifBlank { albumCover },
+                                            contentDescription = vid.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(8.dp)
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(BounzeLime)
+                                                .border(1.4.dp, BounzeInkDark, CircleShape)
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Play video", tint = BounzeInkDark, modifier = Modifier.size(18.dp))
+                                        }
                                     }
+                                    Spacer(modifier = Modifier.height(7.dp))
+                                    Text(
+                                        text = vid.title,
+                                        color = tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                Spacer(modifier = Modifier.height(7.dp))
-                                Text(
-                                    text = vid.title,
-                                    color = Color(0xFFFAF9F6),
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                         }
                     }
                 }
             }
-        }
 
-        // FLOATING TRANSLUCENT TOP BAR
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(if (topBarVisible) palette.canvas.copy(alpha = 0.92f) else Color.Transparent)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            FrostedCircleIconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            AnimatedVisibility(
-                visible = topBarVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+            // FLOATING BOUNZE TOP BAR
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(if (topBarVisible) tokens.palette.surface.copy(alpha = 0.95f) else Color.Transparent)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = resolvedAlbum.title,
-                    color = Color(0xFFFAF9F6),
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            if (topBarVisible && tracks.isNotEmpty()) {
-                FrostedCircleIconButton(
-                    onClick = { tracks.firstOrNull()?.let { onPlayTrack(it, tracks) } },
-                    bgColor = palette.accent
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(22.dp))
+                BounzeNavCircleBtn(onClick = onBack, fillColor = BounzeLime) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
                 }
-            } else {
-                Spacer(modifier = Modifier.size(40.dp))
+                AnimatedVisibility(
+                    visible = topBarVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                ) {
+                    Text(
+                        text = resolvedAlbum.title,
+                        color = tokens.palette.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (topBarVisible && tracks.isNotEmpty()) {
+                    BounzeNavCircleBtn(
+                        onClick = { tracks.firstOrNull()?.let { onPlayTrack(it, tracks) } },
+                        fillColor = BounzeLime
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(40.dp))
+                }
             }
         }
-
     }
 }
