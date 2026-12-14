@@ -846,7 +846,7 @@ object YouTubeCatalogService {
      * Loads ALL official tracks, release metadata, and matching Music Videos inside an Album.
      */
     suspend fun fetchAlbumDetails(album: YtAlbumItem): YtAlbumDetails = withContext(Dispatchers.IO) {
-        val cacheKey = "${album.browseId}|${album.playlistId}|${album.title}|${album.artist}"
+        val cacheKey = "v2_complete|${album.browseId}|${album.playlistId}|${album.title}|${album.artist}"
         albumDetailCache[cacheKey]?.let { (ts, cached) ->
             if (System.currentTimeMillis() - ts < CACHE_TTL_MS && cached.tracks.isNotEmpty()) {
                 return@withContext cached
@@ -965,12 +965,16 @@ object YouTubeCatalogService {
                 }
             }
 
+            val completedTracks = BounzeAlbumTracklistCompleter.completeTracklistWithCdOnly(
+                album = browseParsed?.album ?: album,
+                existingTracks = rawTracks
+            )
             val resolvedAlbum = (browseParsed?.album ?: album).copy(
                 thumbnailUrl = upgradeArtworkUrl((browseParsed?.album?.thumbnailUrl ?: album.thumbnailUrl), 800),
-                trackCountHint = rawTracks.size
+                trackCountHint = completedTracks.size
             )
             // Guarantee every album track carries exact album identity & audio-only flag
-            val tracks = rawTracks.map { t ->
+            val tracks = completedTracks.map { t ->
                 t.copy(
                     album = resolvedAlbum.title.ifBlank { t.album },
                     artist = t.artist.ifBlank { resolvedAlbum.artist },

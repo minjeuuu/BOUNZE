@@ -620,6 +620,7 @@ private fun BounzeCompactTrackRow(
     indexNumber: Int? = null,
     showArtwork: Boolean = true,
     secondaryText: String? = null,
+    badgeLabel: String? = null,
     onPlay: () -> Unit,
     onMore: () -> Unit
 ) {
@@ -653,15 +654,39 @@ private fun BounzeCompactTrackRow(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = track.title,
-                    color = tokens.palette.ink,
-                    fontFamily = tokens.displayFont,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = BounzeAlbumTracklistCompleter.cleanTitleForDisplay(track.title),
+                        color = tokens.palette.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (!badgeLabel.isNullOrBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFFE66D))
+                                .border(1.2.dp, BounzeInkDark, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = badgeLabel,
+                                color = BounzeInkDark,
+                                fontFamily = tokens.monoFont,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
                 val sub = secondaryText ?: track.album.takeIf {
                     it.isNotBlank() &&
                         !it.equals("YouTube Music", ignoreCase = true) &&
@@ -819,7 +844,7 @@ fun BounzePerfectedArtistProfileScreen(
         val unreleasedTracks = data?.unreleasedTracks.orEmpty()
         val allSongs = remember(data?.allSongs, topTracks, unreleasedTracks) {
             val base = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
-            (base + unreleasedTracks).distinctBy { it.videoId }
+            base.distinctBy { it.videoId }
         }
         val allAlbumsRaw = remember(data?.albums, archivalReleases) {
             (data?.albums.orEmpty() + archivalReleases.filterNot { it.releaseType.equals("Single", ignoreCase = true) })
@@ -850,7 +875,7 @@ fun BounzePerfectedArtistProfileScreen(
             )
         }
         val related = data?.relatedArtists.orEmpty()
-        val bioText = data?.description.orEmpty().replace(Regex("""(?is)(?:retrieved\s+from|from\s+wikipedia,?\s+the\s+free\s+encyclopedia|description\s+provided\s+by\s+wikipedia).*$"""), "").trim()
+        val bioText = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(data?.description.orEmpty())
 
         val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
         val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
@@ -1293,22 +1318,7 @@ fun BounzePerfectedArtistProfileScreen(
                             }
                         }
 
-                        // RARE & REGIONAL TRACKS (clean rows with automatic artwork fallback)
-                        if (unreleasedTracks.isNotEmpty()) {
-                            item(key = "vault_hdr") {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                BounzeSectionHeader(title = "Rare & Regional Tracks")
-                                Spacer(modifier = Modifier.height(6.dp))
-                            }
-                            itemsIndexed(unreleasedTracks.take(8), key = { idx, t -> "vault_${idx}_${t.videoId}" }) { _, tr ->
-                                BounzeCompactTrackRow(
-                                    track = tr,
-                                    fallbackArt = avatarUrl,
-                                    onPlay = { onPlayTrack(tr, unreleasedTracks) },
-                                    onMore = { onLongPressTrack(tr) }
-                                )
-                            }
-                        }
+
 
                         // SIMILAR ARTISTS
                         if (related.isNotEmpty()) {
@@ -1742,19 +1752,13 @@ fun BounzePerfectedAlbumDetailScreen(
         }
         val videos = remember(classifiedVideos) { classifiedVideos.map { it.item } }
         val editorialNotes = remember(richExtras.editorialNote, details?.description) {
-            fun stripWikiCrud(raw: String): String {
-                val cleaned = raw
-                    .replace(
-                        Regex("""(?is)(?:retrieved\s+from|from\s+wikipedia,?\s+the\s+free\s+encyclopedia|description\s+provided\s+by\s+wikipedia|source\s*:\s*wikipedia|provided\s+to\s+youtube\s+by|auto-generated\s+by\s+youtube).*$"""),
-                        ""
-                    )
-                    .replace(Regex("""\[\d+]"""), "")
-                    .replace(Regex("""\s{2,}"""), " ")
-                    .trim()
-                return if (cleaned.length >= 35) cleaned else ""
+            val official = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(richExtras.editorialNote)
+            val fallback = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(details?.description.orEmpty())
+            when {
+                official.length >= 35 -> official
+                fallback.length >= 35 -> fallback
+                else -> ""
             }
-            val official = stripWikiCrud(richExtras.editorialNote)
-            if (official.isNotBlank()) official else stripWikiCrud(details?.description.orEmpty())
         }
         val recordLabel = "".trim()
         val genreText = "".trim()
@@ -1943,6 +1947,7 @@ fun BounzePerfectedAlbumDetailScreen(
                         indexNumber = idx + 1,
                         showArtwork = false,
                         secondaryText = if (showFeatArtist) tr.artist else "",
+                        badgeLabel = if (BounzeAlbumTracklistCompleter.isCdOnlyTrack(tr)) "CD ONLY" else null,
                         onPlay = { onPlayTrack(tr, tracks) },
                         onMore = { onLongPressTrack(tr) }
                     )
