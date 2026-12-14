@@ -1545,11 +1545,12 @@ object YouTubeMusicService {
         excludeClients: Set<String> = emptySet(),
         requireVideo: Boolean = false
     ): YtResolvedStreams? = withContext(Dispatchers.IO) {
-        if (videoId.isBlank() || videoId.startsWith("search_")) {
+        val isStandardYtId = videoId.length == 11 && videoId.all { it.isLetterOrDigit() || it == '_' || it == '-' }
+        if (videoId.isBlank() || !isStandardYtId) {
             if (!requireVideo && videoId.isNotBlank()) {
                 val pending = BounzeMultiSourceMediaBridge.getRememberedPlaybackItem(videoId)
                 if (pending != null) {
-                    return@withContext resolveMultiSourceAudioByMetadata(
+                    val directMulti = resolveMultiSourceAudioByMetadata(
                         videoId = pending.videoId,
                         title = pending.title,
                         artist = pending.artist,
@@ -1557,6 +1558,10 @@ object YouTubeMusicService {
                         durationSec = pending.durationSec,
                         thumbnailUrl = pending.thumbnailUrl
                     )
+                    if (directMulti != null && !directMulti.audioStreamUrl.isNullOrBlank()) {
+                        return@withContext directMulti
+                    }
+                    return@withContext resolveBlockedVideoFallback(pending.videoId)
                 }
             }
             return@withContext null

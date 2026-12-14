@@ -684,7 +684,7 @@ object BounzeArchivalDiscographyEngine {
             ),
             tracks = tracks,
             musicVideos = emptyList(),
-            description = desc.ifBlank { "Recovered from NetEase Cloud Music Chinese catalog." }
+            description = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(desc)
         )
     }
 
@@ -921,7 +921,7 @@ object BounzeArchivalDiscographyEngine {
             ),
             tracks = tracks,
             musicVideos = emptyList(),
-            description = "Archival edition recovered from MusicBrainz & Cover Art Archive."
+            description = ""
         )
     }
 
@@ -1104,7 +1104,7 @@ object BounzeArchivalDiscographyEngine {
             ),
             tracks = tracks,
             musicVideos = emptyList(),
-            description = "Regional storefront edition (${cc.uppercase(Locale.US)}) recovered via Apple catalog."
+            description = ""
         )
     }
 
@@ -1341,7 +1341,7 @@ object BounzeArchivalDiscographyEngine {
             album = album.copy(thumbnailUrl = cover, trackCountHint = tracks.size),
             tracks = tracks,
             musicVideos = emptyList(),
-            description = "Archival tracklist recovered from $host ($pageTitle)."
+            description = ""
         )
     }
 
@@ -1476,7 +1476,7 @@ object BounzeArchivalDiscographyEngine {
             album = album.copy(thumbnailUrl = cover, trackCountHint = 1, releaseType = "Single"),
             tracks = listOf(singleTrack),
             musicVideos = emptyList(),
-            description = "Official single / OST release recovered from $host."
+            description = ""
         )
     }
 
@@ -1696,7 +1696,7 @@ object BounzeArchivalDiscographyEngine {
             album = album.copy(thumbnailUrl = cover, trackCountHint = tracks.size),
             tracks = tracks,
             musicVideos = emptyList(),
-            description = "Recovered from Wayback Machine raw snapshot ($ts)."
+            description = ""
         )
     }
 

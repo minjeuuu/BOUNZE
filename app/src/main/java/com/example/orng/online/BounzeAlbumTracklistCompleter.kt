@@ -66,7 +66,7 @@ object BounzeAlbumTracklistCompleter {
         val cleaned = raw
             .replace(
                 Regex(
-                    """(?is)(?:\r?\n|\s)*(?:from\s+wikipedia\b|retrieved\s+from\b|description\s+provided\s+by\s+wikipedia\b|source\s*:\s*wikipedia\b|under\s+creative\s+commons\b|creative\s+commons\s+attribution\b|cc-by-sa\b|provided\s+to\s+youtube\s+by\b|auto-generated\s+by\s+youtube\b|read\s+more\s+on\s+last\.fm\b).*$"""
+                    """(?is)(?:\r?\n|\s)*(?:from\s+wikipedia\b|retrieved\s+from\b|recovered\s+from\b|archival\s+edition\s+recovered\b|archival\s+tracklist\s+recovered\b|regional\s+storefront\s+edition\b|official\s+single\s*/\s*ost\s+release\s+recovered\b|description\s+provided\s+by\s+wikipedia\b|source\s*:\s*wikipedia\b|under\s+creative\s+commons\b|creative\s+commons\s+attribution\b|cc-by-sa\b|provided\s+to\s+youtube\s+by\b|auto-generated\s+by\s+youtube\b|read\s+more\s+on\s+last\.fm\b).*$"""
                 ),
                 ""
             )

@@ -475,7 +475,30 @@ object YouTubeCatalogService {
         // 2. Apple Music / iTunes high-res square covers (never leave 60x60 or 100x100 blurry thumbnails)
         if (clean.contains("mzstatic.com", ignoreCase = true)) {
             val ext = if (clean.endsWith(".png", ignoreCase = true)) "png" else "jpg"
-            return clean.replace(Regex("""/\d+x\d+[^/]*$"""), "/${effectivePx}x${effectivePx}bb.$ext")
+    
+        // 6. Deezer CDN covers (upgrade blurry 56x56 / 250x250 / 500x500 -> crisp 1000x1000)
+        if (clean.contains("dzcdn.net", ignoreCase = true) || clean.contains("deezer.com/images/", ignoreCase = true)) {
+            return clean.replace(Regex("""/\d+x\d+-\d+-\d+-\d+-\d+\.jpg"""), "/1000x1000-000000-80-0-0.jpg")
+                .replace(Regex("""/\d+x\d+\.jpg"""), "/1000x1000-000000-80-0-0.jpg")
+        }
+
+        // 7. Cover Art Archive (upgrade -250.jpg / -500.jpg -> -1200.jpg)
+        if (clean.contains("coverartarchive.org", ignoreCase = true)) {
+            return clean.replace(Regex("""-(250|500)\.jpg$""", RegexOption.IGNORE_CASE), "-1200.jpg")
+        }
+
+        // 8. Fandom / Wikia thumbnails (strip /scale-to-width-down/NNN so full HD image loads)
+        if (clean.contains("wikia.nocookie.net", ignoreCase = true) || clean.contains("fandom.com", ignoreCase = true)) {
+            return clean.replace(Regex("""/scale-to-width-down/\d+"""), "")
+                .replace(Regex("""/window-crop/width/\d+/x-offset/\d+/y-offset/\d+/window-width/\d+/window-height/\d+"""), "")
+        }
+
+        // 9. Wikimedia Commons thumbnails (upgrade tiny 220px/300px -> 1000px)
+        if (clean.contains("upload.wikimedia.org", ignoreCase = true) && clean.contains("/thumb/")) {
+            return clean.replace(Regex("""/\d+px-"""), "/1000px-")
+        }
+
+        return clean.replace(Regex("""/\d+x\d+[^/]*$"""), "/${effectivePx}x${effectivePx}bb.$ext")
         }
 
         // 3. NetEase Cloud Music covers (strip tiny ?param=130y130)
@@ -970,7 +993,7 @@ object YouTubeCatalogService {
                 existingTracks = rawTracks
             )
             val resolvedAlbum = (browseParsed?.album ?: album).copy(
-                thumbnailUrl = upgradeArtworkUrl((browseParsed?.album?.thumbnailUrl ?: album.thumbnailUrl), 800),
+                thumbnailUrl = upgradeArtworkUrl((browseParsed?.album?.thumbnailUrl ?: album.thumbnailUrl), 1400),
                 trackCountHint = completedTracks.size
             )
             // Guarantee every album track carries exact album identity & audio-only flag
@@ -1029,6 +1052,72 @@ object YouTubeCatalogService {
      * WHOLE Discography: ALL Albums + ALL Singles & EPs (follows `moreContentButton` `MPAD...` endpoints)
      * ALL Official Music Videos + Related Artists
      */
+
+    private fun belongsToExactArtist(
+        targetArtist: String,
+        candidateArtist: String,
+        candidateTitle: String = ""
+    ): Boolean {
+        val normTarget = normalizeText(targetArtist.replace(" - Topic", "", ignoreCase = true))
+        if (normTarget.length < 2) return true
+        val cleanCand = candidateArtist.replace(" - Topic", "", ignoreCase = true).trim()
+        if (cleanCand.isBlank()) return true
+        val normCand = normalizeText(cleanCand)
+        if (normCand.isBlank()) return true
+
+        // Reject generic compilations / unrelated karaoke accounts
+        if (normCand == "variousartists" || normCand == "various" || normCand.contains("karaoke")) return false
+
+        if (normCand == normTarget) return true
+        if (normTarget.length >= 3 && (normCand.contains(normTarget) || normTarget.contains(normCand))) return true
+
+        // Split multi-artist credit ("Artist A, Artist B & Artist C") and check exact token match
+        val parts = cleanCand.split(",", "&", "×", "x", "feat.", "ft.", "featuring", "/", "·", "•")
+            .map { normalizeText(it) }
+            .filter { it.length >= 2 }
+        if (parts.any { it == normTarget || (normTarget.length >= 4 && (it.contains(normTarget) || normTarget.contains(it))) }) {
+            return true
+        }
+
+        // Allow if the track title explicitly credits the target artist (e.g. "(feat. Target)")
+        val normTitle = normalizeText(candidateTitle)
+        if (normTarget.length >= 4 && normTitle.contains(normTarget)) return true
+
+        return false
+    }
+
+    private fun sanitizeArtistDiscographyDetails(raw: YtArtistDetails): YtArtistDetails {
+        val target = raw.artist.name.trim()
+        val cleanTop = raw.topTracks
+            .filter { belongsToExactArtist(target, it.artist, it.title) }
+            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
+            .ifEmpty { raw.topTracks.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) } }
+
+        val cleanAll = raw.allSongs
+            .filter { belongsToExactArtist(target, it.artist, it.title) }
+            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
+            .ifEmpty { cleanTop }
+
+        val cleanAlbums = raw.albums
+            .filter { belongsToExactArtist(target, it.artist, it.title) }
+            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
+            .ifEmpty { raw.albums.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) } }
+
+        val cleanSingles = raw.singles
+            .filter { belongsToExactArtist(target, it.artist, it.title) }
+            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
+            .ifEmpty { raw.singles.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) } }
+
+        return raw.copy(
+            artist = raw.artist.copy(thumbnailUrl = upgradeArtworkUrl(raw.artist.thumbnailUrl, 1200, portraitFocus = true)),
+            topTracks = cleanTop,
+            allSongs = cleanAll,
+            albums = cleanAlbums,
+            singles = cleanSingles,
+            description = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(raw.description)
+        )
+    }
+
     suspend fun fetchArtistDetails(artist: YtArtistItem): YtArtistDetails = withContext(Dispatchers.IO) {
         val cacheKey = "${artist.browseId}|${artist.name.lowercase(Locale.US)}"
         artistDetailCache[cacheKey]?.let { (ts, cached) ->
@@ -1441,7 +1530,8 @@ object YouTubeCatalogService {
             finalDetails.singles.isNotEmpty() || finalDetails.archivalAndUnreleased.isNotEmpty() ||
             finalDetails.unreleasedTracks.isNotEmpty()
         ) {
-            artistDetailCache[cacheKey] = System.currentTimeMillis() to finalDetails
+            val strictClean = sanitizeArtistDiscographyDetails(finalDetails)
+            artistDetailCache[cacheKey] = System.currentTimeMillis() to strictClean
         }
         finalDetails
     }
