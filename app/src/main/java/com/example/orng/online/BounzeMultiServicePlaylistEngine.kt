@@ -515,7 +515,7 @@ object BounzeMultiServicePlaylistEngine {
                 val art = if (imgs != null && imgs.length() > 0) imgs.optJSONObject(0)?.optString("url").orEmpty() else ""
                 val durSec = (trackObj.optLong("duration_ms", 0L) / 1000L).coerceAtLeast(0L)
                 val sid = trackObj.optString("id").ifBlank { i.toString() }
-                add(YtMusicItem("search_sp_$sid", title, artist, album, durSec, art, false))
+                add(YtMusicItem(videoId = "search_sp_$sid", title = title, artist = artist, album = album, durationSec = durSec, thumbnailUrl = art, isVideo = false))
             }
         }
     }
@@ -540,7 +540,7 @@ object BounzeMultiServicePlaylistEngine {
                     val tArtist = t.optString("subtitle").replace('\u00A0', ' ').trim().ifBlank { "Spotify" }
                     val durSec = (t.optLong("duration", 0L) / 1000L).coerceAtLeast(0L)
                     val uid = t.optString("uid").ifBlank { t.optString("uri").substringAfterLast(":") }.ifBlank { i.toString() }
-                    add(YtMusicItem("search_sp_$uid", tName, tArtist, title, durSec, cover, false))
+                    add(YtMusicItem(videoId = "search_sp_$uid", title = tName, artist = tArtist, album = title, durationSec = durSec, thumbnailUrl = cover, isVideo = false))
                 }
             }
             if (tracks.isEmpty()) return@runCatching null
@@ -589,7 +589,7 @@ object BounzeMultiServicePlaylistEngine {
                 val album = attrs.optString("albumName").trim()
                 val durSec = (attrs.optLong("durationInMillis", 0L) / 1000L).coerceAtLeast(0L)
                 val art = attrs.optJSONObject("artwork")?.optString("url").orEmpty().replace("{w}", "600").replace("{h}", "600")
-                add(YtMusicItem("search_am_${obj.optString("id").ifBlank { i.toString() }}", title, artist, album, durSec, art, false))
+                add(YtMusicItem(videoId = "search_am_${obj.optString("id").ifBlank { i.toString() }}", title = title, artist = artist, album = album, durationSec = durSec, thumbnailUrl = art, isVideo = false))
             }
         }
     }
@@ -623,7 +623,7 @@ object BounzeMultiServicePlaylistEngine {
                             val by = t.optJSONObject("byArtist")?.optString("name")
                                 ?: t.optJSONArray("byArtist")?.optJSONObject(0)?.optString("name")
                                 ?: "Apple Music"
-                            tracks.add(YtMusicItem("search_am_ld_${i}_${name.hashCode()}", name, by.trim(), ogTitle, 0L, ogImg, false))
+                            tracks.add(YtMusicItem(videoId = "search_am_ld_${i}_${name.hashCode()}", title = name, artist = by.trim(), album = ogTitle, durationSec = 0L, thumbnailUrl = ogImg, isVideo = false))
                         }
                     }
                 }
@@ -660,7 +660,7 @@ object BounzeMultiServicePlaylistEngine {
                         ?: fallbackArt
                     val cleanArt = art.replace("{w}", "600").replace("{h}", "600").replace("{f}", "jpg")
                     val id = node.optString("id").ifBlank { "${out.size}_${title.hashCode()}" }
-                    out.add(YtMusicItem("search_am_$id", title, artistName, node.optString("albumName"), durationMs / 1000L, cleanArt, false))
+                    out.add(YtMusicItem(videoId = "search_am_$id", title = title, artist = artistName, album = node.optString("albumName"), durationSec = durationMs / 1000L, thumbnailUrl = cleanArt, isVideo = false))
                     return
                 }
                 val keys = node.keys()
@@ -711,7 +711,7 @@ object BounzeMultiServicePlaylistEngine {
                     val tAlb = t.optJSONObject("album")?.optString("title")?.trim().orEmpty()
                     val tArt = t.optJSONObject("album")?.optString("cover_xl").orEmpty().ifBlank { art }
                     val dur = t.optLong("duration", 0L)
-                    add(YtMusicItem("search_dz_${t.optString("id").ifBlank { i.toString() }}", tTitle, tArtist, tAlb, dur, tArt, false))
+                    add(YtMusicItem(videoId = "search_dz_${t.optString("id").ifBlank { i.toString() }}", title = tTitle, artist = tArtist, album = tAlb, durationSec = dur, thumbnailUrl = tArt, isVideo = false))
                 }
             }
             if (tracks.isEmpty()) return@runCatching null
@@ -850,7 +850,7 @@ object BounzeMultiServicePlaylistEngine {
                     val alb = t.optJSONObject("al")?.optString("name").orEmpty()
                     val tArt = t.optJSONObject("al")?.optString("picUrl").orEmpty().replace("http://", "https://").ifBlank { art }
                     val dur = (t.optLong("dt", 0L) / 1000L).coerceAtLeast(0L)
-                    add(YtMusicItem("search_ne_${t.optString("id").ifBlank { i.toString() }}", tName, artist, alb, dur, tArt, false))
+                    add(YtMusicItem(videoId = "search_ne_${t.optString("id").ifBlank { i.toString() }}", title = tName, artist = artist, album = alb, durationSec = dur, thumbnailUrl = tArt, isVideo = false))
                 }
             }
             if (tracks.isEmpty()) return@runCatching null
@@ -902,7 +902,7 @@ object BounzeMultiServicePlaylistEngine {
                 if (looksTrack && name.isNotBlank()) {
                     val durRaw = node.optLong("duration", 0L).takeIf { it > 0L } ?: node.optLong("duration_ms", 0L)
                     val durSec = if (durRaw > 10_000L) durRaw / 1000L else durRaw
-                    out.add(YtMusicItem("$idPrefix${out.size}_${name.hashCode()}", name, artist.ifBlank { "Track" }, "", durSec, fallbackArt, false))
+                    out.add(YtMusicItem(videoId = "$idPrefix${out.size}_${name.hashCode()}", title = name, artist = artist.ifBlank { "Track" }, album = "", durationSec = durSec, thumbnailUrl = fallbackArt, isVideo = false))
                     return
                 }
                 val keys = node.keys()

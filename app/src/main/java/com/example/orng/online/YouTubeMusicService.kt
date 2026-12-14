@@ -1693,16 +1693,8 @@ object YouTubeMusicService {
                 jobs.forEach { it.cancel() }
                 firstVerified
             }
-        }
-
-        if (resolved == null && fallbackAudioCandidate.get() == null && !requireVideo) {
-            val recovered = resolveBlockedVideoFallback(videoId)
-            if (recovered != null) {
-                resolvedCache[videoId] = System.currentTimeMillis() to recovered
-                registerStreamsInUaRegistry(recovered)
-                return@withContext recovered
-            }
-        } ?: fallbackAudioCandidate.get() ?: return@withContext null
+        } ?: fallbackAudioCandidate.get()
+            ?: (if (!requireVideo) resolveBlockedVideoFallback(videoId) else null) ?: return@withContext null
 
         val (cTitle, cArtist) = cleanTrackMetadata(resolved.title, resolved.artist)
         val finalStreams = resolved.copy(
@@ -1729,13 +1721,19 @@ object YouTubeMusicService {
 
         // If track metadata wasn't cached yet, fetch title + author quickly via YouTube oEmbed
         if (title.isBlank()) {
-            val oembed = runCatching {
-                val req = okhttp3.Request.Builder()
-                    .url("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$blockedVideoId&format=json")
-                    .header("User-Agent", "Mozilla/5.0 (Android 14; Mobile) AppleWebKit/537.36")
-                    .build()
-                httpClient.newCall(req).execute().use { resp ->
-                    if (resp.isSuccessful) resp.body?.string() else null
+            val oembed: String? = runCatching {
+                val conn = (java.net.URL("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$blockedVideoId&format=json").openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 4_000
+                    readTimeout = 4_500
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) AppleWebKit/537.36")
+                }
+                try {
+                    if (conn.responseCode in 200..299) {
+                        conn.inputStream.bufferedReader().use { it.readText() }
+                    } else null
+                } finally {
+                    conn.disconnect()
                 }
             }.getOrNull()
             if (!oembed.isNullOrBlank()) {

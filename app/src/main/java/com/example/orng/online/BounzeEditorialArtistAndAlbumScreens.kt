@@ -349,7 +349,7 @@ private object BounzeTransparentLogoProcessor {
         val cropH = (maxY - minY + 1 + pad * 2).coerceAtMost(h - cropY)
         val trimmed = Bitmap.createBitmap(working, cropX, cropY, cropW, cropH)
         working.recycle()
-        trimmed
+        return trimmed
     }
 }
 
