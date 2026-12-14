@@ -1,4 +1,5 @@
 package com.example.orng.online
+import com.example.orng.ui.BounzeMascotLoader
 
 import android.content.Context
 import android.graphics.Bitmap

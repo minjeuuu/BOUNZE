@@ -1125,7 +1125,7 @@ fun BounzePerfectedSearchTabScreen(
                                     artist = dl.artist,
                                     album = "",
                                     durationSec = dl.durationSec,
-                                    thumbnailUrl = dl.thumbnailUrl,
+                                    thumbnailUrl = "",
                                     isVideo = dl.isVideo
                                 )
                                 Column(
