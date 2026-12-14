@@ -673,31 +673,33 @@ fun NowPlayingSheet(
                         .weight(1f)
                         .brutalElasticOverscroll()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = horizPad, vertical = 12.dp)
                         .padding(bottom = navBottomInset + 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (!isVideoMode) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            NowPlayingSkin.entries.forEach { skin ->
-                                NeoBrutalOptionPill(
-                                    label = if (skin == NowPlayingSkin.CASSETTE_DECK) "Cassette" else skin.shortName,
-                                    selected = activeSkin == skin,
-                                    selectedColor = Color(0xFFCCFF00),
-                                    onClick = { onSelectSkin(skin.id) },
-                                    modifier = Modifier.testTag("skin_chip_${skin.id}")
-                                )
+                    if (isTablet) {
+                        if (!isVideoMode) {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = horizPad, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                NowPlayingSkin.entries.forEach { skin ->
+                                    NeoBrutalOptionPill(
+                                        label = if (skin == NowPlayingSkin.CASSETTE_DECK) "Cassette" else skin.shortName,
+                                        selected = activeSkin == skin,
+                                        selectedColor = Color(0xFFCCFF00),
+                                        onClick = { onSelectSkin(skin.id) },
+                                        modifier = Modifier.testTag("skin_chip_${skin.id}")
+                                    )
+                                }
                             }
                         }
-                    }
-
-                    if (isTablet) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizPad),
                             horizontalArrangement = Arrangement.spacedBy(18.dp),
                             verticalAlignment = Alignment.Top
                         ) {
@@ -705,8 +707,35 @@ fun NowPlayingSheet(
                             Box(modifier = Modifier.weight(1f)) { controlsSlot() }
                         }
                     } else {
-                        stageSlot()
-                        controlsSlot()
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            stageSlot()
+                        }
+                        if (!isVideoMode) {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = horizPad),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                NowPlayingSkin.entries.forEach { skin ->
+                                    NeoBrutalOptionPill(
+                                        label = if (skin == NowPlayingSkin.CASSETTE_DECK) "Cassette" else skin.shortName,
+                                        selected = activeSkin == skin,
+                                        selectedColor = Color(0xFFCCFF00),
+                                        onClick = { onSelectSkin(skin.id) },
+                                        modifier = Modifier.testTag("skin_chip_${skin.id}")
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizPad)
+                        ) {
+                            controlsSlot()
+                        }
                     }
                 }
             }
