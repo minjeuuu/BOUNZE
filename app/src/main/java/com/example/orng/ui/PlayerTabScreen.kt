@@ -894,7 +894,7 @@ fun PlayerTabScreen(
             }
             val speedNow = if (videoNow || isRadioStream) 1f else latestPlaybackSpeed
             // Smooth 60fps monotonic extrapolation across up to 420ms between MediaController position ticks
-            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 280L)
+            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 48L)
             val rawSmoothMs = if (playingNow) {
                 lastAnchorPosMs + (elapsedSinceAnchor * speedNow).toLong()
             } else {
@@ -907,12 +907,12 @@ fun PlayerTabScreen(
                 }
                 playingNow -> {
                     // Gently slew toward ExoPlayer's authoritative clock without backward flicker
+                    // Direct millisecond lock to 60Hz ExoPlayer clock (only damp tiny <24ms IPC jitter; NEVER ratchet early!)
                     val drift = rawSmoothMs - prevSmoothPosMs
                     when {
-                        drift < -75L -> rawSmoothMs.coerceAtLeast(0L)
+                        drift < -24L -> rawSmoothMs.coerceAtLeast(0L)
                         drift < 0L -> prevSmoothPosMs
-                        drift > 180L -> rawSmoothMs.coerceAtLeast(0L)
-                        else -> rawSmoothMs.coerceAtLeast(prevSmoothPosMs)
+                        else -> rawSmoothMs.coerceAtLeast(0L)
                     }
                 }
                 kotlin.math.abs(polledPos - prevSmoothPosMs) <= 220L -> prevSmoothPosMs
@@ -935,7 +935,7 @@ fun PlayerTabScreen(
                 autoOffsetMs = appliedAutoOff
             )
             // Forward-only line ratchet during continuous playback (never jump back to an already-finished line)
-            val curIdx = if (!explicitSeek && playingNow && rawSmoothMs >= prevSmoothPosMs - 75L && lastConfirmedLineIdx >= 0 && rawCurIdx in 0 until lastConfirmedLineIdx) {
+            val curIdx = if (!explicitSeek && playingNow && rawSmoothMs >= prevSmoothPosMs - 24L && lastConfirmedLineIdx >= 0 && rawCurIdx in 0 until lastConfirmedLineIdx) {
                 lastConfirmedLineIdx
             } else {
                 rawCurIdx
@@ -3259,11 +3259,11 @@ private fun PlayerLyricsModePanel(
                                     isActiveLine = true,
                                     isPassedLine = false,
                                     fontSize = (settings.lyricsFontSizeSp + 5f).sp,
-                                    activeColor = lyricsPrimaryInk,
+                                    activeColor = Color(0xFFCCFF00),
                                     sungColor = lyricsPrimaryInk,
-                                    upcomingColor = lyricsMutedInk.copy(alpha = 0.46f),
-                                    activePillBg = Color(0xFFCCFF00),
-                                    activePillInk = Color(0xFF111111)
+                                    upcomingColor = lyricsMutedInk.copy(alpha = 0.42f),
+                                    activePillBg = Color.Transparent,
+                                    activePillInk = Color(0xFFCCFF00)
                                 )
                             } else {
                                 Text(
@@ -3282,8 +3282,11 @@ private fun PlayerLyricsModePanel(
                                     }
                                 )
                             }
+                            val hasBadArmenianLeak = line2Secondary.any { it in '\u0530'..'\u058F' } &&
+                                (line1Primary.any { it in "žćčšđŽĆČŠĐ" } || (track?.artist?.any { it in "žćčšđŽĆČŠĐ" } == true))
                             val showLine2 = showPronunciation &&
                                 line2Secondary.isNotBlank() &&
+                                !hasBadArmenianLeak &&
                                 !line2Secondary.equals(line1Primary, ignoreCase = true)
                             if (showLine2) {
                                 Text(

@@ -601,7 +601,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             var lastPersistWallMs = 0L
             while (true) {
-                delay(45L)
+                delay(if (_playback.value.isPlaying) 16L else 160L)
                 val mc = mediaController
                 if (mc != null) {
                     val pos = mc.currentPosition.coerceAtLeast(0L)
@@ -3372,9 +3372,15 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 translationText = initialTranslation,
                 targetLang = targetLang
             )
+        val hasMismatchedArmenianOnSlavic = initialTranslation.any { it in '\u0530'..'\u058F' } && (
+            lrcText.any { it in "žćčšđŽĆČŠĐ" } ||
+                trackContext.artist.any { it in "žćčšđŽĆČŠĐ" } ||
+                Regex("\\b(lijepe|žene|zene|stijene|zora|sunce|svijet|ljubav|pjesma|srce)\\b", RegexOption.IGNORE_CASE).containsMatchIn(lrcText)
+            )
         val needsAtomicRebuild = forceReTranslate ||
             initialTranslation.isBlank() ||
             hasWeakCached ||
+            hasMismatchedArmenianOnSlavic ||
             (rule in setOf(
                 LyricDisplayRule.NON_LATIN_TRILINE,
                 LyricDisplayRule.ROMANIZED_NON_LATIN_TRILINE,
@@ -3425,11 +3431,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             val allRows = runCatching { db.lyricsDao().getAllLyricsOnce() }.getOrDefault(emptyList())
             val staleRows = allRows.filter { row ->
                 row.lrcText.isNotBlank() &&
-                    row.translationText.isNotBlank() &&
-                    com.example.orng.lyrics.LyricsTranslatorProEngine.hasWeakTranslationLines(
-                        lrcText = row.lrcText,
-                        translationText = row.translationText,
-                        targetLang = targetLang
+                    row.translationText.isNotBlank() && (
+                        (row.translationText.any { it in '\u0530'..'\u058F' } && row.lrcText.any { it in "žćčšđŽĆČŠĐ" }) ||
+                        com.example.orng.lyrics.LyricsTranslatorProEngine.hasWeakTranslationLines(
+                            lrcText = row.lrcText,
+                            translationText = row.translationText,
+                            targetLang = targetLang
+                        )
                     )
             }.take(12)
 
@@ -3461,11 +3469,26 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 isLoading = true,
                 message = "Generating pronunciation..."
             )
+            val trackContext = com.example.orng.lyrics.TrackLanguageContext(
+                artist = track.artist,
+                title = track.title,
+                album = track.album,
+                genre = track.genre,
+                isrc = track.isrc
+            )
+            val targetLang = settings.value.lyricsTranslationTargetLang.ifBlank { "en" }
+            val rule = LyricsTranslator.classifyDisplayRule(existing.lrcText, targetLang, trackContext)
             val detected = LyricsTranslator.detectSourceLanguageHint(existing.lrcText)
-            val pron = if (LyricsTranslator.isFilipinoLanguage(detected)) {
-                buildBaybayinLrc(existing.lrcText)
-            } else {
-                LyricsTranslator.romanizeLrc(existing.lrcText)
+            val pron = when {
+                LyricsTranslator.isFilipinoLanguage(detected) -> buildBaybayinLrc(existing.lrcText)
+                rule == LyricDisplayRule.ROMANIZED_NON_LATIN_TRILINE -> {
+                    val rebuilt = LyricsTranslator.translateLrc(existing.lrcText, targetLang, trackContext)
+                    if (rebuilt.isNotBlank()) {
+                        db.lyricsDao().upsertLyrics(existing.copy(translationText = rebuilt))
+                    }
+                    extractLine2LrcFromAtomic(existing.lrcText, rebuilt)
+                }
+                else -> LyricsTranslator.romanizeLrc(existing.lrcText)
             }
             if (pron.isNotBlank()) {
                 persistPronunciation(track.id, pron)

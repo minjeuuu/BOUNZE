@@ -741,6 +741,11 @@ object LyricsMultilingualBrain {
         if (Regex("\\b[a-z]{3,}(enko|chuk|yuk|chenko)\\b").containsMatchIn(artistLower)) {
             add("uk", 12) // Ukrainian surnames
         }
+        if (Regex("\\b[\\p{L}]{2,}(vić|vic|ović|ovic|ević|evic|ić)\\b").containsMatchIn(artistLower) ||
+            artistLower.any { it in "žćčšđ" }
+        ) {
+            add("sr", 20) // Montenegrin / Serbian / Balkan surnames (e.g. Tamara Živković)
+        }
 
         // 2. Genre & album/title keywords
         val metaLower = "${ctx.genre} ${ctx.artist} ${ctx.title} ${ctx.album}".lowercase(Locale.US)
@@ -749,7 +754,7 @@ object LyricsMultilingualBrain {
         if (Regex("\\b(kazakh|kazakhstan|almaty|astana)\\b").containsMatchIn(metaLower)) add("kk", 14)
         if (Regex("\\b(finnish|finland|suomi|helsinki|umk)\\b").containsMatchIn(metaLower)) add("fi", 12)
         if (Regex("\\b(greek|greece|athens|laiko|rebetiko)\\b").containsMatchIn(metaLower)) add("el", 12)
-        if (Regex("\\b(serbian|serbia|belgrade|balkan)\\b").containsMatchIn(metaLower)) add("sr", 10)
+        if (Regex("\\b(serbian|serbia|montenegrin|montenegro|crna\\s+gora|podgorica|belgrade|balkan|montesong|pesma\\s+za|nova\\s+zora)\\b").containsMatchIn(metaLower)) add("sr", 18)
         if (Regex("\\b(k-?pop|k-?r&b|k-?indie|k-?hip ?hop|korean|seoul|ost)\\b").containsMatchIn(metaLower)) add("ko", 8)
         if (Regex("\\b(j-?pop|j-?rock|anime|vocaloid|city ?pop|japanese|tokyo|shibuya)\\b").containsMatchIn(metaLower)) add("ja", 8)
         if (Regex("\\b(opm|p-?pop|pinoy|tagalog|filipino|bisaya|manila|harana|kundiman)\\b").containsMatchIn(metaLower)) add("tl", 9)

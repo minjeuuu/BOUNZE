@@ -231,6 +231,8 @@ private object MorphologicalLanguageScorer {
                 if (hasKazakhSpecChar) score += 10
             }
             "hy", "hyw" -> {
+                val hasSouthSlavicChars = rawTokens.any { tok -> tok.any { it in "žćčšđŽĆČŠĐ" } }
+                if (hasSouthSlavicChars) return 0
                 for (t in rawTokens) {
                     // Armenian Western/Eastern Romanization signature clusters:
                     // kh-, -nq, -nk, -tq, -tk, -ner, -er, -utyun, -em, -es, -enk, -eq, -um, -ts-, -dz-, -gh-
@@ -250,8 +252,8 @@ private object MorphologicalLanguageScorer {
                 for (t in normTokens) {
                     if (t == "ari" || t == "irar" || t == "het" || t == "khaganq" || t == "khagank" ||
                         t == "mer" || t == "tanq" || t == "tank" || t == "pahmtotsi" || t == "taknvum" ||
-                        t == "kem" || t == "em" || t == "ko" || t == "qo" || t == "achkerk" || t == "achqerq" ||
-                        t == "mi" || t == "bakir" || t == "batsir" || t == "sirum" || t == "menq" || t == "menk" ||
+                        t == "kem" || t == "qo" || t == "achkerk" || t == "achqerq" ||
+                        t == "bakir" || t == "batsir" || t == "sirum" || t == "menq" || t == "menk" ||
                         t == "qez" || t == "kez" || t == "indz" || t == "gisher" || t == "arev" || t == "luys" ||
                         t == "kyanq" || t == "kyank" || t == "hogi" || t == "yeraz" || t == "barev" || t == "uzum"
                     ) {
@@ -331,9 +333,16 @@ private object MorphologicalLanguageScorer {
             }
             "sr", "cnr" -> {
                 for (t in rawTokens) {
-                    if (t.contains('ć') || t.contains('đ') || t.contains("dj")) score += 6
-                    if (t == "sam" || t == "smo" || t == "ste" || t == "neću" || t == "hoću" || t == "zašto" || t == "spaja" || t == "svijet") score += 5
-                    if (t.endsWith("ujem") || t.endsWith("ije") || t.endsWith("imo") || t.endsWith("amo")) score += 3
+                    if (t.contains('ć') || t.contains('đ') || t.contains('ž') || t.contains('č') || t.contains('š') || t.contains("dj")) score += 7
+                    if (t.contains("ije") || t.contains("lj") || t.contains("nj")) score += 4
+                    if (t in setOf(
+                            "sam", "smo", "ste", "neću", "hoću", "zašto", "spaja", "svijet",
+                            "lijepe", "lijepa", "lijepo", "žene", "zene", "stijene", "zora", "nova",
+                            "sunce", "probija", "sija", "zbog", "sebe", "kao", "jake", "ovdje", "gdje",
+                            "vrijeme", "uvijek", "pjesma", "zvijezde", "ljubav", "srce", "duša", "noć"
+                        )
+                    ) score += 7
+                    if (t.endsWith("ujem") || t.endsWith("ije") || t.endsWith("imo") || t.endsWith("amo") || t.endsWith("ene")) score += 3
                 }
             }
             "hr", "bs" -> {
@@ -3345,7 +3354,7 @@ object LyricsTranslator {
             "hogi", "hogis", "achqer", "achqery", "achker", "achkerk", "yeraz", "misht", "inchu", "barev",
             "gnum", "uzum", "karot", "hayastan", "qami", "tkhur", "urakh", "miayn", "astgh",
             "ari", "het", "khaganq", "khagank", "mer", "tanq", "tank", "pahmtotsi", "taknvum",
-            "kem", "ko", "qo", "mi", "bakir", "batsir", "lusiny", "lusine", "senyakum", "katakum"
+            "kem", "qo", "bakir", "batsir", "lusiny", "lusine", "senyakum", "katakum"
         ),
         "el" to setOf(
             "thelo", "thelw", "agapi", "agaph", "kardia", "nyxta", "nichta", "nyhta", "panta",
@@ -3381,7 +3390,12 @@ object LyricsTranslator {
             "dođi", "dodji", "ostani", "vrati", "gde", "sada", "sutra", "juče", "juce", "samo",
             "znam", "neću", "necu", "hoću", "hocu", "može", "moze", "duša", "dusa", "dušu",
             "suze", "bol", "sreća", "sreca", "beograd", "srbija", "glas", "put", "ruke", "svet", "sam", "smo",
-            "muzika", "spaja", "jedan", "svijet", "jedna", "pjesma", "hajde", "idemo", "skupa"
+            "muzika", "spaja", "jedan", "svijet", "jedna", "pjesma", "hajde", "idemo", "skupa",
+            "lijepe", "lijepa", "lijepo", "lepe", "lepa", "žene", "zene", "žena", "zena", "stijene", "stene",
+            "zora", "zore", "nova", "novo", "novi", "probija", "sija", "zasija", "jake", "jaka", "jaki",
+            "kao", "zbog", "sebe", "sebi", "svoje", "svoja", "svoj", "meni", "tebi", "nama", "vama",
+            "ovdje", "gdje", "vrijeme", "vreme", "zvijezde", "rijeka", "uvijek", "sloboda", "snaga",
+            "nada", "krila", "snovi", "snova", "svjetlo", "tama", "vatra", "voda", "more", "pogled", "smijeh", "crna", "gora"
         ),
         "bg" to setOf(
             "obicham", "sartse", "surce", "nosht", "vinagi", "nikoga", "zvezdi", "svetlina",
@@ -3754,7 +3768,11 @@ object LyricsTranslator {
 
         var bestRom = "auto"
         var bestRomScore = 0
+        val lineHasSouthSlavicDiacritics = rawTokens.any { tok -> tok.any { it in "žćčšđŽĆČŠĐ" } }
         for ((lang, hints) in romanizedNonLatinLangHints) {
+            if ((lineHasSouthSlavicDiacritics || songDefaultLang == "sr" || songDefaultLang == "cnr") &&
+                (lang == "hy" || lang == "hyw" || lang == "ka")
+            ) continue
             val hits = normSet.count { hints.contains(it) } +
                 rawTokens.count { hints.contains(it) && !normSet.contains(it) }
             var score = hits * 6 + discriminativeBonus(lang, rawTokens, normSet) +
@@ -4179,7 +4197,9 @@ object LyricsTranslator {
         var bestRomLang = "auto"
         var bestRomScore = 0
         var bestRomDistinct = 0
+        val songHasSouthSlavicDiacritics = rawTokens.any { tok -> tok.any { it in "žćčšđŽĆČŠĐ" } }
         for ((lang, hints) in romanizedNonLatinLangHints) {
+            if (songHasSouthSlavicDiacritics && (lang == "hy" || lang == "hyw" || lang == "ka")) continue
             val totalHits = normalizedTokens.count { hints.contains(it) } +
                 rawTokens.count { hints.contains(it) && !normalizedSet.contains(it) }
             val distinctHits = normalizedSet.count { hints.contains(it) } +

@@ -2611,8 +2611,8 @@ class LiveVocalSyncTracker {
             lastPositionChangeWallMs = nowWall
             0L
         } else if (isPlaying && lastPositionChangeWallMs > 0L) {
-            // Only micro-smooth when caller passes uninterpolated ticks; zero double extrapolation at 60fps
-            (nowWall - lastPositionChangeWallMs).coerceIn(0L, 48L)
+            // Sub-frame micro-bridge only (zero double extrapolation on top of 60Hz ExoPlayer clock)
+            (nowWall - lastPositionChangeWallMs).coerceIn(0L, 14L)
         } else {
             0L
         }
@@ -2910,7 +2910,7 @@ class LiveVocalSyncTracker {
         }
 
         val spanMs = (plan.endMs - plan.startMs).coerceAtLeast(350L)
-        val effectivePosMs = smoothPositionMs + effectiveDriftForWords
+        val effectivePosMs = if (plan.usesEnhancedTimestamps) smoothPositionMs else (smoothPositionMs + effectiveDriftForWords)
         val linearFrac = ((effectivePosMs - plan.startMs).toFloat() / spanMs.toFloat()).coerceIn(0f, 1f)
 
         // Compute exact baseline syllable index & fill from real LRC / Enhanced-LRC word timestamps
@@ -3036,7 +3036,7 @@ class LiveVocalSyncTracker {
                 val earlyVocalSnap = nextSyl != null &&
                     isVoiceActive &&
                     (onsetFired || (phoneticScore >= 0.44f && (hadRecentMicroDip || features.vocalOnsetFlux > 0.026f))) &&
-                    timeToNextMs in 1L..200L &&
+                    timeToNextMs in 1L..35L &&
                     elapsedSinceAttack >= minRefractoryMs
 
                 when {
@@ -3048,7 +3048,7 @@ class LiveVocalSyncTracker {
                         frameState = VocalFrameState.BREATH_PAUSE
                     }
                     // Phonetic Viterbi locked onto the exact next sung syllable / word (tight ±55ms elastic polish, zero drum jumps)
-                    viterbiAdvance && !features.isPercussionDominant && timeToNextMs in -55L..55L -> {
+                    viterbiAdvance && !features.isPercussionDominant && timeToNextMs in -25L..25L -> {
                         lockedSyllableIdx = vDec.targetSyllableIndex.coerceIn(0, plan.syllables.lastIndex)
                         syllableInternalFill = 0.22f
                         syllableElapsedMs = 0L
@@ -3057,7 +3057,7 @@ class LiveVocalSyncTracker {
                         frameState = VocalFrameState.VOCAL_ATTACK
                     }
                     // Timeline moved past locked syllable -> catch up immediately within 35ms (low-latency behind real voice!)
-                    baselineIdx > lockedSyllableIdx && (isVoiceActive || nextSyl == null || (effectivePosMs - nextSyl.startMs) > 35L) -> {
+                    baselineIdx > lockedSyllableIdx && (isVoiceActive || nextSyl == null || (effectivePosMs - nextSyl.startMs) > 12L) -> {
                         lockedSyllableIdx = baselineIdx
                         syllableInternalFill = baselineFill
                         syllableElapsedMs = 0L

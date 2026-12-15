@@ -1603,6 +1603,13 @@ object BounzeLyricsSuperAggregator {
                                 curWords.add(UnifiedLyricWord(spanBegin, if (spanEnd > spanBegin) spanEnd else spanBegin + 220L, txt))
                                 curText.append(txt)
                             } else {
+                                // Preserve inter-word spaces placed between <span> tags in Apple Music TTML!
+                                if (txt.isNotEmpty() && txt.isBlank() && curWords.isNotEmpty()) {
+                                    val lastW = curWords.last()
+                                    if (!lastW.text.endsWith(" ")) {
+                                        curWords[curWords.lastIndex] = lastW.copy(text = lastW.text + " ")
+                                    }
+                                }
                                 curText.append(txt)
                             }
                         }
