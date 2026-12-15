@@ -211,6 +211,12 @@ fun NativeStreamTheaterOverlay(
     isInPipMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    // Unified Video Player Enforcement: never render a second competing standalone video theater;
+    // all video playback runs cleanly inside Now Playing's unified Video stage!
+    LaunchedEffect(session.isTheaterOpen) {
+        if (session.isTheaterOpen) onClose()
+    }
+    if (true) return
     val tokens = LocalOrngTokens.current
     val theaterHostActivity = androidx.compose.ui.platform.LocalContext.current as? Activity
     val scope = rememberCoroutineScope()

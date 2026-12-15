@@ -756,6 +756,10 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
     private var vocMidX1 = 0f; private var vocMidX2 = 0f; private var vocMidY1 = 0f; private var vocMidY2 = 0f
     private var vocSideX1 = 0f; private var vocSideX2 = 0f; private var vocSideY1 = 0f; private var vocSideY2 = 0f
     private var inputChannelCount = 2
+    private var inputEncoding = C.ENCODING_PCM_16BIT
+    private var outputEncoding = C.ENCODING_PCM_16BIT
+    private val studioMastering = BounzeStudioMasteringCore()
+    private val masterPair = DoubleArray(2)
     private var vocMidSqAcc = 0.0
     private var vocSideSqAcc = 0.0
     private var vocSampleAcc = 0
@@ -799,12 +803,30 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
     fun getTelemetrySnapshot(): DspTelemetrySnapshot = telemetrySnapshotRef.get()
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT || inputAudioFormat.channelCount !in 1..2) {
+        val enc = inputAudioFormat.encoding
+        val supported = enc == C.ENCODING_PCM_16BIT ||
+            enc == C.ENCODING_PCM_FLOAT ||
+            enc == C.ENCODING_PCM_24BIT ||
+            enc == C.ENCODING_PCM_32BIT
+        if (!supported || inputAudioFormat.channelCount !in 1..2) {
             return AudioFormat.NOT_SET
         }
+        inputEncoding = enc
+        // Output true 32-bit IEEE Float PCM for all Hi-Res 24-bit/32-bit/Float streams (zero 16-bit downsampling!)
+        outputEncoding = if (enc == C.ENCODING_PCM_16BIT) C.ENCODING_PCM_16BIT else C.ENCODING_PCM_FLOAT
+        BounzeStudioMasteringEngine.liveSampleRateHz = inputAudioFormat.sampleRate
+        BounzeStudioMasteringEngine.liveInputEncodingLabel = when (enc) {
+            C.ENCODING_PCM_FLOAT -> "32-Bit Float"
+            C.ENCODING_PCM_32BIT -> "32-Bit Int"
+            C.ENCODING_PCM_24BIT -> "24-Bit Hi-Res"
+            else -> "16-Bit PCM"
+        }
+        BounzeStudioMasteringEngine.liveOutputEncodingLabel =
+            if (outputEncoding == C.ENCODING_PCM_FLOAT) "32-Bit Float" else "16-Bit TPDF" 
         inputChannelCount = inputAudioFormat.channelCount
         sampleRate = inputAudioFormat.sampleRate.toFloat().coerceAtLeast(8000f)
         val srD = sampleRate.toDouble()
+        studioMastering.configure(srD)
         dcBlockerL.configure(srD)
         dcBlockerR.configure(srD)
         subHarmonicLp.setLowPass(srD, 92.0, 0.75, immediate = true)
@@ -831,7 +853,7 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
         configureCenterVocalFilter(srD)
         recomputeFilters(configRef.get(), force = true)
         resetDspState()
-        return inputAudioFormat
+        return AudioFormat(inputAudioFormat.sampleRate, inputAudioFormat.channelCount, outputEncoding)
     }
 
     override fun isActive(): Boolean = super.isActive()
@@ -845,10 +867,18 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
             recomputeFilters(cfg, force = false)
         }
 
-        val out = replaceOutputBuffer(remaining)
         val chCount = inputChannelCount.coerceIn(1, 2)
-        val frameBytes = chCount * 2
+        val inBytesPerSample = when (inputEncoding) {
+            C.ENCODING_PCM_16BIT -> 2
+            C.ENCODING_PCM_24BIT -> 3
+            else -> 4
+        }
+        val outBytesPerSample = if (outputEncoding == C.ENCODING_PCM_FLOAT) 4 else 2
+        val frameBytes = chCount * inBytesPerSample
         val frameCount = remaining / frameBytes
+        val out = replaceOutputBuffer(frameCount * chCount * outBytesPerSample)
+        val masterCfg = BounzeStudioMasteringEngine.config.value
+        val bitPerfectMode = masterCfg.bitPerfectBypass
         val srD = sampleRate.toDouble()
         val telemetryThreshold = (sampleRate / 60f).toInt().coerceAtLeast(256)
 
@@ -890,8 +920,8 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
             smoothedWidth += (targetWidth - smoothedWidth) * 0.004
             smoothedReverbWet += (targetReverbWet - smoothedReverbWet) * 0.003f
 
-            val rawL = inputBuffer.short / 32768.0
-            val rawR = if (chCount == 2) inputBuffer.short / 32768.0 else rawL
+            val rawL = readNormalizedPcmSample(inputBuffer, inputEncoding)
+            val rawR = if (chCount == 2) readNormalizedPcmSample(inputBuffer, inputEncoding) else rawL
 
             // Tap PRE-DSP raw audio for Vocal Sync & Song Detector so EQ, Bass Boost, 8D Auto-Pan,
             // Reverb, or Mono Downmix never corrupt center-vocal formant isolation
@@ -1042,13 +1072,23 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
                 r = r * (1.0 - warmthAmt * 0.45) + (tanh(r * drive) * norm) * (warmthAmt * 0.45)
             }
 
-            // 6. Constant-Power L/R Balance + 64-Bit DC Blocker + 4 ms Look-Ahead Mastering Limiter
-            l = dcBlockerL.process(l * balL)
-            r = dcBlockerR.process(r * balR)
+            // 5c. BOUNZE 64-Bit 8-Stage Studio Mastering Core (Sub-Exciter, 3-Band Clarity, Vocal Focus, Air Sheen, Class-A Tube, BS2B, Haas)
+            if (!bitPerfectMode) {
+                studioMastering.processStereoSample(l, r, masterCfg, masterPair)
+                l = masterPair[0]
+                r = masterPair[1]
+            }
 
+            // 6. Constant-Power L/R Balance + 64-Bit DC Blocker + 4 ms Look-Ahead Mastering Limiter (100% bypassed in Bit-Perfect mode!)
             val finalL: Float
             val finalR: Float
-            if (cfg.limiterEnabled) {
+            if (bitPerfectMode) {
+                finalL = rawL.coerceIn(-1.0, 1.0).toFloat()
+                finalR = rawR.coerceIn(-1.0, 1.0).toFloat()
+            } else {
+                l = dcBlockerL.process(l * balL)
+                r = dcBlockerR.process(r * balR)
+                if (cfg.limiterEnabled) {
                 if (limiter.processSample(l, r, limiterPair)) {
                     clipped = true
                 }
@@ -1058,6 +1098,7 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
                 if (abs(l) > 0.999 || abs(r) > 0.999) clipped = true
                 finalL = l.coerceIn(-1.0, 1.0).toFloat()
                 finalR = r.coerceIn(-1.0, 1.0).toFloat()
+                }
             }
 
             val absL = abs(finalL)
@@ -1069,12 +1110,24 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
             rmsSqEnvR += (finalR * finalR - rmsSqEnvR) * 0.002f
             corrLR += (finalL * finalR - corrLR) * 0.002f
 
-            // 7. 1-LSB TPDF Triangular Dithering for pristine 16-bit PCM quantization
-            val ditherL = nextTpdfDither()
-            out.putShort((finalL * 32767f + ditherL).toInt().coerceIn(-32768, 32767).toShort())
-            if (chCount == 2) {
-                val ditherR = nextTpdfDither()
-                out.putShort((finalR * 32767f + ditherR).toInt().coerceIn(-32768, 32767).toShort())
+            // 7. True 32-Bit IEEE Float PCM Output (Hi-Res/Float) OR 1-LSB TPDF Triangular Dither (16-Bit PCM)
+            if (outputEncoding == C.ENCODING_PCM_FLOAT) {
+                out.putFloat(finalL)
+                if (chCount == 2) {
+                    out.putFloat(finalR)
+                }
+            } else if (bitPerfectMode) {
+                out.putShort((finalL * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+                if (chCount == 2) {
+                    out.putShort((finalR * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+                }
+            } else {
+                val ditherL = nextTpdfDither()
+                out.putShort((finalL * 32767f + ditherL).toInt().coerceIn(-32768, 32767).toShort())
+                if (chCount == 2) {
+                    val ditherR = nextTpdfDither()
+                    out.putShort((finalR * 32767f + ditherR).toInt().coerceIn(-32768, 32767).toShort())
+                }
             }
 
             // Publish ~60 FPS telemetry inside sample loop so large ExoPlayer buffers never skip vocal onsets
@@ -1104,6 +1157,18 @@ class OrngDspAudioProcessor : BaseAudioProcessor() {
     /**
      * Fast zero-allocation 1-LSB Triangular PDF dither generator (two uniform xorshift draws).
      */
+    private fun readNormalizedPcmSample(buf: ByteBuffer, encoding: Int): Double = when (encoding) {
+        C.ENCODING_PCM_FLOAT -> buf.float.toDouble().coerceIn(-4.0, 4.0)
+        C.ENCODING_PCM_32BIT -> buf.int / 2147483648.0
+        C.ENCODING_PCM_24BIT -> {
+            val b0 = buf.get().toInt() and 0xFF
+            val b1 = buf.get().toInt() and 0xFF
+            val b2 = buf.get().toInt()
+            ((b2 shl 16) or (b1 shl 8) or b0) / 8388608.0
+        }
+        else -> buf.short / 32768.0
+    }
+
     private fun nextTpdfDither(): Float {
         var x = ditherSeed
         x = x xor (x shl 13)

@@ -466,6 +466,7 @@ class OrngPlaybackService : MediaSessionService() {
         registerAudioRoutingReceiver()
         initWifiLock()
         AudioPcmTapBus.ensureRegistered()
+        BounzeStudioMasteringEngine.init(applicationContext)
         if (false) SmartwatchDisplayBridge.initialize(applicationContext) {
             serviceScope.launch {
                 pushArtworkToSessionAndNotification()

@@ -859,7 +859,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _nativeStreamSession.value = _nativeStreamSession.value.copy(
-                    isTheaterOpen = true,
+                    isTheaterOpen = false,
                     isVideoMode = true,
                     isResolvingStream = true,
                     activeItem = currentItem.copy(isVideo = true)
@@ -893,7 +893,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         _nativeStreamSession.value = _nativeStreamSession.value.copy(
-            isTheaterOpen = videoMode,
+            isTheaterOpen = false,
             isVideoMode = videoMode
         )
     }
@@ -2567,7 +2567,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             val qIdx = updatedQueue.indexOfFirst { it.videoId == cleanedItem.videoId }.coerceAtLeast(0)
 
             _nativeStreamSession.value = prevSession.copy(
-                isTheaterOpen = openVideo,
+                isTheaterOpen = false,
                 isVideoMode = openVideo,
                 isResolvingStream = true,
                 activeVideoId = initialVideoId,

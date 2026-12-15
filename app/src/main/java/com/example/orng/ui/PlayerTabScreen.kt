@@ -1131,34 +1131,7 @@ fun PlayerTabScreen(
         )
     }
 
-    // true VIDEO-only PICTURE-IN-PICTURE: Hide ALL app chrome when in PiP during Video playback
-    if (isInPipMode && mode == "VIDEO") {
-        val pipVid = track?.id?.takeIf { it.startsWith("yt_") }?.removePrefix("yt_")
-            ?: track?.uriString?.let { u ->
-                Regex("""(?:[?&]v=|youtu\.be/)([A-Za-z0-9_-]{11})""").find(u)?.groupValues?.getOrNull(1)
-            }
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            AdFreeYouTubeVideoStage(
-                videoId = pipVid,
-                directVideoUrl = if (pipVid.isNullOrBlank()) {
-                    track?.uriString?.takeIf {
-                        it.startsWith("http") && !it.contains("youtube.com/watch") && !it.contains("googlevideo.com")
-                    }
-                } else null,
-                trackTitle = track?.title ?: "BOUNZE! Video",
-                trackArtist = track?.artist ?: "BOUNZE!",
-                onCloseVideo = { mode = "DECK" },
-                onPositionUpdate = { vPos, vPlaying ->
-                    videoLivePosMs = vPos
-                    videoIsLivePlaying = vPlaying
-                },
-                isInPipMode = true,
-                startPositionMs = videoLivePosMs,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-        return
-    }
+    // Unified PiP: PlayerPersistentVideoSlot handles borderless PiP using the single active video player!
     val pomodoroText = String.format(Locale.US, "%02d:%02d", playback.pomodoroRemainingSec / 60, playback.pomodoroRemainingSec % 60)
 
     val visActive = settings.visualizerMode != "OFF" && settings.visualizerOnPlayer
@@ -3777,6 +3750,10 @@ private fun PlayerEqModePanel(
             leftLevel = if (playback.isPlaying) telemetry.leftVu else 0f,
             rightLevel = if (playback.isPlaying) telemetry.rightVu else 0f,
             isClipping = playback.isPlaying && telemetry.isClipping,
+            isPlaying = playback.isPlaying
+        )
+        BounzeAudioPipelineRackPanel(
+            track = track,
             isPlaying = playback.isPlaying
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
