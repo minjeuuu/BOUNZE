@@ -3148,7 +3148,7 @@ private fun PlayerLyricsModePanel(
                                 .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
                         )
                         Text(
-                            text = "${track?.artist ?: "Tap Library"} | Tap cover to return",
+                            text = track?.artist.orEmpty().ifBlank { "BOUNZE!" },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFFE2E8F0),
                             maxLines = 1,
@@ -3202,7 +3202,7 @@ private fun PlayerLyricsModePanel(
                         modifier = Modifier.fillMaxWidth().basicMarquee()
                     )
                     Text(
-                        text = "${track?.artist ?: ""} | Reader Mode (Tap to restore)",
+                        text = track?.artist.orEmpty(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = lyricsMutedInk,
                         maxLines = 1,
@@ -3409,7 +3409,7 @@ private fun PlayerLyricsModePanel(
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         com.example.orng.audio.KaraokeStudioPreset.entries.forEach { preset ->
                             val picked = activePresetId.equals(preset.id, ignoreCase = true) && settings.karaokeStrength > 0.05f
@@ -3626,24 +3626,8 @@ private fun PlayerLyricsModePanel(
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            if (isCurrent && parsedLyrics.isSynced) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = LrcParser.formatTimestamp(item.timestampMs),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                                        color = lyricsAccentRim
-                                    )
-                                    Box(modifier = Modifier.width(68.dp).height(4.dp).clip(CircleShape).background(Color(0x33FFFFFF))) {
-                                        Box(modifier = Modifier.fillMaxWidth(lineProgress.coerceIn(0.06f, 1f)).fillMaxHeight().background(lyricsAccentRim))
-                                    }
-                                }
-                            }
                             if (isCurrent && playerActiveLinePlan != null && playerActiveLinePlan.lineIndex == idx) {
                                 VoiceSyncedSyllableLine(
                                     plan = playerActiveLinePlan,
@@ -3655,7 +3639,7 @@ private fun PlayerLyricsModePanel(
                                     fontSize = (settings.lyricsFontSizeSp + 5f).sp,
                                     activeColor = lyricsPrimaryInk,
                                     sungColor = lyricsPrimaryInk,
-                                    upcomingColor = lyricsMutedInk.copy(alpha = 0.50f),
+                                    upcomingColor = lyricsMutedInk.copy(alpha = 0.46f),
                                     activePillBg = Color(0xFFCCFF00),
                                     activePillInk = Color(0xFF111111)
                                 )
@@ -3666,12 +3650,13 @@ private fun PlayerLyricsModePanel(
                                         fontFamily = tokens.displayFont,
                                         fontWeight = if (isCurrent) FontWeight.Black else FontWeight.Bold,
                                         fontSize = if (isCurrent) (settings.lyricsFontSizeSp + 5f).sp else (settings.lyricsFontSizeSp + 1f).coerceAtLeast(17f).sp,
-                                        lineHeight = if (isCurrent) (settings.lyricsFontSizeSp + 12f).sp else (settings.lyricsFontSizeSp + 7f).sp
+                                        lineHeight = if (isCurrent) (settings.lyricsFontSizeSp + 12f).sp else (settings.lyricsFontSizeSp + 8f).sp,
+                                        letterSpacing = (-0.2).sp
                                     ),
                                     color = when {
                                         isCurrent -> lyricsPrimaryInk
-                                        isPast -> lyricsMutedInk.copy(alpha = 0.44f)
-                                        else -> lyricsMutedInk.copy(alpha = 0.68f)
+                                        isPast -> lyricsMutedInk.copy(alpha = 0.40f)
+                                        else -> lyricsMutedInk.copy(alpha = 0.72f)
                                     }
                                 )
                             }
@@ -3681,22 +3666,38 @@ private fun PlayerLyricsModePanel(
                             if (showLine2) {
                                 Text(
                                     text = line2Secondary,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = tokens.bodyFont,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = if (isCurrent) 14.sp else 12.5.sp,
+                                        lineHeight = if (isCurrent) 19.sp else 17.sp,
+                                        letterSpacing = 0.1.sp
                                     ),
-                                    color = if (isCurrent) Color(0xFFC7B8FF) else Color(0xFFC7B8FF).copy(alpha = 0.60f)
+                                    color = when {
+                                        isCurrent -> Color(0xFFD6CCFF)
+                                        isPast -> Color(0xFFD6CCFF).copy(alpha = 0.34f)
+                                        else -> Color(0xFFD6CCFF).copy(alpha = 0.56f)
+                                    }
                                 )
                             }
-                            if (showTranslation && line3English.isNotBlank()) {
+                            val showLine3 = showTranslation &&
+                                line3English.isNotBlank() &&
+                                !line3English.equals(line1Primary, ignoreCase = true) &&
+                                !line3English.equals(line2Secondary, ignoreCase = true)
+                            if (showLine3) {
                                 Text(
                                     text = line3English,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 20.sp
+                                        fontFamily = tokens.bodyFont,
+                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = if (isCurrent) 15.sp else 13.5.sp,
+                                        lineHeight = if (isCurrent) 21.sp else 19.sp
                                     ),
-                                    color = if (isCurrent) Color(0xFFFFD84D) else Color(0xFFFFD84D).copy(alpha = 0.56f)
+                                    color = when {
+                                        isCurrent -> Color(0xFFFFE57F)
+                                        isPast -> Color(0xFFFFE57F).copy(alpha = 0.34f)
+                                        else -> Color(0xFFFFE57F).copy(alpha = 0.54f)
+                                    }
                                 )
                             }
                         }
@@ -6611,18 +6612,28 @@ private fun PlayerTabletSidePanel(
                                             else -> tokens.palette.ink
                                         }
                                     )
-                                    if (showPronunciation && item.line2Secondary.isNotBlank()) {
+                                    if (showPronunciation && item.line2Secondary.isNotBlank() && !item.line2Secondary.equals(item.line1Original, ignoreCase = true)) {
                                         Text(
                                             text = item.line2Secondary,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.SemiBold),
-                                            color = if (isActive) Color(0xFF7CD4FF) else tokens.palette.inkMuted
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = tokens.bodyFont,
+                                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                                fontSize = if (isActive) 14.sp else 12.5.sp,
+                                                lineHeight = 19.sp
+                                            ),
+                                            color = if (isActive) Color(0xFFD6CCFF) else tokens.palette.inkMuted.copy(alpha = 0.78f)
                                         )
                                     }
-                                    if (showTranslation && line3.isNotBlank()) {
+                                    if (showTranslation && line3.isNotBlank() && !line3.equals(item.line1Original, ignoreCase = true) && !line3.equals(item.line2Secondary, ignoreCase = true)) {
                                         Text(
                                             text = line3,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isActive) Color(0xFFFFFBF0) else tokens.palette.ink.copy(alpha = 0.80f)
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = tokens.bodyFont,
+                                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = if (isActive) 14.5.sp else 13.sp,
+                                                lineHeight = 20.sp
+                                            ),
+                                            color = if (isActive) Color(0xFFFFE57F) else tokens.palette.ink.copy(alpha = 0.78f)
                                         )
                                     }
                                 }

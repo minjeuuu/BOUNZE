@@ -646,27 +646,31 @@ object LrcParser {
         metadata: LrcMetadata? = null
     ): String = buildString {
         if (metadata != null) {
-            if (metadata.title.isNotBlank()) append("[ti:${metadata.title}]\n")
-            if (metadata.artist.isNotBlank()) append("[ar:${metadata.artist}]\n")
-            if (metadata.album.isNotBlank()) append("[al:${metadata.album}]\n")
+            if (metadata.title.isNotBlank()) append("[ti:${metadata.title.trim()}]\n")
+            if (metadata.artist.isNotBlank()) append("[ar:${metadata.artist.trim()}]\n")
+            if (metadata.album.isNotBlank()) append("[al:${metadata.album.trim()}]\n")
             if (metadata.offsetMs != 0L) append("[offset:${metadata.offsetMs}]\n")
         }
-        lines.sortedBy { it.timestampMs }.forEach { line ->
-            val ts = formatTimestamp(line.timestampMs)
+        append("[by:BOUNZE!]\n")
+        val cleanedLines = lines
+            .filter { it.text.isNotBlank() || it.words.isNotEmpty() }
+            .sortedBy { it.timestampMs.coerceAtLeast(0L) }
+        cleanedLines.forEach { line ->
+            val ts = formatTimestamp(line.timestampMs.coerceAtLeast(0L))
             append("[$ts]")
             if (enhanced && line.words.isNotEmpty()) {
                 line.words.forEach { w ->
-                    append("<${formatTimestamp(w.timestampMs)}>${w.text}")
+                    append("<${formatTimestamp(w.timestampMs.coerceAtLeast(0L))}>${w.text}")
                 }
             } else {
-                append(line.text)
+                append(line.text.trim())
             }
             append('\n')
-            if (includeTranslations && line.translation.isNotBlank()) {
-                append("[$ts]${line.translation}\n")
+            if (includeTranslations && line.translation.isNotBlank() && !line.translation.equals(line.text, ignoreCase = true)) {
+                append("[$ts]${line.translation.trim()}\n")
             }
         }
-    }
+    }.trimEnd()
 
     fun exportSrt(lines: List<LyricLine>, includeTranslations: Boolean = true): String = buildString {
         val sorted = lines.sortedBy { it.timestampMs }

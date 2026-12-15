@@ -1086,24 +1086,92 @@ private fun LrcStudioPane(
                 .weight(1f)
         )
 
+        var exportMode by remember(track.id) { mutableIntStateOf(0) } // 0 = Synced LRC, 1 = Enhanced Word LRC, 2 = Plain Text
+        val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+
+        fun buildFormattedExport(): String {
+            val meta = com.example.orng.lyrics.LrcMetadata(
+                title = track.title,
+                artist = track.artist,
+                album = track.album
+            )
+            val parsedRaw = LrcParser.parse(rawText)
+            val sourceLines = when {
+                stamped.isNotEmpty() -> stamped.toList()
+                parsedRaw.lines.isNotEmpty() -> parsedRaw.lines
+                else -> emptyList()
+            }
+            return when (exportMode) {
+                2 -> {
+                    val plain = if (sourceLines.isNotEmpty()) {
+                        sourceLines.map { it.text.trim() }.filter { it.isNotBlank() }.joinToString("\n")
+                    } else {
+                        rawText.lines().map { it.replace(Regex("^\\[[^]]+]"), "").trim() }.filter { it.isNotBlank() }.joinToString("\n")
+                    }
+                    buildString {
+                        if (track.title.isNotBlank()) append(track.title).append("\n")
+                        if (track.artist.isNotBlank()) append(track.artist).append("\n")
+                        append("\n").append(plain)
+                    }.trim()
+                }
+                1 -> {
+                    if (sourceLines.isNotEmpty() && (stamped.isNotEmpty() || parsedRaw.isSynced)) {
+                        LrcParser.exportLrc(sourceLines, enhanced = true, includeTranslations = true, metadata = meta)
+                    } else rawText.trim()
+                }
+                else -> {
+                    if (sourceLines.isNotEmpty() && (stamped.isNotEmpty() || parsedRaw.isSynced)) {
+                        LrcParser.exportLrc(sourceLines, enhanced = false, includeTranslations = true, metadata = meta)
+                    } else rawText.trim()
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("SYNCED .LRC", "WORD SYNC", "PLAIN TXT").forEachIndexed { idx, label ->
+                val sel = exportMode == idx
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) Color(0xFFFFD84D) else tokens.palette.surface2)
+                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                        .bouncyClick { exportMode = idx }
+                        .padding(vertical = 7.dp)
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 9.5.sp
+                        ),
+                        color = if (sel) Color(0xFF111111) else tokens.palette.ink,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             BrutalMechanicalButton(
                 onClick = {
-                    val out = if (stamped.isNotEmpty()) LrcParser.exportLrc(stamped) else rawText
+                    val out = buildFormattedExport()
                     rawText = out
                     onSave(out)
                 },
                 containerColor = Color(0xFFCCFF00),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(Icons.Rounded.Save, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
                     Text(
-                        text = "SAVE LRC",
+                        text = "SAVE",
                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
@@ -1111,20 +1179,37 @@ private fun LrcStudioPane(
             }
             BrutalMechanicalButton(
                 onClick = {
-                    val out = if (stamped.isNotEmpty()) LrcParser.exportLrc(stamped) else rawText
+                    val out = buildFormattedExport()
+                    if (out.isNotBlank()) {
+                        clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(out))
+                    }
+                },
+                containerColor = Color(0xFFFF9DE2),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 11.dp),
+                modifier = Modifier.weight(0.85f)
+            ) {
+                Text(
+                    text = "COPY",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                    color = Color(0xFF111111)
+                )
+            }
+            BrutalMechanicalButton(
+                onClick = {
+                    val out = buildFormattedExport()
                     onExportLrc(out)
                 },
                 containerColor = Color(0xFF7CD4FF),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-                modifier = Modifier.weight(1f)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
+                modifier = Modifier.weight(1.15f)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(Icons.Rounded.FileDownload, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
                     Text(
-                        text = "EXPORT .LRC",
+                        text = "EXPORT",
                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111)
                     )
