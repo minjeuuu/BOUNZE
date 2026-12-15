@@ -5607,7 +5607,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_RADIO" -> {
-                StudioBraunRadioStage(
+                RetroRadioBrutalStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5617,7 +5617,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "REEL_TO_REEL" -> {
-                StudioReelToReelStage(
+                ReelToReelBrutalStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5627,7 +5627,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "BOOMBOX" -> {
-                StudioHiFiBoomboxStage(
+                BoomboxBrutalStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5636,7 +5636,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DRUM_MACHINE" -> {
-                StudioSamplerDeckStage(
+                DrumMachineBrutalStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5646,7 +5646,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "CRT_TV" -> {
-                StudioTrinitronCrtStage(
+                CrtMonitorBrutalStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5656,7 +5656,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HOLO_CARD" -> {
-                StudioHoloPhotocardStage(
+                HolographicPhotocardStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5665,7 +5665,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "POLAROID" -> {
-                StudioInstantFilmStage(
+                PolaroidInstantFilmStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5674,7 +5674,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HANDHELD_DMG" -> {
-                StudioPocketSynthStage(
+                HandheldDotMatrixStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5684,7 +5684,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "VU_CONSOLE" -> {
-                StudioMcIntoshVuStage(
+                AnalogVuConsoleStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5693,7 +5693,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "CLEAR_WALKMAN" -> {
-                StudioTransparentWalkmanStage(
+                ClearShellWalkmanStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5743,7 +5743,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "SWISS_POSTER" -> {
-                StudioSwissPosterStage(
+                SwissBrutalPosterStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5752,7 +5752,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "BAUHAUS_GRID" -> {
-                StudioBauhausStage(
+                BauhausKineticGridStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5761,7 +5761,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RISO_PRINT" -> {
-                StudioRisographStage(
+                RisographHalftoneDeckStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5770,7 +5770,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DUAL_DJ" -> {
-                StudioDualTurntableStage(
+                DualDjDeckStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5780,7 +5780,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "NEON_JUKEBOX" -> {
-                StudioTokyoNeonStage(
+                NeonJukeboxStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
@@ -5789,30 +5789,31 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "ZINE_POSTER" -> {
-                StudioGalleryZineStage(
+                ZinePosterStage(
                     track = track,
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
+                    beatPulseBorderEnabled = false,
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "DOT_MATRIX_SCOPE" -> {
-                StudioOledScopeStage(
-                    track = track,
+                DotMatrixOscilloscopeStage(
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
+                    track = track,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "RETRO_D3" -> {
-                StudioSynthwaveHorizonStage(
-                    track = track,
+                RetroD3VisualizerStage(
                     telemetry = telemetry,
                     isPlaying = playback.isPlaying,
-                    bpm = track.bpm.coerceIn(60, 200),
+                    trackTitle = track.title,
+                    bpm = track.bpm,
                     modifier = Modifier.fillMaxSize()
                 )
             }
