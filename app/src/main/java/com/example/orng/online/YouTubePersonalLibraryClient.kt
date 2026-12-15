@@ -1,4 +1,8 @@
 package com.example.orng.online
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import java.security.MessageDigest
 
 import android.content.Context
 import com.example.orng.auth.GoogleAuthManager
@@ -92,8 +96,42 @@ object YouTubePersonalLibraryClient {
         return GoogleAuthManager.currentYouTubeAccessToken(context).orEmpty().trim()
     }
 
+    private const val KEY_YTM_COOKIES = "ytm_session_cookie_header"
+    private const val KEY_YTM_ACCOUNT_LABEL = "ytm_account_label"
+
+    fun saveYouTubeMusicCookies(context: Context, cookieHeader: String, accountLabel: String = "") {
+        val clean = cookieHeader.trim()
+        if (extractSapisidFromCookie(clean).isBlank()) return
+        context.applicationContext
+            .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_YTM_COOKIES, clean)
+            .apply {
+                if (accountLabel.isNotBlank()) putString(KEY_YTM_ACCOUNT_LABEL, accountLabel.trim())
+            }
+            .putLong(KEY_TOKEN_SAVED_AT_MS, System.currentTimeMillis())
+            .apply()
+    }
+
+    fun getSavedYouTubeMusicCookies(context: Context): String =
+        context.applicationContext
+            .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_YTM_COOKIES, "")
+            .orEmpty()
+            .trim()
+
+    fun getSavedYouTubeAccountLabel(context: Context): String =
+        context.applicationContext
+            .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_YTM_ACCOUNT_LABEL, "")
+            .orEmpty()
+            .trim()
+
+    fun hasYouTubeMusicCookies(context: Context): Boolean =
+        extractSapisidFromCookie(getSavedYouTubeMusicCookies(context)).isNotBlank()
+
     fun hasGoogleYouTubeToken(context: Context): Boolean =
-        getSavedGoogleProviderToken(context).isNotBlank()
+        hasYouTubeMusicCookies(context) || getSavedGoogleProviderToken(context).isNotBlank()
 
     fun clearGoogleProviderTokens(context: Context) {
         context.applicationContext
@@ -126,6 +164,13 @@ object YouTubePersonalLibraryClient {
      * Channel profile + Liked Music (`LM` / `LL`) + Personal Playlists + Subscribed Artists.
      */
     suspend fun fetchFullPersonalLibrary(context: Context): YtPersonalLibrarySnapshot = withContext(Dispatchers.IO) {
+        val cookieHeader = getSavedYouTubeMusicCookies(context)
+        if (extractSapisidFromCookie(cookieHeader).isNotBlank()) {
+            val cookieSnap = runCatching { fetchFullPersonalLibraryViaCookies(context, cookieHeader) }.getOrNull()
+            if (cookieSnap != null && cookieSnap.connected) {
+                return@withContext cookieSnap
+            }
+        }
         val token = getSavedGoogleProviderToken(context)
         if (token.isBlank()) {
             return@withContext YtPersonalLibrarySnapshot(
@@ -379,4 +424,314 @@ object YouTubePersonalLibraryClient {
         val sec = m.groupValues[3].toLongOrNull() ?: 0L
         return h * 3600L + min * 60L + sec
     }
+
+    fun extractSapisidFromCookie(cookieHeader: String): String {
+        val pairs = cookieHeader.split(";")
+        var fallback = ""
+        for (raw in pairs) {
+            val idx = raw.indexOf('=')
+            if (idx <= 0) continue
+            val k = raw.substring(0, idx).trim()
+            val v = raw.substring(idx + 1).trim()
+            if (k == "__Secure-3PAPISID" && v.isNotBlank()) return v
+            if (k == "SAPISID" && v.isNotBlank()) fallback = v
+        }
+        return fallback
+    }
+
+    private fun buildSapisidAuthHeader(cookieHeader: String, origin: String = "https://music.youtube.com"): String {
+        val sapisid = extractSapisidFromCookie(cookieHeader)
+        if (sapisid.isBlank()) return ""
+        val ts = System.currentTimeMillis() / 1000L
+        val raw = "$ts $sapisid $origin"
+        val digest = MessageDigest.getInstance("SHA-1").digest(raw.toByteArray(Charsets.UTF_8))
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        return "SAPISIDHASH ${ts}_$hex"
+    }
+
+    private fun postYtmInnerTube(endpoint: String, cookieHeader: String, extraBody: JSONObject): JSONObject? {
+        val auth = buildSapisidAuthHeader(cookieHeader)
+        if (auth.isBlank()) return null
+        val payload = JSONObject().apply {
+            put("context", JSONObject().apply {
+                put("client", JSONObject().apply {
+                    put("clientName", "WEB_REMIX")
+                    put("clientVersion", "1.20250115.01.00")
+                    put("hl", "en")
+                    put("gl", "US")
+                })
+            })
+            val keys = extraBody.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                put(k, extraBody.get(k))
+            }
+        }
+        val req = Request.Builder()
+            .url("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("Cookie", cookieHeader)
+            .header("Authorization", auth)
+            .header("Origin", "https://music.youtube.com")
+            .header("Referer", "https://music.youtube.com/")
+            .header("X-Origin", "https://music.youtube.com")
+            .header("X-Goog-AuthUser", "0")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            .build()
+        return runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) null
+                else resp.body?.string()?.let { JSONObject(it) }
+            }
+        }.getOrNull()
+    }
+
+    private fun collectJsonObjectsByKey(node: Any?, keyName: String, out: MutableList<JSONObject>) {
+        when (node) {
+            is JSONObject -> {
+                if (node.has(keyName)) {
+                    node.optJSONObject(keyName)?.let { out.add(it) }
+                }
+                val it = node.keys()
+                while (it.hasNext()) {
+                    val k = it.next()
+                    collectJsonObjectsByKey(node.opt(k), keyName, out)
+                }
+            }
+            is JSONArray -> {
+                for (i in 0 until node.length()) {
+                    collectJsonObjectsByKey(node.opt(i), keyName, out)
+                }
+            }
+        }
+    }
+
+    private fun extractRunsText(obj: JSONObject?): String {
+        if (obj == null) return ""
+        val runs = obj.optJSONArray("runs")
+        if (runs != null) {
+            return buildString {
+                for (i in 0 until runs.length()) {
+                    append(runs.optJSONObject(i)?.optString("text").orEmpty())
+                }
+            }.trim()
+        }
+        return obj.optString("simpleText").trim()
+    }
+
+    private fun extractBestThumbFromRenderer(obj: JSONObject?): String {
+        if (obj == null) return ""
+        val thumbs = obj.optJSONObject("thumbnailRenderer")
+            ?.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")
+            ?.optJSONArray("thumbnails")
+            ?: obj.optJSONObject("thumbnail")
+                ?.optJSONObject("musicThumbnailRenderer")
+                ?.optJSONObject("thumbnail")
+                ?.optJSONArray("thumbnails")
+            ?: obj.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+            ?: return ""
+        var best = ""
+        for (i in 0 until thumbs.length()) {
+            val u = thumbs.optJSONObject(i)?.optString("url").orEmpty().trim()
+            if (u.startsWith("http")) best = u
+        }
+        return best
+    }
+
+    private fun parseDurationClock(raw: String): Long {
+        val parts = raw.trim().split(":").mapNotNull { it.toLongOrNull() }
+        return when (parts.size) {
+            2 -> parts[0] * 60L + parts[1]
+            3 -> parts[0] * 3600L + parts[1] * 60L + parts[2]
+            else -> 0L
+        }
+    }
+
+    private fun parseYtmItemsFromBrowse(root: JSONObject, defaultAlbum: String = ""): List<YtMusicItem> {
+        val renderers = mutableListOf<JSONObject>()
+        collectJsonObjectsByKey(root, "musicResponsiveListItemRenderer", renderers)
+        val out = mutableListOf<YtMusicItem>()
+        val seen = mutableSetOf<String>()
+        for (r in renderers) {
+            val vid = r.optJSONObject("playlistItemData")?.optString("videoId").orEmpty().ifBlank {
+                r.optJSONObject("overlay")
+                    ?.optJSONObject("musicItemThumbnailOverlayRenderer")
+                    ?.optJSONObject("content")
+                    ?.optJSONObject("musicPlayButtonRenderer")
+                    ?.optJSONObject("playNavigationEndpoint")
+                    ?.optJSONObject("watchEndpoint")
+                    ?.optString("videoId").orEmpty()
+            }.trim()
+            if (vid.length != 11 || !seen.add(vid)) continue
+
+            val cols = r.optJSONArray("flexColumns") ?: continue
+            val title = extractRunsText(
+                cols.optJSONObject(0)
+                    ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                    ?.optJSONObject("text")
+            )
+            if (title.isBlank()) continue
+
+            val subRuns = cols.optJSONObject(1)
+                ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                ?.optJSONObject("text")
+                ?.optJSONArray("runs")
+            var artist = ""
+            var album = defaultAlbum
+            var durSec = 0L
+            if (subRuns != null) {
+                val segs = mutableListOf<String>()
+                for (i in 0 until subRuns.length()) {
+                    val txt = subRuns.optJSONObject(i)?.optString("text").orEmpty().trim()
+                    if (txt.isBlank() || txt == "•" || txt == "·" || txt == ",") continue
+                    if (Regex("^\\d{1,2}:\\d{2}(:\\d{2})?$").matches(txt)) {
+                        durSec = parseDurationClock(txt)
+                    } else if (txt.equals("Song", true) || txt.equals("Video", true)) {
+                        continue
+                    } else {
+                        segs.add(txt)
+                    }
+                }
+                if (segs.isNotEmpty()) artist = segs[0]
+                if (segs.size >= 2) album = segs[1]
+            }
+            if (durSec == 0L) {
+                val fixed = r.optJSONArray("fixedColumns")
+                if (fixed != null && fixed.length() > 0) {
+                    val fTxt = extractRunsText(
+                        fixed.optJSONObject(0)
+                            ?.optJSONObject("musicResponsiveListItemFixedColumnRenderer")
+                            ?.optJSONObject("text")
+                    )
+                    durSec = parseDurationClock(fTxt)
+                }
+            }
+            val thumb = extractBestThumbFromRenderer(r).ifBlank { "https://i.ytimg.com/vi/$vid/hqdefault.jpg" }
+            out.add(
+                YtMusicItem(
+                    videoId = vid,
+                    title = title,
+                    artist = artist.ifBlank { "YouTube Music" },
+                    album = album,
+                    durationSec = durSec,
+                    thumbnailUrl = thumb,
+                    isVideo = false
+                )
+            )
+        }
+        return out
+    }
+
+    suspend fun fetchPlaylistTracksViaCookies(
+        context: Context,
+        playlistId: String
+    ): List<YtMusicItem> = withContext(Dispatchers.IO) {
+        val cookieHeader = getSavedYouTubeMusicCookies(context)
+        if (extractSapisidFromCookie(cookieHeader).isBlank()) return@withContext emptyList()
+        val browseId = when {
+            playlistId == "LM" || playlistId == "LL" || playlistId == "liked" -> "FEmusic_liked_videos"
+            playlistId.startsWith("VL") || playlistId.startsWith("FE") -> playlistId
+            else -> "VL$playlistId"
+        }
+        val resp = postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", browseId))
+            ?: return@withContext emptyList()
+        parseYtmItemsFromBrowse(resp)
+    }
+
+    private suspend fun fetchFullPersonalLibraryViaCookies(
+        context: Context,
+        cookieHeader: String
+    ): YtPersonalLibrarySnapshot = coroutineScope {
+        val playlistsDef = async {
+            val resp = postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_liked_playlists"))
+                ?: return@async emptyList<YtPersonalPlaylist>()
+            val cards = mutableListOf<JSONObject>()
+            collectJsonObjectsByKey(resp, "musicTwoRowItemRenderer", cards)
+            val seen = mutableSetOf<String>()
+            buildList {
+                for (c in cards) {
+                    val browseId = c.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("browseEndpoint")
+                        ?.optString("browseId").orEmpty().trim()
+                    if (browseId.isBlank() || browseId == "FEmusic_liked_videos" || browseId == "VLLM") continue
+                    val cleanId = browseId.removePrefix("VL")
+                    if (cleanId.isBlank() || !seen.add(cleanId)) continue
+                    val title = extractRunsText(c.optJSONObject("title"))
+                    if (title.isBlank() || title.equals("New playlist", true) || title.equals("Liked Music", true)) continue
+                    val subtitle = extractRunsText(c.optJSONObject("subtitle"))
+                    val count = Regex("(\\d+)\\s*(?:songs?|tracks?|videos?)", RegexOption.IGNORE_CASE)
+                        .find(subtitle)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                    val thumb = extractBestThumbFromRenderer(c)
+                    add(
+                        YtPersonalPlaylist(
+                            id = cleanId,
+                            title = title,
+                            description = subtitle.ifBlank { "YouTube Music Playlist" },
+                            itemCount = count,
+                            thumbnailUrl = thumb,
+                            privacyStatus = "private"
+                        )
+                    )
+                }
+            }
+        }
+        val likedDef = async {
+            val resp = postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_liked_videos"))
+                ?: return@async emptyList<YtMusicItem>()
+            parseYtmItemsFromBrowse(resp, defaultAlbum = "Liked Music")
+        }
+        val artistsDef = async {
+            val resp = postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_library_corpus_track_artists"))
+                ?: postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_library_corpus_artists"))
+                ?: return@async emptyList<YtSubscribedArtist>()
+            val items = mutableListOf<JSONObject>()
+            collectJsonObjectsByKey(resp, "musicResponsiveListItemRenderer", items)
+            val seen = mutableSetOf<String>()
+            buildList {
+                for (r in items) {
+                    val bid = r.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("browseEndpoint")
+                        ?.optString("browseId").orEmpty().trim()
+                    val cols = r.optJSONArray("flexColumns") ?: continue
+                    val name = extractRunsText(
+                        cols.optJSONObject(0)
+                            ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                            ?.optJSONObject("text")
+                    )
+                    if (name.isBlank() || !seen.add(name.lowercase())) continue
+                    val sub = extractRunsText(
+                        cols.optJSONObject(1)
+                            ?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")
+                            ?.optJSONObject("text")
+                    )
+                    add(
+                        YtSubscribedArtist(
+                            channelId = bid,
+                            title = name,
+                            description = sub.ifBlank { "Library Artist" },
+                            thumbnailUrl = extractBestThumbFromRenderer(r)
+                        )
+                    )
+                }
+            }.take(40)
+        }
+
+        val playlists = playlistsDef.await()
+        val liked = likedDef.await()
+        val artists = artistsDef.await()
+        val label = getSavedYouTubeAccountLabel(context).ifBlank { "YouTube Music" }
+
+        YtPersonalLibrarySnapshot(
+            connected = true,
+            channelTitle = label,
+            channelAvatarUrl = "",
+            likedTracks = liked,
+            playlists = playlists,
+            subscribedArtists = artists,
+            errorMessage = null,
+            syncedAtMs = System.currentTimeMillis()
+        )
+    }
+
 }

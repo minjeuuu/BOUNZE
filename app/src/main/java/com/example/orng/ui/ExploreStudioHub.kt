@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import androidx.compose.foundation.lazy.LazyRow
+import com.example.orng.online.StreamingServiceSource
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -693,13 +695,21 @@ fun ExploreStudioHub(
 
                     // 2. Unified Account & Quick Studio Actions Strip
                     item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .offset(x = 3.dp, y = 3.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(tokens.shadowColor)
+                            )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .coachAnchor("coach_explore_account")
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(cardSurface)
-                                .border(2.dp, subtleBorder, RoundedCornerShape(16.dp))
+                                .border(2.2.dp, subtleBorder, RoundedCornerShape(16.dp))
                                 .clickable(onClick = onOpenAccount)
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -764,6 +774,7 @@ fun ExploreStudioHub(
                                 )
                             }
                         }
+                        }
                     }
 
                     // 3. Featured Hero Card: Music & Video Streaming Catalog + Creative Export Lab
@@ -779,14 +790,85 @@ fun ExploreStudioHub(
                                 ),
                                 color = tokens.palette.inkMuted
                             )
-                            // Full-width sleek Stream Hub Hero Card
+                            // Flagship Neo-Brutalist Music & Video Hub Hero Bento Card (hard lime offset shadow!)
+                            val expCtx = androidx.compose.ui.platform.LocalContext.current
+                            val expConnectedPlatforms = remember(showStreamingPlatformsDialog, account.isSignedIn) {
+                                com.example.orng.online.BounzeMultiServicePlaylistEngine.getConnectedServiceSet(expCtx)
+                            }
+                            val expSavedPlaylists = remember(showStreamingPlatformsDialog, account.isSignedIn) {
+                                com.example.orng.online.BounzeMultiServicePlaylistEngine.getSavedImportedPlaylists(expCtx).size
+                            }
+                            Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(x = 4.dp, y = 4.dp)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(Color(0xFFCCFF00))
+                                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(20.dp))
+                                )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(20.dp))
                                     .background(Color(0xFF121520))
-                                    .border(2.2.dp, Color(0xFF7CD4FF), RoundedCornerShape(18.dp))
+                                    .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(20.dp))
                                     .bouncyClick { activeDestination = ExploreDestination.YOUTUBE_MUSIC }
+                                    .padding(16.dp)
+                                    .testTag("tile_ytmusic"),
+                            }
+
+                            // 1-Tap Connected Platforms Logo Rail right inside Explore!
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val quickPlatforms = StreamingServiceSource.entries.filter { it != StreamingServiceSource.CUSTOM_IMPORT }
+                                items(quickPlatforms, key = { "exp_qplat_${it.id}" }) { svc ->
+                                    val linked = expConnectedPlatforms.contains(svc)
+                                    Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .matchParentSize()
+                                                .offset(x = 2.dp, y = 2.dp)
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(tokens.shadowColor)
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(if (linked) Color(0xFFCCFF00) else cardSurface)
+                                                .border(1.8.dp, subtleBorder, RoundedCornerShape(13.dp))
+                                                .clickable {
+                                                    streamingDialogTab = 0
+                                                    showStreamingPlatformsDialog = true
+                                                }
+                                                .padding(start = 5.dp, end = 10.dp, top = 5.dp, bottom = 5.dp)
+                                        ) {
+                                            BounzePlatformBrandLogo(service = svc, modifier = Modifier.size(28.dp))
+                                            Column {
+                                                Text(
+                                                    text = svc.displayName,
+                                                    fontFamily = tokens.displayFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 11.5.sp,
+                                                    color = if (linked) Color(0xFF111111) else tokens.palette.ink,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    text = if (linked) "SYNCED" else "CONNECT",
+                                                    fontFamily = tokens.monoFont,
+                                                    fontWeight = FontWeight.Black,
+                                                    fontSize = 8.sp,
+                                                    color = if (linked) Color(0xFF111111) else tokens.palette.inkMuted
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                                     .padding(16.dp)
                                     .testTag("tile_ytmusic"),
                                 horizontalArrangement = Arrangement.SpaceBetween,

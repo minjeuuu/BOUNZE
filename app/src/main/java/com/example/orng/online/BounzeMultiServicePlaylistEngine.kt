@@ -81,6 +81,9 @@ object BounzeMultiServicePlaylistEngine {
 
     fun saveServiceCredential(context: Context, service: StreamingServiceSource, primaryValue: String, secondaryValue: String = "") {
         val cleanPrimary = extractBearerOrToken(primaryValue)
+        if (cleanPrimary.startsWith("session_", ignoreCase = true) && cleanPrimary.endsWith("_active", ignoreCase = true)) {
+            return
+        }
         if (cleanPrimary.startsWith("http")) {
             addImportedPlaylistUrl(context, cleanPrimary)
             return
@@ -93,7 +96,7 @@ object BounzeMultiServicePlaylistEngine {
 
     fun getServiceCredential(context: Context, service: StreamingServiceSource): String {
         val v2 = prefs(context).getString("cred_${service.id}", "").orEmpty().trim()
-        if (v2.isNotBlank()) return v2
+        if (v2.isNotBlank() && !(v2.startsWith("session_", true) && v2.endsWith("_active", true))) return v2
         return when (service) {
             StreamingServiceSource.SPOTIFY -> legacyPrefs(context).getString(KEY_SPOTIFY_TOKEN, "").orEmpty().trim()
             StreamingServiceSource.APPLE_MUSIC -> legacyPrefs(context).getString(KEY_APPLE_USER_TOKEN, "").orEmpty().trim()
@@ -110,10 +113,16 @@ object BounzeMultiServicePlaylistEngine {
     }
 
     fun clearServiceCredential(context: Context, service: StreamingServiceSource) {
+        if (service == StreamingServiceSource.YOUTUBE_MUSIC) {
+            YouTubePersonalLibraryClient.clearGoogleProviderTokens(context)
+        }
         prefs(context).edit()
             .remove("cred_${service.id}")
             .remove("cred_extra_${service.id}")
             .apply()
+        val kept = getSavedImportedPlaylists(context).filterNot { it.service == service }
+        prefs(context).edit().putString(KEY_SAVED_PLAYLISTS, "[]").apply()
+        kept.reversed().forEach { saveImportedPlaylist(context, it) }
         if (service == StreamingServiceSource.SPOTIFY) {
             legacyPrefs(context).edit().remove(KEY_SPOTIFY_TOKEN).apply()
         } else if (service == StreamingServiceSource.APPLE_MUSIC) {
@@ -123,7 +132,8 @@ object BounzeMultiServicePlaylistEngine {
 
     fun isServiceConnected(context: Context, service: StreamingServiceSource): Boolean = when (service) {
         StreamingServiceSource.YOUTUBE_MUSIC -> YouTubePersonalLibraryClient.hasGoogleYouTubeToken(context)
-        else -> getServiceCredential(context, service).isNotBlank()
+        else -> getServiceCredential(context, service).isNotBlank() ||
+            getSavedImportedPlaylists(context).any { it.service == service }
     }
 
     fun getConnectedServiceSet(context: Context): Set<StreamingServiceSource> =
@@ -430,11 +440,20 @@ object BounzeMultiServicePlaylistEngine {
         if (playlist.tracks.isNotEmpty()) return@withContext playlist.tracks
         when (playlist.service) {
             StreamingServiceSource.YOUTUBE_MUSIC -> {
-                val token = YouTubePersonalLibraryClient.getSavedGoogleProviderToken(context)
                 val rawId = playlist.id.removePrefix("ytm_")
-                if (token.isBlank()) emptyList()
-                else if (rawId == "LL" || playlist.isLikedCollection) YouTubePersonalLibraryClient.fetchLikedMusicTracks(token)
-                else YouTubePersonalLibraryClient.fetchPlaylistTracks(token, rawId)
+                val cookieTracks = if (YouTubePersonalLibraryClient.hasYouTubeMusicCookies(context)) {
+                    YouTubePersonalLibraryClient.fetchPlaylistTracksViaCookies(
+                        context,
+                        if (playlist.isLikedCollection) "LM" else rawId
+                    )
+                } else emptyList()
+                if (cookieTracks.isNotEmpty()) cookieTracks
+                else {
+                    val token = YouTubePersonalLibraryClient.getSavedGoogleProviderToken(context)
+                    if (token.isBlank()) emptyList()
+                    else if (rawId == "LL" || playlist.isLikedCollection) YouTubePersonalLibraryClient.fetchLikedMusicTracks(token)
+                    else YouTubePersonalLibraryClient.fetchPlaylistTracks(token, rawId)
+                }
             }
             StreamingServiceSource.SPOTIFY -> {
                 val token = getSpotifyToken(context)
@@ -995,4 +1014,70 @@ object BounzeMultiServicePlaylistEngine {
             conn?.disconnect()
         }
     }
+
+    fun ingestWebViewSyncedPlaylistsJson(
+        context: Context,
+        service: StreamingServiceSource,
+        rawJson: String
+    ): Int {
+        return runCatching {
+            val arr = JSONArray(rawJson)
+            var savedCount = 0
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val title = obj.optString("title").trim()
+                if (title.isBlank()) continue
+                val id = obj.optString("id").trim().ifBlank { "${service.id}_sync_${title.hashCode()}" }
+                val art = obj.optString("artworkUrl").trim()
+                val sub = obj.optString("subtitle").trim().ifBlank { service.displayName }
+                val srcUrl = obj.optString("sourceUrl").trim()
+                val isLiked = obj.optBoolean("isLiked", false)
+                val tArr = obj.optJSONArray("tracks")
+                val tracks = buildList {
+                    if (tArr != null) {
+                        for (j in 0 until tArr.length()) {
+                            val to = tArr.optJSONObject(j) ?: continue
+                            val tTitle = to.optString("title").trim()
+                            if (tTitle.isBlank()) continue
+                            val tArtist = to.optString("artist").trim().ifBlank { service.displayName }
+                            val tVid = to.optString("videoId").trim().ifBlank {
+                                "search_${service.id}_${(tArtist + "|" + tTitle).hashCode()}"
+                            }
+                            add(
+                                YtMusicItem(
+                                    videoId = tVid,
+                                    title = tTitle,
+                                    artist = tArtist,
+                                    album = to.optString("album").trim(),
+                                    durationSec = to.optLong("durationSec", 0L),
+                                    thumbnailUrl = to.optString("thumbnailUrl").trim(),
+                                    isVideo = false
+                                )
+                            )
+                        }
+                    }
+                }
+                val count = maxOf(obj.optInt("trackCount", 0), tracks.size)
+                saveImportedPlaylist(
+                    context,
+                    ConnectedServicePlaylist(
+                        id = id,
+                        service = service,
+                        title = title,
+                        subtitle = sub,
+                        artworkUrl = art.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
+                        trackCount = count,
+                        isLikedCollection = isLiked,
+                        tracks = tracks,
+                        sourceUrl = srcUrl,
+                        importedAtMs = System.currentTimeMillis(),
+                        isSavedLocally = true
+                    )
+                )
+                savedCount++
+            }
+            savedCount
+        }.getOrDefault(0)
+    }
+
 }

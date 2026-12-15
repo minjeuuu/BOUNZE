@@ -1,4 +1,8 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.example.orng.online.YouTubePersonalLibraryClient
+import com.example.orng.online.StreamingServiceSource
 import androidx.compose.foundation.layout.offset
 
 import androidx.activity.compose.BackHandler
@@ -294,7 +298,7 @@ fun BounzeAppleMusicHubScreen(
         syncConnectedServices(force = false)
     }
 
-    LaunchedEffect(false) {
+    LaunchedEffect(googleAccount.isSignedIn, googleAccount.email) {
         syncConnectedServices(force = true)
     }
 
@@ -345,8 +349,13 @@ fun BounzeAppleMusicHubScreen(
         }
     }
 
-    val signedInFlag = false
-    val accountLabel = googleAccount.displayName
+    val signedInFlag = googleAccount.isSignedIn ||
+        connectedServices.isYouTubeSignedIn ||
+        YouTubePersonalLibraryClient.hasGoogleYouTubeToken(context)
+    val connectedServiceCount = connectedServices.connectedServices.size
+    val accountLabel = googleAccount.displayName.ifBlank {
+        YouTubePersonalLibraryClient.getSavedYouTubeAccountLabel(context)
+    }
 
     OrngBackdrop(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -370,109 +379,172 @@ fun BounzeAppleMusicHubScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 if (onExitHubToLocal != null) {
                                     Box(
-                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .height(34.dp)
-                                            .clip(CircleShape)
-                                            .background(HubBounzeYellow)
-                                            .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                                            .clickable { onExitHubToLocal() }
-                                            .padding(horizontal = 12.dp)
+                                            .size(40.dp)
+                                            .padding(end = 2.dp, bottom = 2.dp)
                                     ) {
-                                        Text("LOCAL", color = HubBounzeInkDark, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                        Box(
+                                            modifier = Modifier
+                                                .matchParentSize()
+                                                .offset(x = 2.dp, y = 2.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(tokens.shadowColor)
+                                        )
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(HubBounzeYellow)
+                                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                                .clickable { onExitHubToLocal() }
+                                        ) {
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                                contentDescription = "Back",
+                                                tint = HubBounzeInkDark,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
-                                Text(
-                                    text = activeSection.label,
-                                    color = tokens.palette.ink,
-                                    fontFamily = tokens.displayFont,
-                                    fontSize = 31.sp,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = (-0.8).sp
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = when (activeSection) {
+                                            HubSectionTab.HOME -> "Music Hub"
+                                            HubSectionTab.EXPLORE -> "Discover"
+                                            HubSectionTab.LIBRARY -> "Your Vault"
+                                        },
+                                        color = tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 29.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = (-0.8).sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (connectedServices.playlists.isNotEmpty() || connectedServiceCount > 0)
+                                            "$connectedServiceCount CONNECTED  ·  ${connectedServices.playlists.size} SYNCED PLAYLISTS"
+                                        else
+                                            "HI-RES STREAMING & MULTI-PLATFORM HUB",
+                                        color = tokens.palette.inkMuted,
+                                        fontFamily = tokens.monoFont,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(HubBounzeLime)
-                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                                        .clickable {
-                                            scope.launch {
-                                                loadCatalogDiscovery(force = true)
-                                                syncConnectedServices(force = true)
+                                Box(modifier = Modifier.size(39.dp).padding(end = 2.dp, bottom = 2.dp)) {
+                                    Box(modifier = Modifier.matchParentSize().offset(x = 2.dp, y = 2.dp).clip(RoundedCornerShape(11.dp)).background(tokens.shadowColor))
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(HubBounzeLime)
+                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
+                                            .clickable {
+                                                scope.launch {
+                                                    loadCatalogDiscovery(force = true)
+                                                    syncConnectedServices(force = true)
+                                                }
                                             }
+                                    ) {
+                                        if (catalogRefreshing || serviceSyncLoading) {
+                                            CircularProgressIndicator(color = HubBounzeInkDark, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                        } else {
+                                            Icon(Icons.Rounded.Refresh, contentDescription = "Sync", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
                                         }
-                                ) {
-                                    if (catalogRefreshing || serviceSyncLoading) {
-                                        CircularProgressIndicator(color = HubBounzeInkDark, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                                    } else {
-                                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
                                     }
                                 }
 
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (signedInFlag || connectedServices.isSpotifySignedIn || connectedServices.isAppleMusicSignedIn)
-                                                HubBounzeSky
-                                            else
-                                                tokens.palette.surface
+                                Box(modifier = Modifier.height(39.dp).padding(end = 2.dp, bottom = 2.dp)) {
+                                    Box(modifier = Modifier.matchParentSize().offset(x = 2.dp, y = 2.dp).clip(RoundedCornerShape(11.dp)).background(tokens.shadowColor))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(if (connectedServiceCount > 0 || signedInFlag) HubBounzeSky else tokens.palette.surface)
+                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                                            .clickable { showConnectServicesSheet = true }
+                                            .padding(horizontal = 10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AccountCircle,
+                                            contentDescription = "Accounts & Platforms",
+                                            tint = if (connectedServiceCount > 0 || signedInFlag) HubBounzeInkDark else tokens.palette.ink,
+                                            modifier = Modifier.size(18.dp)
                                         )
-                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                                        .clickable { showConnectServicesSheet = true }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AccountCircle,
-                                        contentDescription = "Accounts & Playlists",
-                                        tint = if (signedInFlag || connectedServices.isSpotifySignedIn || connectedServices.isAppleMusicSignedIn)
-                                            HubBounzeInkDark
-                                        else
-                                            tokens.palette.ink,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                        Text(
+                                            text = if (connectedServiceCount > 0) "$connectedServiceCount" else "SYNC",
+                                            color = if (connectedServiceCount > 0 || signedInFlag) HubBounzeInkDark else tokens.palette.ink,
+                                            fontFamily = tokens.monoFont,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HubSectionTab.entries.forEach { tab ->
-                                val selected = activeSection == tab
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (selected) HubBounzeLime else tokens.palette.surface)
-                                        .border(
-                                            width = if (selected) 2.dp else 1.5.dp,
-                                            color = if (selected) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.40f),
-                                            shape = CircleShape
+                        // Tactile Neo-Brutalist Segmented Tab Rail
+                        Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .offset(x = 3.dp, y = 3.dp)
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(tokens.shadowColor)
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(tokens.palette.surface)
+                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(15.dp))
+                                    .padding(5.dp)
+                            ) {
+                                HubSectionTab.entries.forEach { tab ->
+                                    val selected = activeSection == tab
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(if (selected) HubBounzeLime else Color.Transparent)
+                                            .then(
+                                                if (selected) Modifier.border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
+                                                else Modifier
+                                            )
+                                            .clickable { selectSection(tab) }
+                                            .padding(vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = tab.label,
+                                            color = if (selected) HubBounzeInkDark else tokens.palette.ink,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Black
                                         )
-                                        .clickable { selectSection(tab) }
-                                        .padding(horizontal = 16.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        text = tab.label,
-                                        color = if (selected) HubBounzeInkDark else tokens.palette.ink,
-                                        fontFamily = tokens.displayFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -481,6 +553,129 @@ fun BounzeAppleMusicHubScreen(
 
                 when (activeSection) {
                     HubSectionTab.HOME -> {
+                        // YOUR SYNCED LIBRARY RIGHT ON HOME (Real playlists & likes from YouTube Music, Spotify, Apple Music, etc.)
+                        item(key = "home_synced_library") {
+                            if (connectedServices.playlists.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                                ) {
+                                    Text(
+                                        text = "Your Synced Library",
+                                        color = tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 21.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(tokens.palette.surface)
+                                            .border(1.5.dp, tokens.palette.borderColor, CircleShape)
+                                            .clickable { selectSection(HubSectionTab.LIBRARY) }
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text("SEE ALL", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    items(connectedServices.playlists.take(12), key = { "hm_pl_${it.service.id}_${it.id}" }) { pl ->
+                                        Box(modifier = Modifier.width(152.dp).padding(end = 3.dp, bottom = 3.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .matchParentSize()
+                                                    .offset(x = 3.dp, y = 3.dp)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(tokens.shadowColor)
+                                            )
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(tokens.palette.surface)
+                                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                                                    .clickable { openPlaylistDetail(pl) }
+                                                    .padding(10.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .aspectRatio(1f)
+                                                        .clip(RoundedCornerShape(11.dp))
+                                                        .background(tokens.palette.surface2)
+                                                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                                                ) {
+                                                    if (pl.artworkUrl.startsWith("http")) {
+                                                        AsyncImage(model = pl.artworkUrl, contentDescription = pl.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                                    } else {
+                                                        Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Color(pl.service.accentHex), modifier = Modifier.size(36.dp).align(Alignment.Center))
+                                                    }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopStart)
+                                                            .padding(6.dp)
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(Color(pl.service.accentHex))
+                                                            .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = pl.service.displayName.substringBefore(" ").uppercase(Locale.US),
+                                                            color = Color.White,
+                                                            fontFamily = tokens.monoFont,
+                                                            fontSize = 8.sp,
+                                                            fontWeight = FontWeight.Black
+                                                        )
+                                                    }
+                                                }
+                                                Spacer(Modifier.height(8.dp))
+                                                Text(pl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${maxOf(pl.trackCount, pl.tracks.size)} songs", color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                            } else {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(modifier = Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(RoundedCornerShape(18.dp)).background(tokens.shadowColor))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(Color(0xFF121520))
+                                            .border(2.2.dp, Color(0xFFCCFF00), RoundedCornerShape(18.dp))
+                                            .clickable { showConnectServicesSheet = true }
+                                            .padding(14.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text("Sync Your Music Platforms", color = Color.White, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                                            Text("Sign in to YouTube Music, Spotify, Apple Music & more to pull your real playlists & likes here.", color = Color(0xFFCBD5E1), fontSize = 12.sp, maxLines = 2)
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(11.dp))
+                                                .background(HubBounzeLime)
+                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
+                                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                        ) {
+                                            Text("SIGN IN", color = HubBounzeInkDark, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                        }
+
                         // CONTINUE LISTENING
                         if ((localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) || chartTracks.isNotEmpty()) {
                             item(key = "home_continue") {
@@ -989,38 +1184,33 @@ fun BounzeAppleMusicHubScreen(
                         // CONNECTED SERVICES BAR (YouTube Music, Spotify, Apple Music)
                         item(key = "connected_services_bar") {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                ServiceStatusPill(
-                                    name = "YT Music",
-                                    connected = signedInFlag,
-                                    accentColor = Color(0xFFFF3B30),
-                                    onClick = {
-                                        if (signedInFlag) scope.launch { syncConnectedServices(true) }
-                                        else onSignInGoogle()
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ServiceStatusPill(
-                                    name = "Spotify",
-                                    connected = connectedServices.isSpotifySignedIn,
-                                    accentColor = Color(0xFF1DB954),
-                                    onClick = { showConnectServicesSheet = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ServiceStatusPill(
-                                    name = "Apple Music",
-                                    connected = connectedServices.isAppleMusicSignedIn,
-                                    accentColor = Color(0xFFFA2D48),
-                                    onClick = { showConnectServicesSheet = true },
-                                    modifier = Modifier.weight(1f)
-                                )
+                                val topPlatforms = StreamingServiceSource.entries.filter { it != StreamingServiceSource.CUSTOM_IMPORT }
+                                items(topPlatforms, key = { "lib_plat_${it.id}" }) { svc ->
+                                    val isLinked = if (svc == StreamingServiceSource.YOUTUBE_MUSIC) signedInFlag
+                                        else connectedServices.connectedServices.contains(svc)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (isLinked) HubBounzeLime else tokens.palette.surface)
+                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                            .clickable { showConnectServicesSheet = true }
+                                            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+                                    ) {
+                                        BounzePlatformBrandLogo(service = svc, modifier = Modifier.size(30.dp))
+                                        Column {
+                                            Text(svc.displayName, color = if (isLinked) HubBounzeInkDark else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                            Text(if (isLinked) "SYNCED" else "CONNECT", color = if (isLinked) HubBounzeInkDark.copy(alpha = 0.75f) else tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
                             }
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 20.dp)) {
                                 listOf(
@@ -1034,8 +1224,8 @@ fun BounzeAppleMusicHubScreen(
                                             .clip(CircleShape)
                                             .background(if (sel) HubBounzeLime else tokens.palette.surface)
                                             .border(
-                                                width = if (sel) 1.6.dp else 1.2.dp,
-                                                color = if (sel) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.40f),
+                                                width = if (sel) 2.dp else 1.5.dp,
+                                                color = if (sel) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.45f),
                                                 shape = CircleShape
                                             )
                                             .clickable { libraryFilter = key }

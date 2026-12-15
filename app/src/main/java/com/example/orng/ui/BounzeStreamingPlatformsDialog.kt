@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import android.webkit.JavascriptInterface
 
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -143,9 +144,9 @@ private fun platformAuthConfigFor(svc: StreamingServiceSource): PlatformAuthConf
         manualPrompt = "Optional: paste QQ Music playlist URL"
     )
     else -> PlatformAuthConfig(
-        loginUrl = "https://music.youtube.com/",
-        headerBg = Color(0xFFFF3B30),
-        manualPrompt = "Paste playlist URL"
+        loginUrl = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F",
+        headerBg = Color(0xFFFF0000),
+        manualPrompt = "Optional: paste public YouTube Music playlist URL"
     )
 }
 
@@ -573,11 +574,7 @@ fun BounzeStreamingPlatformsDialog(
                                                     shape = RoundedCornerShape(16.dp)
                                                 )
                                                 .clickable {
-                                                    if (svc == StreamingServiceSource.YOUTUBE_MUSIC) {
-                                                        onSignInGoogle()
-                                                    } else {
-                                                        signingInService = svc
-                                                    }
+                                                    signingInService = svc
                                                 }
                                                 .padding(horizontal = 14.dp, vertical = 12.dp)
                                         ) {
@@ -849,7 +846,9 @@ fun BounzeStreamingPlatformsDialog(
             service = targetSvc,
             isCurrentlyConnected = alreadyLinked,
             onConnected = { primary, extra ->
-                BounzeMultiServicePlaylistEngine.saveServiceCredential(context, targetSvc, primary, extra)
+                if (targetSvc != StreamingServiceSource.YOUTUBE_MUSIC) {
+                    BounzeMultiServicePlaylistEngine.saveServiceCredential(context, targetSvc, primary, extra)
+                }
                 signingInService = null
                 scope.launch {
                     refreshAll()
@@ -878,6 +877,8 @@ private fun BounzePlatformWebSignInDialog(
     onDismiss: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val ctxApp = LocalContext.current
+    val scope = rememberCoroutineScope()
     val cfg = remember(service) { platformAuthConfigFor(service) }
     var statusText by remember(service) { mutableStateOf("Sign in to ${service.displayName} below") }
     var loadProgress by remember(service) { mutableIntStateOf(15) }
@@ -914,6 +915,112 @@ private fun BounzePlatformWebSignInDialog(
         }
     }
 
+    fun triggerLiveWebSync(view: WebView?, manualTap: Boolean) {
+        val wv = view ?: return
+        val curUrl = wv.url.orEmpty()
+        val cm = CookieManager.getInstance()
+        val cookies = runCatching { cm.getCookie(curUrl).orEmpty() }.getOrDefault("")
+
+        when (service) {
+            StreamingServiceSource.YOUTUBE_MUSIC -> {
+                val c1 = runCatching { cm.getCookie("https://music.youtube.com").orEmpty() }.getOrDefault("")
+                val c2 = runCatching { cm.getCookie("https://www.youtube.com").orEmpty() }.getOrDefault("")
+                val merged = listOf(c1, c2, cookies).filter { it.isNotBlank() }.joinToString("; ")
+                val sapisid = com.example.orng.online.YouTubePersonalLibraryClient.extractSapisidFromCookie(merged)
+                val onYtm = curUrl.contains("music.youtube.com", true) && !curUrl.contains("accounts.google.com", true)
+                if (sapisid.isNotBlank() && (onYtm || manualTap)) {
+                    if (!capturedOnce) {
+                        capturedOnce = true
+                        statusText = "Syncing real YouTube Music playlists & likes..."
+                        com.example.orng.online.YouTubePersonalLibraryClient.saveYouTubeMusicCookies(ctxApp, merged)
+                        scope.launch {
+                            com.example.orng.online.YouTubePersonalLibraryClient.fetchFullPersonalLibrary(ctxApp)
+                            onConnected("ytm_cookie_ready", "")
+                        }
+                    }
+                } else if (manualTap) {
+                    statusText = "Finish signing in to Google on YouTube Music, then tap SYNC."
+                }
+            }
+            StreamingServiceSource.SPOTIFY -> {
+                statusText = "Pulling your real Spotify playlists & Liked Songs..."
+                wv.evaluateJavascript(
+                    """(async function(){
+                        try {
+                          const tr = await fetch('https://open.spotify.com/get_access_token?reason=transport&productType=web_player',{credentials:'include'});
+                          const td = await tr.json();
+                          const tok = td && td.accessToken ? td.accessToken : '';
+                          if (!tok || td.isAnonymous) { window.BounzeSyncBridge.onStatus('Sign in to Spotify first, then tap SYNC.'); return; }
+                          window.BounzeSyncBridge.onToken(tok, '');
+                          const hdr = { Authorization: 'Bearer ' + tok };
+                          const out = [];
+                          const lr = await fetch('https://api.spotify.com/v1/me/tracks?limit=50', { headers: hdr });
+                          if (lr.ok) {
+                            const ld = await lr.json();
+                            const lTracks = (ld.items||[]).map(x => x.track).filter(Boolean).map(t => ({
+                              title: t.name||'',
+                              artist: (t.artists||[]).map(a=>a.name).join(', '),
+                              album: (t.album&&t.album.name)||'',
+                              durationSec: Math.round((t.duration_ms||0)/1000),
+                              thumbnailUrl: (t.album&&t.album.images&&t.album.images[0]&&t.album.images[0].url)||''
+                            }));
+                            if (lTracks.length) out.push({ id:'sp_liked', title:'Liked Songs', subtitle:'Spotify Library', isLiked:true, trackCount:ld.total||lTracks.length, artworkUrl:lTracks[0].thumbnailUrl||'', tracks:lTracks });
+                          }
+                          const pr = await fetch('https://api.spotify.com/v1/me/playlists?limit=40', { headers: hdr });
+                          if (pr.ok) {
+                            const pd = await pr.json();
+                            for (const p of (pd.items||[])) {
+                              out.push({
+                                id: 'sp_' + p.id,
+                                title: p.name||'',
+                                subtitle: (p.owner&&p.owner.display_name)||'Spotify Playlist',
+                                trackCount: (p.tracks&&p.tracks.total)||0,
+                                artworkUrl: (p.images&&p.images[0]&&p.images[0].url)||'',
+                                sourceUrl: (p.external_urls&&p.external_urls.spotify)||'',
+                                tracks: []
+                              });
+                            }
+                          }
+                          window.BounzeSyncBridge.onPlaylistsSynced(JSON.stringify(out), tok, '');
+                        } catch(e) { window.BounzeSyncBridge.onStatus('Open open.spotify.com signed in, then tap SYNC.'); }
+                    })();""",
+                    null
+                )
+            }
+            StreamingServiceSource.DEEZER -> {
+                statusText = "Reading your real Deezer profile & playlists..."
+                wv.evaluateJavascript(
+                    """(async function(){
+                        try {
+                          const r = await fetch('https://www.deezer.com/ajax/gw-light.php?method=deezer.getUserData&input=3&api_version=1.0&api_token=', { credentials:'include' });
+                          const d = await r.json();
+                          const uid = d && d.results && d.results.USER && d.results.USER.USER_ID ? String(d.results.USER.USER_ID) : '';
+                          if (uid && uid !== '0') {
+                            window.BounzeSyncBridge.onToken(uid, '');
+                          } else {
+                            window.BounzeSyncBridge.onStatus('Sign in to Deezer first, then tap SYNC.');
+                          }
+                        } catch(e) { window.BounzeSyncBridge.onStatus('Sign in to Deezer first, then tap SYNC.'); }
+                    })();""",
+                    null
+                )
+            }
+            StreamingServiceSource.APPLE_MUSIC -> {
+                val mMut = Regex("""media-user-token=([^;]+)""").find(cookies)
+                if (mMut != null && mMut.groupValues[1].length > 25) {
+                    deliverAuth(wv, mMut.groupValues[1], capturedExtra)
+                } else if (manualTap) {
+                    statusText = "Sign in to Apple Music & open Library, then tap SYNC."
+                }
+            }
+            else -> {
+                if (manualTap) {
+                    statusText = "Finish signing in & open your Library page, or tap MANUAL to paste a playlist link."
+                }
+            }
+        }
+    }
+
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -943,7 +1050,7 @@ private fun BounzePlatformWebSignInDialog(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BounzePlatformBrandLogo(service = service)
                             Column {
-                                Text("MANUAL CONNECTION", fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 16.sp, color = tokens.palette.ink)
+                                Text("MANUAL LINK OR ACCOUNT ID", fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 16.sp, color = tokens.palette.ink)
                                 Text(cfg.manualPrompt, fontFamily = tokens.bodyFont, fontSize = 12.sp, color = tokens.palette.inkMuted)
                             }
                         }
@@ -999,6 +1106,34 @@ private fun BounzePlatformWebSignInDialog(
                                     cm.setAcceptCookie(true)
                                     cm.setAcceptThirdPartyCookies(this, true)
 
+                                    addJavascriptInterface(
+                                        object {
+                                            @JavascriptInterface
+                                            fun onToken(primary: String, extra: String) {
+                                                deliverAuth(this@apply, primary, extra)
+                                            }
+
+                                            @JavascriptInterface
+                                            fun onPlaylistsSynced(jsonPayload: String, primary: String, extra: String) {
+                                                val saved = BounzeMultiServicePlaylistEngine.ingestWebViewSyncedPlaylistsJson(
+                                                    ctxApp,
+                                                    service,
+                                                    jsonPayload
+                                                )
+                                                post {
+                                                    statusText = "Synced $saved real playlists from ${service.displayName}!"
+                                                }
+                                                deliverAuth(this@apply, primary.ifBlank { "synced_$saved" }, extra)
+                                            }
+
+                                            @JavascriptInterface
+                                            fun onStatus(msg: String) {
+                                                post { statusText = msg }
+                                            }
+                                        },
+                                        "BounzeSyncBridge"
+                                    )
+
                                     webChromeClient = object : WebChromeClient() {
                                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                             loadProgress = newProgress
@@ -1015,7 +1150,8 @@ private fun BounzePlatformWebSignInDialog(
                                                 target.startsWith("deezer://", true) ||
                                                 target.startsWith("tidal://", true) ||
                                                 target.startsWith("audiomack://", true) ||
-                                                target.startsWith("soundcloud://", true)
+                                                target.startsWith("soundcloud://", true) ||
+                                                target.startsWith("vnd.youtube", true)
                                             ) {
                                                 return true
                                             }
@@ -1047,7 +1183,7 @@ private fun BounzePlatformWebSignInDialog(
                                                             capturedExtra = auth.removePrefix("Bearer ").trim()
                                                         }
                                                         val mut = hdr("Music-User-Token").ifBlank { hdr("media-user-token") }
-                                                        if (mut.length > 25) {
+                                                        if (mut.length > 25 && capturedExtra.isNotBlank()) {
                                                             deliverAuth(view, mut, capturedExtra)
                                                         }
                                                     }
@@ -1091,45 +1227,26 @@ private fun BounzePlatformWebSignInDialog(
                                             super.onPageFinished(view, url)
                                             loadProgress = 100
                                             val u = url.orEmpty()
-                                            val cookies = runCatching { CookieManager.getInstance().getCookie(u).orEmpty() }.getOrDefault("")
-                                            when (service) {
-                                                StreamingServiceSource.APPLE_MUSIC -> {
-                                                    val mMut = Regex("""media-user-token=([^;]+)""").find(cookies)
-                                                    if (mMut != null && mMut.groupValues[1].length > 25) {
-                                                        deliverAuth(view, mMut.groupValues[1], capturedExtra)
+                                            if (service == StreamingServiceSource.YOUTUBE_MUSIC && u.contains("music.youtube.com", true)) {
+                                                triggerLiveWebSync(view, manualTap = false)
+                                            } else if (service == StreamingServiceSource.SPOTIFY && u.contains("open.spotify.com", true) && !u.contains("login", true)) {
+                                                triggerLiveWebSync(view, manualTap = false)
+                                            } else if (service == StreamingServiceSource.DEEZER && u.contains("deezer.com", true) && !u.contains("login", true)) {
+                                                triggerLiveWebSync(view, manualTap = false)
+                                            } else if (service == StreamingServiceSource.APPLE_MUSIC && u.contains("music.apple.com", true)) {
+                                                triggerLiveWebSync(view, manualTap = false)
+                                            } else if (service == StreamingServiceSource.QQ_MUSIC) {
+                                                val cookies = runCatching { CookieManager.getInstance().getCookie(u).orEmpty() }.getOrDefault("")
+                                                val mUin = Regex("""(?:uin|wxuin)=o?(\d{5,15})""").find(cookies)
+                                                if (mUin != null) deliverAuth(view, mUin.groupValues[1])
+                                            } else if (service == StreamingServiceSource.AUDIOMACK && u.contains("audiomack.com/", true) && !u.contains("/login", true)) {
+                                                val cookies = runCatching { CookieManager.getInstance().getCookie(u).orEmpty() }.getOrDefault("")
+                                                if (cookies.contains("am_user", true)) {
+                                                    val slug = u.substringAfter("audiomack.com/").substringBefore("/").substringBefore("?")
+                                                    if (slug.length >= 2 && slug !in setOf("trending", "top-songs", "playlists", "search")) {
+                                                        deliverAuth(view, slug)
                                                     }
                                                 }
-                                                StreamingServiceSource.SPOTIFY -> {
-                                                    if (u.contains("open.spotify.com", true) && !u.contains("login", true)) {
-                                                        statusText = "Finishing Spotify sign-in..."
-                                                        view?.evaluateJavascript(
-                                                            "(function(){try{fetch('https://open.spotify.com/get_access_token?reason=transport&productType=web_player',{credentials:'include'}).then(r=>r.json()).then(d=>{if(d&&d.accessToken){fetch('https://api.spotify.com/v1/me',{headers:{Authorization:'Bearer '+d.accessToken}});}});}catch(e){}})();",
-                                                            null
-                                                        )
-                                                    }
-                                                }
-                                                StreamingServiceSource.DEEZER -> {
-                                                    val mUid = Regex("""/profile/(\d{4,15})""").find(u)
-                                                    if (mUid != null) deliverAuth(view, mUid.groupValues[1])
-                                                }
-                                                StreamingServiceSource.AMAZON_MUSIC -> {
-                                                    if (u.contains("music.amazon.", true) && cookies.contains("at-main=", true)) {
-                                                        deliverAuth(view, "session_amazon_active")
-                                                    }
-                                                }
-                                                StreamingServiceSource.QQ_MUSIC -> {
-                                                    val mUin = Regex("""(?:uin|wxuin)=o?(\d{5,15})""").find(cookies)
-                                                    if (mUin != null) deliverAuth(view, mUin.groupValues[1])
-                                                }
-                                                StreamingServiceSource.AUDIOMACK -> {
-                                                    if (u.contains("audiomack.com/", true) && !u.contains("/login", true) && cookies.contains("am_user", true)) {
-                                                        val slug = u.substringAfter("audiomack.com/").substringBefore("/").substringBefore("?")
-                                                        if (slug.length >= 2 && slug !in setOf("trending", "top-songs", "playlists", "search")) {
-                                                            deliverAuth(view, slug)
-                                                        }
-                                                    }
-                                                }
-                                                else -> Unit
                                             }
                                         }
                                     }
@@ -1140,7 +1257,7 @@ private fun BounzePlatformWebSignInDialog(
                     }
                 }
 
-                // Bottom Sign-In Utility Bar
+                // Bottom Sign-In Utility Bar (Real SYNC LIBRARY button — ZERO fake linked placeholders!)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1198,18 +1315,10 @@ private fun BounzePlatformWebSignInDialog(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFFCCFF00))
                                 .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                                .clickable {
-                                    // Manual confirmation if the user already logged in inside the WebView
-                                    val curUrl = webViewRef?.url.orEmpty()
-                                    if (curUrl.startsWith("http") && !curUrl.contains("login", true) && !curUrl.contains("signin", true)) {
-                                        deliverAuth(webViewRef, "session_${service.id}_active")
-                                    } else {
-                                        webViewRef?.reload()
-                                    }
-                                }
+                                .clickable { triggerLiveWebSync(webViewRef, manualTap = true) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("DONE", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111))
+                            Text("SYNC LIBRARY", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111))
                         }
                     }
                 }
