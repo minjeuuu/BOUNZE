@@ -1201,6 +1201,13 @@ fun PlayerTabScreen(
 
     val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isBorderlessVideoPip = NativePictureInPictureHelper.isActivityInPipMode && videoSessionActive
+    val useVinylRailLayout = mode == "DECK" && track != null && !isBorderlessVideoPip && (
+        settings.nowPlayingStageMode == "PICTURE_VINYL" ||
+            (settings.nowPlayingStageMode == "SKIN" && activeSkin == NowPlayingSkin.VINYL_TURNTABLE)
+        )
+    val useCurvedArcHeroLayout = mode == "DECK" && track != null && !isBorderlessVideoPip &&
+        settings.nowPlayingStageMode == "CURVED_ARC"
+    val useCustomFullStageLayout = useVinylRailLayout || useCurvedArcHeroLayout
 
     Box(
         modifier = Modifier
@@ -1252,7 +1259,7 @@ fun PlayerTabScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 1. REDESIGNED FLOATING NEO-BRUTALIST STUDIO TOP BAR
-            if (mode != "LYRICS" && !isBorderlessVideoPip) {
+            if (mode != "LYRICS" && !isBorderlessVideoPip && !(useCustomFullStageLayout && !useTabletSplitDeck)) {
                 BounzeRedesignedNowPlayingTopBar(
                     mode = mode,
                     queueSize = playback.queue.size,
@@ -1292,6 +1299,58 @@ fun PlayerTabScreen(
                 )
             }
 
+            if (useVinylRailLayout && !useTabletSplitDeck && track != null) {
+                BounzeVinylRailNowPlayingLayout(
+                    track = track,
+                    playback = playback,
+                    telemetry = telemetry,
+                    activeLyricLine = activeLyricLine,
+                    firstLyricFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
+                    onCollapse = onCollapse,
+                    onOpenStageGrid = { showStageGridSheet = true },
+                    onOpenTrackMenu = { showTrackMenuSheet = true },
+                    onOpenSignalPath = { showSignalPathDialog = true },
+                    onOpenCastOutput = { showCastPickerSheet = true },
+                    onToggleFavorite = { onToggleFavorite(track) },
+                    onPrev = onPrev,
+                    onTogglePlay = onTogglePlay,
+                    onNext = onNext,
+                    onSeekMs = onSeekMs,
+                    onVolumeChange = onVolumeChange,
+                    onSelectMode = { nextM ->
+                        mode = nextM
+                        if (nextM == "LYRICS" && triLineBundle.items.isEmpty()) {
+                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
+                        }
+                    }
+                )
+            } else if (useCurvedArcHeroLayout && !useTabletSplitDeck && track != null) {
+                BounzeCurvedArcHeroLyricsLayout(
+                    track = track,
+                    playback = playback,
+                    activeLyricLine = activeLyricLine,
+                    firstLyricFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
+                    activeLinePlan = playerActiveLinePlan,
+                    vocalSnap = playerVocalSnap,
+                    onCollapse = onCollapse,
+                    onOpenStageGrid = { showStageGridSheet = true },
+                    onOpenTrackMenu = { showTrackMenuSheet = true },
+                    onOpenSignalPath = { showSignalPathDialog = true },
+                    onOpenCastOutput = { showCastPickerSheet = true },
+                    onToggleFavorite = { onToggleFavorite(track) },
+                    onPrev = onPrev,
+                    onTogglePlay = onTogglePlay,
+                    onNext = onNext,
+                    onSeekMs = onSeekMs,
+                    onVolumeChange = onVolumeChange,
+                    onSelectMode = { nextM ->
+                        mode = nextM
+                        if (nextM == "LYRICS" && triLineBundle.items.isEmpty()) {
+                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
+                        }
+                    }
+                )
+            } else
             // MAIN CONTENT AREA (True Spotify/Apple-Music 2-Pane Split Stage on Tablets | 100% borderless in PiP!)
             Row(
                 modifier = Modifier
@@ -1494,11 +1553,46 @@ fun PlayerTabScreen(
                             }
 
                             "QUEUE" -> {
-                                PlayerQueueModePanel(
-                                    queue = playback.queue,
-                                    currentTrackId = track?.id,
-                                    onSelectTrack = onSelectTrack
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .navigationBarsPadding()
+                                        .padding(bottom = 6.dp)
+                                ) {
+                                    BounzeQueueMiniNowPlayingHeader(
+                                        track = track,
+                                        onBackToDeck = { mode = "DECK" },
+                                        onToggleFavorite = { track?.let(onToggleFavorite) },
+                                        onOpenTrackMenu = { showTrackMenuSheet = true }
+                                    )
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                        PlayerQueueModePanel(
+                                            queue = playback.queue,
+                                            currentTrackId = track?.id,
+                                            onSelectTrack = onSelectTrack
+                                        )
+                                    }
+                                    BounzeQueuePersistentTransportDeck(
+                                        playback = playback,
+                                        activeLyricLine = activeLyricLine,
+                                        isShuffleOn = isShuf,
+                                        repeatMode = rep,
+                                        onOpenLyrics = {
+                                            if (triLineBundle.items.isEmpty() && track != null) {
+                                                onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
+                                            }
+                                            mode = "LYRICS"
+                                        },
+                                        onSeekMs = onSeekMs,
+                                        onPrev = onPrev,
+                                        onTogglePlay = onTogglePlay,
+                                        onNext = onNext,
+                                        onVolumeChange = onVolumeChange,
+                                        onCycleShuffle = onCycleShuffle,
+                                        onCycleRepeat = onCycleRepeat,
+                                        onBackToDeck = { mode = "DECK" }
+                                    )
+                                }
                             }
 
                             "EQ" -> {
@@ -1662,6 +1756,12 @@ fun PlayerTabScreen(
                         onNext = onNext,
                         onCycleRepeat = onCycleRepeat
                     )
+
+                    BounzeNeoBrutalVolumeBar(
+                        volume = playback.volume,
+                        onVolumeChange = onVolumeChange,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
                 }
             }
 
@@ -1703,8 +1803,8 @@ fun PlayerTabScreen(
             }
             }
 
-            // 6. solid opaque 5-icon bottom dock
-            if (mode != "LYRICS") {
+            // 6. solid opaque 5-icon bottom dock (hidden on custom vertical-rail layouts & Queue which own their tailored bottom footers!)
+            if (mode != "LYRICS" && mode != "QUEUE" && !(useCustomFullStageLayout && !useTabletSplitDeck)) {
                 PlayerBottomDockBar(
                     mode = mode,
                     isFullScreenPanel = isFullScreenPanel,
@@ -6624,5 +6724,16 @@ private fun PlayerBottomDockBar(
                 }
             }
         }
+    
+        val outDevLbl = rememberAudioOutputDeviceLabel()
+        Text(
+            text = outDevLbl,
+            color = tokens.palette.inkMuted,
+            fontFamily = tokens.monoFont,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
     }
 }

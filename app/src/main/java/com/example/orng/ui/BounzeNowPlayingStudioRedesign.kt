@@ -125,41 +125,8 @@ fun BounzeNowPlayingStudioBackdrop(
     beatPulse: Float,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val isDark = tokens.palette.isDark
-    val auraSeed = remember(track?.id, track?.artSeedColorHex, track?.artAccentColorHex) {
-        parseAccentHexSafe(track?.artSeedColorHex, tokens.palette.accent)
-    }
-    val pulseBoost = if (isPlaying) (beatPulse.coerceIn(0f, 1f) * 0.06f) else 0f
-
-    Box(modifier = modifier) {
-        OrngBackdrop(modifier = Modifier.fillMaxSize()) {}
-
-        if (!track?.artUri.isNullOrBlank()) {
-            AsyncImage(
-                model = track?.artUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(420.dp)
-                    .alpha(if (isDark) (0.20f + pulseBoost) else (0.11f + pulseBoost * 0.6f))
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.00f to auraSeed.copy(alpha = if (isDark) 0.24f else 0.14f),
-                        0.32f to auraSeed.copy(alpha = if (isDark) 0.12f else 0.06f),
-                        0.58f to tokens.palette.bg.copy(alpha = if (isDark) 0.88f else 0.90f),
-                        1.00f to tokens.palette.bg.copy(alpha = if (isDark) 0.96f else 0.96f)
-                    )
-                )
-        )
-    }
+    // Pure, crisp, opaque BOUNZE! Neo-Brutalist architectural canvas (ZERO blurred glass wash)
+    OrngBackdrop(modifier = modifier.fillMaxSize()) {}
 }
 
 /**
