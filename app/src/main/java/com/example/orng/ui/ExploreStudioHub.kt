@@ -816,6 +816,54 @@ fun ExploreStudioHub(
                                     .bouncyClick { activeDestination = ExploreDestination.YOUTUBE_MUSIC }
                                     .padding(16.dp)
                                     .testTag("tile_ytmusic"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f).padding(end = 10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Color(0xFF7CD4FF))
+                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(13.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Rounded.OndemandVideo, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(24.dp))
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Music & Video Hub",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Official studio audio, MVs, complete discographies & vault",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFFCBD5E1),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF7CD4FF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                                }
+                            }
                             }
 
                             // 1-Tap Connected Platforms Logo Rail right inside Explore!
@@ -867,56 +915,6 @@ fun ExploreStudioHub(
                                             }
                                         }
                                     }
-                                }
-                            }
-                                    .padding(16.dp)
-                                    .testTag("tile_ytmusic"),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.weight(1f).padding(end = 10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(46.dp)
-                                            .clip(RoundedCornerShape(13.dp))
-                                            .background(Color(0xFF7CD4FF))
-                                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(13.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Rounded.OndemandVideo, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(24.dp))
-                                    }
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            text = "Music & Video Hub",
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black
-                                            ),
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "Official studio audio, MVs, complete discographies & vault",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFCBD5E1),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF7CD4FF)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
                                 }
                             }
 
