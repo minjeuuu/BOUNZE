@@ -2517,7 +2517,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 val targetArtist = cleanArtist.ifBlank { item.artist }
                 val targetAlbum = item.album.takeIf { isSpecificAlbumTrack }.orEmpty()
                 val versionSpec = listOf(targetTitle, targetAlbum).filter { it.isNotBlank() }.joinToString(" ")
-                val albumSongHit = withTimeoutOrNull(6000L) {
+                val albumSongHit = withTimeoutOrNull(3400L) {
                     val cleanQuery = "$targetArtist $targetTitle".trim()
                     val primarySongs = com.example.orng.online.YouTubeCatalogService.searchOfficialSongs(cleanQuery, maxItems = 18)
                     val extraSongs = if (targetAlbum.isNotBlank() && primarySongs.none {
@@ -2612,7 +2612,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     cleanedItem.copy(videoId = msKey, isVideo = false)
                 } else {
-                    withTimeoutOrNull(4500L) {
+                    withTimeoutOrNull(2600L) {
                         val broadHits = YouTubeMusicService.searchMusic("$targetArtist $targetTitle".trim(), videosOnly = false)
                             .filter { c ->
                                 c.videoId.length == 11 && com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
@@ -2694,7 +2694,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     } ?: baseItem.copy(isVideo = true)
                 }
                 else -> {
-                    val studioCandidate = withTimeoutOrNull(3_600L) {
+                    val studioCandidate = withTimeoutOrNull(1_850L) {
                         YouTubeStreamVersionRouter.resolveBestOfficialAudioItem(baseItem, officialMeta)
                     }
                     val studioValid = studioCandidate != null && (
@@ -2750,7 +2750,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 eagerStreamDeferred?.cancel()
                 getCachedResolvedStreams(routedItem.videoId)
                     ?.takeIf { !openVideo || it.videoVariants.isNotEmpty() || !it.videoStreamUrl.isNullOrBlank() }
-                    ?: withTimeoutOrNull(7_500L) {
+                    ?: withTimeoutOrNull(5_200L) {
                         YouTubeMusicService.resolveStreams(routedItem.videoId, requireVideo = openVideo)
                     }?.also { cacheResolvedStreams(it) }
             }
@@ -2844,13 +2844,34 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 metaTitleCompatible != null -> metaTitleCompatible
                 else -> cleanTitle.ifBlank { resolved?.title.orEmpty() }
             }
-            val finalArtist = when {
+            fun sanitizeArtistCandidate(raw: String?, titleToAvoid: String): String {
+                val cleaned = raw.orEmpty()
+                    .replace(" - Topic", "", ignoreCase = true)
+                    .trim { it in ", ·•-|" }
+                    .replace(Regex("\s*,\s*,+"), ", ")
+                    .trim()
+                if (cleaned.isBlank() || cleaned.all { !it.isLetterOrDigit() }) return ""
+                val low = cleaned.lowercase(Locale.US)
+                if (low in setOf("top song", "top songs", "song", "video", "youtube music", "official audio", "unknown", "unknown artist")) return ""
+                val normCand = low.replace(Regex("[^\p{L}\p{N}]"), "")
+                val normTitle = titleToAvoid.lowercase(Locale.US).replace(Regex("[^\p{L}\p{N}]"), "")
+                // Never accidentally copy the song title (e.g. "Hajimari Color") into the artist field!
+                if (normTitle.length >= 3 && normCand == normTitle) return ""
+                return cleaned
+            }
+            val rawArtistPick = when {
                 isUnofficialUserUpload -> item.artist.ifBlank { cleanArtist.ifBlank { resolved?.artist.orEmpty() } }
                 isSpecificAlbumTrack -> cleanArtist.ifBlank { item.artist }
                 metaTitleCompatible != null -> officialMeta?.artist?.takeIf { it.isNotBlank() }
                     ?: cleanArtist.ifBlank { resolved?.artist.orEmpty() }
                 else -> cleanArtist.ifBlank { item.artist.ifBlank { resolved?.artist.orEmpty() } }
             }
+            val finalArtist = sanitizeArtistCandidate(rawArtistPick, finalTitle)
+                .ifBlank { sanitizeArtistCandidate(officialMeta?.artist, finalTitle) }
+                .ifBlank { sanitizeArtistCandidate(item.artist, finalTitle) }
+                .ifBlank { sanitizeArtistCandidate(routedItem.artist, finalTitle) }
+                .ifBlank { sanitizeArtistCandidate(resolved?.artist, finalTitle) }
+                .ifBlank { rawArtistPick.ifBlank { "Unknown Artist" } }
             val finalAlbum = when {
                 isUnofficialUserUpload -> item.album.ifBlank { "YouTube Video" }
                 isSpecificAlbumTrack -> item.album
@@ -2893,15 +2914,19 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 isVideo = openVideo
             )
 
-            // Always upgrade official audio streams to true Hi-Res Lossless FLAC or Dolby Atmos when available
+            // Fast non-stalling Hi-Res Lossless / Dolby Atmos upgrade:
+            // If primary stream already resolved, only wait up to 750ms for parallel Hi-Res mirrors so playback starts INSTANTLY!
+            // If primary stream FAILED (null), give Hi-Res / Multi-Source a full 4.5s rescue window so songs ALWAYS play!
             if (!openVideo && !isUnofficialUserUpload) {
                 val alreadyMaster = resolved != null && (
                     resolved.isDolbyAtmos ||
                         resolved.audioCodec.equals("FLAC", ignoreCase = true) ||
                         resolved.audioCodec.contains("ATMOS", ignoreCase = true)
                     )
+                val primaryReady = !resolved?.audioStreamUrl.isNullOrBlank()
                 if (!alreadyMaster) {
-                    val masterHit = withTimeoutOrNull(3_900L) {
+                    val waitBudgetMs = if (primaryReady) 750L else 4_500L
+                    val masterHit = withTimeoutOrNull(waitBudgetMs) {
                         YouTubeMusicService.resolveHiResOrAtmosAudio(
                             videoId = effectiveVideoId,
                             title = finalTitle,
@@ -2914,6 +2939,21 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     if (masterHit != null && !masterHit.audioStreamUrl.isNullOrBlank()) {
                         cacheResolvedStreams(masterHit)
                         resolved = masterHit
+                    } else if (!primaryReady) {
+                        val rescueMulti = withTimeoutOrNull(5_500L) {
+                            YouTubeMusicService.resolveMultiSourceAudioByMetadata(
+                                videoId = effectiveVideoId,
+                                title = finalTitle,
+                                artist = finalArtist,
+                                album = finalAlbum,
+                                durationSec = (resolved?.durationSec?.takeIf { it > 0 } ?: routedItem.durationSec),
+                                thumbnailUrl = finalArtUrl
+                            )
+                        }
+                        if (rescueMulti != null && !rescueMulti.audioStreamUrl.isNullOrBlank()) {
+                            cacheResolvedStreams(rescueMulti)
+                            resolved = rescueMulti
+                        }
                     }
                 }
             }

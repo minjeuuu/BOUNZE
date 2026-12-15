@@ -109,7 +109,7 @@ object BounzeCompleteDiscographyEngine {
         withContext(Dispatchers.IO) {
             val cleanArtist = artistName.trim()
             if (cleanArtist.isBlank()) return@withContext emptyList()
-            val cacheKey = BounzeCjkScriptNormalizer.normalizeKey(cleanArtist)
+            val cacheKey = "v3_full_singles|" + BounzeCjkScriptNormalizer.normalizeKey(cleanArtist)
             val now = System.currentTimeMillis()
             releaseCache[cacheKey]?.let { (ts, cached) ->
                 if (now - ts < CACHE_TTL_MS && cached.isNotEmpty()) return@withContext cached
@@ -191,33 +191,44 @@ object BounzeCompleteDiscographyEngine {
     }
 
     private fun deduplicateReleases(items: List<CanonicalDiscographyRelease>): List<CanonicalDiscographyRelease> {
-        val bestByKey = LinkedHashMap<String, CanonicalDiscographyRelease>()
-        for (item in items) {
-            val cleanedTitle = editionSuffixRx.replace(item.title, "").trim()
-            val key = BounzeCjkScriptNormalizer.normalizeKey(cleanedTitle)
-            if (key.isBlank()) continue
-            val existing = bestByKey[key]
-            if (existing == null) {
-                bestByKey[key] = item
-            } else {
-                val existingScore = scoreReleaseQuality(existing)
-                val candScore = scoreReleaseQuality(item)
-                if (candScore > existingScore) {
-                    bestByKey[key] = item.copy(
-                        artworkUrl = item.artworkUrl.ifBlank { existing.artworkUrl },
-                        releaseYear = item.releaseYear.ifBlank { existing.releaseYear },
-                        trackCount = maxOf(item.trackCount, existing.trackCount)
-                    )
-                } else {
-                    bestByKey[key] = existing.copy(
-                        artworkUrl = existing.artworkUrl.ifBlank { item.artworkUrl },
-                        releaseYear = existing.releaseYear.ifBlank { item.releaseYear },
-                        trackCount = maxOf(existing.trackCount, item.trackCount)
-                    )
-                }
+        val byKey = linkedMapOf<String, CanonicalDiscographyRelease>()
+        fun sourceArtPriority(rel: CanonicalDiscographyRelease): Int {
+            val u = rel.artworkUrl.lowercase(Locale.ROOT)
+            val isGoodArt = u.startsWith("http") && !u.contains("coverartarchive.org")
+            return when {
+                rel.source.startsWith("APPLE") && isGoodArt -> 100
+                rel.source == "NETEASE" && isGoodArt -> 85
+                rel.source == "KUGOU" && isGoodArt -> 75
+                isGoodArt -> 65
+                else -> 20
             }
         }
-        return bestByKey.values.toList()
+        for (rel in list) {
+            val cleanBase = editionSuffixRx.replace(rel.title, "").trim()
+            val normTitle = BounzeCjkScriptNormalizer.normalizeKey(cleanBase)
+            if (normTitle.isBlank()) continue
+            val isSingleBucket = rel.releaseType.equals("Single", ignoreCase = true)
+            // Separate buckets for Single vs Album/EP so official Singles are NEVER eaten by Albums!
+            val key = "$normTitle|${if (isSingleBucket) "S" else "A"}"
+            val prev = byKey[key]
+            if (prev == null) {
+                byKey[key] = rel
+            } else {
+                val prevPrio = sourceArtPriority(prev)
+                val curPrio = sourceArtPriority(rel)
+                val bestArt = if (curPrio > prevPrio && rel.artworkUrl.startsWith("http")) rel.artworkUrl
+                    else prev.artworkUrl.ifBlank { rel.artworkUrl }
+                val bestYear = prev.releaseYear.ifBlank { rel.releaseYear }
+                val bestCount = maxOf(prev.trackCount, rel.trackCount)
+                val winner = if (curPrio > prevPrio) rel else prev
+                byKey[key] = winner.copy(
+                    artworkUrl = bestArt,
+                    releaseYear = bestYear,
+                    trackCount = bestCount
+                )
+            }
+        }
+        return byKey.values.toList()
     }
 
     private fun scoreReleaseQuality(r: CanonicalDiscographyRelease): Int {
@@ -562,7 +573,7 @@ object BounzeCompleteDiscographyEngine {
                 if (rgId.isBlank() || title.isBlank()) continue
                 val pType = rg.optString("primary-type").ifBlank { "Album" }
                 val year = rg.optString("first-release-date").take(4)
-                val coverUrl = "https://coverartarchive.org/release-group/$rgId/front-500"
+                val coverUrl = ""
                 add(
                     CanonicalDiscographyRelease(
                         releaseId = "mb_rg_$rgId",

@@ -854,7 +854,7 @@ fun OrngPillBadge(
  * circular Vinyl records, Picture-Disc LPs, CD discs, and square album sleeves stay edge-to-edge.
  */
 object BounzeSquareCropTransformation : coil.transform.Transformation {
-    override val cacheKey: String = "bounze_square_crop_v1"
+    override val cacheKey: String = "bounze_square_crop_v2_no_zoom"
 
     override suspend fun transform(
         input: android.graphics.Bitmap,
@@ -864,7 +864,17 @@ object BounzeSquareCropTransformation : coil.transform.Transformation {
         val h = input.height
         if (w <= 16 || h <= 16) return input
 
-        fun isDarkRow(y: Int): Boolean {
+        // CRITICAL FIX: Never trim or zoom into already-square album covers (local OR stream)!
+        // Dark-edged album covers were previously being trimmed up to 22% on each side and zoomed in.
+        val maxSide = maxOf(w, h)
+        val minSide = minOf(w, h)
+        if ((maxSide - minSide).toFloat() / maxSide.toFloat() <= 0.08f) {
+            return input
+        }
+
+        // Only trim letterbox bars on genuinely widescreen (e.g. 16:9 YouTube) artwork before center square-crop
+        val isWideVideoThumb = w > (h * 1.15f)
+        fun isPureBlackRow(y: Int): Boolean {
             val step = (w / 24).coerceAtLeast(1)
             var count = 0
             var lumaSum = 0L
@@ -878,50 +888,23 @@ object BounzeSquareCropTransformation : coil.transform.Transformation {
                 count++
                 x += step
             }
-            return count > 0 && (lumaSum / count) < 16L
-        }
-
-        fun isDarkCol(x: Int): Boolean {
-            val step = (h / 24).coerceAtLeast(1)
-            var count = 0
-            var lumaSum = 0L
-            var y = 0
-            while (y < h) {
-                val px = input.getPixel(x, y)
-                val r = (px shr 16) and 0xFF
-                val g = (px shr 8) and 0xFF
-                val b = px and 0xFF
-                lumaSum += (r * 3 + g * 6 + b) / 10
-                count++
-                y += step
-            }
-            return count > 0 && (lumaSum / count) < 16L
+            return count > 0 && (lumaSum / count) < 8L
         }
 
         var top = 0
         var bottom = h
-        val maxTrimY = (h * 0.22f).toInt()
-        if (isDarkRow(1) && isDarkRow(h - 2)) {
-            while (top < maxTrimY && isDarkRow(top)) top++
-            while (h - bottom < maxTrimY && bottom > top + 32 && isDarkRow(bottom - 1)) bottom--
+        if (isWideVideoThumb) {
+            val maxTrimY = (h * 0.14f).toInt()
+            if (isPureBlackRow(1) && isPureBlackRow(h - 2)) {
+                while (top < maxTrimY && isPureBlackRow(top)) top++
+                while (h - bottom < maxTrimY && bottom > top + 32 && isPureBlackRow(bottom - 1)) bottom--
+            }
         }
 
-        var left = 0
-        var right = w
-        val maxTrimX = (w * 0.22f).toInt()
-        if (isDarkCol(1) && isDarkCol(w - 2)) {
-            while (left < maxTrimX && isDarkCol(left)) left++
-            while (w - right < maxTrimX && right > left + 32 && isDarkCol(right - 1)) right--
-        }
-
-        val activeW = (right - left).coerceAtLeast(16)
         val activeH = (bottom - top).coerceAtLeast(16)
-        if (top == 0 && bottom == h && left == 0 && right == w && kotlin.math.abs(activeW - activeH) <= 2) {
-            return input
-        }
-        val side = minOf(activeW, activeH)
-        val cropX = left + (activeW - side) / 2
-        val cropY = top + (activeH - side) / 2
+        val side = minOf(w, activeH).coerceAtLeast(16)
+        val cropX = ((w - side) / 2).coerceIn(0, (w - side).coerceAtLeast(0))
+        val cropY = (top + (activeH - side) / 2).coerceIn(0, (h - side).coerceAtLeast(0))
         return runCatching {
             android.graphics.Bitmap.createBitmap(input, cropX, cropY, side, side)
         }.getOrDefault(input)

@@ -159,12 +159,18 @@ private object BounzeTransparentLogoProcessor {
     private fun processLogoBitmap(src: Bitmap, forceWhiteInk: Boolean): Bitmap? {
         val sw = src.width
         val sh = src.height
-        if (sw < 16 || sh < 16) return null
+        // Reject tiny/blurry low-res logos immediately so artist headers always stay razor-sharp
+        if (sw < 220 || sh < 44) return null
 
-        val maxDim = 1024
+        val maxDim = 1200
         val working = if (sw > maxDim || sh > maxDim) {
             val scale = maxDim.toFloat() / max(sw, sh).toFloat()
-            Bitmap.createScaledBitmap(src, (sw * scale).toInt().coerceAtLeast(16), (sh * scale).toInt().coerceAtLeast(16), true)
+            Bitmap.createScaledBitmap(
+                src,
+                (sw * scale).toInt().coerceAtLeast(16),
+                (sh * scale).toInt().coerceAtLeast(16),
+                true
+            )
         } else {
             src.copy(Bitmap.Config.ARGB_8888, true)
         }
@@ -174,185 +180,90 @@ private object BounzeTransparentLogoProcessor {
         val px = IntArray(w * h)
         working.getPixels(px, 0, w, 0, 0, w, h)
 
+        // Check whether the asset is GENUINELY transparent (zero hacky background removal!)
         var borderTotal = 0
         var borderTransparent = 0
-        var sumR = 0L; var sumG = 0L; var sumB = 0L; var opaqueBorderCount = 0
-
         fun sampleBorder(x: Int, y: Int) {
             borderTotal++
-            val c = px[y * w + x]
-            val a = (c ushr 24) and 0xFF
-            if (a < 28) {
-                borderTransparent++
-            } else {
-                sumR += (c ushr 16) and 0xFF
-                sumG += (c ushr 8) and 0xFF
-                sumB += c and 0xFF
-                opaqueBorderCount++
-            }
+            val a = (px[y * w + x] ushr 24) and 0xFF
+            if (a < 28) borderTransparent++
         }
-        val stepX = max(1, w / 48)
-        val stepY = max(1, h / 48)
-        var bx = 0
-        while (bx < w) {
-            sampleBorder(bx, 0)
-            sampleBorder(bx, h - 1)
-            bx += stepX
+        val stepX = (w / 48).coerceAtLeast(1)
+        val stepY = (h / 48).coerceAtLeast(1)
+        var sx = 0
+        while (sx < w) {
+            sampleBorder(sx, 0)
+            sampleBorder(sx, h - 1)
+            sx += stepX
         }
-        var by = 0
-        while (by < h) {
-            sampleBorder(0, by)
-            sampleBorder(w - 1, by)
-            by += stepY
+        var sy = 0
+        while (sy < h) {
+            sampleBorder(0, sy)
+            sampleBorder(w - 1, sy)
+            sy += stepY
         }
 
-        val alreadyTransparent = borderTransparent.toFloat() / max(1, borderTotal) >= 0.22f
-        var keyedOffWhiteMatte = false
-
-        if (!alreadyTransparent) {
-            if (opaqueBorderCount == 0) {
-                working.recycle()
-                return null
-            }
-            val bgR = (sumR / opaqueBorderCount).toInt()
-            val bgG = (sumG / opaqueBorderCount).toInt()
-            val bgB = (sumB / opaqueBorderCount).toInt()
-
-            var uniformCount = 0
-            fun checkUniform(x: Int, y: Int) {
-                val c = px[y * w + x]
-                val dr = ((c ushr 16) and 0xFF) - bgR
-                val dg = ((c ushr 8) and 0xFF) - bgG
-                val db = (c and 0xFF) - bgB
-                if (dr * dr + dg * dg + db * db <= 38 * 38) uniformCount++
-            }
-            bx = 0
-            while (bx < w) {
-                checkUniform(bx, 0); checkUniform(bx, h - 1); bx += stepX
-            }
-            by = 0
-            while (by < h) {
-                checkUniform(0, by); checkUniform(w - 1, by); by += stepY
-            }
-            val uniformRatio = uniformCount.toFloat() / max(1, borderTotal)
-            if (uniformRatio < 0.72f) {
-                working.recycle()
-                return null
-            }
-
-            keyedOffWhiteMatte = (bgR + bgG + bgB) / 3 >= 175
-
-            val visited = BooleanArray(w * h)
-            val queue = IntArray(w * h)
-            var qHead = 0
-            var qTail = 0
-            val hardDistSq = 36 * 36
-            val softDistSq = 74 * 74
-
-            fun colorDistSq(c: Int): Int {
-                val dr = ((c ushr 16) and 0xFF) - bgR
-                val dg = ((c ushr 8) and 0xFF) - bgG
-                val db = (c and 0xFF) - bgB
-                return dr * dr + dg * dg + db * db
-            }
-
-            fun trySeed(x: Int, y: Int) {
-                val idx = y * w + x
-                if (visited[idx]) return
-                if (colorDistSq(px[idx]) <= softDistSq) {
-                    visited[idx] = true
-                    queue[qTail++] = idx
-                }
-            }
-
-            for (x in 0 until w) {
-                trySeed(x, 0)
-                trySeed(x, h - 1)
-            }
-            for (y in 0 until h) {
-                trySeed(0, y)
-                trySeed(w - 1, y)
-            }
-
-            while (qHead < qTail) {
-                val cur = queue[qHead++]
-                val distSq = colorDistSq(px[cur])
-                if (distSq <= hardDistSq) {
-                    px[cur] = 0x00000000
-                    val cx = cur % w
-                    val cy = cur / w
-                    if (cx > 0) trySeed(cx - 1, cy)
-                    if (cx + 1 < w) trySeed(cx + 1, cy)
-                    if (cy > 0) trySeed(cx, cy - 1)
-                    if (cy + 1 < h) trySeed(cx, cy + 1)
-                } else {
-                    val dist = sqrt(distSq.toFloat())
-                    val alphaFrac = ((dist - 36f) / (74f - 36f)).coerceIn(0f, 1f)
-                    val newA = (alphaFrac * 255f).toInt().coerceIn(0, 255)
-                    px[cur] = (newA shl 24) or (px[cur] and 0x00FFFFFF)
-                }
-            }
-
-            val tightHoleDistSq = 24 * 24
-            for (i in px.indices) {
-                val a = (px[i] ushr 24) and 0xFF
-                if (a > 0 && colorDistSq(px[i]) <= tightHoleDistSq) {
-                    px[i] = 0x00000000
-                }
-            }
-        }
-
-        var minX = w; var minY = h; var maxX = -1; var maxY = -1
-        var fgLumSum = 0.0; var fgCount = 0L
-        var fgSatSum = 0.0
-        for (y in 0 until h) {
-            val rowOff = y * w
-            for (x in 0 until w) {
-                val c = px[rowOff + x]
-                val a = (c ushr 24) and 0xFF
-                if (a >= 24) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    if (y < minY) minY = y
-                    if (y > maxY) maxY = y
-                    val r = (c ushr 16) and 0xFF
-                    val g = (c ushr 8) and 0xFF
-                    val b = c and 0xFF
-                    fgLumSum += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
-                    val maxC = max(r, max(g, b))
-                    val minC = min(r, min(g, b))
-                    fgSatSum += (maxC - minC) / 255.0
-                    fgCount++
-                }
-            }
-        }
-        if (maxX <= minX || maxY <= minY || fgCount < 60L) {
+        // If the border is NOT naturally transparent, reject it cleanly (no ugly DIY cutout halo!)
+        if (borderTotal == 0 || (borderTransparent.toFloat() / borderTotal.toFloat()) < 0.68f) {
             working.recycle()
             return null
         }
 
-        val avgLum = (fgLumSum / fgCount).toFloat()
-        val avgSat = (fgSatSum / fgCount).toFloat()
-        val shouldInvertToWhite = forceWhiteInk || (avgLum < 0.36f && avgSat < 0.22f) || (keyedOffWhiteMatte && avgLum < 0.52f && avgSat < 0.20f)
-        if (shouldInvertToWhite) {
+        // Compute tight bounding box + average ink luminance so dark transparent logos auto-invert to pure white
+        var minX = w; var minY = h; var maxX = 0; var maxY = 0
+        var visibleCount = 0
+        var lumaSum = 0L
+        for (y in 0 until h) {
+            val rowOff = y * w
+            for (x in 0 until w) {
+                val p = px[rowOff + x]
+                val a = (p ushr 24) and 0xFF
+                if (a >= 36) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                    val r = (p shr 16) and 0xFF
+                    val g = (p shr 8) and 0xFF
+                    val b = p and 0xFF
+                    lumaSum += (r * 3 + g * 6 + b) / 10
+                    visibleCount++
+                }
+            }
+        }
+        if (visibleCount < 220 || maxX <= minX || maxY <= minY) {
+            working.recycle()
+            return null
+        }
+
+        val cropW = (maxX - minX + 1).coerceAtLeast(1)
+        val cropH = (maxY - minY + 1).coerceAtLeast(1)
+        // Reject tiny square badges/favicons or bloated full-frame opaque blocks
+        val fillRatio = visibleCount.toFloat() / (cropW.toFloat() * cropH.toFloat())
+        if (fillRatio > 0.88f || cropW < 140) {
+            working.recycle()
+            return null
+        }
+
+        val avgLuma = lumaSum / visibleCount.coerceAtLeast(1)
+        if (forceWhiteInk || avgLuma < 86L) {
             for (i in px.indices) {
                 val a = (px[i] ushr 24) and 0xFF
                 if (a > 0) {
                     px[i] = (a shl 24) or 0x00FFFFFF
                 }
             }
+            working.setPixels(px, 0, w, 0, 0, w, h)
         }
 
-        working.setPixels(px, 0, w, 0, 0, w, h)
-
-        val pad = 6
-        val cropX = (minX - pad).coerceAtLeast(0)
-        val cropY = (minY - pad).coerceAtLeast(0)
-        val cropW = (maxX - minX + 1 + pad * 2).coerceAtMost(w - cropX)
-        val cropH = (maxY - minY + 1 + pad * 2).coerceAtMost(h - cropY)
-        val trimmed = Bitmap.createBitmap(working, cropX, cropY, cropW, cropH)
+        val pad = 4
+        val cLeft = (minX - pad).coerceAtLeast(0)
+        val cTop = (minY - pad).coerceAtLeast(0)
+        val cW = (maxX - minX + 1 + pad * 2).coerceAtMost(w - cLeft).coerceAtLeast(1)
+        val cH = (maxY - minY + 1 + pad * 2).coerceAtMost(h - cTop).coerceAtLeast(1)
+        val cropped = runCatching { Bitmap.createBitmap(working, cLeft, cTop, cW, cH) }.getOrNull()
         working.recycle()
-        return trimmed
+        return cropped
     }
 }
 
@@ -690,11 +601,25 @@ private fun BounzeCompactTrackRow(
                         }
                     }
                 }
-                val sub = secondaryText ?: track.album.takeIf {
-                    it.isNotBlank() &&
-                        !it.equals("YouTube Music", ignoreCase = true) &&
-                        !it.equals("Official Audio", ignoreCase = true)
-                } ?: track.artist
+                fun cleanMetaLabel(raw: String?): String {
+                    val trimmed = raw.orEmpty()
+                        .replace(Regex("^[\s,\u2022\u00B7|•\-]+|[\s,\u2022\u00B7|•\-]+$"), "")
+                        .replace(Regex("\s*,\s*,+"), ", ")
+                        .trim()
+                    if (trimmed.isBlank()) return ""
+                    val low = trimmed.lowercase(Locale.US)
+                    if (low in setOf(
+                            "top song", "top songs", "song", "songs", "video", "videos",
+                            "youtube music", "official audio", "single", "album", "ep", "track", "unknown", "unknown artist"
+                        )
+                    ) return ""
+                    if (Regex("^\d[\d.,]*\s*[kmb]?\s*(plays?|views?|listeners?)$").matches(low)) return ""
+                    if (trimmed.all { !it.isLetterOrDigit() }) return ""
+                    return trimmed
+                }
+                val sub = cleanMetaLabel(secondaryText)
+                    .ifBlank { cleanMetaLabel(track.album) }
+                    .ifBlank { cleanMetaLabel(track.artist) }
                 if (sub.isNotBlank()) {
                     Text(
                         text = sub,
@@ -853,21 +778,22 @@ fun BounzePerfectedArtistProfileScreen(
             val base = data?.allSongs?.takeIf { it.isNotEmpty() } ?: topTracks
             base.distinctBy { it.videoId }
         }
-        val allAlbumsRaw = remember(data?.albums, archivalReleases) {
-            (data?.albums.orEmpty() + archivalReleases.filterNot { it.releaseType.equals("Single", ignoreCase = true) })
-                .distinctBy { it.browseId }
-                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+        val combinedRawDiscog = remember(data?.albums, data?.singles, archivalReleases) {
+            (data?.albums.orEmpty() + data?.singles.orEmpty() + archivalReleases)
+                .distinctBy { "${it.browseId}|${it.releaseType.lowercase(Locale.US)}" }
+                .sortedByDescending { it.releaseDateIso.ifBlank { "${it.year.take(4).padStart(4, '0')}-00-00" } }
         }
-        val studioAlbums = remember(allAlbumsRaw) {
-            allAlbumsRaw.filterNot { it.releaseType.equals("EP", ignoreCase = true) }
+        val studioAlbums = remember(combinedRawDiscog) {
+            combinedRawDiscog.filter {
+                !it.releaseType.equals("EP", ignoreCase = true) &&
+                    !it.releaseType.equals("Single", ignoreCase = true)
+            }
         }
-        val epsList = remember(allAlbumsRaw) {
-            allAlbumsRaw.filter { it.releaseType.equals("EP", ignoreCase = true) }
+        val epsList = remember(combinedRawDiscog) {
+            combinedRawDiscog.filter { it.releaseType.equals("EP", ignoreCase = true) }
         }
-        val singles = remember(data?.singles, archivalReleases) {
-            (data?.singles.orEmpty() + archivalReleases.filter { it.releaseType.equals("Single", ignoreCase = true) })
-                .distinctBy { it.browseId }
-                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+        val singles = remember(combinedRawDiscog) {
+            combinedRawDiscog.filter { it.releaseType.equals("Single", ignoreCase = true) }
         }
         val allReleases = remember(studioAlbums, epsList, singles) {
             (studioAlbums + epsList + singles)
@@ -1202,11 +1128,14 @@ fun BounzePerfectedArtistProfileScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                             }
                             itemsIndexed(topTracks.take(6), key = { idx, t -> "top_${idx}_${t.videoId}" }) { _, tr ->
+                                val safeTr = tr.copy(
+                                    artist = tr.artist.trim { it in ", ·•-|" }.ifBlank { resolvedArtist.name }
+                                )
                                 BounzeCompactTrackRow(
-                                    track = tr,
+                                    track = safeTr,
                                     fallbackArt = avatarUrl,
-                                    onPlay = { onPlayTrack(tr, allSongs) },
-                                    onMore = { onLongPressTrack(tr) }
+                                    onPlay = { onPlayTrack(safeTr, allSongs) },
+                                    onMore = { onLongPressTrack(safeTr) }
                                 )
                             }
                         }
@@ -1856,13 +1785,25 @@ fun BounzePerfectedAlbumDetailScreen(
                             .fillMaxWidth()
                             .padding(top = statusTop + 60.dp, bottom = 18.dp, start = 20.dp, end = 20.dp)
                     ) {
-                        val coverSize = if (isTablet) 276.dp else 238.dp
+                        val coverSize = if (isTablet) 284.dp else 248.dp
                         Box(
                             modifier = Modifier
-                                .size(coverSize)
-                                .clip(RoundedCornerShape(18.dp))
+                                .size(coverSize + 5.dp)
+                                .padding(end = 5.dp, bottom = 5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .offset(x = 5.dp, y = 5.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(tokens.shadowColor)
+                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(20.dp))
                                 .background(tokens.palette.surface2)
-                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                                .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(20.dp))
                         ) {
                             if (albumCover.isNotBlank()) {
                                 AsyncImage(
@@ -1886,6 +1827,7 @@ fun BounzePerfectedAlbumDetailScreen(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+                        }
                         }
 
                         Spacer(modifier = Modifier.height(18.dp))

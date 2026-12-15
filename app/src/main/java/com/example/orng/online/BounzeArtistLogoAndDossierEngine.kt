@@ -82,7 +82,7 @@ object BounzeArtistLogoAndDossierEngine {
         fanartApiKey: String? = null
     ): ArtistBrandingAssets = withContext(Dispatchers.IO) {
         val cleanName = artistName.trim()
-        val key = "${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
+        val key = "v2_strict|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
         val now = System.currentTimeMillis()
         brandingCache[key]?.let { box ->
             if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
@@ -131,7 +131,17 @@ object BounzeArtistLogoAndDossierEngine {
                 runCatching {
                     val artists = JSONObject(adbJson).optJSONArray("artists")
                     if (artists != null && artists.length() > 0) {
-                        val first = artists.getJSONObject(0)
+                        val normClean = cleanName.lowercase().replace(Regex("[^\p{L}\p{N}]"), "")
+                        var matched: JSONObject? = null
+                        for (i in 0 until artists.length()) {
+                            val cand = artists.optJSONObject(i) ?: continue
+                            val candName = cand.optString("strArtist").lowercase().replace(Regex("[^\p{L}\p{N}]"), "")
+                            if (candName.isNotBlank() && candName == normClean) {
+                                matched = cand
+                                break
+                            }
+                        }
+                        val first = matched ?: JSONObject()
                         val adbLogo = first.optString("strArtistLogo").takeIf { it.startsWith("http") }
                         if (logoUrl == null && adbLogo != null && isTransparentAssetUrl(adbLogo)) {
                             logoUrl = adbLogo

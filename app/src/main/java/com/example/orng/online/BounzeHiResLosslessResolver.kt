@@ -122,13 +122,19 @@ object BounzeHiResLosslessResolver {
         winner
     }
 
-    private fun resolveFromHifiLosslessMirrors(query: AudioResolutionQuery): ResolvedAudioStream? {
+    private suspend fun resolveFromHifiLosslessMirrors(query: AudioResolutionQuery): ResolvedAudioStream? = coroutineScope {
         val searchTerm = "${query.artist} ${query.title}".trim()
-        if (searchTerm.isBlank()) return null
+        if (searchTerm.isBlank()) return@coroutineScope null
+        val jobs = hifiApiMirrors.map { base ->
+            async { runCatching { resolveFromSingleHifiMirror(base, searchTerm, query) }.getOrNull() }
+        }
+        jobs.mapNotNull { it.await() }.maxByOrNull { fidelityRank(it) }
+    }
 
-        for (base in hifiApiMirrors) {
-            val searchJson = httpGetJson("$base/search/?s=${enc(searchTerm)}", timeoutMs = 2_100) ?: continue
-            val items = extractTrackArray(searchJson) ?: continue
+    private fun resolveFromSingleHifiMirror(base: String, searchTerm: String, query: AudioResolutionQuery): ResolvedAudioStream? {
+        run {
+            val searchJson = httpGetJson("$base/search/?s=${enc(searchTerm)}", timeoutMs = 1_500) ?: return null
+            val items = extractTrackArray(searchJson) ?: return null
 
             var bestId = ""
             var bestTitle = ""
@@ -186,7 +192,7 @@ object BounzeHiResLosslessResolver {
                 }
             }
 
-            if (bestId.isBlank() || bestScore < 72) continue
+            if (bestId.isBlank() || bestScore < 72) return null
 
             // Request the highest possible quality tier in strict descending order
             val tiers = buildList {
@@ -198,7 +204,7 @@ object BounzeHiResLosslessResolver {
             }
 
             for (tier in tiers) {
-                val trackResp = httpGetJson("$base/track/?id=${enc(bestId)}&quality=$tier", timeoutMs = 2_400)
+                val trackResp = httpGetJson("$base/track/?id=${enc(bestId)}&quality=$tier", timeoutMs = 1_700)
                     ?: continue
                 val extracted = extractDirectPlayableStream(trackResp, tier) ?: continue
                 if (!verifyPlayableFullAudio(extracted.url, mapOf("User-Agent" to BROWSER_UA))) continue

@@ -1320,12 +1320,39 @@ object YouTubeCatalogService {
                         trackCountHint = rel.trackCount
                     )
                 }
-            val ytAlbums = (completeAlbums + fullAlbumsDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) })
-                .distinctBy { BounzeCjkScriptNormalizer.normalizeKey(it.title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "")) }
-                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
-            val ytSingles = (completeSingles + fullSinglesDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) })
-                .distinctBy { BounzeCjkScriptNormalizer.normalizeKey(it.title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "")) }
-                .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+            fun preferValidCover(list: List<YtAlbumItem>): List<YtAlbumItem> {
+                val map = linkedMapOf<String, YtAlbumItem>()
+                for (it in list) {
+                    val k = BounzeCjkScriptNormalizer.normalizeKey(
+                        it.title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "")
+                    )
+                    if (k.isBlank()) continue
+                    val prev = map[k]
+                    if (prev == null) {
+                        map[k] = it
+                    } else {
+                        val curHasApple = it.thumbnailUrl.contains("mzstatic.com", ignoreCase = true)
+                        val prevHasApple = prev.thumbnailUrl.contains("mzstatic.com", ignoreCase = true)
+                        val bestArt = when {
+                            curHasApple && !prevHasApple -> it.thumbnailUrl
+                            prev.thumbnailUrl.isBlank() && it.thumbnailUrl.startsWith("http") -> it.thumbnailUrl
+                            else -> prev.thumbnailUrl
+                        }
+                        map[k] = prev.copy(
+                            thumbnailUrl = bestArt,
+                            year = prev.year.ifBlank { it.year },
+                            trackCountHint = maxOf(prev.trackCountHint, it.trackCountHint)
+                        )
+                    }
+                }
+                return map.values.toList()
+            }
+            val ytAlbums = preferValidCover(
+                completeAlbums + fullAlbumsDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) }
+            ).sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
+            val ytSingles = preferValidCover(
+                completeSingles + fullSinglesDef.await().filter { it.artist.isBlank() || isExactArtistNameMatch(it.artist) }
+            ).sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
             fun baseReleaseKey(title: String): String = normalizeText(
                 title.replace(Regex("""\s*[\(\[](?:deluxe|remaster(?:ed)?|expanded|special|edition|explicit|clean|bonus|anniversary)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE), "")
                     .replace(Regex("""\s*-\s*(Single|EP)$""", RegexOption.IGNORE_CASE), "")
@@ -1463,9 +1490,23 @@ object YouTubeCatalogService {
             val allVideos = fullVideosDef.await()
             val (enrichedBio, deezerPortraitXl) = bioAndPortraitDef.await()
 
+            fun sanitizeArtistSong(tr: YtMusicItem): YtMusicItem {
+                val cleanArt = tr.artist.trim { it in ", ·•-|" }.replace(Regex("\s*,\s*,+"), ", ").trim()
+                val lowArt = cleanArt.lowercase(Locale.US)
+                val fixedArt = if (cleanArt.isBlank() || lowArt in setOf("top song", "song", "video", "youtube music") || cleanArt.all { !it.isLetterOrDigit() }) {
+                    officialName
+                } else cleanArt
+                val cleanAlb = tr.album.trim { it in ", ·•-|" }.trim()
+                val lowAlb = cleanAlb.lowercase(Locale.US)
+                val fixedAlb = if (lowAlb in setOf("top song", "top songs", "song", "video", "youtube music") || cleanAlb.all { !it.isLetterOrDigit() } || Regex("^\d[\d.,]*\s*[kmb]?\s*(plays?|views?)$").matches(lowAlb)) {
+                    ""
+                } else cleanAlb
+                return tr.copy(artist = fixedArt, album = fixedAlb)
+            }
             val mergedTopTracks = (baseDetails?.topTracks.orEmpty() + expandedSongs)
                 .filter { track -> track.videoId.isNotBlank() && (expandedSongs.isNotEmpty() || matchesArtistStrictly(track)) }
                 .distinctBy { it.videoId }
+                .map { sanitizeArtistSong(it) }
                 .take(50)
             val primaryIds = expandedSongs.mapTo(mutableSetOf()) { it.videoId }
             val seenTitleKeys = mutableSetOf<String>()
