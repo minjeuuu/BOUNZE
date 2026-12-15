@@ -279,6 +279,7 @@ fun BounzePerfectedSearchTabScreen(
     val cleanTracks = remember(tracks) { TrackSanitizer.filterCleanTracks(tracks) }
 
     var query by remember { mutableStateOf("") }
+    var searchScope by remember { mutableStateOf("YOUTUBE") } // YOUTUBE, LIBRARY, PLATFORMS
     var activeFilter by remember { mutableStateOf(EditorialSearchFilter.TOP) }
 
     var onlineResults by remember { mutableStateOf<List<YtMusicItem>>(emptyList()) }
@@ -670,6 +671,173 @@ fun BounzePerfectedSearchTabScreen(
                                         tint = if (accountSignedIn) SearchBounzeInkDark else tokens.palette.ink,
                                         modifier = Modifier.size(19.dp)
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 1B. CLEAN 3-SCOPE SEARCH SELECTOR (YouTube | Library | Platforms)
+                item(key = "search_3scope_bar") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 6.dp)
+                            .clip(CircleShape)
+                            .background(tokens.palette.surface)
+                            .border(2.dp, tokens.palette.borderColor, CircleShape)
+                            .padding(4.dp)
+                    ) {
+                        listOf(
+                            "YOUTUBE" to "YouTube",
+                            "LIBRARY" to "Library",
+                            "PLATFORMS" to "Platforms"
+                        ).forEach { (id, lbl) ->
+                            val active = searchScope == id
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(if (active) SearchBounzeLime else Color.Transparent)
+                                    .clickable { searchScope = id }
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    color = if (active) SearchBounzeInkDark else tokens.palette.inkMuted,
+                                    fontFamily = tokens.displayFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 1C. DEDICATED LIBRARY / PLATFORMS SCOPED VIEW (when user picks Library or Platforms scope!)
+                if (searchScope == "LIBRARY") {
+                    item(key = "scope_library_view") {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 12.dp)
+                        ) {
+                            if (!hasActiveQuery) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp)
+                                ) {
+                                    Text(
+                                        text = "Search the songs in your Local Music folder (${cleanTracks.size} tracks).",
+                                        color = tokens.palette.inkMuted,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            } else if (matchingLocalSongs.isEmpty() && matchingLyricHits.isEmpty()) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)) {
+                                    Text("No matching local songs or lyrics for \"$trimmedQuery\".", color = tokens.palette.inkMuted, fontSize = 14.sp)
+                                }
+                            } else {
+                                if (matchingLocalSongs.isNotEmpty()) {
+                                    Text("Local Music (${matchingLocalSongs.size})", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                    matchingLocalSongs.take(25).forEach { tr ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(tokens.palette.surface)
+                                                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                                                .clickable { onPlayTrack(tr, matchingLocalSongs) }
+                                                .padding(10.dp)
+                                        ) {
+                                            GenerativeAlbumCover(track = tr, size = 46.dp, cornerRadius = 8.dp)
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${tr.artist} · ${tr.album}", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        }
+                                    }
+                                }
+                                if (matchingLyricHits.isNotEmpty()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text("Lyrics Matches (${matchingLyricHits.size})", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                    matchingLyricHits.take(12).forEach { (tr, line) ->
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(tokens.palette.surface)
+                                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                                                .clickable { onPlayTrack(tr, listOf(tr)) }
+                                                .padding(12.dp)
+                                        ) {
+                                            Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                            Text("\"$line\"", color = SearchBounzeLime, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (searchScope == "PLATFORMS") {
+                    item(key = "scope_platforms_view") {
+                        val savedPlaylists = remember(trimmedQuery) {
+                            com.example.orng.online.BounzeMultiServicePlaylistEngine.getSavedImportedPlaylists(context)
+                        }
+                        val matchedTracks = remember(savedPlaylists, trimmedQuery) {
+                            val q = trimmedQuery.lowercase(Locale.ROOT)
+                            savedPlaylists.flatMap { pl -> pl.tracks.map { it to pl.title } }
+                                .filter { (t, plTitle) ->
+                                    q.isBlank() ||
+                                        t.title.lowercase(Locale.ROOT).contains(q) ||
+                                        t.artist.lowercase(Locale.ROOT).contains(q) ||
+                                        plTitle.lowercase(Locale.ROOT).contains(q)
+                                }
+                                .take(30)
+                        }
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+                        ) {
+                            if (savedPlaylists.isEmpty()) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp)) {
+                                    Text("Search across your connected platforms and synced playlists. Sync a platform in Music Hub to unlock instant cross-platform search.", color = tokens.palette.inkMuted, fontSize = 14.sp)
+                                }
+                            } else if (matchedTracks.isEmpty()) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)) {
+                                    Text("No synced platform tracks matched \"$trimmedQuery\".", color = tokens.palette.inkMuted, fontSize = 14.sp)
+                                }
+                            } else {
+                                Text("Connected Platforms (${matchedTracks.size})", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                matchedTracks.forEach { (tr, plName) ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(tokens.palette.surface)
+                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                                            .clickable { onPlayYouTubeAudio(tr) }
+                                            .padding(10.dp)
+                                    ) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)).background(tokens.palette.surface2)) {
+                                            if (tr.thumbnailUrl.startsWith("http")) {
+                                                AsyncImage(model = tr.thumbnailUrl, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            }
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${tr.artist} · $plName", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
                                 }
                             }
                         }

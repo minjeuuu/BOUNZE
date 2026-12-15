@@ -1080,4 +1080,29 @@ object BounzeMultiServicePlaylistEngine {
         }.getOrDefault(0)
     }
 
+
+    fun createUserPlaylist(
+        context: Context,
+        title: String,
+        subtitle: String = "Saved to BOUNZE Library",
+        seedTracks: List<YtMusicItem> = emptyList()
+    ): ConnectedServicePlaylist {
+        val cleanTitle = title.trim().ifBlank { "My Playlist" }
+        val pl = ConnectedServicePlaylist(
+            id = "custom_user_${System.currentTimeMillis()}",
+            service = StreamingServiceSource.CUSTOM_IMPORT,
+            title = cleanTitle,
+            subtitle = subtitle,
+            artworkUrl = seedTracks.firstOrNull()?.thumbnailUrl.orEmpty(),
+            trackCount = seedTracks.size,
+            isLikedCollection = false,
+            tracks = seedTracks,
+            sourceUrl = "",
+            importedAtMs = System.currentTimeMillis(),
+            isSavedLocally = true
+        )
+        saveImportedPlaylist(context, pl)
+        return pl
+    }
+
 }

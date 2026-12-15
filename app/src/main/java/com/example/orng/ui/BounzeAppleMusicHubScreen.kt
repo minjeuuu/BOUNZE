@@ -1,4 +1,7 @@
 package com.example.orng.ui
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.ChevronRight
 import com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine
 import com.example.orng.online.RealPersonalHubAlgorithmFeed
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -242,6 +245,40 @@ fun BounzeAppleMusicHubScreen(
     var loadingPlaylistTracks by remember { mutableStateOf(false) }
 
     var showConnectServicesSheet by remember { mutableStateOf(false) }
+    var showReplay26Dialog by remember { mutableStateOf(false) }
+    var showSwitchAccountDialog by remember { mutableStateOf(false) }
+    var showAllMoodsDialog by remember { mutableStateOf(false) }
+    var showExploreDrillDown by remember { mutableStateOf(false) }
+    var showRadioDrillDown by remember { mutableStateOf(false) }
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var loadingMoodLabel by remember { mutableStateOf<String?>(null) }
+
+    val replay26Snapshot = remember(localRecentTracks, connectedServices.playlists, connectedServices.likedTracks, personalAlgoFeed.listenAgainTracks) {
+        buildRealReplay26Snapshot(
+            context = context,
+            localTracks = localRecentTracks,
+            connected = connectedServices,
+            algoFeed = personalAlgoFeed
+        )
+    }
+
+    fun playMoodOrStationQuery(label: String, queryText: String) {
+        scope.launch {
+            loadingMoodLabel = label
+            onShowToast("Tuning $label...")
+            val hits = runCatching {
+                YouTubeCatalogService.searchOfficialSongs(queryText, maxItems = 18)
+            }.getOrDefault(emptyList())
+            loadingMoodLabel = null
+            val first = hits.firstOrNull()
+            if (first != null) {
+                (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, hits) ?: onPlayAudio(first))
+                onOpenNowPlaying()
+            } else {
+                onShowToast("Could not load $label mix right now")
+            }
+        }
+    }
     var spotifyTokenInput by remember { mutableStateOf("") }
     var appleUserTokenInput by remember { mutableStateOf("") }
     var appleDevTokenInput by remember { mutableStateOf("") }
@@ -497,7 +534,7 @@ fun BounzeAppleMusicHubScreen(
                                             .clip(RoundedCornerShape(11.dp))
                                             .background(if (connectedServiceCount > 0 || signedInFlag) HubBounzeSky else tokens.palette.surface)
                                             .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
-                                            .clickable { showConnectServicesSheet = true }
+                                            .clickable { showSwitchAccountDialog = true }
                                             .padding(horizontal = 10.dp)
                                     ) {
                                         Icon(
@@ -569,21 +606,141 @@ fun BounzeAppleMusicHubScreen(
 
                 when (activeSection) {
                     HubSectionTab.HOME -> {
-                        // 1. LIVE ALGORITHM STATUS & REAL TASTE DNA BANNER
-                        item(key = "home_algo_status") {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            BounzeAlgorithmStatusCard(
-                                feed = personalAlgoFeed,
-                                playlistCount = connectedServices.playlists.size,
-                                connectedCount = connectedServiceCount,
-                                onOpenPlatforms = { showConnectServicesSheet = true }
+                        // 1. BRIGHT REPLAY '26 TRIGGER PILL
+                        item(key = "home_replay26_pill") {
+                            Spacer(Modifier.height(6.dp))
+                            Box(modifier = Modifier.padding(horizontal = 20.dp).padding(end = 3.dp, bottom = 3.dp)) {
+                                Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(HubBounzeLime)
+                                        .border(2.2.dp, Color(0xFF111114), CircleShape)
+                                        .clickable { showReplay26Dialog = true }
+                                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                                ) {
+                                    Text(
+                                        text = "REPLAY '${replay26Snapshot.year % 100}",
+                                        color = HubBounzeInkDark,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Replay", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+
+                        // 2. FEATURED FULL-BLEED EDITORIAL CAROUSEL
+                        item(key = "home_featured_carousel") {
+                            Spacer(Modifier.height(16.dp))
+                            val leadRecent = personalAlgoFeed.listenAgainTracks.firstOrNull()
+                                ?: localRecentTracks.firstOrNull()?.let { lt ->
+                                    YtMusicItem(
+                                        videoId = lt.id.removePrefix("yt_"),
+                                        title = lt.title,
+                                        artist = lt.artist,
+                                        album = lt.album,
+                                        durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
+                                        thumbnailUrl = lt.artUri.orEmpty(),
+                                        isVideo = false
+                                    )
+                                }
+                                ?: chartTracks.firstOrNull()
+                            BounzeHomeFeaturedEditorialCarousel(
+                                continueTrack = leadRecent,
+                                newReleaseAlbum = personalAlgoFeed.newReleasesForYou.firstOrNull() ?: exploreAlbums.firstOrNull(),
+                                topArtistName = personalAlgoFeed.topArtistSpotlightName,
+                                topArtistPicks = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou },
+                                quickPickTrack = personalAlgoFeed.quickPicksForYou.firstOrNull() ?: chartTracks.getOrNull(1),
+                                onOpenNowPlaying = onOpenNowPlaying,
+                                onPlayTrack = { tr ->
+                                    val pool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks).distinctBy { it.videoId }
+                                    (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
+                                },
+                                onOpenAlbum = { alb ->
+                                    returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb
+                                },
+                                onPlayTopArtistPicks = {
+                                    val list = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou }
+                                    list.firstOrNull()?.let { first ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
+                                    }
+                                }
                             )
                         }
 
-                        // 2. YOUR REAL PLAYLISTS SHOWCASE (YouTube Music + Spotify + Apple Music + Deezer + Imported — ZERO duplication!)
+                        // 3. RECENTS (Dense 4-Row Horizontal Pager — real listening history!)
+                        val recentsList = personalAlgoFeed.listenAgainTracks.ifEmpty {
+                            localRecentTracks.map { lt ->
+                                YtMusicItem(
+                                    videoId = lt.id.removePrefix("yt_"),
+                                    title = lt.title,
+                                    artist = lt.artist,
+                                    album = lt.album,
+                                    durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
+                                    thumbnailUrl = lt.artUri.orEmpty(),
+                                    isVideo = false
+                                )
+                            }
+                        }.ifEmpty { chartTracks.take(12) }
+
+                        if (recentsList.isNotEmpty()) {
+                            item(key = "home_recents_4row") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzeDenseFourRowTrackPager(
+                                    title = "Recents",
+                                    tracks = recentsList,
+                                    onPlayTrack = { tr, list ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr))
+                                    },
+                                    onMoreTrack = { selectedTrackSheet = it }
+                                )
+                            }
+                        }
+
+                        // 4. EXPLORE > AND RADIO > CLEAN DRILL-DOWN ROWS
+                        item(key = "home_explore_radio_rows") {
+                            Spacer(Modifier.height(14.dp))
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                BounzeHomeQuickNavRow(icon = Icons.Rounded.GridView, label = "Explore") { showExploreDrillDown = true }
+                                BounzeHomeQuickNavRow(icon = Icons.Rounded.Radio, label = "Radio") { showRadioDrillDown = true }
+                            }
+                        }
+
+                        // 5. FIND YOUR MOOD (28 Geometric Vector Mood Cards + Show All)
+                        item(key = "home_find_your_mood") {
+                            Spacer(Modifier.height(14.dp))
+                            BounzeFindYourMoodRail(
+                                onShowAllMoods = { showAllMoodsDialog = true },
+                                onSelectMood = { mood -> playMoodOrStationQuery(mood.title, mood.query) }
+                            )
+                        }
+
+                        // 6. MIXED FOR YOU (My Supermix, My Mix 02..06)
+                        val mixPool = (personalAlgoFeed.quickPicksForYou + personalAlgoFeed.moreLikeTopArtist + personalAlgoFeed.listenAgainTracks + chartTracks)
+                            .distinctBy { "${it.artist}|${it.title}" }
+                        if (mixPool.isNotEmpty()) {
+                            item(key = "home_mixed_for_you") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzeMixedForYouSection(
+                                    tracks = mixPool,
+                                    onPlayMix = { list ->
+                                        list.firstOrNull()?.let { first ->
+                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
+                                        }
+                                    }
+                                )
+                            }
+                        }
+
+                        // 7. YOUR REAL PLAYLISTS SHOWCASE (Synced YouTube Music, Spotify, Apple Music, Custom)
                         if (connectedServices.playlists.isNotEmpty()) {
                             item(key = "home_real_playlists_showcase") {
-                                Spacer(modifier = Modifier.height(20.dp))
+                                Spacer(Modifier.height(22.dp))
                                 BounzeRealPlaylistsShowcaseSection(
                                     playlists = connectedServices.playlists,
                                     onOpenPlaylist = { openPlaylistDetail(it) },
@@ -592,156 +749,77 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 3. YOUR REAL YOUTUBE MUSIC LIVE ALGORITHM SHELVES (FEmusic_home: Quick Picks, Mixed For You, Forgotten Favorites, etc.)
+                        // 8. YOUR DAILY DISCOVER
+                        val dailyDiscover = personalAlgoFeed.discoveryForYourVibe.ifEmpty { personalAlgoFeed.quickPicksForYou }
+                        if (dailyDiscover.isNotEmpty()) {
+                            item(key = "home_daily_discover") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzePersonalTrackCarouselSection(
+                                    title = "Your daily discover",
+                                    subtitle = "FRESH PICKS MATCHING YOUR VIBE",
+                                    tracks = dailyDiscover,
+                                    onPlayTrack = { tr ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, dailyDiscover) ?: onPlayAudio(tr))
+                                    }
+                                )
+                            }
+                        }
+
+                        // 9. LIVE YOUTUBE MUSIC ALGORITHM SHELVES (when signed in)
                         if (personalAlgoFeed.liveShelves.isNotEmpty()) {
                             items(personalAlgoFeed.liveShelves, key = { "live_shelf_${it.title}" }) { shelf ->
-                                Spacer(modifier = Modifier.height(22.dp))
+                                Spacer(Modifier.height(22.dp))
                                 BounzeLiveAlgorithmShelfSection(
                                     shelf = shelf,
                                     onPlaySong = { tr -> (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, shelf.songs) ?: onPlayAudio(tr)) },
-                                    onOpenAlbum = { alb ->
-                                        returnToArtist = null
-                                        activeArtistDetail = null
-                                        activeAlbumDetail = alb
-                                    },
+                                    onOpenAlbum = { alb -> returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb },
                                     onOpenArtist = { art -> openArtistPage(art) },
                                     onOpenPlaylist = { pl -> openPlaylistDetail(pl) }
                                 )
                             }
-                        } else if (personalAlgoFeed.quickPicksForYou.isNotEmpty()) {
-                            item(key = "home_dna_quick_picks") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                BounzePersonalTrackCarouselSection(
-                                    title = "Quick Picks For You",
-                                    subtitle = "BASED ON YOUR REAL LISTENING",
-                                    tracks = personalAlgoFeed.quickPicksForYou,
-                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.quickPicksForYou) ?: onPlayAudio(it)) }
+                        }
+
+                        // 10. TOP SONGS & TRENDING (Dense 4-Row Horizontal Pagers)
+                        if (chartTracks.isNotEmpty()) {
+                            item(key = "home_top_songs_4row") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzeDenseFourRowTrackPager(
+                                    title = "Top songs",
+                                    tracks = chartTracks.take(12),
+                                    onPlayTrack = { tr, list -> (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr)) },
+                                    onMoreTrack = { selectedTrackSheet = it }
                                 )
                             }
                         }
-
-                        // 4. REAL LISTEN AGAIN (Actual YouTube Music History + BOUNZE Play History + Local Recents — ZERO fake charts!)
-                        if (personalAlgoFeed.listenAgainTracks.isNotEmpty()) {
-                            item(key = "home_real_listen_again") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                BounzePersonalTrackCarouselSection(
-                                    title = "Listen Again",
-                                    subtitle = "YOUR REAL PLAY HISTORY",
-                                    tracks = personalAlgoFeed.listenAgainTracks,
-                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.listenAgainTracks) ?: onPlayAudio(it)) }
-                                )
-                            }
-                        } else if (localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) {
-                            item(key = "home_local_recents") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                HubSectionTitle("Continue Listening")
-                                Spacer(modifier = Modifier.height(10.dp))
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(localRecentTracks.take(12), key = { "locrec_${it.id}" }) { trk ->
-                                        Column(
-                                            modifier = Modifier
-                                                .width(142.dp)
-                                                .clickable { onPlayLocalTrack(trk) }
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(tokens.palette.surface2)
-                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                                            ) {
-                                                if (!trk.artUri.isNullOrBlank()) {
-                                                    AsyncImage(model = trk.artUri, contentDescription = trk.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                } else {
-                                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(34.dp).align(Alignment.Center))
-                                                }
-                                            }
-                                            Spacer(Modifier.height(7.dp))
-                                            Text(trk.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(trk.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // 5. YOUR REAL ARTISTS (Subscribed + Most Played — ZERO hardcoded random artists!)
-                        if (personalAlgoFeed.yourArtists.isNotEmpty()) {
-                            item(key = "home_your_artists") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                BounzeYourArtistsRailSection(
-                                    artists = personalAlgoFeed.yourArtists,
-                                    onOpenArtist = { openArtistPage(it) }
-                                )
-                            }
-                        }
-
-                        // 6. BECAUSE YOU LISTEN TO [YOUR TOP ARTIST] (Real Deezer Sister-Artist Vibe Matches!)
-                        if (personalAlgoFeed.moreLikeTopArtist.isNotEmpty() && personalAlgoFeed.topArtistSpotlightName.isNotBlank()) {
-                            item(key = "home_more_like_top") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                BounzePersonalTrackCarouselSection(
-                                    title = "Because You Listen to ${personalAlgoFeed.topArtistSpotlightName}",
-                                    subtitle = "SIMILAR VIBE & SISTER ARTISTS",
+                        if (personalAlgoFeed.moreLikeTopArtist.isNotEmpty()) {
+                            item(key = "home_song_mixes_4row") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzeDenseFourRowTrackPager(
+                                    title = "Song mixes",
                                     tracks = personalAlgoFeed.moreLikeTopArtist,
-                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.moreLikeTopArtist) ?: onPlayAudio(it)) }
+                                    onPlayTrack = { tr, list -> (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr)) },
+                                    onMoreTrack = { selectedTrackSheet = it }
                                 )
                             }
                         }
 
-                        // 7. FRESH DISCOVERIES FOR YOUR VIBE (Unheard gems tuned to your exact taste)
-                        if (personalAlgoFeed.discoveryForYourVibe.isNotEmpty()) {
-                            item(key = "home_vibe_discovery") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                BounzePersonalTrackCarouselSection(
-                                    title = "Fresh Discoveries For Your Vibe",
-                                    subtitle = "NEW TRACKS MATCHING YOUR TASTE",
-                                    tracks = personalAlgoFeed.discoveryForYourVibe,
-                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.discoveryForYourVibe) ?: onPlayAudio(it)) }
-                                )
-                            }
-                        }
-
-                        // 8. NEW RELEASES FROM YOUR ARTISTS
-                        if (personalAlgoFeed.newReleasesForYou.isNotEmpty()) {
-                            item(key = "home_your_new_releases") {
-                                Spacer(modifier = Modifier.height(22.dp))
-                                HubSectionTitle("From Your Artists")
-                                Spacer(modifier = Modifier.height(10.dp))
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(personalAlgoFeed.newReleasesForYou, key = { "ynr_${it.browseId}_${it.title}" }) { alb ->
-                                        Column(
-                                            modifier = Modifier
-                                                .width(148.dp)
-                                                .clickable {
-                                                    returnToArtist = null
-                                                    activeArtistDetail = null
-                                                    activeAlbumDetail = alb
-                                                }
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(tokens.palette.surface2)
-                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                                            ) {
+                        // 11. ALBUMS FOR YOU
+                        val albumsForYou = personalAlgoFeed.newReleasesForYou.ifEmpty { exploreAlbums }
+                        if (albumsForYou.isNotEmpty()) {
+                            item(key = "home_albums_for_you") {
+                                Spacer(Modifier.height(22.dp))
+                                HubSectionTitle("Albums for you")
+                                Spacer(Modifier.height(10.dp))
+                                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    items(albumsForYou.take(14), key = { "afu_${it.browseId}_${it.title}" }) { alb ->
+                                        Column(modifier = Modifier.width(148.dp).clickable { returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb }) {
+                                            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(tokens.palette.surface2).border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))) {
                                                 val art = YouTubeCatalogService.upgradeArtworkUrl(alb.thumbnailUrl, 600)
-                                                if (art.startsWith("http")) {
-                                                    AsyncImage(model = art, contentDescription = alb.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                }
+                                                if (art.startsWith("http")) AsyncImage(model = art, contentDescription = alb.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                             }
                                             Spacer(Modifier.height(7.dp))
-                                            Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }
@@ -944,6 +1022,73 @@ fun BounzeAppleMusicHubScreen(
                     }
 
                     HubSectionTab.LIBRARY -> {
+                        // 1. SWIPEABLE LISTENING EXPERIENCE MEMBERSHIP CARDS (Minutes, Top Song, Top Album)
+                        item(key = "lib_membership_cards") {
+                            Spacer(Modifier.height(8.dp))
+                            BounzeListeningMembershipCardsRail(
+                                snapshot = replay26Snapshot,
+                                accountLabel = accountLabel,
+                                onOpenReplay26 = { showReplay26Dialog = true }
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            // Downloads > Clean Row
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { libraryFilter = if (libraryFilter == "OFFLINE") "ALL" else "OFFLINE" }
+                                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
+                                Text(
+                                    text = if (offlineDownloads.isNotEmpty()) "Downloads (${offlineDownloads.size})" else "Downloads",
+                                    color = tokens.palette.ink,
+                                    fontFamily = tokens.displayFont,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Black,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(22.dp))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            // Playlists Horizontal Showcase (Liked Music + New Playlist + Import + All Synced Playlists)
+                            BounzeMasterPlaylistsCarousel(
+                                likedCount = connectedServices.likedTracks.size + localRecentTracks.count { it.isFavorite },
+                                playlists = connectedServices.playlists,
+                                onOpenLikedMusic = {
+                                    val likedPl = connectedServices.playlists.firstOrNull { it.isLikedCollection }
+                                    if (likedPl != null) {
+                                        openPlaylistDetail(likedPl)
+                                    } else if (connectedServices.likedTracks.isNotEmpty()) {
+                                        openPlaylistDetail(
+                                            ConnectedServicePlaylist(
+                                                id = "liked_auto",
+                                                service = StreamingServiceSource.YOUTUBE_MUSIC,
+                                                title = "Liked Music",
+                                                subtitle = "Auto playlist",
+                                                artworkUrl = connectedServices.likedTracks.firstOrNull()?.thumbnailUrl.orEmpty(),
+                                                trackCount = connectedServices.likedTracks.size,
+                                                isLikedCollection = true,
+                                                tracks = connectedServices.likedTracks
+                                            )
+                                        )
+                                    } else {
+                                        showConnectServicesSheet = true
+                                    }
+                                },
+                                onCreateNewPlaylist = { showCreatePlaylistDialog = true },
+                                onOpenImportPlatforms = { showConnectServicesSheet = true },
+                                onOpenPlaylist = { openPlaylistDetail(it) }
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            BounzeLibraryArtistsAndSubscriptionsSection(
+                                artists = personalAlgoFeed.yourArtists,
+                                subscriptions = connectedServices.subscribedArtists,
+                                onOpenArtist = { openArtistPage(it) }
+                            )
+                        }
+
                         // CONNECTED SERVICES BAR (YouTube Music, Spotify, Apple Music)
                         item(key = "connected_services_bar") {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -1267,7 +1412,63 @@ fun BounzeAppleMusicHubScreen(
             }
 
             // CONNECT SERVICES SHEET (NATIVE BOUNZE THEME)
-            if (showConnectServicesSheet) {
+            if (showReplay26Dialog) {
+        BounzeReplay26StoryDialog(
+            snapshot = replay26Snapshot,
+            onShowToast = onShowToast,
+            onDismiss = { showReplay26Dialog = false }
+        )
+    }
+
+    if (showSwitchAccountDialog) {
+        BounzeSwitchAccountDialog(
+            accountLabel = accountLabel,
+            connectedCount = connectedServiceCount,
+            onAddAccount = { showConnectServicesSheet = true },
+            onManageAccounts = { showConnectServicesSheet = true },
+            onDismiss = { showSwitchAccountDialog = false }
+        )
+    }
+
+    if (showAllMoodsDialog) {
+        BounzeAll28MoodsFullscreenDialog(
+            onSelectMood = { mood -> playMoodOrStationQuery(mood.title, mood.query) },
+            onDismiss = { showAllMoodsDialog = false }
+        )
+    }
+
+    if (showExploreDrillDown) {
+        BounzeExploreDrillDownDialog(
+            newReleases = personalAlgoFeed.newReleasesForYou.ifEmpty { exploreAlbums },
+            onOpenAlbum = { alb -> returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb },
+            onSelectGenre = { card -> playMoodOrStationQuery(card.title, card.query) },
+            onDismiss = { showExploreDrillDown = false }
+        )
+    }
+
+    if (showRadioDrillDown) {
+        BounzeRadioDrillDownDialog(
+            topArtists = personalAlgoFeed.yourArtists.map { it.name },
+            onStartStation = { stTitle, stQuery -> playMoodOrStationQuery(stTitle, stQuery) },
+            onDismiss = { showRadioDrillDown = false }
+        )
+    }
+
+    if (showCreatePlaylistDialog) {
+        BounzeCreatePlaylistDialog(
+            onCreate = { plTitle ->
+                BounzeMultiServicePlaylistEngine.createUserPlaylist(context, plTitle)
+                showCreatePlaylistDialog = false
+                scope.launch {
+                    syncConnectedServices(force = true)
+                    onShowToast("Created playlist: $plTitle")
+                }
+            },
+            onDismiss = { showCreatePlaylistDialog = false }
+        )
+    }
+
+    if (showConnectServicesSheet) {
                 BounzeStreamingPlatformsDialog(
                     initialTab = 0,
                     isGoogleSignedIn = signedInFlag,
