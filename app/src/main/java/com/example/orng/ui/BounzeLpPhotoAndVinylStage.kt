@@ -775,10 +775,14 @@ fun BounzeCurvedArcCoverStage(
                     model = coverModel,
                     fallbackColor = baseWash,
                     modifier = Modifier.fillMaxSize()
-        if (arcMotionUrl.startsWith("http")) {
-            BounzeAnimatedCanvasPlayer(hlsUrl = arcMotionUrl, isPlaying = isPlaying, modifier = Modifier.fillMaxSize())
-        }
                 )
+        if (arcMotionUrl.startsWith("http")) {
+            BounzeAnimatedCanvasPlayer(
+                hlsUrl = arcMotionUrl,
+                isPlaying = isPlaying,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
             }
             Text(
                 text = bounzeFormatTime(positionMs),
