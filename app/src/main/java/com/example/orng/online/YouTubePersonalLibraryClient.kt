@@ -49,6 +49,32 @@ data class YtPersonalLibrarySnapshot(
  * returned by Supabase (scope: `https://www.googleapis.com/auth/youtube.readonly`) so
  * BOUNZE!'s YouTube Music Hub displays your real Liked Music, Playlists, and Subscribed Artists.
  */
+
+data class YtHomeAlgorithmCard(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val thumbnailUrl: String,
+    val kind: String, // "SONG", "PLAYLIST", "ALBUM", "ARTIST"
+    val videoId: String = "",
+    val browseId: String = "",
+    val playlistId: String = ""
+)
+
+data class YtHomeAlgorithmShelf(
+    val title: String,
+    val strapline: String = "",
+    val songs: List<YtMusicItem> = emptyList(),
+    val cards: List<YtHomeAlgorithmCard> = emptyList()
+)
+
+data class YtPersonalizedHomeFeed(
+    val isLiveAlgorithm: Boolean = false,
+    val shelves: List<YtHomeAlgorithmShelf> = emptyList(),
+    val historyTracks: List<YtMusicItem> = emptyList(),
+    val extraLibraryPlaylists: List<YtPersonalPlaylist> = emptyList()
+)
+
 object YouTubePersonalLibraryClient {
 
     private const val PREF_NAME = "bounze_yt_oauth_prefs"
@@ -187,7 +213,25 @@ object YouTubePersonalLibraryClient {
 
             val (channelRes, channelErr) = channelDef.await()
             val liked = likedDef.await()
-            val playlists = playlistsDef.await()
+            val rawPlaylists = playlistsDef.await()
+        val landingExtra = runCatching {
+            val lRoot = postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_library_landing"))
+            if (lRoot == null) emptyList() else {
+                val cards = mutableListOf<JSONObject>()
+                collectJsonObjectsByKey(lRoot, "musicTwoRowItemRenderer", cards)
+                cards.mapNotNull { c ->
+                    val bid = c.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty().trim()
+                    if (!bid.startsWith("VL") && !bid.startsWith("PL") && !bid.startsWith("RDCLAK")) return@mapNotNull null
+                    val cid = bid.removePrefix("VL")
+                    val t = extractRunsText(c.optJSONObject("title")).trim()
+                    if (cid.isBlank() || cid == "LM" || t.isBlank() || t.equals("New playlist", true)) return@mapNotNull null
+                    val s = extractRunsText(c.optJSONObject("subtitle")).trim()
+                    val cnt = Regex("""(\d+)\s*(?:songs?|tracks?|videos?)""", RegexOption.IGNORE_CASE).find(s)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                    YtPersonalPlaylist(cid, t, s.ifBlank { "YouTube Music" }, cnt, extractBestThumbFromRenderer(c), "private")
+                }
+            }
+        }.getOrDefault(emptyList())
+        val playlists = (rawPlaylists + landingExtra).distinctBy { it.id }
             val subs = subsDef.await()
 
             if (channelErr != null && liked.isEmpty() && playlists.isEmpty()) {
@@ -732,6 +776,169 @@ object YouTubePersonalLibraryClient {
             errorMessage = null,
             syncedAtMs = System.currentTimeMillis()
         )
+    }
+
+
+    suspend fun fetchPersonalizedHomeAndHistory(context: Context): YtPersonalizedHomeFeed = withContext(Dispatchers.IO) {
+        val cookieHeader = getSavedYouTubeMusicCookies(context)
+        if (extractSapisidFromCookie(cookieHeader).isBlank()) {
+            return@withContext YtPersonalizedHomeFeed(isLiveAlgorithm = false)
+        }
+        coroutineScope {
+            val homeDef = async {
+                postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_home"))
+            }
+            val historyDef = async {
+                postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_history"))
+            }
+            val landingDef = async {
+                postYtmInnerTube("browse", cookieHeader, JSONObject().put("browseId", "FEmusic_library_landing"))
+            }
+
+            val homeRoot = homeDef.await()
+            val historyRoot = historyDef.await()
+            val landingRoot = landingDef.await()
+
+            val shelves = mutableListOf<YtHomeAlgorithmShelf>()
+            if (homeRoot != null) {
+                val carousels = mutableListOf<JSONObject>()
+                collectJsonObjectsByKey(homeRoot, "musicCarouselShelfRenderer", carousels)
+                for (sh in carousels) {
+                    val hdrObj = sh.optJSONObject("header")
+                        ?.optJSONObject("musicCarouselShelfBasicHeaderRenderer")
+                    val shelfTitle = extractRunsText(hdrObj?.optJSONObject("title")).trim()
+                    val strapline = extractRunsText(hdrObj?.optJSONObject("strapline")).trim()
+                    if (shelfTitle.isBlank()) continue
+                    val lowTitle = shelfTitle.lowercase()
+                    if (lowTitle.contains("podcast") || lowTitle.contains("episode") || lowTitle.contains("moods and genres")) continue
+
+                    val contents = sh.optJSONArray("contents") ?: continue
+                    val shelfSongs = mutableListOf<YtMusicItem>()
+                    val shelfCards = mutableListOf<YtHomeAlgorithmCard>()
+                    val seenVids = mutableSetOf<String>()
+                    val seenCardIds = mutableSetOf<String>()
+
+                    for (i in 0 until contents.length()) {
+                        val c = contents.optJSONObject(i) ?: continue
+                        val listItem = c.optJSONObject("musicResponsiveListItemRenderer")
+                        if (listItem != null) {
+                            val parsed = parseYtmItemsFromBrowse(JSONObject().put("item", listItem))
+                            for (song in parsed) {
+                                if (seenVids.add(song.videoId)) shelfSongs.add(song)
+                            }
+                            continue
+                        }
+                        val twoRow = c.optJSONObject("musicTwoRowItemRenderer") ?: continue
+                        val cTitle = extractRunsText(twoRow.optJSONObject("title")).trim()
+                        if (cTitle.isBlank()) continue
+                        val cSub = extractRunsText(twoRow.optJSONObject("subtitle")).trim()
+                        val cThumb = extractBestThumbFromRenderer(twoRow)
+                        val nav = twoRow.optJSONObject("navigationEndpoint")
+                        val watchEp = nav?.optJSONObject("watchEndpoint")
+                            ?: twoRow.optJSONObject("thumbnailOverlay")
+                                ?.optJSONObject("musicItemThumbnailOverlayRenderer")
+                                ?.optJSONObject("content")
+                                ?.optJSONObject("musicPlayButtonRenderer")
+                                ?.optJSONObject("playNavigationEndpoint")
+                                ?.optJSONObject("watchEndpoint")
+                        val browseEp = nav?.optJSONObject("browseEndpoint")
+                        val vid = watchEp?.optString("videoId").orEmpty().trim()
+                        val bid = browseEp?.optString("browseId").orEmpty().trim()
+                        val pid = watchEp?.optString("playlistId").orEmpty().trim()
+
+                        val kind = when {
+                            bid.startsWith("MPREb_") -> "ALBUM"
+                            bid.startsWith("UC") -> "ARTIST"
+                            bid.startsWith("VL") || bid.startsWith("PL") || bid.startsWith("RDCLAK") || pid.startsWith("PL") || pid.startsWith("RDCLAK") -> "PLAYLIST"
+                            vid.length == 11 -> "SONG"
+                            else -> "PLAYLIST"
+                        }
+                        val cid = listOf(bid, pid, vid, cTitle).firstOrNull { it.isNotBlank() } ?: continue
+                        if (!seenCardIds.add("$kind|$cid")) continue
+
+                        if (kind == "SONG" && vid.length == 11 && seenVids.add(vid)) {
+                            val artistPart = cSub.split("•", "·").firstOrNull()?.trim().orEmpty().ifBlank { "YouTube Music" }
+                            shelfSongs.add(
+                                YtMusicItem(
+                                    videoId = vid,
+                                    title = cTitle,
+                                    artist = artistPart,
+                                    album = "",
+                                    durationSec = 0L,
+                                    thumbnailUrl = cThumb.ifBlank { "https://i.ytimg.com/vi/$vid/hqdefault.jpg" },
+                                    isVideo = false
+                                )
+                            )
+                        } else {
+                            shelfCards.add(
+                                YtHomeAlgorithmCard(
+                                    id = cid,
+                                    title = cTitle,
+                                    subtitle = cSub,
+                                    thumbnailUrl = cThumb,
+                                    kind = kind,
+                                    videoId = vid,
+                                    browseId = bid,
+                                    playlistId = pid.ifBlank { bid.removePrefix("VL") }
+                                )
+                            )
+                        }
+                    }
+
+                    if (shelfSongs.isNotEmpty() || shelfCards.isNotEmpty()) {
+                        shelves.add(
+                            YtHomeAlgorithmShelf(
+                                title = shelfTitle,
+                                strapline = strapline,
+                                songs = shelfSongs.take(16),
+                                cards = shelfCards.take(14)
+                            )
+                        )
+                    }
+                }
+            }
+
+            val historyTracks = if (historyRoot != null) {
+                parseYtmItemsFromBrowse(historyRoot).take(35)
+            } else emptyList()
+
+            val extraPlaylists = mutableListOf<YtPersonalPlaylist>()
+            if (landingRoot != null) {
+                val cards = mutableListOf<JSONObject>()
+                collectJsonObjectsByKey(landingRoot, "musicTwoRowItemRenderer", cards)
+                val seen = mutableSetOf<String>()
+                for (card in cards) {
+                    val bid = card.optJSONObject("navigationEndpoint")
+                        ?.optJSONObject("browseEndpoint")
+                        ?.optString("browseId").orEmpty().trim()
+                    if (!bid.startsWith("VL") && !bid.startsWith("PL") && !bid.startsWith("RDCLAK")) continue
+                    val cleanId = bid.removePrefix("VL")
+                    if (cleanId.isBlank() || cleanId == "LM" || !seen.add(cleanId)) continue
+                    val title = extractRunsText(card.optJSONObject("title")).trim()
+                    if (title.isBlank() || title.equals("New playlist", true)) continue
+                    val sub = extractRunsText(card.optJSONObject("subtitle")).trim()
+                    val cnt = Regex("""(\d+)\s*(?:songs?|tracks?|videos?)""", RegexOption.IGNORE_CASE)
+                        .find(sub)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                    extraPlaylists.add(
+                        YtPersonalPlaylist(
+                            id = cleanId,
+                            title = title,
+                            description = sub.ifBlank { "YouTube Music Playlist" },
+                            itemCount = cnt,
+                            thumbnailUrl = extractBestThumbFromRenderer(card),
+                            privacyStatus = "private"
+                        )
+                    )
+                }
+            }
+
+            YtPersonalizedHomeFeed(
+                isLiveAlgorithm = shelves.isNotEmpty() || historyTracks.isNotEmpty(),
+                shelves = shelves.take(10),
+                historyTracks = historyTracks,
+                extraLibraryPlaylists = extraPlaylists.take(30)
+            )
+        }
     }
 
 }

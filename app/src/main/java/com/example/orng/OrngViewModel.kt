@@ -408,6 +408,35 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
+        com.example.orng.online.BounzeSmartQueueBridge.onPlayVibeQueue = { selected, fullMix ->
+            val ordered = buildList {
+                add(selected)
+                fullMix.forEach { if (it.videoId != selected.videoId || it.title != selected.title) add(it) }
+            }
+            playYouTubeMusicQueue(ordered, startIndex = 0)
+        }
+        com.example.orng.online.BounzeSmartQueueBridge.onEnqueueVibeTrack = { item, playNext ->
+            val session = _nativeStreamSession.value
+            val curList = session.streamQueue.toMutableList()
+            val insertIdx = if (playNext) (session.streamQueueIndex + 1).coerceIn(0, curList.size) else curList.size
+            curList.removeAll { it.videoId == item.videoId && it.title == item.title }
+            curList.add(insertIdx.coerceIn(0, curList.size), item.copy(isVideo = false))
+            _nativeStreamSession.value = session.copy(streamQueue = curList)
+            val queuedEntity = TrackEntity(
+                id = "yt_${item.videoId.ifBlank { item.title.hashCode() }}",
+                uriString = "https://www.youtube.com/watch?v=${item.videoId}",
+                title = item.title,
+                artist = item.artist,
+                album = item.album.ifBlank { "Same Vibe Queue" },
+                genre = "Stream",
+                durationMs = item.durationSec.coerceAtLeast(180L) * 1000L,
+                artUri = item.thumbnailUrl,
+                folderLabel = "Smart Queue"
+            )
+            if (playNext) playNextInQueue(queuedEntity) else addToQueue(queuedEntity)
+            showToast(if (playNext) "Playing next: ${item.title}" else "Added to queue: ${item.title}")
+        }
+
         StreamPlaybackModeController.lockAudioOnly()
 
         ActiveNativePlayerCoordinator.registerBackgroundAudioStopper {
@@ -1150,51 +1179,57 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             .trim()
         val rawCandidates = mutableListOf<YtMusicItem>()
 
-        // 1. Primary: Official YouTube Music Radio Mix (`RDAMVM<videoId>`) | true similar-track autoplay queue
-        if (seedVideoId.length == 11) {
+        // 1. Primary: BOUNZE Multi-Graph Same-Vibe Engine (YouTube Music Related + RDAMVM + Deezer Sister Artists + User Familiar History)
+        val smartBundle = runCatching {
+            withTimeoutOrNull(5_200L) {
+                com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.buildSmartQueueRecommendations(
+                    context = getApplication(),
+                    seedVideoId = seedVideoId,
+                    seedTitle = seedTitle,
+                    seedArtist = cleanArtist,
+                    seedGenre = seedGenre
+                )
+            }
+        }.getOrNull()
+        if (smartBundle != null) {
+            val mode = com.example.orng.online.BounzeSmartQueueBridge.activeAutoDjMode
+            val prioritized = when (mode) {
+                "FAMILIAR" -> smartBundle.familiarTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item }
+                "DISCOVERY" -> smartBundle.discoveryTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item }
+                else -> smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item }
+            }
+            rawCandidates.addAll(prioritized)
+        }
+
+        // 2. Fallback: Official YouTube Music Radio Mix (`RDAMVM<videoId>`) if graph yielded < 6 tracks
+        if (rawCandidates.size < 6 && seedVideoId.length == 11) {
             val (_, mixItems) = runCatching {
-                withTimeoutOrNull(5500L) {
+                withTimeoutOrNull(4_500L) {
                     YouTubeMusicService.fetchYouTubePlaylistItems("https://www.youtube.com/watch?v=$seedVideoId&list=RDAMVM$seedVideoId")
                 }
             }.getOrNull() ?: ("" to emptyList())
             rawCandidates.addAll(mixItems)
         }
 
-        // 2. Secondary: Official YouTube Music Songs catalog (same artist & similar mood/genre)
         if (rawCandidates.size < 6 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
             val artistOfficial = runCatching {
-                withTimeoutOrNull(4500L) {
+                withTimeoutOrNull(3_800L) {
                     YouTubeCatalogService.searchOfficialSongs(cleanArtist, maxItems = 15)
                 }
             }.getOrNull().orEmpty()
             rawCandidates.addAll(artistOfficial)
         }
 
-        // 3. Tertiary: Broad similar song & genre search so autoplay never runs dry
-        if (rawCandidates.size < 6) {
-            val query = when {
-                cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true) -> "$cleanArtist official audio"
-                seedTitle.isNotBlank() -> "$seedTitle similar songs official audio"
-                else -> "${seedGenre.ifBlank { "pop" }} top hits official audio"
-            }
-            val fallbackHits = runCatching {
-                withTimeoutOrNull(4500L) {
-                    YouTubeMusicService.searchMusic(query, videosOnly = false)
-                }
-            }.getOrNull().orEmpty()
-            rawCandidates.addAll(fallbackHits)
-        }
-
         rawCandidates
-            .distinctBy { it.videoId }
+            .distinctBy { it.videoId.ifBlank { "${it.artist}|${it.title}" } }
             .filter { cand ->
-                cand.videoId.length == 11 &&
+                cand.videoId.isNotBlank() &&
                     cand.videoId != seedVideoId &&
                     cand.videoId !in excludeVideoIds &&
                     !cand.title.trim().lowercase(Locale.US).equals(curTitleLow)
             }
             .map { it.copy(isVideo = false) }
-            .take(18)
+            .take(22)
     }
 
     /**
@@ -1498,6 +1533,34 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playTrack(track: TrackEntity, newQueue: List<TrackEntity>? = null) {
+        runCatching {
+            com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.recordRealPlay(
+                context = getApplication(),
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                genre = track.genre,
+                videoId = if (track.id.startsWith("yt_")) track.id.removePrefix("yt_") else "",
+                thumbnailUrl = track.artUri.orEmpty(),
+                durationSec = (track.durationMs / 1000L).coerceAtLeast(0L)
+            )
+        }
+        if (track.id.startsWith("yt_") && track.uriString.startsWith("https://www.youtube.com/watch?v=")) {
+            val vid = track.id.removePrefix("yt_")
+            playYouTubeAudio(
+                YtMusicItem(
+                    videoId = vid,
+                    title = track.title,
+                    artist = track.artist,
+                    album = track.album,
+                    durationSec = (track.durationMs / 1000L).coerceAtLeast(0L),
+                    thumbnailUrl = track.artUri.orEmpty(),
+                    isVideo = false
+                )
+            )
+            return
+        }
+
         // Prevent restarting the currently playing track from 0:00 if re-selected during navigation
         val activeMc = mediaController
         if (_playback.value.currentTrack?.id == track.id &&
@@ -2979,6 +3042,18 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 folderLabel = if (isUnofficialUserUpload || openVideo) "YouTube Video" else "YouTube Stream"
             )
 
+            runCatching {
+                com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.recordRealPlay(
+                    context = getApplication(),
+                    title = ytTrack.title,
+                    artist = ytTrack.artist,
+                    album = ytTrack.album,
+                    genre = ytTrack.genre,
+                    videoId = effectiveVideoId,
+                    thumbnailUrl = ytTrack.artUri.orEmpty(),
+                    durationSec = (ytTrack.durationMs / 1000L).coerceAtLeast(0L)
+                )
+            }
             _nativeStreamSession.value = _nativeStreamSession.value.copy(
                 isResolvingStream = false,
                 isTheaterOpen = openVideo,

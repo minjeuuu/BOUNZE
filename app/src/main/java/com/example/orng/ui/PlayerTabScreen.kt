@@ -3623,100 +3623,11 @@ private fun PlayerQueueModePanel(
     currentTrackId: String?,
     onSelectTrack: (TrackEntity) -> Unit
 ) {
-    val tokens = LocalOrngTokens.current
-    var queueTab by remember { mutableStateOf("UP_NEXT") }
-    val curTrack = remember(queue, currentTrackId) { queue.firstOrNull { it.id == currentTrackId } }
-    val displayedQueue = remember(queue, queueTab, curTrack) {
-        when (queueTab) {
-            "FAMILIAR" -> queue.sortedWith(
-                compareByDescending<TrackEntity> { it.isFavorite }
-                    .thenByDescending { it.playCount }
-                    .thenByDescending { it.artist.equals(curTrack?.artist, ignoreCase = true) }
-            )
-            "DISCOVERY" -> queue.sortedWith(
-                compareBy<TrackEntity> { it.playCount }
-                    .thenByDescending { it.dateAdded }
-            )
-            else -> queue
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf(
-                Triple("UP_NEXT", "UP NEXT (${queue.size})", Color(0xFFCCFF00)),
-                Triple("FAMILIAR", "FAMILIAR", Color(0xFFFF9DE2)),
-                Triple("DISCOVERY", "DISCOVERY", Color(0xFF7CD4FF))
-            ).forEach { (id, lbl, col) ->
-                val active = queueTab == id
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) col else tokens.palette.surface)
-                        .border(if (active) 2.2.dp else 1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                        .bouncyClick { queueTab = id }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = lbl,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 9.sp
-                        ),
-                        color = if (active) Color(0xFF111111) else tokens.palette.ink,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().brutalElasticOverscroll(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            itemsIndexed(displayedQueue) { idx, qTrack ->
-                val isCur = qTrack.id == currentTrackId
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isCur) Color(0xFFCCFF00) else tokens.palette.surface)
-                        .border(if (isCur) 2.4.dp else 1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable { onSelectTrack(qTrack) }
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "${idx + 1}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted,
-                        modifier = Modifier.width(22.dp)
-                    )
-                    GenerativeAlbumCover(track = qTrack, size = 44.dp, cornerRadius = 8.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(qTrack.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = if (isCur) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            text = if (queueTab == "FAMILIAR" && qTrack.playCount > 0) "${qTrack.artist} | ${qTrack.playCount} plays"
-                            else if (queueTab == "DISCOVERY" && qTrack.playCount == 0) "${qTrack.artist} | FRESH GEM"
-                            else qTrack.artist,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isCur) Color(0xFF222222) else tokens.palette.inkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(formatDurationMs(qTrack.durationMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted)
-                }
-            }
-        }
-    }
+    BounzeSmartQueueStudioPanel(
+        queue = queue,
+        currentTrackId = currentTrackId,
+        onSelectTrack = onSelectTrack
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

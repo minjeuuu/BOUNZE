@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine
+import com.example.orng.online.RealPersonalHubAlgorithmFeed
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.example.orng.online.YouTubePersonalLibraryClient
@@ -233,6 +235,7 @@ fun BounzeAppleMusicHubScreen(
     var catalogRefreshing by remember { mutableStateOf(false) }
 
     var connectedServices by remember { mutableStateOf(ConnectedServicesSyncSnapshot()) }
+    var personalAlgoFeed by remember { mutableStateOf(RealPersonalHubAlgorithmFeed()) }
     var serviceSyncLoading by remember { mutableStateOf(false) }
     var openedPlaylist by remember { mutableStateOf<ConnectedServicePlaylist?>(null) }
     var openedPlaylistTracks by remember { mutableStateOf<List<YtMusicItem>>(emptyList()) }
@@ -287,9 +290,22 @@ fun BounzeAppleMusicHubScreen(
 
     suspend fun syncConnectedServices(force: Boolean = true) {
         serviceSyncLoading = true
-        connectedServices = runCatching {
+        val snap = runCatching {
             BounzeMultiServicePlaylistEngine.fetchAllConnectedPlaylists(context, forceRefresh = force)
         }.getOrDefault(ConnectedServicesSyncSnapshot())
+        connectedServices = snap
+        val localPairs = localRecentTracks.map { it.title to it.artist }
+        val savedItems = cloudSaved.map { doc ->
+            YtMusicItem(doc.videoId, doc.title, doc.artist, "", doc.durationSec, doc.thumbnailUrl, false)
+        }
+        personalAlgoFeed = runCatching {
+            BounzePersonalAlgorithmAndVibeEngine.buildPersonalHubAlgorithmFeed(
+                context = context,
+                connected = snap,
+                localRecentTitlesAndArtists = localPairs,
+                cloudSavedTracks = savedItems
+            )
+        }.getOrDefault(personalAlgoFeed)
         serviceSyncLoading = false
     }
 
@@ -553,316 +569,82 @@ fun BounzeAppleMusicHubScreen(
 
                 when (activeSection) {
                     HubSectionTab.HOME -> {
-                        // YOUR SYNCED LIBRARY RIGHT ON HOME (Real playlists & likes from YouTube Music, Spotify, Apple Music, etc.)
-                        item(key = "home_synced_library") {
-                            if (connectedServices.playlists.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-                                ) {
-                                    Text(
-                                        text = "Your Synced Library",
-                                        color = tokens.palette.ink,
-                                        fontFamily = tokens.displayFont,
-                                        fontSize = 21.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(tokens.palette.surface)
-                                            .border(1.5.dp, tokens.palette.borderColor, CircleShape)
-                                            .clickable { selectSection(HubSectionTab.LIBRARY) }
-                                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                                    ) {
-                                        Text("SEE ALL", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                                    }
-                                }
+                        // 1. LIVE ALGORITHM STATUS & REAL TASTE DNA BANNER
+                        item(key = "home_algo_status") {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            BounzeAlgorithmStatusCard(
+                                feed = personalAlgoFeed,
+                                playlistCount = connectedServices.playlists.size,
+                                connectedCount = connectedServiceCount,
+                                onOpenPlatforms = { showConnectServicesSheet = true }
+                            )
+                        }
+
+                        // 2. YOUR REAL PLAYLISTS SHOWCASE (YouTube Music + Spotify + Apple Music + Deezer + Imported — ZERO duplication!)
+                        if (connectedServices.playlists.isNotEmpty()) {
+                            item(key = "home_real_playlists_showcase") {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                BounzeRealPlaylistsShowcaseSection(
+                                    playlists = connectedServices.playlists,
+                                    onOpenPlaylist = { openPlaylistDetail(it) },
+                                    onSeeAllLibrary = { selectSection(HubSectionTab.LIBRARY) }
+                                )
+                            }
+                        }
+
+                        // 3. YOUR REAL YOUTUBE MUSIC LIVE ALGORITHM SHELVES (FEmusic_home: Quick Picks, Mixed For You, Forgotten Favorites, etc.)
+                        if (personalAlgoFeed.liveShelves.isNotEmpty()) {
+                            items(personalAlgoFeed.liveShelves, key = { "live_shelf_${it.title}" }) { shelf ->
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzeLiveAlgorithmShelfSection(
+                                    shelf = shelf,
+                                    onPlaySong = { tr -> onPlayAudio(tr) },
+                                    onOpenAlbum = { alb ->
+                                        returnToArtist = null
+                                        activeArtistDetail = null
+                                        activeAlbumDetail = alb
+                                    },
+                                    onOpenArtist = { art -> openArtistPage(art) },
+                                    onOpenPlaylist = { pl -> openPlaylistDetail(pl) }
+                                )
+                            }
+                        } else if (personalAlgoFeed.quickPicksForYou.isNotEmpty()) {
+                            item(key = "home_dna_quick_picks") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzePersonalTrackCarouselSection(
+                                    title = "Quick Picks For You",
+                                    subtitle = "BASED ON YOUR REAL LISTENING",
+                                    tracks = personalAlgoFeed.quickPicksForYou,
+                                    onPlayTrack = { onPlayAudio(it) }
+                                )
+                            }
+                        }
+
+                        // 4. REAL LISTEN AGAIN (Actual YouTube Music History + BOUNZE Play History + Local Recents — ZERO fake charts!)
+                        if (personalAlgoFeed.listenAgainTracks.isNotEmpty()) {
+                            item(key = "home_real_listen_again") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzePersonalTrackCarouselSection(
+                                    title = "Listen Again",
+                                    subtitle = "YOUR REAL PLAY HISTORY",
+                                    tracks = personalAlgoFeed.listenAgainTracks,
+                                    onPlayTrack = { onPlayAudio(it) }
+                                )
+                            }
+                        } else if (localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) {
+                            item(key = "home_local_recents") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                HubSectionTitle("Continue Listening")
                                 Spacer(modifier = Modifier.height(10.dp))
                                 LazyRow(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    items(connectedServices.playlists.take(12), key = { "hm_pl_${it.service.id}_${it.id}" }) { pl ->
-                                        Box(modifier = Modifier.width(152.dp).padding(end = 3.dp, bottom = 3.dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .matchParentSize()
-                                                    .offset(x = 3.dp, y = 3.dp)
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(tokens.shadowColor)
-                                            )
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(16.dp))
-                                                    .background(tokens.palette.surface)
-                                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                                                    .clickable { openPlaylistDetail(pl) }
-                                                    .padding(10.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .aspectRatio(1f)
-                                                        .clip(RoundedCornerShape(11.dp))
-                                                        .background(tokens.palette.surface2)
-                                                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
-                                                ) {
-                                                    if (pl.artworkUrl.startsWith("http")) {
-                                                        AsyncImage(model = pl.artworkUrl, contentDescription = pl.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                    } else {
-                                                        Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Color(pl.service.accentHex), modifier = Modifier.size(36.dp).align(Alignment.Center))
-                                                    }
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopStart)
-                                                            .padding(6.dp)
-                                                            .clip(RoundedCornerShape(6.dp))
-                                                            .background(Color(pl.service.accentHex))
-                                                            .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
-                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = pl.service.displayName.substringBefore(" ").uppercase(Locale.US),
-                                                            color = Color.White,
-                                                            fontFamily = tokens.monoFont,
-                                                            fontSize = 8.sp,
-                                                            fontWeight = FontWeight.Black
-                                                        )
-                                                    }
-                                                }
-                                                Spacer(Modifier.height(8.dp))
-                                                Text(pl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${maxOf(pl.trackCount, pl.tracks.size)} songs", color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1)
-                                            }
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                            } else {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(end = 3.dp, bottom = 3.dp)) {
-                                    Box(modifier = Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(RoundedCornerShape(18.dp)).background(tokens.shadowColor))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(Color(0xFF121520))
-                                            .border(2.2.dp, Color(0xFFCCFF00), RoundedCornerShape(18.dp))
-                                            .clickable { showConnectServicesSheet = true }
-                                            .padding(14.dp)
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text("Sync Your Music Platforms", color = Color.White, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
-                                            Text("Sign in to YouTube Music, Spotify, Apple Music & more to pull your real playlists & likes here.", color = Color(0xFFCBD5E1), fontSize = 12.sp, maxLines = 2)
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(HubBounzeLime)
-                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
-                                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                                        ) {
-                                            Text("SIGN IN", color = HubBounzeInkDark, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-
-                        // CONTINUE LISTENING
-                        if ((localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) || chartTracks.isNotEmpty()) {
-                            item(key = "home_continue") {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                HubSectionTitle("Continue Listening")
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                val leadLocal = localRecentTracks.firstOrNull()
-                                val leadChart = chartTracks.firstOrNull()
-                                if (leadLocal == null && leadChart != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
-                                            .padding(end = 3.dp, bottom = 3.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .offset(x = 3.dp, y = 3.dp)
-                                                .clip(RoundedCornerShape(18.dp))
-                                                .background(tokens.shadowColor)
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(18.dp))
-                                                .background(tokens.palette.surface)
-                                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                                                .clickable { onPlayAudio(leadChart) }
-                                                .padding(12.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(64.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(tokens.palette.surface2)
-                                                    .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                            ) {
-                                                if (leadChart.thumbnailUrl.startsWith("http")) {
-                                                    AsyncImage(model = leadChart.thumbnailUrl, contentDescription = leadChart.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                } else {
-                                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(26.dp).align(Alignment.Center))
-                                                }
-                                            }
-                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(leadChart.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(leadChart.artist, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .size(40.dp)
-                                                    .clip(CircleShape)
-                                                    .background(HubBounzeLime)
-                                                    .border(1.8.dp, Color(0xFF111111), CircleShape)
-                                            ) {
-                                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = HubBounzeInkDark, modifier = Modifier.size(22.dp))
-                                            }
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                } else if (leadLocal != null && onPlayLocalTrack != null) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(tokens.palette.surface)
-                                            .border(1.6.dp, tokens.palette.borderColor.copy(alpha = 0.50f), RoundedCornerShape(16.dp))
-                                            .clickable { onPlayLocalTrack(leadLocal) }
-                                            .padding(12.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(62.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(tokens.palette.surface2)
-                                                .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                                        ) {
-                                            val art = leadLocal.artUri
-                                            if (art != null && art.toString().isNotBlank()) {
-                                                AsyncImage(model = art, contentDescription = leadLocal.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                            } else {
-                                                Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(26.dp).align(Alignment.Center))
-                                            }
-                                        }
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(leadLocal.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(leadLocal.artist, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(CircleShape)
-                                                .background(HubBounzeLime)
-                                                .border(1.5.dp, tokens.palette.borderColor, CircleShape)
-                                        ) {
-                                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Resume", tint = HubBounzeInkDark, modifier = Modifier.size(22.dp))
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                if (localRecentTracks.size > 1 && onPlayLocalTrack != null) {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 20.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                    ) {
-                                        items(localRecentTracks.drop(1).take(10), key = { "rec_${it.id}" }) { trk ->
-                                            Column(
-                                                modifier = Modifier
-                                                    .width(142.dp)
-                                                    .clickable { onPlayLocalTrack(trk) }
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .aspectRatio(1f)
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .background(tokens.palette.surface2)
-                                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                                                ) {
-                                                    val art = trk.artUri
-                                                    if (art != null && art.toString().isNotBlank()) {
-                                                        AsyncImage(model = art, contentDescription = trk.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                    } else {
-                                                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(34.dp).align(Alignment.Center))
-                                                    }
-                                                }
-                                                Spacer(modifier = Modifier.height(7.dp))
-                                                Text(trk.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(trk.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // CONNECTED STREAMING PLAYLISTS ON HOME
-                        if (connectedServices.playlists.isNotEmpty()) {
-                            item(key = "home_service_playlists") {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                HubSectionTitle(
-                                    title = "Your Connected Playlists",
-                                    actionLabel = "LIBRARY",
-                                    onAction = { selectSection(HubSectionTab.LIBRARY) }
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    items(connectedServices.playlists.take(12), key = { "hp_${it.service.id}_${it.id}" }) { pl ->
-                                        ConnectedPlaylistSquareCard(pl) { openPlaylistDetail(pl) }
-                                    }
-                                }
-                            }
-                        }
-
-                        // LISTEN AGAIN (clean 2-column editorial grid)
-                        if (chartTracks.isNotEmpty()) {
-                            item(key = "home_listen_again_hdr") {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                HubSectionTitle("Listen Again")
-                                Spacer(modifier = Modifier.height(10.dp))
-                            }
-                            val gridItems = chartTracks.take(6)
-                            val gCols = if (isTablet) 4 else 2
-                            items(gridItems.chunked(gCols), key = { "la_row_${it.first().videoId}" }) { row ->
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp, vertical = 7.dp)
-                                ) {
-                                    row.forEach { tr ->
+                                    items(localRecentTracks.take(12), key = { "locrec_${it.id}" }) { trk ->
                                         Column(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .clickable { onPlayAudio(tr) }
+                                                .width(142.dp)
+                                                .clickable { onPlayLocalTrack(trk) }
                                         ) {
                                             Box(
                                                 modifier = Modifier
@@ -870,118 +652,99 @@ fun BounzeAppleMusicHubScreen(
                                                     .aspectRatio(1f)
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .background(tokens.palette.surface2)
-                                                    .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
                                             ) {
-                                                if (tr.thumbnailUrl.startsWith("http")) {
-                                                    AsyncImage(
-                                                        model = YouTubeCatalogService.upgradeArtworkUrl(tr.thumbnailUrl, 600),
-                                                        contentDescription = tr.title,
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier.fillMaxSize()
-                                                    )
-                                                }
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .align(Alignment.BottomEnd)
-                                                        .padding(8.dp)
-                                                        .size(32.dp)
-                                                        .clip(CircleShape)
-                                                        .background(HubBounzeLime)
-                                                        .border(1.4.dp, HubBounzeInkDark, CircleShape)
-                                                ) {
-                                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
+                                                if (!trk.artUri.isNullOrBlank()) {
+                                                    AsyncImage(model = trk.artUri, contentDescription = trk.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                                } else {
+                                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(34.dp).align(Alignment.Center))
                                                 }
                                             }
-                                            Spacer(modifier = Modifier.height(7.dp))
-                                            Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(tr.artist.replace(" - Topic", "", ignoreCase = true), color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Spacer(Modifier.height(7.dp))
+                                            Text(trk.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(trk.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
-                                    repeat(gCols - row.size) { Spacer(modifier = Modifier.weight(1f)) }
                                 }
                             }
                         }
 
-                        // ARTISTS FOR YOU
-                        if (exploreArtists.isNotEmpty()) {
-                            item(key = "home_artists") {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                HubSectionTitle("Artists For You")
-                                Spacer(modifier = Modifier.height(12.dp))
+                        // 5. YOUR REAL ARTISTS (Subscribed + Most Played — ZERO hardcoded random artists!)
+                        if (personalAlgoFeed.yourArtists.isNotEmpty()) {
+                            item(key = "home_your_artists") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzeYourArtistsRailSection(
+                                    artists = personalAlgoFeed.yourArtists,
+                                    onOpenArtist = { openArtistPage(it) }
+                                )
+                            }
+                        }
+
+                        // 6. BECAUSE YOU LISTEN TO [YOUR TOP ARTIST] (Real Deezer Sister-Artist Vibe Matches!)
+                        if (personalAlgoFeed.moreLikeTopArtist.isNotEmpty() && personalAlgoFeed.topArtistSpotlightName.isNotBlank()) {
+                            item(key = "home_more_like_top") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzePersonalTrackCarouselSection(
+                                    title = "Because You Listen to ${personalAlgoFeed.topArtistSpotlightName}",
+                                    subtitle = "SIMILAR VIBE & SISTER ARTISTS",
+                                    tracks = personalAlgoFeed.moreLikeTopArtist,
+                                    onPlayTrack = { onPlayAudio(it) }
+                                )
+                            }
+                        }
+
+                        // 7. FRESH DISCOVERIES FOR YOUR VIBE (Unheard gems tuned to your exact taste)
+                        if (personalAlgoFeed.discoveryForYourVibe.isNotEmpty()) {
+                            item(key = "home_vibe_discovery") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                BounzePersonalTrackCarouselSection(
+                                    title = "Fresh Discoveries For Your Vibe",
+                                    subtitle = "NEW TRACKS MATCHING YOUR TASTE",
+                                    tracks = personalAlgoFeed.discoveryForYourVibe,
+                                    onPlayTrack = { onPlayAudio(it) }
+                                )
+                            }
+                        }
+
+                        // 8. NEW RELEASES FROM YOUR ARTISTS
+                        if (personalAlgoFeed.newReleasesForYou.isNotEmpty()) {
+                            item(key = "home_your_new_releases") {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                HubSectionTitle("From Your Artists")
+                                Spacer(modifier = Modifier.height(10.dp))
                                 LazyRow(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    items(exploreArtists, key = { "ha_${it.name}" }) { art ->
+                                    items(personalAlgoFeed.newReleasesForYou, key = { "ynr_${it.browseId}_${it.title}" }) { alb ->
                                         Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier
-                                                .width(96.dp)
-                                                .clickable { openArtistPage(art) }
+                                                .width(148.dp)
+                                                .clickable {
+                                                    returnToArtist = null
+                                                    activeArtistDetail = null
+                                                    activeAlbumDetail = alb
+                                                }
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(92.dp)
-                                                    .clip(CircleShape)
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(1f)
+                                                    .clip(RoundedCornerShape(14.dp))
                                                     .background(tokens.palette.surface2)
-                                                    .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.50f), CircleShape)
+                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
                                             ) {
-                                                val img = YouTubeCatalogService.upgradeArtworkUrl(art.thumbnailUrl, 400, portraitFocus = true)
-                                                if (img.startsWith("http")) {
-                                                    AsyncImage(model = img, contentDescription = art.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                                } else {
-                                                    Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(34.dp).align(Alignment.Center))
+                                                val art = YouTubeCatalogService.upgradeArtworkUrl(alb.thumbnailUrl, 600)
+                                                if (art.startsWith("http")) {
+                                                    AsyncImage(model = art, contentDescription = alb.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                                 }
                                             }
-                                            Spacer(modifier = Modifier.height(7.dp))
-                                            Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Spacer(Modifier.height(7.dp))
+                                            Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }
-                            }
-                        }
-
-                        // PLAYLISTS & MIXES
-                        item(key = "home_mixes") {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            HubSectionTitle("Playlists & Mixes")
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(editorialMixCards, key = { "mix_${it.title}" }) { mix ->
-                                    EditorialMixTile(mix) {
-                                        scope.launch {
-                                            catalogRefreshing = true
-                                            val hits = runCatching { YouTubeCatalogService.searchOfficialSongs(mix.query, maxItems = 24) }.getOrDefault(emptyList())
-                                            if (hits.isNotEmpty()) {
-                                                chartTracks = hits
-                                                onPlayAudio(hits.first())
-                                            }
-                                            catalogRefreshing = false
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // QUICK PICKS
-                        if (chartTracks.isNotEmpty()) {
-                            item(key = "home_qp_hdr") {
-                                Spacer(modifier = Modifier.height(24.dp))
-                                HubSectionTitle("Quick Picks")
-                                Spacer(modifier = Modifier.height(6.dp))
-                            }
-                            itemsIndexed(chartTracks.drop(2).take(10), key = { idx, tr -> "qp_${idx}_${tr.videoId}" }) { idx, tr ->
-                                HubTrackRow(
-                                    item = tr,
-                                    indexNumber = idx + 1,
-                                    onPlay = { onPlayAudio(tr) },
-                                    onVideo = { onWatchVideo(tr.copy(isVideo = true)) },
-                                    onMore = { selectedTrackSheet = tr }
-                                )
                             }
                         }
                     }
