@@ -1491,14 +1491,14 @@ object YouTubeCatalogService {
             val (enrichedBio, deezerPortraitXl) = bioAndPortraitDef.await()
 
             fun sanitizeArtistSong(tr: YtMusicItem): YtMusicItem {
-                val cleanArt = tr.artist.trim { it in ", ·•-|" }.replace(Regex("\s*,\s*,+"), ", ").trim()
+                val cleanArt = tr.artist.trim { it in ", ·•-|" }.replace(Regex("\\s*,\\s*,+"), ", ").trim()
                 val lowArt = cleanArt.lowercase(Locale.US)
                 val fixedArt = if (cleanArt.isBlank() || lowArt in setOf("top song", "song", "video", "youtube music") || cleanArt.all { !it.isLetterOrDigit() }) {
                     officialName
                 } else cleanArt
                 val cleanAlb = tr.album.trim { it in ", ·•-|" }.trim()
                 val lowAlb = cleanAlb.lowercase(Locale.US)
-                val fixedAlb = if (lowAlb in setOf("top song", "top songs", "song", "video", "youtube music") || cleanAlb.all { !it.isLetterOrDigit() } || Regex("^\d[\d.,]*\s*[kmb]?\s*(plays?|views?)$").matches(lowAlb)) {
+                val fixedAlb = if (lowAlb in setOf("top song", "top songs", "song", "video", "youtube music") || cleanAlb.all { !it.isLetterOrDigit() } || Regex("^\\d[\\d.,]*\\s*[kmb]?\\s*(plays?|views?)$").matches(lowAlb)) {
                     ""
                 } else cleanAlb
                 return tr.copy(artist = fixedArt, album = fixedAlb)

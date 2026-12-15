@@ -131,11 +131,11 @@ object BounzeArtistLogoAndDossierEngine {
                 runCatching {
                     val artists = JSONObject(adbJson).optJSONArray("artists")
                     if (artists != null && artists.length() > 0) {
-                        val normClean = cleanName.lowercase().replace(Regex("[^\p{L}\p{N}]"), "")
+                        val normClean = cleanName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
                         var matched: JSONObject? = null
                         for (i in 0 until artists.length()) {
                             val cand = artists.optJSONObject(i) ?: continue
-                            val candName = cand.optString("strArtist").lowercase().replace(Regex("[^\p{L}\p{N}]"), "")
+                            val candName = cand.optString("strArtist").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
                             if (candName.isNotBlank() && candName == normClean) {
                                 matched = cand
                                 break

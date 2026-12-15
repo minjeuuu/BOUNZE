@@ -604,7 +604,7 @@ private fun BounzeCompactTrackRow(
                 fun cleanMetaLabel(raw: String?): String {
                     val trimmed = raw.orEmpty()
                         .replace(Regex("^[\s,\u2022\u00B7|•\-]+|[\s,\u2022\u00B7|•\-]+$"), "")
-                        .replace(Regex("\s*,\s*,+"), ", ")
+                        .replace(Regex("\\s*,\\s*,+"), ", ")
                         .trim()
                     if (trimmed.isBlank()) return ""
                     val low = trimmed.lowercase(Locale.US)
@@ -613,7 +613,7 @@ private fun BounzeCompactTrackRow(
                             "youtube music", "official audio", "single", "album", "ep", "track", "unknown", "unknown artist"
                         )
                     ) return ""
-                    if (Regex("^\d[\d.,]*\s*[kmb]?\s*(plays?|views?|listeners?)$").matches(low)) return ""
+                    if (Regex("^\\d[\\d.,]*\\s*[kmb]?\\s*(plays?|views?|listeners?)$").matches(low)) return ""
                     if (trimmed.all { !it.isLetterOrDigit() }) return ""
                     return trimmed
                 }

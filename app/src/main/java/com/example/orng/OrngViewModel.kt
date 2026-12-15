@@ -2848,13 +2848,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 val cleaned = raw.orEmpty()
                     .replace(" - Topic", "", ignoreCase = true)
                     .trim { it in ", ·•-|" }
-                    .replace(Regex("\s*,\s*,+"), ", ")
+                    .replace(Regex("\\s*,\\s*,+"), ", ")
                     .trim()
                 if (cleaned.isBlank() || cleaned.all { !it.isLetterOrDigit() }) return ""
                 val low = cleaned.lowercase(Locale.US)
                 if (low in setOf("top song", "top songs", "song", "video", "youtube music", "official audio", "unknown", "unknown artist")) return ""
-                val normCand = low.replace(Regex("[^\p{L}\p{N}]"), "")
-                val normTitle = titleToAvoid.lowercase(Locale.US).replace(Regex("[^\p{L}\p{N}]"), "")
+                val normCand = low.replace(Regex("[^\\p{L}\\p{N}]"), "")
+                val normTitle = titleToAvoid.lowercase(Locale.US).replace(Regex("[^\\p{L}\\p{N}]"), "")
                 // Never accidentally copy the song title (e.g. "Hajimari Color") into the artist field!
                 if (normTitle.length >= 3 && normCand == normTitle) return ""
                 return cleaned

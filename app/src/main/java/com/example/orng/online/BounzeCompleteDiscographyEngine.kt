@@ -203,7 +203,7 @@ object BounzeCompleteDiscographyEngine {
                 else -> 20
             }
         }
-        for (rel in list) {
+        for (rel in items) {
             val cleanBase = editionSuffixRx.replace(rel.title, "").trim()
             val normTitle = BounzeCjkScriptNormalizer.normalizeKey(cleanBase)
             if (normTitle.isBlank()) continue
