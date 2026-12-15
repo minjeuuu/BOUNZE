@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.width
 
 import android.content.ContentValues
 import android.content.Context
@@ -493,22 +494,23 @@ private fun LyricStoryLivePreviewCard(
         val clean = lines.map { it.trim() }.filter { it.isNotBlank() }.take(6)
         if (clean.isNotEmpty()) clean else listOf(track.title.ifBlank { "BOUNZE!" })
     }
+    val isStory = aspect == LyricStoryAspect.STORY_9_16
+    val isSquare = aspect == LyricStoryAspect.SQUARE_1_1
 
     Box(
-        contentAlignment = Alignment.Center,
         modifier = Modifier
             .aspectRatio(aspect.ratio)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(pal.bgTop, pal.bgBottom)))
-            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(20.dp))
+            .border(2.dp, Color(0xFF111111), RoundedCornerShape(22.dp))
     ) {
-        // Atmospheric album art wash behind canvas
+        // Full-bleed atmospheric album cover gradient wash (zero cluttered dots!)
         if (!track.artUri.isNullOrBlank()) {
             AsyncImage(
                 model = track.artUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = if (pal.isDark) 0.24f else 0.12f,
+                alpha = if (pal.isDark) 0.36f else 0.16f,
                 modifier = Modifier.fillMaxSize()
             )
             Box(
@@ -516,214 +518,203 @@ private fun LyricStoryLivePreviewCard(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(
-                                pal.bgTop.copy(alpha = if (pal.isDark) 0.72f else 0.84f),
-                                pal.bgBottom.copy(alpha = if (pal.isDark) 0.86f else 0.90f)
-                            )
+                            0.00f to pal.bgTop.copy(alpha = if (pal.isDark) 0.54f else 0.78f),
+                            0.55f to pal.bgTop.copy(alpha = if (pal.isDark) 0.68f else 0.84f),
+                            1.00f to pal.bgBottom.copy(alpha = if (pal.isDark) 0.88f else 0.92f)
                         )
                     )
             )
         }
 
-        // Subtle print grain dots
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 13.dp.toPx()
-            val dotCol = pal.ink.copy(alpha = 0.055f)
-            var y = step * 0.5f
-            while (y < size.height) {
-                var x = step * 0.5f
-                while (x < size.width) {
-                    drawCircle(dotCol, radius = 1.dp.toPx(), center = Offset(x, y))
-                    x += step
-                }
-                y += step
-            }
-        }
-
-        // Proportionally centered editorial lyric card (no giant empty void on 9:16 stories!)
-        Box(
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(
-                    horizontal = if (aspect == LyricStoryAspect.STORY_9_16) 13.dp else 12.dp,
-                    vertical = if (aspect == LyricStoryAspect.STORY_9_16) 18.dp else 12.dp
+                    horizontal = if (isStory) 14.dp else 13.dp,
+                    vertical = if (isStory) 16.dp else 12.dp
                 )
         ) {
+            if (!isSquare) {
+                Spacer(Modifier.height(4.dp))
+            }
+
+            // Floating Frosted / Neo-Brutalist Lyric Card (tightly hugs content — ZERO dead void!)
             Box(
                 modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 3.dp, y = 4.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF0A0A0D).copy(alpha = 0.65f))
-            )
-            Column(
-                modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(pal.cardBg.copy(alpha = 0.96f))
-                    .border(1.8.dp, pal.border.copy(alpha = if (pal.isDark) 0.85f else 1f), RoundedCornerShape(16.dp))
-                    .padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(end = 3.dp, bottom = 3.dp)
             ) {
-                // Header: Square HD cover + Title + Artist
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(pal.accent)
-                            .border(1.4.dp, pal.ink.copy(alpha = 0.18f), RoundedCornerShape(9.dp))
-                    ) {
-                        if (!track.artUri.isNullOrBlank()) {
-                            AsyncImage(
-                                model = track.artUri,
-                                contentDescription = track.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = track.title,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = tokens.displayFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 11.sp
-                            ),
-                            color = pal.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = track.artist,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.bodyFont,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 9.sp
-                            ),
-                            color = pal.subInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Hairline editorial divider
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(pal.ink.copy(alpha = 0.16f))
+                        .matchParentSize()
+                        .offset(x = 3.dp, y = 3.5.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF0A0B0E).copy(alpha = if (pal.isDark) 0.55f else 0.85f))
                 )
-
-                // Lyric Stage with clean accent bar
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(pal.cardBg.copy(alpha = if (pal.isDark) 0.86f else 0.96f))
+                        .border(
+                            width = if (pal.isDark) 1.5.dp else 2.dp,
+                            color = if (pal.isDark) pal.ink.copy(alpha = 0.22f) else Color(0xFF111111),
+                            shape = RoundedCornerShape(18.dp)
+                        )
+                        .padding(horizontal = 13.dp, vertical = if (isSquare) 11.dp else 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isSquare) 8.dp else 11.dp)
                 ) {
+                    // Hero Lyrics Stage (tiered highlight on lead line, crisp vertical accent bar)
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .width(3.dp)
+                                .height((displayLines.size * 16).coerceIn(28, 96).dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(pal.accent)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            displayLines.forEachIndexed { idx, line ->
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = activeFamily,
+                                        fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
+                                        lineHeight = if (displayLines.size > 4) 13.sp else 15.5.sp,
+                                        fontSize = if (displayLines.size > 4) 10.sp else 12.sp
+                                    ),
+                                    color = if (idx == 0) pal.ink else pal.ink.copy(alpha = 0.72f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    // Hairline divider separating lyrics from track footer
                     Box(
                         modifier = Modifier
-                            .width(3.dp)
-                            .height((displayLines.size * 18).coerceIn(36, 118).dp)
-                            .clip(CircleShape)
-                            .background(pal.accent)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(pal.ink.copy(alpha = 0.14f))
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+
+                    // Sleek Bottom Track Strip inside Card (HD Cover + Title + Artist)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        displayLines.forEach { line ->
+                        Box(
+                            modifier = Modifier
+                                .size(if (isSquare) 28.dp else 32.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(pal.accent)
+                                .border(1.2.dp, pal.ink.copy(alpha = 0.22f), RoundedCornerShape(7.dp))
+                        ) {
+                            if (!track.artUri.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = track.artUri,
+                                    contentDescription = track.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.5.dp)) {
                             Text(
-                                text = line,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = activeFamily,
+                                text = track.title,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black,
-                                    lineHeight = if (displayLines.size > 4) 13.5.sp else 16.sp,
-                                    fontSize = if (displayLines.size > 4) 10.5.sp else 12.5.sp
+                                    fontSize = 9.5.sp
                                 ),
                                 color = pal.ink,
-                                maxLines = 2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = track.artist,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.bodyFont,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 8.sp
+                                ),
+                                color = pal.subInk,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
+            }
 
-                // Sleek Editorial Footer: 3-bar BOUNZE! Brand Lockup + Bounzy Mascot
-                if (showBounzeLogo || includeMascotStamp) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (showBounzeLogo) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Clean Footer Branding below the floating card (3-Bar BOUNZE! Wordmark + True Boxy Bounzy Mascot)
+            if (showBounzeLogo || includeMascotStamp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (showBounzeLogo) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(pal.accent)
+                                    .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(pal.accent)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(1.5.dp),
+                                    verticalAlignment = Alignment.Bottom
                                 ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(1.5.dp),
-                                        verticalAlignment = Alignment.Bottom
-                                    ) {
-                                        Box(Modifier.width(2.5.dp).height(7.dp).clip(CircleShape).background(Color(0xFF111111)))
-                                        Box(Modifier.width(2.5.dp).height(11.dp).clip(CircleShape).background(Color(0xFF111111)))
-                                        Box(Modifier.width(2.5.dp).height(8.5.dp).clip(CircleShape).background(Color(0xFF111111)))
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = "BOUNZE!",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = tokens.displayFont,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 9.5.sp,
-                                            letterSpacing = 0.6.sp
-                                        ),
-                                        color = pal.ink
-                                    )
-                                    Text(
-                                        text = "STUDIO LYRICS",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = tokens.monoFont,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 6.5.sp,
-                                            letterSpacing = 0.8.sp
-                                        ),
-                                        color = pal.subInk
-                                    )
+                                    Box(Modifier.width(2.2.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF111111)))
+                                    Box(Modifier.width(2.2.dp).height(10.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF111111)))
+                                    Box(Modifier.width(2.2.dp).height(7.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF111111)))
                                 }
                             }
-                        } else {
-                            Spacer(Modifier.size(1.dp))
-                        }
-                        if (includeMascotStamp) {
-                            BounzeMascotCanvas(
-                                mood = BounzyMood.WINK_GUIDE,
-                                accentColor = Color(0xFFCCFF00),
-                                secondaryColor = Color(0xFFFF4D9E),
-                                forceLightRim = pal.isDark,
-                                stableBodyColor = true,
-                                modifier = Modifier.size(28.dp)
+                            Text(
+                                text = "BOUNZE!",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = tokens.displayFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.7.sp
+                                ),
+                                color = pal.ink
                             )
                         }
+                    } else {
+                        Spacer(Modifier.size(1.dp))
+                    }
+                    if (includeMascotStamp) {
+                        BounzeMascotCanvas(
+                            mood = BounzyMood.WINK_GUIDE,
+                            accentColor = Color(0xFFCCFF00),
+                            secondaryColor = Color(0xFFFF4D9E),
+                            forceLightRim = pal.isDark,
+                            stableBodyColor = true,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                 }
+            } else {
+                Spacer(Modifier.height(2.dp))
             }
         }
     }
@@ -907,102 +898,133 @@ private fun renderLyricStoryBitmap(
         LyricStoryFontMode.MONO -> monoTf
     }
 
-    // 1. Rich Atmospheric Backdrop + Soft-Blurred Album Cover Wash
+    // 1. Lush Atmospheric Blurred Album Cover Wash + Soft Vertical Gradient Scrim
     val bgGrad = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), pal.bgTop.toArgb(), pal.bgBottom.toArgb(), Shader.TileMode.CLAMP)
     c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = bgGrad })
 
     if (coverBmp != null && !coverBmp.isRecycled) {
         runCatching {
-            val tiny = Bitmap.createScaledBitmap(coverBmp, 36, 36, true)
+            val tiny = Bitmap.createScaledBitmap(coverBmp, 28, 28, true)
             val washPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                alpha = if (pal.isDark) 78 else 36
+                alpha = if (pal.isDark) 115 else 48
             }
             c.drawBitmap(tiny, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), washPaint)
             tiny.recycle()
         }
         val scrimGrad = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
-            pal.bgTop.copy(alpha = if (pal.isDark) 0.68f else 0.80f).toArgb(),
-            pal.bgBottom.copy(alpha = if (pal.isDark) 0.84f else 0.88f).toArgb(),
+            pal.bgTop.copy(alpha = if (pal.isDark) 0.56f else 0.78f).toArgb(),
+            pal.bgBottom.copy(alpha = if (pal.isDark) 0.88f else 0.92f).toArgb(),
             Shader.TileMode.CLAMP
         )
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = scrimGrad })
     }
 
-    // Fine print halftone texture
-    val dotP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.ink.copy(alpha = 0.055f).toArgb() }
-    var dy = 48f
-    while (dy < h) {
-        var dx = 48f
-        while (dx < w) {
-            c.drawCircle(dx, dy, 3.2f, dotP)
-            dx += 54f
-        }
-        dy += 54f
-    }
-
-    // 2. Pre-measure lyrics so the card frames the content tightly (ZERO giant empty dead void!)
+    // 2. Pre-measure Lyrics so Floating Card Fits Tightly (ZERO giant empty dead void!)
     val safeLines = lines.map { it.trim() }.filter { it.isNotBlank() }.take(6).ifEmpty {
         listOf(track.title.ifBlank { "BOUNZE!" })
     }
-    val bodyText = safeLines.joinToString("\n\n")
+    val totalChars = safeLines.sumOf { it.length }
     val fontSize = when {
-        aspect == LyricStoryAspect.SQUARE_1_1 && bodyText.length > 150 -> 40f
-        aspect == LyricStoryAspect.SQUARE_1_1 && bodyText.length > 90 -> 48f
-        bodyText.length > 220 -> 44f
-        bodyText.length > 140 -> 54f
-        bodyText.length > 75 -> 62f
-        else -> 70f
+        aspect == LyricStoryAspect.SQUARE_1_1 && totalChars > 130 -> 38f
+        aspect == LyricStoryAspect.SQUARE_1_1 && totalChars > 75 -> 46f
+        totalChars > 200 -> 44f
+        totalChars > 125 -> 52f
+        totalChars > 65 -> 60f
+        else -> 68f
     }
-    val lyricPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = lyricTf
-        textSize = fontSize
-        color = pal.ink.toArgb()
-    }
-    val cardLeft = 76f
-    val cardRight = w - 76f
+
+    val cardMarginX = if (aspect == LyricStoryAspect.STORY_9_16) 86f else 72f
+    val cardLeft = cardMarginX
+    val cardRight = w - cardMarginX
     val cardW = cardRight - cardLeft
-    val bodyWidth = (cardW - 164f).toInt().coerceAtLeast(320)
-    val lyricLayout = StaticLayout.Builder.obtain(bodyText, 0, bodyText.length, lyricPaint, bodyWidth)
-        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-        .setLineSpacing(14f, 1.14f)
-        .build()
+    val innerPadX = 58f
+    val railGap = 32f
+    val textW = (cardW - innerPadX * 2f - railGap - 10f).toInt().coerceAtLeast(300)
 
-    val artSize = if (aspect == LyricStoryAspect.SQUARE_1_1) 144f else 172f
-    val headerBlockH = 60f + artSize + 44f
-    val footerBlockH = if (showBounzeLogo || includeMascotStamp) 182f else 72f
-    val idealCardH = headerBlockH + lyricLayout.height + 140f + footerBlockH
-    val minCardH = when (aspect) {
-        LyricStoryAspect.STORY_9_16 -> 1040f
-        LyricStoryAspect.POST_4_5 -> 960f
-        LyricStoryAspect.SQUARE_1_1 -> 880f
+    val lineLayouts = safeLines.mapIndexed { idx, line ->
+        val lp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = lyricTf
+            textSize = fontSize
+            color = if (idx == 0) pal.ink.toArgb() else pal.ink.copy(alpha = 0.74f).toArgb()
+        }
+        StaticLayout.Builder.obtain(line, 0, line.length, lp, textW)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(10f, 1.12f)
+            .build()
     }
-    val maxCardH = when (aspect) {
-        LyricStoryAspect.STORY_9_16 -> h - 320f
-        LyricStoryAspect.POST_4_5 -> h - 160f
-        LyricStoryAspect.SQUARE_1_1 -> h - 130f
-    }
-    val finalCardH = idealCardH.coerceIn(minCardH, maxCardH)
-    val cardTop = ((h - finalCardH) * 0.5f).coerceAtLeast(65f)
-    val card = RectF(cardLeft, cardTop, cardRight, cardTop + finalCardH)
+    val lineGap = 24f
+    val totalLyricsH = lineLayouts.sumOf { it.height }.toFloat() + (lineGap * (lineLayouts.size - 1).coerceAtLeast(0))
 
-    // Soft elevated shadow + Crisp Framed Editorial Card
-    val shadow = RectF(card.left + 16f, card.top + 22f, card.right + 16f, card.bottom + 22f)
-    c.drawRoundRect(shadow, 48f, 48f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(120, 8, 8, 12) })
-    c.drawRoundRect(card, 48f, 48f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.cardBg.copy(alpha = 0.96f).toArgb() })
+    val artSize = if (aspect == LyricStoryAspect.SQUARE_1_1) 114f else 128f
+    val topPad = if (aspect == LyricStoryAspect.SQUARE_1_1) 52f else 66f
+    val divGap = 46f
+    val botPad = if (aspect == LyricStoryAspect.SQUARE_1_1) 44f else 54f
+    val brandReserve = if (showBounzeLogo || includeMascotStamp) 170f else 64f
+    val maxCardH = (h - brandReserve - 160f).coerceAtLeast(520f)
+    val cardH = (topPad + totalLyricsH + divGap + 38f + artSize + botPad).coerceIn(480f, maxCardH)
+    val cardTop = ((h - brandReserve - cardH) * 0.52f).coerceAtLeast(70f)
+    val card = RectF(cardLeft, cardTop, cardRight, cardTop + cardH)
+
+    // 3. Crisp Floating Frosted / Neo-Brutalist Card Container
+    val shadowRect = RectF(card.left + 16f, card.top + 20f, card.right + 16f, card.bottom + 20f)
     c.drawRoundRect(
-        card, 48f, 48f,
+        shadowRect, 46f, 46f,
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.border.copy(alpha = if (pal.isDark) 0.85f else 1f).toArgb()
+            color = if (pal.isDark) android.graphics.Color.argb(125, 6, 8, 12) else android.graphics.Color.argb(215, 17, 17, 17)
+        }
+    )
+    c.drawRoundRect(
+        card, 46f, 46f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = pal.cardBg.copy(alpha = if (pal.isDark) 0.88f else 0.97f).toArgb()
+        }
+    )
+    c.drawRoundRect(
+        card, 46f, 46f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (pal.isDark) pal.ink.copy(alpha = 0.24f).toArgb() else inkDark
             style = Paint.Style.STROKE
-            strokeWidth = 7f
+            strokeWidth = if (pal.isDark) 4.5f else 7f
         }
     )
 
-    // 3. Header: Crisp Square Cover Art + Track Title + Artist
-    val artRect = RectF(card.left + 58f, card.top + 58f, card.left + 58f + artSize, card.top + 58f + artSize)
+    // 4. Draw Hero Lyrics + Crisp Vertical Accent Bar
+    val lyricsTop = card.top + topPad
+    val maxLyricsBottom = card.bottom - botPad - artSize - 38f - divGap * 0.5f
+    val railBottom = (lyricsTop + totalLyricsH).coerceAtMost(maxLyricsBottom).coerceAtLeast(lyricsTop + 60f)
+    c.drawRoundRect(
+        RectF(card.left + innerPadX, lyricsTop + 6f, card.left + innerPadX + 10f, railBottom - 4f),
+        5f, 5f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.accent.toArgb() }
+    )
+
     c.save()
-    c.clipPath(Path().apply { addRoundRect(artRect, 26f, 26f, Path.Direction.CW) })
+    c.clipRect(card.left + innerPadX + railGap, lyricsTop - 6f, card.right - innerPadX + 6f, maxLyricsBottom + 8f)
+    var curY = lyricsTop
+    for (lay in lineLayouts) {
+        c.save()
+        c.translate(card.left + innerPadX + railGap, curY)
+        lay.draw(c)
+        c.restore()
+        curY += lay.height + lineGap
+    }
+    c.restore()
+
+    // 5. Hairline Divider + Bottom Track Credits inside Card (HD Cover + Title + Artist)
+    val divY = card.bottom - botPad - artSize - 36f
+    c.drawLine(
+        card.left + innerPadX, divY, card.right - innerPadX, divY,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = pal.ink.copy(alpha = 0.16f).toArgb()
+            strokeWidth = 2.6f
+        }
+    )
+
+    val artTop = divY + 36f
+    val artRect = RectF(card.left + innerPadX, artTop, card.left + innerPadX + artSize, artTop + artSize)
+    c.save()
+    c.clipPath(Path().apply { addRoundRect(artRect, 22f, 22f, Path.Direction.CW) })
     if (coverBmp != null && !coverBmp.isRecycled) {
         val side = minOf(coverBmp.width, coverBmp.height)
         val sx = (coverBmp.width - side) / 2
@@ -1013,114 +1035,83 @@ private fun renderLyricStoryBitmap(
     }
     c.restore()
     c.drawRoundRect(
-        artRect, 26f, 26f,
+        artRect, 22f, 22f,
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.ink.copy(alpha = 0.18f).toArgb()
+            color = pal.ink.copy(alpha = 0.22f).toArgb()
             style = Paint.Style.STROKE
-            strokeWidth = 4f
+            strokeWidth = 3.5f
         }
     )
 
     val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = displayTf
-        textSize = 40f
+        textSize = 34f
         color = pal.ink.toArgb()
     }
     val artistPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = bodyTf
-        textSize = 30f
+        textSize = 27f
         color = pal.subInk.toArgb()
     }
-    val textLeft = artRect.right + 32f
-    val headerMaxW = (card.right - 58f - textLeft).toInt().coerceAtLeast(180)
-    val titleLayout = StaticLayout.Builder.obtain(track.title, 0, track.title.length, titlePaint, headerMaxW)
-        .setMaxLines(2)
-        .setEllipsize(android.text.TextUtils.TruncateAt.END)
-        .build()
-    val artistLayout = StaticLayout.Builder.obtain(track.artist, 0, track.artist.length, artistPaint, headerMaxW)
+    val metaLeft = artRect.right + 28f
+    val metaW = (card.right - innerPadX - metaLeft).toInt().coerceAtLeast(180)
+    val titleLay = StaticLayout.Builder.obtain(track.title, 0, track.title.length, titlePaint, metaW)
         .setMaxLines(1)
         .setEllipsize(android.text.TextUtils.TruncateAt.END)
         .build()
-    val headerTextTotalH = titleLayout.height + 12f + artistLayout.height
-    val headerTextTop = artRect.centerY() - headerTextTotalH * 0.5f
+    val artistLay = StaticLayout.Builder.obtain(track.artist, 0, track.artist.length, artistPaint, metaW)
+        .setMaxLines(1)
+        .setEllipsize(android.text.TextUtils.TruncateAt.END)
+        .build()
+    val metaTotalH = titleLay.height + 8f + artistLay.height
+    val metaTop = artRect.centerY() - metaTotalH * 0.5f
 
     c.save()
-    c.translate(textLeft, headerTextTop)
-    titleLayout.draw(c)
+    c.translate(metaLeft, metaTop)
+    titleLay.draw(c)
     c.restore()
     c.save()
-    c.translate(textLeft, headerTextTop + titleLayout.height + 12f)
-    artistLayout.draw(c)
+    c.translate(metaLeft, metaTop + titleLay.height + 8f)
+    artistLay.draw(c)
     c.restore()
 
-    // 4. Subtle Hairline Divider
-    val divY = artRect.bottom + 42f
-    c.drawLine(
-        card.left + 58f, divY, card.right - 58f, divY,
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.ink.copy(alpha = 0.16f).toArgb()
-            strokeWidth = 3f
-        }
-    )
+    // 6. Clean Footer Branding Below Floating Card: 3-Bar BOUNZE! Wordmark + True Boxy Non-Circle Bounzy Mascot
+    val footerCenterY = (card.bottom + h) * 0.5f
 
-    // 5. Perfectly Centered Lyric Stage + Proportional Left Accent Rail
-    val contentTop = divY + 46f
-    val contentBottom = card.bottom - footerBlockH
-    val availH = (contentBottom - contentTop).coerceAtLeast(140f)
-    val startY = contentTop + ((availH - lyricLayout.height).coerceAtLeast(0f) * 0.46f)
-
-    val railTop = startY + 8f
-    val railBottom = (startY + lyricLayout.height - 8f).coerceAtMost(contentBottom - 10f).coerceAtLeast(railTop + 48f)
-    c.drawRoundRect(
-        RectF(card.left + 58f, railTop, card.left + 70f, railBottom),
-        6f, 6f,
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.accent.toArgb() }
-    )
-
-    c.save()
-    c.clipRect(card.left + 90f, contentTop - 10f, card.right - 52f, contentBottom + 8f)
-    c.translate(card.left + 94f, startY)
-    lyricLayout.draw(c)
-    c.restore()
-
-    // 6. Sleek Editorial BOUNZE! Brand Lockup (3-Bar Bounce Emblem + Wordmark + Studio Subtag)
     if (showBounzeLogo) {
-        val emblemSize = 68f
-        val emblemLeft = card.left + 58f
-        val emblemTop = card.bottom - 124f
+        val emblemSize = 58f
+        val emblemLeft = card.left + 8f
+        val emblemTop = footerCenterY - emblemSize * 0.5f
         val emblemRect = RectF(emblemLeft, emblemTop, emblemLeft + emblemSize, emblemTop + emblemSize)
-        c.drawRoundRect(emblemRect, 20f, 20f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.accent.toArgb() })
+        c.drawRoundRect(emblemRect, 16f, 16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.accent.toArgb() })
+        c.drawRoundRect(
+            emblemRect, 16f, 16f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark; style = Paint.Style.STROKE; strokeWidth = 4f }
+        )
         val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark }
         val bx = emblemRect.centerX()
-        val bBot = emblemRect.bottom - 16f
-        c.drawRoundRect(RectF(bx - 18f, bBot - 22f, bx - 9f, bBot), 4.5f, 4.5f, barPaint)
-        c.drawRoundRect(RectF(bx - 4.5f, bBot - 36f, bx + 4.5f, bBot), 4.5f, 4.5f, barPaint)
-        c.drawRoundRect(RectF(bx + 9f, bBot - 27f, bx + 18f, bBot), 4.5f, 4.5f, barPaint)
+        val bBot = emblemRect.bottom - 14f
+        c.drawRoundRect(RectF(bx - 16f, bBot - 18f, bx - 8f, bBot), 4f, 4f, barPaint)
+        c.drawRoundRect(RectF(bx - 4f, bBot - 30f, bx + 4f, bBot), 4f, 4f, barPaint)
+        c.drawRoundRect(RectF(bx + 8f, bBot - 23f, bx + 16f, bBot), 4f, 4f, barPaint)
 
-        val wordmarkPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        val wordPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = displayTf
             textSize = 36f
-            letterSpacing = 0.05f
+            letterSpacing = 0.06f
             color = pal.ink.toArgb()
         }
-        val subTagPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = monoTf
-            textSize = 18f
-            letterSpacing = 0.12f
-            color = pal.subInk.toArgb()
-        }
-        c.drawText("BOUNZE!", emblemRect.right + 22f, emblemRect.top + 35f, wordmarkPaint)
-        c.drawText("STUDIO LYRICS", emblemRect.right + 22f, emblemRect.bottom - 7f, subTagPaint)
+        c.drawText("BOUNZE!", emblemRect.right + 20f, footerCenterY + 13f, wordPaint)
     }
 
-    // 7. Accurate Rounded-Squircle BOUNZY Mascot Sticker (matches BounzeMascotCanvas 1:1!)
     if (includeMascotStamp) {
-        val mx = card.right - 112f
-        val my = card.bottom - 94f
-        val bodyW = 78f
-        val bodyH = 68f
-        val bodyRect = RectF(mx - bodyW * 0.5f, my - bodyH * 0.5f, mx + bodyW * 0.5f, my + bodyH * 0.5f)
-        val strokeP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // True Rounded-Square Boxy BOUNZY Mascot (matches BounzeMascotCanvas — ZERO circular head!)
+        val mx = card.right - 56f
+        val my = footerCenterY
+        val bw = 82f
+        val bh = 70f
+        val bodyRect = RectF(mx - bw * 0.5f, my - bh * 0.5f, mx + bw * 0.5f, my + bh * 0.5f)
+        val outlineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = inkDark
             style = Paint.Style.STROKE
             strokeWidth = 5.5f
@@ -1128,57 +1119,57 @@ private fun renderLyricStoryBitmap(
             strokeJoin = Paint.Join.ROUND
         }
 
-        // Uniform die-cut sticker contour on dark cards (hugs the squircle cleanly, no awkward oversized circle!)
+        // Contoured rounded-rectangle white die-cut sticker rim on dark themes
         if (pal.isDark) {
             val rimP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-            val rimRect = RectF(bodyRect.left - 13f, bodyRect.top - 15f, bodyRect.right + 13f, bodyRect.bottom + 14f)
-            c.drawRoundRect(rimRect, 34f, 34f, rimP)
+            val rimBox = RectF(bodyRect.left - 16f, bodyRect.top - 18f, bodyRect.right + 16f, bodyRect.bottom + 15f)
+            c.drawRoundRect(rimBox, 24f, 24f, rimP)
         }
 
-        // Tiny cute feet
-        val footPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark }
-        c.drawRoundRect(RectF(mx - 22f, bodyRect.bottom - 4f, mx - 8f, bodyRect.bottom + 10f), 6f, 6f, footPaint)
-        c.drawRoundRect(RectF(mx + 8f, bodyRect.bottom - 4f, mx + 22f, bodyRect.bottom + 10f), 6f, 6f, footPaint)
+        // Two tiny stubby feet at bottom
+        val footP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark }
+        c.drawRoundRect(RectF(mx - 23f, bodyRect.bottom - 3f, mx - 9f, bodyRect.bottom + 11f), 5f, 5f, footP)
+        c.drawRoundRect(RectF(mx + 9f, bodyRect.bottom - 3f, mx + 23f, bodyRect.bottom + 11f), 5f, 5f, footP)
 
-        // Snug headphone arch + fitted side earcups
-        c.drawArc(
-            RectF(bodyRect.left - 7f, bodyRect.top - 14f, bodyRect.right + 7f, bodyRect.bottom + 8f),
-            188f, 164f, false,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark; style = Paint.Style.STROKE; strokeWidth = 11f; strokeCap = Paint.Cap.ROUND }
-        )
-        c.drawArc(
-            RectF(bodyRect.left - 7f, bodyRect.top - 14f, bodyRect.right + 7f, bodyRect.bottom + 8f),
-            192f, 156f, false,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#FF4D9E"); style = Paint.Style.STROKE; strokeWidth = 4.5f; strokeCap = Paint.Cap.ROUND }
-        )
-        val leftCup = RectF(bodyRect.left - 14f, my - 14f, bodyRect.left + 2f, my + 16f)
-        val rightCup = RectF(bodyRect.right - 2f, my - 14f, bodyRect.right + 14f, my + 16f)
-        c.drawRoundRect(leftCup, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#FF4D9E") })
-        c.drawRoundRect(leftCup, 8f, 8f, strokeP)
-        c.drawRoundRect(rightCup, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#7CD4FF") })
-        c.drawRoundRect(rightCup, 8f, 8f, strokeP)
+        // Boxy headphone arch hugging the square chassis + pink & sky earcups
+        val archPath = Path().apply {
+            moveTo(bodyRect.left - 6f, my - 4f)
+            lineTo(bodyRect.left - 6f, bodyRect.top - 4f)
+            quadraticTo(bodyRect.left - 6f, bodyRect.top - 16f, mx, bodyRect.top - 16f)
+            quadraticTo(bodyRect.right + 6f, bodyRect.top - 16f, bodyRect.right + 6f, bodyRect.top - 4f)
+            lineTo(bodyRect.right + 6f, my - 4f)
+        }
+        c.drawPath(archPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark; style = Paint.Style.STROKE; strokeWidth = 10.5f; strokeCap = Paint.Cap.ROUND })
+        c.drawPath(archPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#FF4D9E"); style = Paint.Style.STROKE; strokeWidth = 4.5f; strokeCap = Paint.Cap.ROUND })
 
-        // Lime-green rounded-squircle Bounzy body + subtle screen face
-        c.drawRoundRect(bodyRect, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#CCFF00") })
-        c.drawRoundRect(bodyRect, 26f, 26f, strokeP)
+        val leftEar = RectF(bodyRect.left - 13f, my - 13f, bodyRect.left + 2f, my + 14f)
+        val rightEar = RectF(bodyRect.right - 2f, my - 13f, bodyRect.right + 13f, my + 14f)
+        c.drawRoundRect(leftEar, 7f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#FF4D9E") })
+        c.drawRoundRect(leftEar, 7f, 7f, outlineP)
+        c.drawRoundRect(rightEar, 7f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#7CD4FF") })
+        c.drawRoundRect(rightEar, 7f, 7f, outlineP)
 
-        val faceRect = RectF(bodyRect.left + 10f, bodyRect.top + 10f, bodyRect.right - 10f, bodyRect.bottom - 10f)
-        c.drawRoundRect(faceRect, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#16181F") })
+        // Boxy rounded-square chassis (sharp 18px corner radius, NOT a circle!)
+        c.drawRoundRect(bodyRect, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#181A22") })
+        c.drawRoundRect(bodyRect, 18f, 18f, outlineP)
 
-        // Cute glowing lime eyes + wink + smile inside screen visor
-        val visorGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#CCFF00") }
-        val visorStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#CCFF00")
+        // Bright lime inner visor screen
+        val screenRect = RectF(bodyRect.left + 9f, bodyRect.top + 9f, bodyRect.right - 9f, bodyRect.bottom - 9f)
+        c.drawRoundRect(screenRect, 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#CCFF00") })
+
+        // Cute crisp dark eyes (left eye + right wink) & happy smile inside lime visor
+        val faceInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark }
+        val faceStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = inkDark
             style = Paint.Style.STROKE
             strokeWidth = 4.5f
             strokeCap = Paint.Cap.ROUND
         }
-        c.drawCircle(mx - 14f, my - 3f, 6f, visorGlow)
-        c.drawCircle(mx - 15.5f, my - 4.5f, 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
-        val wink = Path().apply { moveTo(mx + 6f, my - 2f); quadTo(mx + 14f, my - 11f, mx + 22f, my - 2f) }
-        c.drawPath(wink, visorStroke)
-        val smile = Path().apply { moveTo(mx - 10f, my + 10f); quadTo(mx, my + 20f, mx + 10f, my + 10f) }
-        c.drawPath(smile, visorStroke)
+        c.drawRoundRect(RectF(mx - 19f, my - 11f, mx - 10f, my + 1f), 4.5f, 4.5f, faceInk)
+        val wink = Path().apply { moveTo(mx + 6f, my - 4f); quadTo(mx + 14f, my - 13f, mx + 22f, my - 4f) }
+        c.drawPath(wink, faceStroke)
+        val grin = Path().apply { moveTo(mx - 9f, my + 9f); quadTo(mx, my + 18f, mx + 9f, my + 9f) }
+        c.drawPath(grin, faceStroke)
     }
 
     return bmp

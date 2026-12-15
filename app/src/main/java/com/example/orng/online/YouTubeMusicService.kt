@@ -2247,6 +2247,12 @@ object YouTubeMusicService {
             }
         }
 
+        var bestAudioCodec = ""
+        var bestAudioBitrateKbps = 0
+        var bestAudioSampleRateHz = 48000
+        var bestAudioBitDepth = 16
+        var bestAudioChannels = 2
+        var bestAudioIsAtmos = false
         val adaptive = streaming.optJSONArray("adaptiveFormats")
         if (adaptive != null) {
             for (i in 0 until adaptive.length()) {
