@@ -1,4 +1,6 @@
 package com.example.orng.online
+import com.example.orng.ui.BounzeAnimatedCanvasPlayer
+import androidx.compose.animation.animateContentSize
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -808,9 +810,13 @@ fun BounzePerfectedArtistProfileScreen(
     val avatarUrl = remember(resolvedArtist.thumbnailUrl) {
         YouTubeCatalogService.upgradeArtworkUrl(resolvedArtist.thumbnailUrl, 1080, portraitFocus = true)
     }
-    val heroBannerUrl = remember(details?.bannerUrl, avatarUrl) {
+    val heroBannerUrl = remember(visualIdentity.heroPortraitUrl, visualIdentity.fanartBannerUrl, details?.bannerUrl, avatarUrl) {
+        val chosen = visualIdentity.heroPortraitUrl.takeIf { it.startsWith("http") }
+            ?: visualIdentity.fanartBannerUrl.takeIf { it.startsWith("http") }
+            ?: avatarUrl.takeIf { it.startsWith("http") }
+            ?: details?.bannerUrl.orEmpty()
         YouTubeCatalogService.upgradeArtworkUrl(
-            details?.bannerUrl?.takeIf { it.isNotBlank() } ?: avatarUrl,
+            chosen,
             targetSizePx = 1600,
             portraitFocus = true
         )
@@ -875,7 +881,11 @@ fun BounzePerfectedArtistProfileScreen(
             )
         }
         val related = data?.relatedArtists.orEmpty()
-        val bioText = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(data?.description.orEmpty())
+        val bioText = remember(visualIdentity.appleMusicBio, data?.description) {
+            val amBio = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(visualIdentity.appleMusicBio)
+            if (amBio.length >= 40) amBio
+            else BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(data?.description.orEmpty())
+        }
 
         val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
         val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
@@ -936,6 +946,14 @@ fun BounzePerfectedArtistProfileScreen(
                                             listOf(BounzeSky.copy(alpha = 0.45f), BounzePink.copy(alpha = 0.30f), tokens.palette.bg)
                                         )
                                     )
+                            )
+                        }
+
+                        if (visualIdentity.animatedCanvasUrl.startsWith("http")) {
+                            BounzeAnimatedCanvasPlayer(
+                                hlsUrl = visualIdentity.animatedCanvasUrl,
+                                isPlaying = true,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
 
@@ -1374,59 +1392,110 @@ fun BounzePerfectedArtistProfileScreen(
                             }
                         }
 
-                        // ABOUT CARD
+                        // APPLE MUSIC-STYLE EXPANDABLE NEO-BRUTALIST ABOUT CARD
                         if (bioText.isNotBlank()) {
                             item(key = "about_artist") {
                                 Spacer(modifier = Modifier.height(24.dp))
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 20.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(tokens.palette.surface)
-                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
-                                        .clickable { bioExpanded = !bioExpanded }
-                                        .padding(16.dp)
+                                        .padding(end = 3.dp, bottom = 3.dp)
                                 ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = "About ${resolvedArtist.name}",
-                                            color = tokens.palette.ink,
-                                            fontFamily = tokens.displayFont,
-                                            fontSize = 17.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                        Icon(
-                                            imageVector = if (bioExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                                            contentDescription = null,
-                                            tint = tokens.palette.inkMuted
-                                        )
-                                    }
-                                    Text(
-                                        text = bioText,
-                                        color = tokens.palette.inkMuted,
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 20.sp,
-                                        maxLines = if (bioExpanded) 40 else 4,
-                                        overflow = TextOverflow.Ellipsis
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(tokens.shadowColor)
                                     )
-                                    if (visualIdentity.signatureUrl.isNotBlank()) {
-                                        AsyncImage(
-                                            model = ensureUncroppedLogoUrl(visualIdentity.signatureUrl),
-                                            contentDescription = "${resolvedArtist.name} signature",
-                                            contentScale = ContentScale.Fit,
-                                            alignment = Alignment.CenterStart,
-                                            colorFilter = ColorFilter.tint(tokens.palette.ink),
-                                            modifier = Modifier
-                                                .height(40.dp)
-                                                .widthIn(max = 170.dp)
-                                                .padding(top = 4.dp)
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(tokens.palette.surface)
+                                            .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                                            .animateContentSize()
+                                            .clickable { bioExpanded = !bioExpanded }
+                                            .padding(18.dp)
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "About ${resolvedArtist.name}",
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.displayFont,
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.Black,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(if (bioExpanded) BounzeLime else tokens.palette.surface2)
+                                                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(999.dp))
+                                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (bioExpanded) "LESS" else "MORE",
+                                                    color = if (bioExpanded) BounzeInkDark else tokens.palette.ink,
+                                                    fontFamily = tokens.monoFont,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Black
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = bioText,
+                                            color = tokens.palette.ink.copy(alpha = 0.84f),
+                                            fontFamily = tokens.bodyFont,
+                                            fontSize = 14.sp,
+                                            lineHeight = 21.5.sp,
+                                            maxLines = if (bioExpanded) 60 else 4,
+                                            overflow = TextOverflow.Ellipsis
                                         )
+                                        val metaPairs = buildList {
+                                            if (visualIdentity.country.isNotBlank()) add("ORIGIN" to visualIdentity.country)
+                                            if (visualIdentity.formedYear.isNotBlank()) add("FORMED" to visualIdentity.formedYear)
+                                            if (visualIdentity.label.isNotBlank()) add("LABEL" to visualIdentity.label)
+                                        }
+                                        if (bioExpanded && metaPairs.isNotEmpty()) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                            ) {
+                                                metaPairs.take(3).forEach { (k, v) ->
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(tokens.palette.surface2)
+                                                            .border(1.4.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                                                    ) {
+                                                        Text(k, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                                        Text(v, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (visualIdentity.signatureUrl.isNotBlank()) {
+                                            AsyncImage(
+                                                model = ensureUncroppedLogoUrl(visualIdentity.signatureUrl),
+                                                contentDescription = "${resolvedArtist.name} signature",
+                                                contentScale = ContentScale.Fit,
+                                                alignment = Alignment.CenterStart,
+                                                colorFilter = ColorFilter.tint(tokens.palette.ink),
+                                                modifier = Modifier
+                                                    .height(40.dp)
+                                                    .widthIn(max = 170.dp)
+                                                    .padding(top = 4.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1807,6 +1876,13 @@ fun BounzePerfectedAlbumDetailScreen(
                                     contentDescription = null,
                                     tint = tokens.palette.inkMuted,
                                     modifier = Modifier.size(64.dp).align(Alignment.Center)
+                                )
+                            }
+                            if (richExtras.animatedCoverUrl.startsWith("http")) {
+                                BounzeAnimatedCanvasPlayer(
+                                    hlsUrl = richExtras.animatedCoverUrl,
+                                    isPlaying = true,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                         }

@@ -249,7 +249,9 @@ object BounzeRichMetadataAndArtEngine {
 
     private data class AppleMusicArtistAssets(
         val artistLogoUrl: String = "",
-        val motionCanvasUrl: String = ""
+        val motionCanvasUrl: String = "",
+        val heroPortraitUrl: String = "",
+        val artistBio: String = ""
     )
 
     private fun normalizeArtistKey(raw: String): String = raw
@@ -292,13 +294,13 @@ object BounzeRichMetadataAndArtEngine {
             .filter { it.length >= 2 }
             .toSet()
 
-        // Search official Apple Music / iTunes artist records across US + regional fallback
-        val candidateLinks = linkedMapOf<Long, Pair<String, String>>() // artistId -> (name, link)
-        val storefronts = listOf("us", "gb")
+        // Search official Apple Music / iTunes artist records across US, JP, KR, GB storefronts
+        val candidateLinks = linkedMapOf<Long, Pair<String, String>>()
+        val storefronts = listOf("us", "jp", "kr", "gb")
         for (cc in storefronts) {
             val artistSearch = httpGetJson(
                 "https://itunes.apple.com/search?term=${enc(artist)}&country=$cc&entity=musicArtist&limit=6",
-                2800
+                2600
             )
             val arr = artistSearch?.optJSONArray("results") ?: continue
             for (i in 0 until arr.length()) {
@@ -348,11 +350,16 @@ object BounzeRichMetadataAndArtEngine {
 
         var officialLogo = ""
         var motionUrl = ""
+        var heroPortrait = ""
+        var artistBio = ""
+
         if (!chosenLink.isNullOrBlank()) {
-            val html = httpGetText(chosenLink, 4500, customUa = BROWSER_UA)
+            val html = httpGetText(chosenLink, 4600, customUa = BROWSER_UA)
             if (!html.isNullOrBlank()) {
                 officialLogo = extractAppleMusicArtistLogoFromHtml(html)
                 val cleaned = html.replace("\\/", "/")
+
+                // 1. Looping Apple Music editorial artist canvas (.m3u8)
                 val m3u8Matches = Regex("""https://mvod\.itunes\.apple\.com/[^"'\\<>\s]+?\.m3u8""")
                     .findAll(cleaned)
                     .map { it.value }
@@ -361,18 +368,49 @@ object BounzeRichMetadataAndArtEngine {
                 motionUrl = m3u8Matches.firstOrNull {
                     it.contains("HLSMusic", ignoreCase = true) || it.contains("HLSVideo", ignoreCase = true)
                 } ?: m3u8Matches.firstOrNull().orEmpty()
+
+                // 2. Full-Resolution Apple Music Editorial Artist Portrait (never a cropped text banner!)
+                val ogImg = Regex("<meta\\s+property=\"og:image\"\\s+content=\"([^\"]+)\"", RegexOption.IGNORE_CASE)
+                    .find(cleaned)?.groupValues?.getOrNull(1).orEmpty()
+                if (ogImg.contains("mzstatic.com", ignoreCase = true) &&
+                    !ogImg.contains("apple-music", ignoreCase = true) &&
+                    !ogImg.contains("default", ignoreCase = true)
+                ) {
+                    heroPortrait = ogImg.replace(Regex("""/\d+x\d+[^/]*$"""), "/1600x1600cc.jpg")
+                }
+
+                // 3. Official Apple Music Artist Bio ("editorialNotes" or artist "bio")
+                val stdBio = Regex("\"editorialNotes\"\\s*:\\s*\\{[^}]{0,3500}?\"standard\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)+)\"").find(cleaned)
+                val shortBio = Regex("\"editorialNotes\"\\s*:\\s*\\{[^}]{0,3500}?\"short\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)+)\"").find(cleaned)
+                val rawBio = (stdBio ?: shortBio)?.groupValues?.getOrNull(1).orEmpty()
+                if (rawBio.isNotBlank()) {
+                    val decoded = runCatching {
+                        org.json.JSONObject("{\"v\":\"$rawBio\"}").optString("v")
+                    }.getOrDefault(rawBio)
+                    val cleanBio = sanitizeEditorialText(
+                        decoded
+                            .replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
+                            .replace(Regex("""</p>""", RegexOption.IGNORE_CASE), "\n\n")
+                            .replace("&amp;", "&")
+                            .replace("&quot;", "\"")
+                            .replace("&#39;", "'")
+                            .replace("&apos;", "'")
+                            .replace("&nbsp;", " ")
+                    )
+                    if (cleanBio.length >= 40) artistBio = cleanBio
+                }
             }
         }
 
         // Fallback to Apple Music Album Page animated motion cover (.m3u8) for the artist's verified top album
         if (motionUrl.isBlank() && topAlbumTitle.isNotBlank()) {
             val albumQuery = "$artist $topAlbumTitle".trim()
-            val albSearch = httpGetJson(
-                "https://itunes.apple.com/search?term=${enc(albumQuery)}&entity=album&limit=4",
-                2600
-            )
-            val albResults = albSearch?.optJSONArray("results")
-            if (albResults != null) {
+            for (cc in listOf("us", "jp", "kr")) {
+                val albSearch = httpGetJson(
+                    "https://itunes.apple.com/search?term=${enc(albumQuery)}&country=$cc&entity=album&limit=4",
+                    2400
+                )
+                val albResults = albSearch?.optJSONArray("results") ?: continue
                 for (i in 0 until minOf(albResults.length(), 3)) {
                     val r = albResults.optJSONObject(i) ?: continue
                     val foundArtist = r.optString("artistName")
@@ -385,12 +423,15 @@ object BounzeRichMetadataAndArtEngine {
                         }
                     }
                 }
+                if (motionUrl.isNotBlank()) break
             }
         }
 
         return AppleMusicArtistAssets(
             artistLogoUrl = officialLogo,
-            motionCanvasUrl = motionUrl
+            motionCanvasUrl = motionUrl,
+            heroPortraitUrl = heroPortrait,
+            artistBio = artistBio
         )
     }
 
@@ -798,7 +839,9 @@ object BounzeRichMetadataAndArtEngine {
         val signatureUrl: String = "",
         val clearLogoIsWikimedia: Boolean = false,
         val fanartBannerUrl: String = "",
+        val heroPortraitUrl: String = "",
         val animatedCanvasUrl: String = "",
+        val appleMusicBio: String = "",
         val formedYear: String = "",
         val label: String = "",
         val country: String = ""
@@ -1040,7 +1083,9 @@ object BounzeRichMetadataAndArtEngine {
                 signatureUrl = wikiSignature,
                 clearLogoIsWikimedia = clearLogoIsWiki,
                 fanartBannerUrl = banner,
+                heroPortraitUrl = appleAssets.heroPortraitUrl,
                 animatedCanvasUrl = motionUrl,
+                appleMusicBio = appleAssets.artistBio,
                 formedYear = formed,
                 label = label,
                 country = country
@@ -1490,26 +1535,102 @@ object BounzeRichMetadataAndArtEngine {
 
     suspend fun fetchSharpAlbumCoverUrl(artistName: String, albumTitle: String): String = withContext(Dispatchers.IO) {
         if (albumTitle.isBlank()) return@withContext ""
-        val term = enc("$artistName $albumTitle".trim())
-        val itunes = httpGetJson("https://itunes.apple.com/search?term=$term&entity=album&limit=5", 2800)
-            ?: return@withContext ""
-        val results = itunes.optJSONArray("results") ?: return@withContext ""
-        val targetAlb = albumTitle.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+        val cleanAlb = albumTitle
+            .replace(Regex("""\s*[-–—]\s*(EP|Single|Mini Album)\s*$""", RegexOption.IGNORE_CASE), "")
+            .trim()
+        val targetAlb = cleanAlb.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
         val targetArt = artistName.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
-        var fallbackArt = ""
-        for (i in 0 until results.length()) {
-            val r = results.optJSONObject(i) ?: continue
-            val col = r.optString("collectionName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
-            val art = r.optString("artistName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
-            val raw100 = r.optString("artworkUrl100").trim()
-            if (!raw100.startsWith("http")) continue
-            val hd = raw100.replace(Regex("""/\d+x\d+[^/]*$"""), "/1400x1400bb.jpg")
-            if (fallbackArt.isBlank()) fallbackArt = hd
-            val titleMatch = targetAlb.isNotBlank() && (col.contains(targetAlb) || targetAlb.contains(col))
-            val artistMatch = targetArt.isBlank() || art.contains(targetArt) || targetArt.contains(art)
-            if (titleMatch && artistMatch) return@withContext hd
+        if (targetAlb.isBlank()) return@withContext ""
+
+        for (cc in listOf("us", "jp", "kr", "gb")) {
+            val term = enc("$artistName $cleanAlb".trim())
+            val itunes = httpGetJson("https://itunes.apple.com/search?term=$term&country=$cc&entity=album&limit=8", 2400)
+                ?: continue
+            val results = itunes.optJSONArray("results") ?: continue
+            var bestUrl = ""
+            var bestScore = -1
+            for (i in 0 until results.length()) {
+                val r = results.optJSONObject(i) ?: continue
+                val rawCol = r.optString("collectionName")
+                val strippedCol = rawCol.replace(Regex("""\s*[-–—]\s*(EP|Single|Mini Album)\s*$""", RegexOption.IGNORE_CASE), "")
+                val col = strippedCol.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                val art = r.optString("artistName").lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+                val raw100 = r.optString("artworkUrl100").trim()
+                if (!raw100.startsWith("http")) continue
+
+                val artistMatch = targetArt.isBlank() || art == targetArt ||
+                    (targetArt.length >= 3 && (art.contains(targetArt) || targetArt.contains(art)))
+                if (!artistMatch) continue
+
+                val titleScore = when {
+                    col == targetAlb -> 120
+                    targetAlb.length >= 4 && (col.contains(targetAlb) || targetAlb.contains(col)) -> 70
+                    else -> 0
+                }
+                if (titleScore <= 0) continue
+
+                val hd = raw100.replace(Regex("""/\d+x\d+[^/]*$"""), "/1400x1400bb.jpg")
+                val score = titleScore + (if (art == targetArt) 40 else 15)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestUrl = hd
+                }
+            }
+            if (bestUrl.isNotBlank()) return@withContext bestUrl
         }
-        fallbackArt
+        return@withContext ""
+    }
+
+
+    private val trackMotionCanvasCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    suspend fun fetchTrackAnimatedCoverUrl(
+        artistName: String,
+        albumTitle: String,
+        trackTitle: String = ""
+    ): String = withContext(Dispatchers.IO) {
+        val cleanArtist = artistName.replace(" - Topic", "", ignoreCase = true).trim()
+        val cleanAlbum = albumTitle
+            .replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
+            .trim()
+        val queryTitle = cleanAlbum.ifBlank { trackTitle.trim() }
+        if (cleanArtist.isBlank() || queryTitle.isBlank()) return@withContext ""
+
+        val key = "${cleanArtist.lowercase(Locale.US)}|${queryTitle.lowercase(Locale.US)}"
+        trackMotionCanvasCache[key]?.let { return@withContext it }
+
+        val normArtist = normalizeArtistKey(cleanArtist)
+        val normAlb = normalizeArtistKey(queryTitle)
+        var resolved = ""
+
+        for (cc in listOf("us", "jp", "kr", "gb")) {
+            val term = enc("$cleanArtist $queryTitle")
+            val json = httpGetJson("https://itunes.apple.com/search?term=$term&country=$cc&entity=album&limit=5", 2400)
+                ?: continue
+            val results = json.optJSONArray("results") ?: continue
+            for (i in 0 until minOf(results.length(), 4)) {
+                val r = results.optJSONObject(i) ?: continue
+                val fArt = normalizeArtistKey(r.optString("artistName"))
+                val fAlb = normalizeArtistKey(
+                    r.optString("collectionName").replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
+                )
+                val link = r.optString("collectionViewUrl").trim()
+                val artOk = fArt == normArtist || (normArtist.length >= 3 && (fArt.contains(normArtist) || normArtist.contains(fArt)))
+                val albOk = fAlb == normAlb || (normAlb.length >= 3 && (fAlb.contains(normAlb) || normAlb.contains(fAlb)))
+                if (link.startsWith("http") && artOk && albOk) {
+                    val m3u8 = fetchAppleMusicMotionUrlFromPage(link)
+                    if (m3u8.isNotBlank()) {
+                        resolved = m3u8
+                        break
+                    }
+                }
+            }
+            if (resolved.isNotBlank()) break
+        }
+
+        if (trackMotionCanvasCache.size > 120) trackMotionCanvasCache.clear()
+        trackMotionCanvasCache[key] = resolved
+        return@withContext resolved
     }
 
 }

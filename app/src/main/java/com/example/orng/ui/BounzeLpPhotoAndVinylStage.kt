@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -647,11 +648,34 @@ fun BounzeLpPhotoStage(
                 .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
                 .clickable(onClick = onTapOpenLyrics)
         ) {
+            val animatedCoverUrl by produceState(
+                initialValue = "",
+                key1 = track?.id,
+                key2 = track?.artist,
+                key3 = track?.album
+            ) {
+                value = if (track != null) {
+                    runCatching {
+                        com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchTrackAnimatedCoverUrl(
+                            artistName = track.artist,
+                            albumTitle = track.album,
+                            trackTitle = track.title
+                        )
+                    }.getOrDefault("")
+                } else ""
+            }
             BounzeStageCoverArt(
                 model = coverModel,
                 fallbackColor = baseWash,
                 modifier = Modifier.fillMaxSize()
             )
+            if (animatedCoverUrl.startsWith("http")) {
+                BounzeAnimatedCanvasPlayer(
+                    hlsUrl = animatedCoverUrl,
+                    isPlaying = isPlaying,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -742,10 +766,18 @@ fun BounzeCurvedArcCoverStage(
                         drawPath(activeArc, accentRaw, style = Stroke(width = 6f, cap = StrokeCap.Round))
                     }
             ) {
-                BounzeStageCoverArt(
+                val arcMotionUrl by produceState(initialValue = "", key1 = track?.id, key2 = track?.artist, key3 = track?.album) {
+            value = if (track != null) runCatching {
+                com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchTrackAnimatedCoverUrl(track.artist, track.album, track.title)
+            }.getOrDefault("") else ""
+        }
+        BounzeStageCoverArt(
                     model = coverModel,
                     fallbackColor = baseWash,
                     modifier = Modifier.fillMaxSize()
+        if (arcMotionUrl.startsWith("http")) {
+            BounzeAnimatedCanvasPlayer(hlsUrl = arcMotionUrl, isPlaying = isPlaying, modifier = Modifier.fillMaxSize())
+        }
                 )
             }
             Text(

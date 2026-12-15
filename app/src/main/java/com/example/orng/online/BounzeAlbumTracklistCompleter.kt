@@ -80,13 +80,14 @@ object BounzeAlbumTracklistCompleter {
 
     suspend fun completeTracklistWithCdOnly(
         album: YtAlbumItem,
-        existingTracks: List<YtMusicItem>
+        existingTracks: List<YtMusicItem>,
+        isVerifiedBrowseSource: Boolean = false
     ): List<YtMusicItem> = withContext(Dispatchers.IO) {
         val artist = album.artist.replace(" - Topic", "", ignoreCase = true).trim()
         val title = album.title.trim()
         if (title.isBlank()) return@withContext existingTracks
 
-        val cacheKey = "${artist.lowercase(Locale.US)}|${title.lowercase(Locale.US)}|${existingTracks.size}"
+        val cacheKey = "v3|${artist.lowercase(Locale.US)}|${title.lowercase(Locale.US)}|${existingTracks.size}|$isVerifiedBrowseSource"
         completedCache[cacheKey]?.let { return@withContext it }
 
         val result = withTimeoutOrNull(4_500L) {
@@ -102,7 +103,8 @@ object BounzeAlbumTracklistCompleter {
                     artist = artist,
                     existing = existingTracks,
                     itunesTracks = itunesTracks,
-                    mbData = mbData
+                    mbData = mbData,
+                    isVerifiedBrowseSource = isVerifiedBrowseSource
                 )
             }
         } ?: existingTracks
@@ -117,7 +119,8 @@ object BounzeAlbumTracklistCompleter {
         artist: String,
         existing: List<YtMusicItem>,
         itunesTracks: List<CanonicalTrack>,
-        mbData: MbTracklists
+        mbData: MbTracklists,
+        isVerifiedBrowseSource: Boolean
     ): List<YtMusicItem> {
         val fallbackArt = album.thumbnailUrl
         val usedExisting = BooleanArray(existing.size)
@@ -161,7 +164,7 @@ object BounzeAlbumTracklistCompleter {
 
         // Choose canonical digital tracklist: prefer iTunes when it has more tracks or cleanly validates existing tracks
         val canonicalDigital: List<CanonicalTrack> = when {
-            itunesTracks.isNotEmpty() && (
+            itunesTracks.isNotEmpty() && (!isVerifiedBrowseSource || 
                 existing.isEmpty() ||
                     itunesTracks.size > existing.size ||
                     overlapRatio(existing.map { it.title }, itunesTracks.map { it.title }) >= 0.45f
@@ -204,13 +207,15 @@ object BounzeAlbumTracklistCompleter {
                     merged.add(item)
                 }
             }
-            // Keep any extra existing tracks not covered by canonical list (e.g. deluxe/bonus tracks)
-            for (i in existing.indices) {
-                if (usedExisting[i]) continue
-                val ex = existing[i]
-                val tk = "${normLoose(ex.title)}|${versionSignature(ex.title)}"
-                if (seenTitleKeys.add(tk)) {
-                    merged.add(ex.copy(album = album.title, isVideo = false))
+            // Only keep extra existing tracks when they came from an authentic YouTube/Deezer album page (never loose song search fallback!)
+            if (isVerifiedBrowseSource) {
+                for (i in existing.indices) {
+                    if (usedExisting[i]) continue
+                    val ex = existing[i]
+                    val tk = "${normLoose(ex.title)}|${versionSignature(ex.title)}"
+                    if (seenTitleKeys.add(tk)) {
+                        merged.add(ex.copy(album = album.title, isVideo = false))
+                    }
                 }
             }
         } else {
@@ -277,7 +282,7 @@ object BounzeAlbumTracklistCompleter {
         if (normAlb.isBlank()) return emptyList()
 
         // Try US storefront first, then KR and JP for regional K-pop/J-pop releases
-        val storefronts = listOf("US", "KR", "JP")
+        val storefronts = listOf("US", "JP", "KR", "GB")
         for (country in storefronts) {
             val term = enc("$artist $cleanAlb".trim())
             val searchBody = httpGet("https://itunes.apple.com/search?term=$term&entity=album&country=$country&limit=10", BROWSER_UA)
