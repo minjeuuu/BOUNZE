@@ -296,7 +296,7 @@ fun BounzeAppleMusicHubScreen(
         connectedServices = snap
         val localPairs = localRecentTracks.map { it.title to it.artist }
         val savedItems = cloudSaved.map { doc ->
-            YtMusicItem(doc.videoId, doc.title, doc.artist, "", doc.durationSec, doc.thumbnailUrl, false)
+            YtMusicItem(videoId = doc.videoId, title = doc.title, artist = doc.artist, album = "", durationSec = doc.durationSec, thumbnailUrl = doc.thumbnailUrl, isVideo = false)
         }
         personalAlgoFeed = runCatching {
             BounzePersonalAlgorithmAndVibeEngine.buildPersonalHubAlgorithmFeed(

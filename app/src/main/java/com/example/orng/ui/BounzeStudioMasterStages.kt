@@ -680,7 +680,7 @@ fun StudioSamplerDeckStage(
 ) {
     val tokens = LocalOrngTokens.current
     var tappedPad by remember { mutableIntStateOf(-1) }
-    val bands = telemetry.frequencyBands
+    val bands = telemetry.fftBins
 
     StudioStageChassis(
         bgBrush = Brush.verticalGradient(listOf(Color(0xFF252832), Color(0xFF161820))),
@@ -1091,7 +1091,7 @@ fun StudioPocketSynthStage(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
-    val bands = telemetry.frequencyBands
+    val bands = telemetry.fftBins
 
     StudioStageChassis(
         bgBrush = Brush.verticalGradient(listOf(Color(0xFFE7E5DD), Color(0xFFD4D0C5))),
@@ -1865,7 +1865,7 @@ fun StudioSynthwaveHorizonStage(
 ) {
     val tokens = LocalOrngTokens.current
     val accent = stageAccentColor(track, Color(0xFF7CD4FF))
-    val bands = telemetry.frequencyBands
+    val bands = telemetry.fftBins
 
     StudioStageChassis(
         bgBrush = Brush.verticalGradient(listOf(Color(0xFF0A0D1A), Color(0xFF191332), Color(0xFF0B0C14))),
