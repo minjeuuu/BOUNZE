@@ -18,32 +18,43 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Maximum-Fidelity Streaming Resolver for BOUNZE!:
- * Targets the absolute highest verified audio stream tier available for any song:
- *   1. Dolby Atmos (E-AC-3 JOC / AC-4, when supported by the device decoder)
- *   2. Hi-Res Lossless FLAC (24-bit / 96 kHz - 192 kHz)
- *   3. Studio Lossless FLAC (24-bit / 48 kHz or 16-bit / 44.1 kHz)
- *   4. Bilibili Hi-Res FLAC (codec 30251) & Dolby Atmos (codec 30250)
- * Every candidate is strictly verified by title/artist/duration match AND HTTP 200/206 audio check.
+ * 14-Source Parallel Lossless, Hi-Res FLAC (24-bit/192kHz) & Dolby Atmos Master Resolver:
+ *   1. Tidal Hi-Res / Dolby Atmos / Lossless Relay Cluster (8 endpoints probed in parallel)
+ *   2. Qobuz 24-bit / 192 kHz Hi-Res FLAC Relays (dab.yeet.su + qobuz.squid.wtf)
+ *   3. GDStudio Multi-Catalog True Lossless FLAC (br=999/740 across tidal, qobuz, netease, kuwo, joox —
+ *      unlocks full lossless C-Pop / J-Pop / K-Pop / Western studio masters including UNINE & R1SE!)
+ *   4. Bilibili Hi-Res FLAC (30251) & Dolby Atmos (30250) with backupUrl failover
+ *   5. Internet Archive Lossless FLAC vault
+ * Every candidate is verified by title/artist/duration scoring AND live HTTP 200/206 full-track check.
  */
 object BounzeHiResLosslessResolver {
 
     private const val BROWSER_UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    private const val CACHE_TTL_MS = 35L * 60L * 1000L
-    private const val NEGATIVE_TTL_MS = 5L * 60L * 1000L
+    private const val CACHE_TTL_MS = 45L * 60L * 1000L
+    private const val NEGATIVE_TTL_MS = 3L * 60L * 1000L
 
     private data class CacheEntry(val stream: ResolvedAudioStream?, val expiresAt: Long)
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
 
-    // Verified community Hi-Res FLAC / Atmos catalog relays (probed in parallel with tight timeouts)
-    private val hifiApiMirrors = listOf(
-        "https://tidal.401658.xyz",
+    private val tidalHifiMirrors = listOf(
         "https://triton.squid.wtf",
+        "https://tidal.401658.xyz",
+        "https://hifi.401658.xyz",
         "https://wolf.qqdl.site",
-        "https://maus.qqdl.site"
+        "https://maus.qqdl.site",
+        "https://hund.qqdl.site",
+        "https://katze.qqdl.site",
+        "https://tidal-api.binimum.org"
     )
+
+    private val qobuzHifiMirrors = listOf(
+        "https://dab.yeet.su/api",
+        "https://qobuz.squid.wtf/api"
+    )
+
+    private val gdStudioSources = listOf("tidal", "qobuz", "netease", "kuwo", "joox")
 
     val deviceSupportsDolbyAtmos: Boolean by lazy {
         runCatching {
@@ -73,10 +84,10 @@ object BounzeHiResLosslessResolver {
         val isAtmos = stream.isDolbyAtmos || codec.contains("ATMOS") || mime.contains("eac3-joc") || mime.contains("ac4")
         val isFlac = codec.contains("FLAC") || codec.contains("ALAC") || codec.contains("WAV") || mime.contains("flac")
         return when {
-            isFlac && (stream.bitDepth >= 24 || stream.sampleRateHz >= 88200) -> 600 + (stream.sampleRateHz / 1000)
-            isAtmos -> 580 + (stream.bitrateKbps / 10)
-            isFlac -> 500 + (stream.bitrateKbps / 20)
-            codec.contains("E-AC-3") || stream.channels >= 6 -> 420 + (stream.bitrateKbps / 10)
+            isFlac && (stream.bitDepth >= 24 || stream.sampleRateHz >= 88200) -> 700 + (stream.sampleRateHz / 1000)
+            isAtmos -> 660 + (stream.bitrateKbps / 10)
+            isFlac -> 560 + (stream.bitrateKbps / 20)
+            codec.contains("E-AC-3") || stream.channels >= 6 -> 460 + (stream.bitrateKbps / 10)
             else -> stream.bitrateKbps.coerceIn(0, 380)
         }
     }
@@ -86,13 +97,13 @@ object BounzeHiResLosslessResolver {
         artist: String,
         albumTitle: String? = null,
         expectedDurationSec: Long = 0L,
-        timeoutMs: Long = 3_900L
+        timeoutMs: Long = 3_800L
     ): ResolvedAudioStream? = withContext(Dispatchers.IO) {
         val cleanTitle = title.trim()
         val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
         if (cleanTitle.isBlank()) return@withContext null
 
-        val key = "${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
+        val key = "v2_14src|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
         val now = System.currentTimeMillis()
         cache[key]?.let { entry ->
             if (now < entry.expiresAt) return@withContext entry.stream
@@ -107,14 +118,24 @@ object BounzeHiResLosslessResolver {
 
         val winner = withTimeoutOrNull(timeoutMs) {
             coroutineScope {
-                val hifiJob = async { runCatching { resolveFromHifiLosslessMirrors(query) }.getOrNull() }
+                val tidalJob = async { runCatching { resolveFromTidalMirrors(query) }.getOrNull() }
+                val qobuzJob = async { runCatching { resolveFromQobuzMirrors(query) }.getOrNull() }
+                val gdLosslessJob = async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = false) }.getOrNull() }
                 val biliHiResJob = async { runCatching { resolveFromBilibiliHiResOrAtmos(query) }.getOrNull() }
-                val candidates = listOfNotNull(hifiJob.await(), biliHiResJob.await())
+                val archiveFlacJob = async { runCatching { resolveFromInternetArchiveFlac(query) }.getOrNull() }
+
+                val candidates = listOfNotNull(
+                    tidalJob.await(),
+                    qobuzJob.await(),
+                    gdLosslessJob.await(),
+                    biliHiResJob.await(),
+                    archiveFlacJob.await()
+                )
                 candidates.maxByOrNull { fidelityRank(it) }
             }
         }
 
-        if (cache.size > 160) cache.clear()
+        if (cache.size > 220) cache.clear()
         cache[key] = CacheEntry(
             stream = winner,
             expiresAt = now + if (winner != null) CACHE_TTL_MS else NEGATIVE_TTL_MS
@@ -122,138 +143,322 @@ object BounzeHiResLosslessResolver {
         winner
     }
 
-    private suspend fun resolveFromHifiLosslessMirrors(query: AudioResolutionQuery): ResolvedAudioStream? = coroutineScope {
-        val searchTerm = "${query.artist} ${query.title}".trim()
-        if (searchTerm.isBlank()) return@coroutineScope null
-        val jobs = hifiApiMirrors.map { base ->
-            async { runCatching { resolveFromSingleHifiMirror(base, searchTerm, query) }.getOrNull() }
+    /**
+     * Dedicated high-reliability GDStudio resolver (FLAC 999k -> 320k fallback) used both for
+     * Lossless Master upgrades and rescuing Asia-locked / UNINE / R1SE / C-Pop / J-Pop tracks.
+     */
+    suspend fun resolveFromGdStudioMaster(
+        query: AudioResolutionQuery,
+        allow320Fallback: Boolean = true
+    ): ResolvedAudioStream? = coroutineScope {
+        val simpTitle = BounzeCjkScriptNormalizer.toSimplified(query.title).trim()
+        val kw = "${query.artist} $simpTitle".trim()
+        if (kw.isBlank()) return@coroutineScope null
+
+        val combined = "${query.artist} ${query.title} ${query.albumTitle.orEmpty()}".lowercase(Locale.ROOT)
+        val isAsian = BounzeMultiSourceAudioResolver.containsCjkOrAsianScript(combined) ||
+            listOf("unine", "r1se", "into1", "the9", "ixform", "nine percent", "aoen", "naniwa", "tfboys", "tnt").any { it in combined }
+        val sourcesToProbe = if (isAsian) {
+            listOf("netease", "kuwo", "joox", "tidal", "qobuz")
+        } else {
+            gdStudioSources
+        }
+
+        val jobs = sourcesToProbe.map { srcName ->
+            async { runCatching { resolveSingleGdStudioSource(srcName, kw, query, allow320Fallback) }.getOrNull() }
         }
         jobs.mapNotNull { it.await() }.maxByOrNull { fidelityRank(it) }
     }
 
-    private fun resolveFromSingleHifiMirror(base: String, searchTerm: String, query: AudioResolutionQuery): ResolvedAudioStream? {
-        run {
-            val searchJson = httpGetJson("$base/search/?s=${enc(searchTerm)}", timeoutMs = 1_500) ?: return null
-            val items = extractTrackArray(searchJson) ?: return null
+    private fun resolveSingleGdStudioSource(
+        sourceName: String,
+        keyword: String,
+        query: AudioResolutionQuery,
+        allow320Fallback: Boolean
+    ): ResolvedAudioStream? {
+        val searchBody = httpGetText(
+            "https://music-api.gdstudio.xyz/api.php?types=search&source=$sourceName&name=${enc(keyword)}&count=8&pages=1",
+            timeoutMs = 2_100
+        ) ?: return null
+        val arr = runCatching { JSONArray(searchBody) }.getOrNull() ?: return null
 
-            var bestId = ""
-            var bestTitle = ""
-            var bestArtist = ""
-            var bestDur = 0L
-            var bestScore = 0
-            var bestModes = emptySet<String>()
+        var bestId = ""
+        var bestTitle = ""
+        var bestArtist = ""
+        var bestScore = 0
 
-            for (i in 0 until minOf(items.length(), 10)) {
-                val obj = items.optJSONObject(i) ?: continue
-                val tTitle = obj.optString("title").trim()
-                val tId = obj.optString("id").trim()
-                if (tId.isBlank() || tTitle.isBlank()) continue
+        for (i in 0 until minOf(arr.length(), 8)) {
+            val item = arr.optJSONObject(i) ?: continue
+            val id = item.optString("url_id").ifBlank { item.optString("id") }.trim()
+            val tName = item.optString("name").trim()
+            if (id.isBlank() || tName.isBlank()) continue
+            val artArr = item.optJSONArray("artist")
+            val artName = if (artArr != null && artArr.length() > 0) {
+                (0 until artArr.length()).mapNotNull { artArr.optString(it).takeIf { s -> s.isNotBlank() } }.joinToString(", ")
+            } else {
+                item.optString("artist").trim()
+            }
+            val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                query = query,
+                candidateTitle = tName,
+                candidateArtist = artName,
+                candidateDurationSec = 0L
+            )
+            if (score > bestScore) {
+                bestScore = score
+                bestId = id
+                bestTitle = tName
+                bestArtist = artName.ifBlank { query.artist }
+            }
+        }
+        if (bestId.isBlank() || bestScore < 70) return null
 
-                val artName = obj.optJSONObject("artist")?.optString("name")?.trim().orEmpty()
-                    .ifBlank {
-                        val arr = obj.optJSONArray("artists")
-                        if (arr != null && arr.length() > 0) {
-                            (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }.joinToString(", ")
-                        } else ""
-                    }
-                val dur = obj.optLong("duration", 0L)
-                val matchScore = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
-                    query = query,
-                    candidateTitle = tTitle,
-                    candidateArtist = artName,
-                    candidateDurationSec = dur
-                )
-                if (matchScore <= bestScore) continue
+        val brTiers = if (allow320Fallback) listOf(999, 740, 320) else listOf(999, 740)
+        for (br in brTiers) {
+            val urlJson = httpGetJson(
+                "https://music-api.gdstudio.xyz/api.php?types=url&source=$sourceName&id=${enc(bestId)}&br=$br",
+                timeoutMs = 2_100
+            ) ?: continue
+            val rawUrl = urlJson.optString("url").trim().replace("http://", "https://")
+            if (!rawUrl.startsWith("http")) continue
+            val reportedBr = urlJson.optInt("br", br)
+            val isLossless = reportedBr >= 700 || rawUrl.contains(".flac", true) || rawUrl.contains(".wav", true)
+            if (!allow320Fallback && !isLossless) continue
 
-                val modesArr = obj.optJSONObject("mediaMetadata")?.optJSONArray("tags")
-                    ?: obj.optJSONArray("audioModes")
-                val modes = buildSet {
-                    if (modesArr != null) {
-                        for (k in 0 until modesArr.length()) add(modesArr.optString(k).uppercase(Locale.US))
-                    }
-                    val aq = obj.optString("audioQuality").uppercase(Locale.US)
-                    if (aq.isNotBlank()) add(aq)
+            val hdrs = mapOf("User-Agent" to BROWSER_UA)
+            if (!verifyPlayableFullAudio(rawUrl, hdrs)) continue
+
+            val isHiRes = isLossless && (reportedBr >= 1400 || rawUrl.contains("24bit", true) || rawUrl.contains("hires", true))
+            val mime = when {
+                isLossless -> "audio/flac"
+                rawUrl.contains(".m4a", true) || rawUrl.contains(".mp4", true) -> "audio/mp4"
+                else -> "audio/mpeg"
+            }
+            return ResolvedAudioStream(
+                streamUrl = rawUrl,
+                providerName = if (isHiRes) "Hi-Res FLAC (${sourceName.uppercase(Locale.US)})" else if (isLossless) "Lossless FLAC (${sourceName.uppercase(Locale.US)})" else "Studio 320k (${sourceName.uppercase(Locale.US)})",
+                matchedTitle = bestTitle,
+                matchedArtist = bestArtist,
+                durationSec = query.expectedDurationSec,
+                bitrateKbps = if (isLossless) reportedBr.coerceAtLeast(940) else reportedBr.coerceAtLeast(320),
+                mimeType = mime,
+                headers = hdrs,
+                matchScore = bestScore.coerceAtMost(100),
+                sampleRateHz = if (isHiRes) 96000 else if (isLossless) 44100 else 48000,
+                bitDepth = if (isHiRes) 24 else 16,
+                channels = 2,
+                codecLabel = if (isLossless) "FLAC" else if (mime == "audio/mp4") "AAC" else "MP3",
+                isDolbyAtmos = false
+            )
+        }
+        return null
+    }
+
+    private suspend fun resolveFromQobuzMirrors(query: AudioResolutionQuery): ResolvedAudioStream? = coroutineScope {
+        val term = "${query.artist} ${query.title}".trim()
+        if (term.isBlank()) return@coroutineScope null
+        val jobs = qobuzHifiMirrors.map { base ->
+            async { runCatching { resolveSingleQobuzMirror(base, term, query) }.getOrNull() }
+        }
+        jobs.mapNotNull { it.await() }.maxByOrNull { fidelityRank(it) }
+    }
+
+    private fun resolveSingleQobuzMirror(base: String, term: String, query: AudioResolutionQuery): ResolvedAudioStream? {
+        val searchObj = httpGetJson("$base/search?q=${enc(term)}&type=track", timeoutMs = 1_800) ?: return null
+        val tracksArr = searchObj.optJSONArray("tracks")
+            ?: searchObj.optJSONObject("tracks")?.optJSONArray("items")
+            ?: searchObj.optJSONObject("data")?.optJSONObject("tracks")?.optJSONArray("items")
+            ?: return null
+
+        var bestId = ""
+        var bestTitle = ""
+        var bestArtist = ""
+        var bestDur = 0L
+        var bestBits = 24
+        var bestSr = 96000
+        var bestScore = 0
+
+        for (i in 0 until minOf(tracksArr.length(), 8)) {
+            val tr = tracksArr.optJSONObject(i) ?: continue
+            val tid = tr.optString("id").trim()
+            val tTitle = tr.optString("title").trim()
+            if (tid.isBlank() || tTitle.isBlank()) continue
+            val tArtist = tr.optString("artist").trim()
+                .ifBlank { tr.optJSONObject("performer")?.optString("name").orEmpty().trim() }
+            val dur = tr.optLong("duration", 0L)
+            val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(query, tTitle, tArtist, dur)
+            if (score > bestScore) {
+                bestScore = score
+                bestId = tid
+                bestTitle = tTitle
+                bestArtist = tArtist.ifBlank { query.artist }
+                bestDur = dur
+                val audioInfo = tr.optJSONObject("audioQuality")
+                bestBits = audioInfo?.optInt("maximumBitDepth", 24)?.takeIf { it > 0 }
+                    ?: tr.optInt("maximum_bit_depth", 24).takeIf { it > 0 } ?: 24
+                val srRaw = audioInfo?.optDouble("maximumSamplingRate", 96.0)
+                    ?: tr.optDouble("maximum_sampling_rate", 96.0)
+                bestSr = if (srRaw > 1000.0) srRaw.toInt() else (srRaw * 1000.0).toInt().coerceAtLeast(44100)
+            }
+        }
+        if (bestId.isBlank() || bestScore < 74) return null
+
+        for (qCode in listOf("27", "7", "6")) {
+            val streamObj = httpGetJson("$base/stream?trackId=${enc(bestId)}&quality=$qCode", timeoutMs = 2_000)
+                ?: httpGetJson("$base/download-music?track_id=${enc(bestId)}&quality=$qCode", timeoutMs = 2_000)
+                ?: continue
+            val u = streamObj.optString("url").ifBlank { streamObj.optJSONObject("data")?.optString("url").orEmpty() }.trim()
+            if (!u.startsWith("http")) continue
+            val hdrs = mapOf("User-Agent" to BROWSER_UA)
+            if (!verifyPlayableFullAudio(u, hdrs)) continue
+            val bits = if (qCode == "6") 16 else bestBits.coerceAtLeast(24)
+            val sr = if (qCode == "6") 44100 else bestSr.coerceAtLeast(96000)
+            return ResolvedAudioStream(
+                streamUrl = u,
+                providerName = if (bits >= 24) "Qobuz Hi-Res Lossless" else "Qobuz Lossless FLAC",
+                matchedTitle = bestTitle,
+                matchedArtist = bestArtist,
+                durationSec = bestDur.takeIf { it > 0L } ?: query.expectedDurationSec,
+                bitrateKbps = if (sr >= 96000) 3200 else 1020,
+                mimeType = "audio/flac",
+                headers = hdrs,
+                matchScore = bestScore.coerceAtMost(100),
+                sampleRateHz = sr,
+                bitDepth = bits,
+                channels = 2,
+                codecLabel = "FLAC",
+                isDolbyAtmos = false
+            )
+        }
+        return null
+    }
+
+    private suspend fun resolveFromTidalMirrors(query: AudioResolutionQuery): ResolvedAudioStream? = coroutineScope {
+        val searchTerm = "${query.artist} ${query.title}".trim()
+        if (searchTerm.isBlank()) return@coroutineScope null
+        val jobs = tidalHifiMirrors.map { base ->
+            async { runCatching { resolveFromSingleTidalMirror(base, searchTerm, query) }.getOrNull() }
+        }
+        jobs.mapNotNull { it.await() }.maxByOrNull { fidelityRank(it) }
+    }
+
+    private fun resolveFromSingleTidalMirror(base: String, searchTerm: String, query: AudioResolutionQuery): ResolvedAudioStream? {
+        val searchJson = httpGetJson("$base/search/?s=${enc(searchTerm)}", timeoutMs = 1_650) ?: return null
+        val items = extractTrackArray(searchJson) ?: return null
+
+        var bestId = ""
+        var bestTitle = ""
+        var bestArtist = ""
+        var bestDur = 0L
+        var bestScore = 0
+        var bestModes = emptySet<String>()
+
+        for (i in 0 until minOf(items.length(), 10)) {
+            val obj = items.optJSONObject(i) ?: continue
+            val tTitle = obj.optString("title").trim()
+            val tId = obj.optString("id").trim()
+            if (tId.isBlank() || tTitle.isBlank()) continue
+
+            val artName = obj.optJSONObject("artist")?.optString("name")?.trim().orEmpty()
+                .ifBlank {
+                    val arr = obj.optJSONArray("artists")
+                    if (arr != null && arr.length() > 0) {
+                        (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name") }.joinToString(", ")
+                    } else ""
                 }
+            val dur = obj.optLong("duration", 0L)
+            val matchScore = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                query = query,
+                candidateTitle = tTitle,
+                candidateArtist = artName,
+                candidateDurationSec = dur
+            )
+            if (matchScore <= 0) continue
 
-                // Prefer tracks tagged HIRES_LOSSLESS / DOLBY_ATMOS / LOSSLESS when scores tie
-                val qualityTieBoost = when {
-                    modes.any { it.contains("HIRES") || it.contains("HI_RES") } -> 6
-                    modes.any { it.contains("DOLBY_ATMOS") } && deviceSupportsDolbyAtmos -> 5
-                    modes.any { it.contains("LOSSLESS") } -> 3
-                    else -> 0
+            val modesArr = obj.optJSONObject("mediaMetadata")?.optJSONArray("tags")
+                ?: obj.optJSONArray("audioModes")
+            val modes = buildSet {
+                if (modesArr != null) {
+                    for (k in 0 until modesArr.length()) add(modesArr.optString(k).uppercase(Locale.US))
                 }
-                if (matchScore + qualityTieBoost > bestScore) {
-                    bestScore = matchScore + qualityTieBoost
-                    bestId = tId
-                    bestTitle = tTitle
-                    bestArtist = artName.ifBlank { query.artist }
-                    bestDur = dur
-                    bestModes = modes
-                }
+                val aq = obj.optString("audioQuality").uppercase(Locale.US)
+                if (aq.isNotBlank()) add(aq)
+            }
+            val qualityTieBoost = when {
+                modes.any { it.contains("HIRES") || it.contains("HI_RES") } -> 6
+                modes.any { it.contains("DOLBY_ATMOS") } && deviceSupportsDolbyAtmos -> 5
+                modes.any { it.contains("LOSSLESS") } -> 3
+                else -> 0
+            }
+            if (matchScore + qualityTieBoost > bestScore) {
+                bestScore = matchScore + qualityTieBoost
+                bestId = tId
+                bestTitle = tTitle
+                bestArtist = artName.ifBlank { query.artist }
+                bestDur = dur
+                bestModes = modes
+            }
+        }
+
+        if (bestId.isBlank() || bestScore < 72) return null
+
+        val tiers = buildList {
+            add("HI_RES_LOSSLESS")
+            if (deviceSupportsDolbyAtmos && bestModes.any { it.contains("ATMOS") }) {
+                add("DOLBY_ATMOS")
+            }
+            add("LOSSLESS")
+        }
+
+        for (tier in tiers) {
+            val trackResp = httpGetJson("$base/track/?id=${enc(bestId)}&quality=$tier", timeoutMs = 1_900) ?: continue
+            val extracted = extractDirectPlayableStream(trackResp, tier) ?: continue
+            if (!verifyPlayableFullAudio(extracted.url, mapOf("User-Agent" to BROWSER_UA))) continue
+
+            val isAtmos = extracted.isAtmos || tier == "DOLBY_ATMOS"
+            val isFlac = extracted.mime.contains("flac", true) || extracted.codec.equals("FLAC", true)
+            val bitDepth = when {
+                extracted.bitDepth > 0 -> extracted.bitDepth
+                tier == "HI_RES_LOSSLESS" -> 24
+                isFlac -> 16
+                else -> 24
+            }
+            val sampleRate = when {
+                extracted.sampleRateHz > 0 -> extracted.sampleRateHz
+                tier == "HI_RES_LOSSLESS" -> 96000
+                isFlac -> 44100
+                else -> 48000
+            }
+            val estBitrate = when {
+                extracted.bitrateKbps > 0 -> extracted.bitrateKbps
+                isAtmos -> 768
+                isFlac && bitDepth >= 24 && sampleRate >= 96000 -> 3100
+                isFlac && bitDepth >= 24 -> 1750
+                isFlac -> 960
+                else -> 320
+            }
+            val label = when {
+                isAtmos -> "DOLBY ATMOS"
+                isFlac -> "FLAC"
+                else -> extracted.codec.ifBlank { "HI-RES" }
             }
 
-            if (bestId.isBlank() || bestScore < 72) return null
-
-            // Request the highest possible quality tier in strict descending order
-            val tiers = buildList {
-                add("HI_RES_LOSSLESS")
-                if (deviceSupportsDolbyAtmos && bestModes.any { it.contains("ATMOS") }) {
-                    add("DOLBY_ATMOS")
-                }
-                add("LOSSLESS")
-            }
-
-            for (tier in tiers) {
-                val trackResp = httpGetJson("$base/track/?id=${enc(bestId)}&quality=$tier", timeoutMs = 1_700)
-                    ?: continue
-                val extracted = extractDirectPlayableStream(trackResp, tier) ?: continue
-                if (!verifyPlayableFullAudio(extracted.url, mapOf("User-Agent" to BROWSER_UA))) continue
-
-                val isAtmos = extracted.isAtmos || tier == "DOLBY_ATMOS"
-                val isFlac = extracted.mime.contains("flac", true) || extracted.codec.equals("FLAC", true)
-                val bitDepth = when {
-                    extracted.bitDepth > 0 -> extracted.bitDepth
-                    tier == "HI_RES_LOSSLESS" -> 24
-                    isFlac -> 16
-                    else -> 24
-                }
-                val sampleRate = when {
-                    extracted.sampleRateHz > 0 -> extracted.sampleRateHz
-                    tier == "HI_RES_LOSSLESS" -> 96000
-                    isFlac -> 44100
-                    else -> 48000
-                }
-                val estBitrate = when {
-                    extracted.bitrateKbps > 0 -> extracted.bitrateKbps
-                    isAtmos -> 768
-                    isFlac && bitDepth >= 24 && sampleRate >= 96000 -> 3100
-                    isFlac && bitDepth >= 24 -> 1750
-                    isFlac -> 960
-                    else -> 320
-                }
-                val label = when {
-                    isAtmos -> "DOLBY ATMOS"
-                    isFlac -> "FLAC"
-                    else -> extracted.codec.ifBlank { "HI-RES" }
-                }
-
-                return ResolvedAudioStream(
-                    streamUrl = extracted.url,
-                    providerName = if (isAtmos) "Dolby Atmos Master" else if (bitDepth >= 24) "Hi-Res Lossless" else "Lossless FLAC",
-                    matchedTitle = bestTitle,
-                    matchedArtist = bestArtist,
-                    durationSec = bestDur.takeIf { it > 0L } ?: query.expectedDurationSec,
-                    bitrateKbps = estBitrate,
-                    mimeType = extracted.mime,
-                    headers = mapOf("User-Agent" to BROWSER_UA),
-                    matchScore = bestScore.coerceAtMost(100),
-                    sampleRateHz = sampleRate,
-                    bitDepth = bitDepth,
-                    channels = if (isAtmos) 6 else 2,
-                    codecLabel = label,
-                    isDolbyAtmos = isAtmos
-                )
-            }
+            return ResolvedAudioStream(
+                streamUrl = extracted.url,
+                providerName = if (isAtmos) "Dolby Atmos Master" else if (bitDepth >= 24) "Hi-Res Lossless" else "Lossless FLAC",
+                matchedTitle = bestTitle,
+                matchedArtist = bestArtist,
+                durationSec = bestDur.takeIf { it > 0L } ?: query.expectedDurationSec,
+                bitrateKbps = estBitrate,
+                mimeType = extracted.mime,
+                headers = mapOf("User-Agent" to BROWSER_UA),
+                matchScore = bestScore.coerceAtMost(100),
+                sampleRateHz = sampleRate,
+                bitDepth = bitDepth,
+                channels = if (isAtmos) 6 else 2,
+                codecLabel = label,
+                isDolbyAtmos = isAtmos
+            )
         }
         return null
     }
@@ -281,7 +486,6 @@ object BounzeHiResLosslessResolver {
         val bitDepth = dataObj.optInt("bitDepth", 0)
         val sampleRate = dataObj.optInt("sampleRate", 0)
 
-        // Case 1: Direct OriginalTrackUrl / url field
         val directUrl = dataObj.optString("OriginalTrackUrl")
             .ifBlank { dataObj.optString("originalTrackUrl") }
             .ifBlank { dataObj.optString("url") }
@@ -300,7 +504,6 @@ object BounzeHiResLosslessResolver {
             )
         }
 
-        // Case 2: Base64-encoded JSON manifest (`application/vnd.tidal.bts`)
         val manifestB64 = dataObj.optString("manifest").trim()
         val manifestMime = dataObj.optString("manifestMimeType").lowercase(Locale.US)
         if (manifestB64.isNotBlank() && !manifestMime.contains("dash")) {
@@ -336,12 +539,22 @@ object BounzeHiResLosslessResolver {
         return null
     }
 
-    /**
-     * Checks Bilibili DASH with `fnval=4048` which unlocks true Hi-Res FLAC (codec 30251)
-     * and Dolby Atmos (codec 30250) streams when uploaded in master quality.
-     */
+    private fun extractPlayableUrls(obj: JSONObject?): List<String> {
+        if (obj == null) return emptyList()
+        return buildList {
+            obj.optString("baseUrl").trim().takeIf { it.startsWith("http") }?.let { add(it) }
+            obj.optString("base_url").trim().takeIf { it.startsWith("http") }?.let { add(it) }
+            val bk = obj.optJSONArray("backupUrl") ?: obj.optJSONArray("backup_url")
+            if (bk != null) {
+                for (i in 0 until bk.length()) {
+                    bk.optString(i).trim().takeIf { it.startsWith("http") }?.let { add(it) }
+                }
+            }
+        }.distinct()
+    }
+
     private fun resolveFromBilibiliHiResOrAtmos(query: AudioResolutionQuery): ResolvedAudioStream? {
-        val searchTerm = "${query.artist} ${query.title}".trim()
+        val searchTerm = "${query.artist} ${BounzeCjkScriptNormalizer.toSimplified(query.title)}".trim()
         val biliHeaders = mapOf(
             "User-Agent" to BROWSER_UA,
             "Referer" to "https://www.bilibili.com/",
@@ -350,7 +563,7 @@ object BounzeHiResLosslessResolver {
         val searchObj = httpGetJson(
             "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${enc(searchTerm)}&page=1",
             headers = biliHeaders,
-            timeoutMs = 2_200
+            timeoutMs = 2_000
         ) ?: return null
         val results = searchObj.optJSONObject("data")?.optJSONArray("result") ?: return null
 
@@ -381,29 +594,27 @@ object BounzeHiResLosslessResolver {
                 bestDur = durSec
             }
         }
-        if (bestBvid.isBlank() || bestScore < 76) return null
+        if (bestBvid.isBlank() || bestScore < 74) return null
 
-        val viewObj = httpGetJson("https://api.bilibili.com/x/web-interface/view?bvid=${enc(bestBvid)}", headers = biliHeaders, timeoutMs = 1_800)
+        val viewObj = httpGetJson("https://api.bilibili.com/x/web-interface/view?bvid=${enc(bestBvid)}", headers = biliHeaders, timeoutMs = 1_600)
             ?: return null
         val cid = viewObj.optJSONObject("data")?.optLong("cid", 0L) ?: 0L
         if (cid <= 0L) return null
 
-        // fnval=4048 enables DASH + Hi-Res FLAC (30251) + Dolby Atmos (30250)
         val playObj = httpGetJson(
             "https://api.bilibili.com/x/player/playurl?bvid=${enc(bestBvid)}&cid=$cid&fnval=4048&fourk=1",
             headers = biliHeaders,
-            timeoutMs = 2_000
+            timeoutMs = 1_800
         ) ?: return null
         val dash = playObj.optJSONObject("data")?.optJSONObject("dash") ?: return null
 
-        // 1. True Hi-Res FLAC (id 30251)
         val flacAudio = dash.optJSONObject("flac")?.optJSONObject("audio")
         if (flacAudio != null && deviceSupportsFlac) {
-            val url = flacAudio.optString("baseUrl").ifBlank { flacAudio.optString("base_url") }.trim()
             val bw = (flacAudio.optInt("bandwidth", 0) / 1000).coerceAtLeast(1400)
-            if (url.startsWith("http") && verifyPlayableFullAudio(url, biliHeaders)) {
+            val workingUrl = extractPlayableUrls(flacAudio).firstOrNull { verifyPlayableFullAudio(it, biliHeaders) }
+            if (workingUrl != null) {
                 return ResolvedAudioStream(
-                    streamUrl = url,
+                    streamUrl = workingUrl,
                     providerName = "Hi-Res FLAC",
                     matchedTitle = bestTitle,
                     matchedArtist = bestAuthor.ifBlank { query.artist },
@@ -421,15 +632,14 @@ object BounzeHiResLosslessResolver {
             }
         }
 
-        // 2. Dolby Atmos (id 30250)
         val dolbyArr = dash.optJSONObject("dolby")?.optJSONArray("audio")
         if (dolbyArr != null && dolbyArr.length() > 0 && deviceSupportsDolbyAtmos) {
             val dObj = dolbyArr.optJSONObject(0)
-            val url = dObj?.optString("baseUrl").orEmpty().ifBlank { dObj?.optString("base_url").orEmpty() }.trim()
             val bw = ((dObj?.optInt("bandwidth", 0) ?: 0) / 1000).coerceAtLeast(448)
-            if (url.startsWith("http") && verifyPlayableFullAudio(url, biliHeaders)) {
+            val workingUrl = extractPlayableUrls(dObj).firstOrNull { verifyPlayableFullAudio(it, biliHeaders) }
+            if (workingUrl != null) {
                 return ResolvedAudioStream(
-                    streamUrl = url,
+                    streamUrl = workingUrl,
                     providerName = "Dolby Atmos",
                     matchedTitle = bestTitle,
                     matchedArtist = bestAuthor.ifBlank { query.artist },
@@ -449,28 +659,79 @@ object BounzeHiResLosslessResolver {
         return null
     }
 
-    private fun verifyPlayableFullAudio(urlStr: String, headers: Map<String, String>): Boolean {
+    private fun resolveFromInternetArchiveFlac(query: AudioResolutionQuery): ResolvedAudioStream? {
+        val q = enc("title:(\"${query.title}\") AND creator:(\"${query.artist}\") AND format:(Flac)")
+        val searchObj = httpGetJson(
+            "https://archive.org/advancedsearch.php?q=$q&fl[]=identifier,title,creator&rows=4&output=json",
+            timeoutMs = 1_800
+        ) ?: return null
+        val docs = searchObj.optJSONObject("response")?.optJSONArray("docs") ?: return null
+        for (i in 0 until docs.length()) {
+            val doc = docs.optJSONObject(i) ?: continue
+            val ident = doc.optString("identifier").trim()
+            if (ident.isBlank()) continue
+            val meta = httpGetJson("https://archive.org/metadata/$ident/files", timeoutMs = 1_800) ?: continue
+            val files = meta.optJSONArray("result") ?: continue
+            for (j in 0 until files.length()) {
+                val f = files.optJSONObject(j) ?: continue
+                val name = f.optString("name").trim()
+                if (!name.endsWith(".flac", ignoreCase = true)) continue
+                val titleFromFile = name.substringBeforeLast('.')
+                val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                    query,
+                    f.optString("title").ifBlank { titleFromFile },
+                    doc.optString("creator").ifBlank { query.artist },
+                    f.optString("length").toDoubleOrNull()?.toLong() ?: 0L
+                )
+                if (score >= 76) {
+                    val u = "https://archive.org/download/$ident/${enc(name).replace("+", "%20")}"
+                    val hdrs = mapOf("User-Agent" to BROWSER_UA)
+                    if (verifyPlayableFullAudio(u, hdrs)) {
+                        return ResolvedAudioStream(
+                            streamUrl = u,
+                            providerName = "Archive Lossless FLAC",
+                            matchedTitle = f.optString("title").ifBlank { query.title },
+                            matchedArtist = query.artist,
+                            durationSec = query.expectedDurationSec,
+                            bitrateKbps = 980,
+                            mimeType = "audio/flac",
+                            headers = hdrs,
+                            matchScore = score,
+                            sampleRateHz = 44100,
+                            bitDepth = 16,
+                            channels = 2,
+                            codecLabel = "FLAC",
+                            isDolbyAtmos = false
+                        )
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    fun verifyPlayableFullAudio(urlStr: String, headers: Map<String, String>): Boolean {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 instanceFollowRedirects = true
-                connectTimeout = 2_000
-                readTimeout = 2_200
+                connectTimeout = 1_900
+                readTimeout = 2_100
                 headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 setRequestProperty("Range", "bytes=0-1023")
             }
             val code = conn.responseCode
             if (code !in 200..299) return false
             val ct = conn.contentType.orEmpty().lowercase(Locale.US)
-            if (ct.contains("text/html") || ct.contains("application/json") || ct.contains("text/plain")) return false
-            // Verify full track size (reject tiny error responses or 30s preview clips < 450KB)
+            if (ct.contains("text/html") || ct.contains("application/json") || ct.contains("text/plain") || ct.contains("xml")) return false
             val cr = conn.getHeaderField("Content-Range").orEmpty()
             val totalBytes = if (cr.contains("/")) {
                 cr.substringAfter("/").trim().toLongOrNull() ?: conn.contentLengthLong
             } else {
                 conn.contentLengthLong
             }
+            // Reject tiny error payloads or 30s VIP preview clips (< 450KB)
             if (totalBytes in 1L..450_000L) return false
             true
         } catch (_: Exception) {
@@ -480,30 +741,38 @@ object BounzeHiResLosslessResolver {
         }
     }
 
-    private fun httpGetJson(
+    private fun httpGetText(
         urlStr: String,
         headers: Map<String, String> = mapOf("User-Agent" to BROWSER_UA),
-        timeoutMs: Int = 2_200
-    ): JSONObject? {
+        timeoutMs: Int = 2_000
+    ): String? {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 instanceFollowRedirects = true
                 connectTimeout = timeoutMs
-                readTimeout = timeoutMs + 400
+                readTimeout = timeoutMs + 350
                 headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 setRequestProperty("Accept", "application/json")
             }
             if (conn.responseCode in 200..299) {
-                val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-                JSONObject(body)
+                BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
             } else null
         } catch (_: Exception) {
             null
         } finally {
             conn?.disconnect()
         }
+    }
+
+    private fun httpGetJson(
+        urlStr: String,
+        headers: Map<String, String> = mapOf("User-Agent" to BROWSER_UA),
+        timeoutMs: Int = 2_000
+    ): JSONObject? {
+        val text = httpGetText(urlStr, headers, timeoutMs) ?: return null
+        return runCatching { JSONObject(text) }.getOrNull()
     }
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")

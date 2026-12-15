@@ -109,7 +109,7 @@ object BounzeCompleteDiscographyEngine {
         withContext(Dispatchers.IO) {
             val cleanArtist = artistName.trim()
             if (cleanArtist.isBlank()) return@withContext emptyList()
-            val cacheKey = "v3_full_singles|" + BounzeCjkScriptNormalizer.normalizeKey(cleanArtist)
+            val cacheKey = "v4_unine_r1se|" + BounzeCjkScriptNormalizer.normalizeKey(cleanArtist)
             val now = System.currentTimeMillis()
             releaseCache[cacheKey]?.let { (ts, cached) ->
                 if (now - ts < CACHE_TTL_MS && cached.isNotEmpty()) return@withContext cached
@@ -263,7 +263,7 @@ object BounzeCompleteDiscographyEngine {
                 val songCount = alb.optInt("songcount", 1).coerceAtLeast(1)
                 val year = alb.optString("publishtime").take(4)
                 val art = alb.optString("imgurl")
-                    .replace("{size}", "400")
+                    .replace("{size}", "800")
                     .replace("http://", "https://")
                 val releaseType = when {
                     title.contains("EP", ignoreCase = true) || songCount in 2..7 -> "EP"
@@ -440,61 +440,85 @@ object BounzeCompleteDiscographyEngine {
     }
 
     private fun fetchMultiRegionAppleDiscography(artistName: String): List<CanonicalDiscographyRelease> {
-        val countries = listOf("cn", "tw", "hk", "jp", "us")
+        val countries = listOf("cn", "hk", "tw", "jp", "kr", "us")
         val out = mutableListOf<CanonicalDiscographyRelease>()
         val seenIds = HashSet<String>()
+
+        fun addCollectionIfValid(item: JSONObject, country: String) {
+            val collId = item.optLong("collectionId", 0L)
+            if (collId <= 0L || !seenIds.add(collId.toString())) return
+            val collArtist = item.optString("artistName").trim()
+            if (!isExactArtistMatch(artistName, collArtist)) return
+            val title = item.optString("collectionName").trim()
+            if (title.isBlank()) return
+            val trackCount = item.optInt("trackCount", 1).coerceAtLeast(1)
+            val year = item.optString("releaseDate").take(4)
+            val art = item.optString("artworkUrl100")
+                .replace("100x100bb", "1000x1000bb")
+                .replace("100x100", "1000x1000")
+            val releaseType = when {
+                title.contains("- Single", ignoreCase = true) || trackCount <= 3 -> "Single"
+                title.contains("- EP", ignoreCase = true) || trackCount in 4..6 -> "EP"
+                else -> "Album"
+            }
+            out.add(
+                CanonicalDiscographyRelease(
+                    releaseId = "am_alb_${country}_$collId",
+                    title = title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "").trim(),
+                    artist = collArtist,
+                    releaseType = releaseType,
+                    releaseYear = year,
+                    artworkUrl = art,
+                    trackCount = trackCount,
+                    source = "APPLE_MULTI"
+                )
+            )
+        }
 
         for (country in countries) {
             val searchBody = httpGet(
                 "https://itunes.apple.com/search?term=${enc(artistName)}&entity=musicArtist&country=$country&limit=10"
-            ) ?: continue
-            val results = JSONObject(searchBody).optJSONArray("results") ?: continue
-            var matchedArtistId = 0L
-            for (i in 0 until results.length()) {
-                val r = results.optJSONObject(i) ?: continue
-                val name = r.optString("artistName").trim()
-                if (isExactArtistMatch(artistName, name)) {
-                    matchedArtistId = r.optLong("artistId", 0L)
-                    if (matchedArtistId > 0L) break
+            )
+            if (searchBody != null) {
+                val results = runCatching { JSONObject(searchBody).optJSONArray("results") }.getOrNull()
+                if (results != null) {
+                    val matchedIds = mutableListOf<Long>()
+                    for (i in 0 until results.length()) {
+                        val r = results.optJSONObject(i) ?: continue
+                        val name = r.optString("artistName").trim()
+                        val aid = r.optLong("artistId", 0L)
+                        if (aid > 0L && isExactArtistMatch(artistName, name)) {
+                            matchedIds.add(aid)
+                            if (matchedIds.size >= 2) break
+                        }
+                    }
+                    for (matchedArtistId in matchedIds) {
+                        val lookupBody = httpGet(
+                            "https://itunes.apple.com/lookup?id=$matchedArtistId&entity=album&country=$country&limit=200"
+                        ) ?: continue
+                        val items = runCatching { JSONObject(lookupBody).optJSONArray("results") }.getOrNull() ?: continue
+                        for (i in 0 until items.length()) {
+                            val item = items.optJSONObject(i) ?: continue
+                            if (item.optString("wrapperType") != "collection") continue
+                            addCollectionIfValid(item, country)
+                        }
+                    }
                 }
             }
-            if (matchedArtistId <= 0L) continue
 
-            val lookupBody = httpGet(
-                "https://itunes.apple.com/lookup?id=$matchedArtistId&entity=album&country=$country&limit=50"
-            ) ?: continue
-            val items = JSONObject(lookupBody).optJSONArray("results") ?: continue
-            for (i in 0 until items.length()) {
-                val item = items.optJSONObject(i) ?: continue
-                if (item.optString("wrapperType") != "collection") continue
-                val collId = item.optLong("collectionId", 0L)
-                if (collId <= 0L || !seenIds.add(collId.toString())) continue
-                val collArtist = item.optString("artistName").trim()
-                if (!isExactArtistMatch(artistName, collArtist)) continue
-                val title = item.optString("collectionName").trim()
-                if (title.isBlank()) continue
-                val trackCount = item.optInt("trackCount", 1).coerceAtLeast(1)
-                val year = item.optString("releaseDate").take(4)
-                val art = item.optString("artworkUrl100")
-                    .replace("100x100bb", "1000x1000bb")
-                    .replace("100x100", "1000x1000")
-                val releaseType = when {
-                    title.contains("- EP", ignoreCase = true) || trackCount in 2..7 -> "EP"
-                    title.contains("- Single", ignoreCase = true) || trackCount == 1 -> "Single"
-                    else -> "Album"
-                }
-                out.add(
-                    CanonicalDiscographyRelease(
-                        releaseId = "am_alb_${country}_$collId",
-                        title = title.replace(Regex("\\s*-\\s*(EP|Single)$", RegexOption.IGNORE_CASE), "").trim(),
-                        artist = collArtist,
-                        releaseType = releaseType,
-                        releaseYear = year,
-                        artworkUrl = art,
-                        trackCount = trackCount,
-                        source = "APPLE_MULTI"
-                    )
+            if (country in setOf("cn", "hk", "us")) {
+                val albSearch = httpGet(
+                    "https://itunes.apple.com/search?term=${enc(artistName)}&entity=album&attribute=artistTerm&country=$country&limit=100"
                 )
+                if (albSearch != null) {
+                    val results = runCatching { JSONObject(albSearch).optJSONArray("results") }.getOrNull()
+                    if (results != null) {
+                        for (i in 0 until results.length()) {
+                            val item = results.optJSONObject(i) ?: continue
+                            addCollectionIfValid(item, country)
+                        }
+                    }
+                }
             }
         }
         return out

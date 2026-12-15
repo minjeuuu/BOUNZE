@@ -2925,7 +2925,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 val primaryReady = !resolved?.audioStreamUrl.isNullOrBlank()
                 if (!alreadyMaster) {
-                    val waitBudgetMs = if (primaryReady) 750L else 4_500L
+                    val waitBudgetMs = if (primaryReady) 2_400L else 5_200L
                     val masterHit = withTimeoutOrNull(waitBudgetMs) {
                         YouTubeMusicService.resolveHiResOrAtmosAudio(
                             videoId = effectiveVideoId,
@@ -2940,7 +2940,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                         cacheResolvedStreams(masterHit)
                         resolved = masterHit
                     } else if (!primaryReady) {
-                        val rescueMulti = withTimeoutOrNull(5_500L) {
+                        val rescueMulti = withTimeoutOrNull(6_800L) {
                             YouTubeMusicService.resolveMultiSourceAudioByMetadata(
                                 videoId = effectiveVideoId,
                                 title = finalTitle,

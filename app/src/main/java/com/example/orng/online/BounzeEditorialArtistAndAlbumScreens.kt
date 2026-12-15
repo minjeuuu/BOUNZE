@@ -1956,19 +1956,21 @@ fun BounzePerfectedAlbumDetailScreen(
                     HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.22f), thickness = 1.dp)
                 }
 
-                // 2. NUMBERED TRACKLIST
+                // 2. NUMBERED TRACKLIST (Always displays Artist Name cleanly below each track title — NEVER repeats the Album Name!)
                 itemsIndexed(tracks, key = { idx, tr -> "alb_tr_${idx}_${tr.videoId}" }) { idx, tr ->
-                    val showFeatArtist = tr.artist.isNotBlank() &&
-                        !tr.artist.equals(resolvedAlbum.artist, ignoreCase = true)
+                    val trackArtistDisplay = tr.artist
+                        .replace(" - Topic", "", ignoreCase = true)
+                        .trim { it.isWhitespace() || it == ',' || it == '\u2022' || it == '\u00B7' || it == '|' || it == '-' }
+                        .ifBlank { resolvedAlbum.artist }
                     BounzeCompactTrackRow(
-                        track = tr,
+                        track = tr.copy(artist = trackArtistDisplay),
                         fallbackArt = albumCover,
                         indexNumber = idx + 1,
                         showArtwork = false,
-                        secondaryText = if (showFeatArtist) tr.artist else "",
+                        secondaryText = trackArtistDisplay,
                         badgeLabel = if (BounzeAlbumTracklistCompleter.isCdOnlyTrack(tr)) "CD ONLY" else null,
-                        onPlay = { onPlayTrack(tr, tracks) },
-                        onMore = { onLongPressTrack(tr) }
+                        onPlay = { onPlayTrack(tr.copy(artist = trackArtistDisplay), tracks) },
+                        onMore = { onLongPressTrack(tr.copy(artist = trackArtistDisplay)) }
                     )
                 }
 

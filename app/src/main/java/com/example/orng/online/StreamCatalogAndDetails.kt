@@ -1331,13 +1331,14 @@ object YouTubeCatalogService {
                     if (prev == null) {
                         map[k] = it
                     } else {
-                        val curHasApple = it.thumbnailUrl.contains("mzstatic.com", ignoreCase = true)
-                        val prevHasApple = prev.thumbnailUrl.contains("mzstatic.com", ignoreCase = true)
-                        val bestArt = when {
-                            curHasApple && !prevHasApple -> it.thumbnailUrl
-                            prev.thumbnailUrl.isBlank() && it.thumbnailUrl.startsWith("http") -> it.thumbnailUrl
-                            else -> prev.thumbnailUrl
+                        fun artTrust(u: String): Int = when {
+                            u.contains("mzstatic.com", ignoreCase = true) -> 100
+                            u.contains("music.126.net", ignoreCase = true) -> 85
+                            u.contains("lh3.googleusercontent.com", ignoreCase = true) -> 80
+                            u.startsWith("http") && !u.contains("coverartarchive.org", ignoreCase = true) -> 60
+                            else -> 0
                         }
+                        val bestArt = if (artTrust(it.thumbnailUrl) > artTrust(prev.thumbnailUrl)) it.thumbnailUrl else prev.thumbnailUrl
                         map[k] = prev.copy(
                             thumbnailUrl = bestArt,
                             year = prev.year.ifBlank { it.year },
@@ -1504,7 +1505,10 @@ object YouTubeCatalogService {
                 return tr.copy(artist = fixedArt, album = fixedAlb)
             }
             val mergedTopTracks = (baseDetails?.topTracks.orEmpty() + expandedSongs)
-                .filter { track -> track.videoId.isNotBlank() && (expandedSongs.isNotEmpty() || matchesArtistStrictly(track)) }
+                .filter { track ->
+                    track.videoId.isNotBlank() &&
+                        (track.artist.isBlank() || matchesArtistStrictly(track))
+                }
                 .distinctBy { it.videoId }
                 .map { sanitizeArtistSong(it) }
                 .take(50)
@@ -1513,9 +1517,11 @@ object YouTubeCatalogService {
             val mergedAllSongs = (baseDetails?.topTracks.orEmpty() + expandedSongs + albumHarvestedSongs)
                 .distinctBy { it.videoId }
                 .filter { track ->
-                    val belongsToArtist = track.videoId in primaryIds ||
-                        track.videoId in baseDetails?.topTracks.orEmpty().map { it.videoId } ||
+                    val belongsToArtist = if (track.artist.isNotBlank()) {
                         isExactArtistNameMatch(track.artist)
+                    } else {
+                        track.videoId in primaryIds || track.videoId in baseDetails?.topTracks.orEmpty().map { it.videoId }
+                    }
                     if (!belongsToArtist) return@filter false
                     val tk = "${normalizeText(track.title)}|${track.durationSec / 10L}"
                     seenTitleKeys.add(tk) || track.videoId in primaryIds

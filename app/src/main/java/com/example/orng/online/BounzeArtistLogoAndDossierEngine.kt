@@ -82,7 +82,7 @@ object BounzeArtistLogoAndDossierEngine {
         fanartApiKey: String? = null
     ): ArtistBrandingAssets = withContext(Dispatchers.IO) {
         val cleanName = artistName.trim()
-        val key = "v2_strict|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
+        val key = "v3_music_verified|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
         val now = System.currentTimeMillis()
         brandingCache[key]?.let { box ->
             if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
@@ -190,6 +190,26 @@ object BounzeArtistLogoAndDossierEngine {
             }
         }
 
+        if (logoUrl == null && !resolvedQid.isNullOrBlank()) {
+            val commonsCandidates = listOf(
+                "${cleanName}_logo.svg",
+                "${cleanName}_Logo.svg",
+                "${cleanName}_logo.png",
+                "${cleanName}_wordmark.svg"
+            )
+            for (candFile in commonsCandidates) {
+                val resolved = resolveWikimediaCommonsFileUrl(candFile)
+                val badEntityLogo = resolved?.lowercase()?.let { u ->
+                    u.contains("neuchatel") || u.contains("neuch%c3%a2tel") || u.contains("university") || u.contains("college")
+                } == true
+                if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
+                    logoUrl = resolved
+                    logoSource = "Wikimedia"
+                    break
+                }
+            }
+        }
+
         val result = ArtistBrandingAssets(
             artistName = cleanName,
             mbid = mbid,
@@ -242,7 +262,7 @@ object BounzeArtistLogoAndDossierEngine {
     }
 
     private fun findAppleMusicArtistPageUrl(artistName: String): String? {
-        val storefronts = listOf("us", "gb", "ph", "jp", "kr")
+        val storefronts = listOf("us", "gb", "cn", "tw", "hk", "jp", "kr", "ph")
         for (sf in storefronts) {
             val body = httpGet("https://itunes.apple.com/search?term=${enc(artistName)}&country=$sf&entity=musicArtist&limit=6")
                 ?: continue
@@ -478,20 +498,66 @@ object BounzeArtistLogoAndDossierEngine {
     }
 
     private fun findWikidataQidByName(artistName: String): String? {
-        val body = httpGet("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(artistName)}&language=en&limit=3&format=json")
+        val body = httpGet("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(artistName)}&language=en&limit=10&format=json")
             ?: return null
         return runCatching {
             val results = JSONObject(body).optJSONArray("search") ?: return@runCatching null
+            val targetNorm = artistName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+            val musicTerms = listOf(
+                "singer", "band", "boy band", "girl group", "musical group", "music group",
+                "pop group", "vocal group", "musician", "rapper", "songwriter", "composer",
+                "record producer", "dj", "idol", "duo", "trio", "quartet", "recording artist",
+                "vocalist", "k-pop", "c-pop", "j-pop", "hip hop", "rock band", "musical duo"
+            )
+            val blockedTerms = listOf(
+                "university", "college", "school", "institute", "municipality", "commune",
+                "city", "village", "county", "district", "river", "mountain", "species",
+                "company", "software", "football", "basketball", "politician", "actor",
+                "actress", "film", "movie", "television", "novel", "book", "airline", "bank"
+            )
+            var fallbackMusicQid: String? = null
             for (i in 0 until results.length()) {
-                val item = results.getJSONObject(i)
+                val item = results.optJSONObject(i) ?: continue
+                val id = item.optString("id").takeIf { it.startsWith("Q") } ?: continue
+                val label = item.optString("label").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
                 val desc = item.optString("description").lowercase()
-                if (desc.contains("singer") || desc.contains("band") || desc.contains("group") ||
-                    desc.contains("musician") || desc.contains("artist")
-                ) {
-                    return@runCatching item.optString("id").takeIf { it.startsWith("Q") }
-                }
+                if (blockedTerms.any { it in desc } && musicTerms.none { it in desc }) continue
+                val isMusic = musicTerms.any { it in desc } ||
+                    (desc.contains("group") && (desc.contains("chinese") || desc.contains("korean") || desc.contains("japanese") || desc.contains("pop") || desc.contains("music")))
+                if (!isMusic) continue
+                if (label == targetNorm) return@runCatching id
+                if (fallbackMusicQid == null) fallbackMusicQid = id
             }
-            if (results.length() > 0) results.getJSONObject(0).optString("id").takeIf { it.startsWith("Q") } else null
+            fallbackMusicQid ?: findWikidataQidViaMusicBrainz(artistName)
+        }.getOrNull()
+    }
+
+    private fun findWikidataQidViaMusicBrainz(artistName: String): String? {
+        val quotedArtist = "\"" + artistName + "\""
+        val searchBody = httpGet("https://musicbrainz.org/ws/2/artist/?query=artist:${enc(quotedArtist)}&fmt=json&limit=5")
+            ?: return null
+        val artists = runCatching { JSONObject(searchBody).optJSONArray("artists") }.getOrNull() ?: return null
+        val targetNorm = artistName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        var mbid = ""
+        for (i in 0 until artists.length()) {
+            val a = artists.optJSONObject(i) ?: continue
+            val nm = a.optString("name").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+            if (nm == targetNorm) {
+                mbid = a.optString("id").trim()
+                if (mbid.isNotBlank()) break
+            }
+        }
+        if (mbid.isBlank()) return null
+        val relBody = httpGet("https://musicbrainz.org/ws/2/artist/$mbid?inc=url-rels&fmt=json") ?: return null
+        return runCatching {
+            val rels = JSONObject(relBody).optJSONArray("relations") ?: return@runCatching null
+            for (i in 0 until rels.length()) {
+                val r = rels.optJSONObject(i) ?: continue
+                val res = r.optJSONObject("url")?.optString("resource").orEmpty()
+                val m = Regex("wikidata\\.org/wiki/(Q\\d+)").find(res)
+                if (m != null) return@runCatching m.groupValues[1]
+            }
+            null
         }.getOrNull()
     }
 
@@ -507,7 +573,7 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun resolveWikimediaCommonsFileUrl(filename: String): String? {
         val title = if (filename.startsWith("File:", ignoreCase = true)) filename else "File:$filename"
-        val body = httpGet("https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&format=json")
+        val body = httpGet("https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json")
             ?: return null
         return runCatching {
             val pages = JSONObject(body).optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching null
@@ -516,8 +582,14 @@ object BounzeArtistLogoAndDossierEngine {
                 val page = pages.optJSONObject(keys.next()) ?: continue
                 val info = page.optJSONArray("imageinfo")
                 if (info != null && info.length() > 0) {
-                    val u = info.getJSONObject(0).optString("url")
-                    if (u.startsWith("http")) return@runCatching u
+                    val item = info.getJSONObject(0)
+                    val thumb = item.optString("thumburl").trim()
+                    val orig = item.optString("url").trim()
+                    if (orig.lowercase().endsWith(".svg") && thumb.startsWith("http")) {
+                        return@runCatching thumb
+                    }
+                    if (orig.startsWith("http")) return@runCatching orig
+                    if (thumb.startsWith("http")) return@runCatching thumb
                 }
             }
             null

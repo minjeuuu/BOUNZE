@@ -1,6 +1,8 @@
 package com.example.orng.online
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -358,13 +360,23 @@ object BounzeMultiSourceAudioResolver {
                 )
             }
 
-            var resolved: ResolvedAudioStream? = null
-            for ((_, fn) in resolvers) {
-                val candidate = runCatching { fn() }.getOrNull()
-                if (candidate != null && candidate.streamUrl.startsWith("http")) {
-                    resolved = candidate
-                    break
+            // Run GDStudio 999k/320k + top fallback resolvers IN PARALLEL and verify every URL returns real audio (HTTP 200/206 > 450KB)!
+            val resolved: ResolvedAudioStream? = coroutineScope {
+                val gdJob = async {
+                    runCatching { BounzeHiResLosslessResolver.resolveFromGdStudioMaster(query, allow320Fallback = true) }.getOrNull()
                 }
+                val otherJobs = resolvers.take(5).map { (_, fn) ->
+                    async {
+                        val cand = runCatching { fn() }.getOrNull()
+                        if (cand != null && cand.streamUrl.startsWith("http") &&
+                            BounzeHiResLosslessResolver.verifyPlayableFullAudio(cand.streamUrl, cand.headers.ifEmpty { mapOf("User-Agent" to BROWSER_UA) })
+                        ) {
+                            cand
+                        } else null
+                    }
+                }
+                val allHits = listOfNotNull(gdJob.await()) + otherJobs.mapNotNull { it.await() }
+                allHits.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }
             }
 
             val ttl = if (resolved != null) CACHE_TTL_MS else NEGATIVE_TTL_MS
@@ -426,13 +438,25 @@ object BounzeMultiSourceAudioResolver {
         if (audioArr != null && audioArr.length() > 0) {
             var bestUrl = ""
             var bestBw = 0
-            for (i in 0 until audioArr.length()) {
-                val a = audioArr.optJSONObject(i) ?: continue
-                val url = a.optString("baseUrl").ifBlank { a.optString("base_url") }
+            val rankedAudio = (0 until audioArr.length()).mapNotNull { audioArr.optJSONObject(it) }
+                .sortedByDescending { it.optInt("bandwidth", 0) }
+            val biliVerifyHdrs = mapOf("User-Agent" to BROWSER_UA, "Referer" to "https://www.bilibili.com/", "Origin" to "https://www.bilibili.com")
+            outer@ for (a in rankedAudio) {
                 val bw = a.optInt("bandwidth", 0)
-                if (url.startsWith("http") && bw >= bestBw) {
-                    bestBw = bw
-                    bestUrl = url
+                val urls = buildList {
+                    a.optString("baseUrl").trim().takeIf { it.startsWith("http") }?.let { add(it) }
+                    a.optString("base_url").trim().takeIf { it.startsWith("http") }?.let { add(it) }
+                    val bk = a.optJSONArray("backupUrl") ?: a.optJSONArray("backup_url")
+                    if (bk != null) {
+                        for (j in 0 until bk.length()) bk.optString(j).trim().takeIf { it.startsWith("http") }?.let { add(it) }
+                    }
+                }.distinct()
+                for (u in urls) {
+                    if (BounzeHiResLosslessResolver.verifyPlayableFullAudio(u, biliVerifyHdrs)) {
+                        bestUrl = u
+                        bestBw = bw
+                        break@outer
+                    }
                 }
             }
             if (bestUrl.isNotBlank()) {
