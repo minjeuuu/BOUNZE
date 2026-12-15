@@ -598,7 +598,7 @@ fun BounzeAppleMusicHubScreen(
                                 Spacer(modifier = Modifier.height(22.dp))
                                 BounzeLiveAlgorithmShelfSection(
                                     shelf = shelf,
-                                    onPlaySong = { tr -> onPlayAudio(tr) },
+                                    onPlaySong = { tr -> (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, shelf.songs) ?: onPlayAudio(tr)) },
                                     onOpenAlbum = { alb ->
                                         returnToArtist = null
                                         activeArtistDetail = null
@@ -615,7 +615,7 @@ fun BounzeAppleMusicHubScreen(
                                     title = "Quick Picks For You",
                                     subtitle = "BASED ON YOUR REAL LISTENING",
                                     tracks = personalAlgoFeed.quickPicksForYou,
-                                    onPlayTrack = { onPlayAudio(it) }
+                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.quickPicksForYou) ?: onPlayAudio(it)) }
                                 )
                             }
                         }
@@ -628,7 +628,7 @@ fun BounzeAppleMusicHubScreen(
                                     title = "Listen Again",
                                     subtitle = "YOUR REAL PLAY HISTORY",
                                     tracks = personalAlgoFeed.listenAgainTracks,
-                                    onPlayTrack = { onPlayAudio(it) }
+                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.listenAgainTracks) ?: onPlayAudio(it)) }
                                 )
                             }
                         } else if (localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) {
@@ -688,7 +688,7 @@ fun BounzeAppleMusicHubScreen(
                                     title = "Because You Listen to ${personalAlgoFeed.topArtistSpotlightName}",
                                     subtitle = "SIMILAR VIBE & SISTER ARTISTS",
                                     tracks = personalAlgoFeed.moreLikeTopArtist,
-                                    onPlayTrack = { onPlayAudio(it) }
+                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.moreLikeTopArtist) ?: onPlayAudio(it)) }
                                 )
                             }
                         }
@@ -701,7 +701,7 @@ fun BounzeAppleMusicHubScreen(
                                     title = "Fresh Discoveries For Your Vibe",
                                     subtitle = "NEW TRACKS MATCHING YOUR TASTE",
                                     tracks = personalAlgoFeed.discoveryForYourVibe,
-                                    onPlayTrack = { onPlayAudio(it) }
+                                    onPlayTrack = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(it, personalAlgoFeed.discoveryForYourVibe) ?: onPlayAudio(it)) }
                                 )
                             }
                         }
@@ -788,7 +788,7 @@ fun BounzeAppleMusicHubScreen(
                                     HubTrackRow(
                                         item = tr,
                                         indexNumber = idx + 1,
-                                        onPlay = { onPlayAudio(tr) },
+                                        onPlay = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, chartTracks) ?: onPlayAudio(tr)) },
                                         onVideo = { onWatchVideo(tr.copy(isVideo = true)) },
                                         onMore = { selectedTrackSheet = tr }
                                     )
@@ -1099,7 +1099,7 @@ fun BounzeAppleMusicHubScreen(
                                     HubTrackRow(
                                         item = item,
                                         indexNumber = null,
-                                        onPlay = { onPlayAudio(item) },
+                                        onPlay = { (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(item, cloudAsItems) ?: onPlayAudio(item)) },
                                         onVideo = { onWatchVideo(item.copy(isVideo = true)) },
                                         onMore = { selectedTrackSheet = item },
                                         onDelete = { onRemoveCloudSaved(item.videoId) }
@@ -1205,8 +1205,9 @@ fun BounzeAppleMusicHubScreen(
                                         .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
                                         .clickable(enabled = openedPlaylistTracks.isNotEmpty()) {
                                             val first = openedPlaylistTracks.firstOrNull() ?: return@clickable
+                                            val fullPl = openedPlaylistTracks
                                             openedPlaylist = null
-                                            onPlayAudio(first)
+                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, fullPl) ?: onPlayAudio(first))
                                         }
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = HubBounzeInkDark, modifier = Modifier.size(20.dp))
@@ -1222,9 +1223,10 @@ fun BounzeAppleMusicHubScreen(
                                         .background(HubBounzeSky)
                                         .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
                                         .clickable(enabled = openedPlaylistTracks.isNotEmpty()) {
-                                            val rand = openedPlaylistTracks.shuffled().firstOrNull() ?: return@clickable
+                                            val shuf = openedPlaylistTracks.shuffled()
+                                            val rand = shuf.firstOrNull() ?: return@clickable
                                             openedPlaylist = null
-                                            onPlayAudio(rand)
+                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(rand, shuf) ?: onPlayAudio(rand))
                                         }
                                 ) {
                                     Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
@@ -1247,8 +1249,9 @@ fun BounzeAppleMusicHubScreen(
                                         item = tr,
                                         indexNumber = idx + 1,
                                         onPlay = {
+                                            val fullPl = openedPlaylistTracks
                                             openedPlaylist = null
-                                            onPlayAudio(tr)
+                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, fullPl) ?: onPlayAudio(tr))
                                         },
                                         onVideo = {
                                             openedPlaylist = null
@@ -1342,7 +1345,7 @@ fun BounzeAppleMusicHubScreen(
                 StreamArtistDetailScreen(
                     artist = art,
                     onBack = { activeArtistDetail = null },
-                    onPlayTrack = { track, _ -> onPlayAudio(track) },
+                    onPlayTrack = { track, list -> if (list.size > 1 && com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue != null) com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue!!.invoke(track, list) else onPlayAudio(track) },
                     onOpenAlbum = { alb ->
                         returnToArtist = art
                         activeArtistDetail = null
@@ -1366,7 +1369,7 @@ fun BounzeAppleMusicHubScreen(
                         }
                     },
                     onOpenNowPlaying = onOpenNowPlaying,
-                    onPlayTrack = { track, _ -> onPlayAudio(track) },
+                    onPlayTrack = { track, list -> if (list.size > 1 && com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue != null) com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue!!.invoke(track, list) else onPlayAudio(track) },
                     onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
                     onOpenArtist = { art -> openArtistPage(art) },
                     onLongPressTrack = { tr -> selectedTrackSheet = tr }

@@ -420,7 +420,7 @@ fun BounzeStreamingPlatformsDialog(
                                     .background(Color(0xFFCCFF00))
                                     .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
                                     .clickable(enabled = openedTracks.isNotEmpty()) {
-                                        openedTracks.firstOrNull()?.let { playItemWithMemory(it) }
+                                        openedTracks.firstOrNull()?.let { first -> com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, openedTracks) ?: playItemWithMemory(first) }
                                     }
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111111))
@@ -436,7 +436,7 @@ fun BounzeStreamingPlatformsDialog(
                                     .background(Color(0xFFFF9DE2))
                                     .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
                                     .clickable(enabled = openedTracks.isNotEmpty()) {
-                                        openedTracks.shuffled().firstOrNull()?.let { playItemWithMemory(it) }
+                                        val shuf = openedTracks.shuffled(); shuf.firstOrNull()?.let { first -> com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, shuf) ?: playItemWithMemory(first) }
                                     }
                             ) {
                                 Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
@@ -464,7 +464,7 @@ fun BounzeStreamingPlatformsDialog(
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { playItemWithMemory(tr) }
+                                                .clickable { com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, openedTracks) ?: playItemWithMemory(tr) }
                                                 .padding(horizontal = 16.dp, vertical = 9.dp)
                                         ) {
                                             Text(

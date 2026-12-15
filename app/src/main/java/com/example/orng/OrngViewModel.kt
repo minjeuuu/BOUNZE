@@ -408,6 +408,17 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
+        com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue = { selected, fullList ->
+            if (fullList.size > 1) {
+                val startIdx = fullList.indexOfFirst {
+                    (selected.videoId.isNotBlank() && it.videoId == selected.videoId) ||
+                        (it.title.equals(selected.title, ignoreCase = true) && it.artist.equals(selected.artist, ignoreCase = true))
+                }.coerceAtLeast(0)
+                playYouTubeMusicQueue(fullList, startIndex = startIdx, openVideo = false)
+            } else {
+                playYouTubeMusicItem(selected, openVideo = false)
+            }
+        }
         com.example.orng.online.BounzeSmartQueueBridge.onPlayVibeQueue = { selected, fullMix ->
             val ordered = buildList {
                 add(selected)
@@ -1268,6 +1279,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 streamQueue = merged,
                 streamQueueIndex = updatedIdx
             )
+            syncStreamQueueIntoPlaybackUi(activeVideoId = seedVideoId)
             // Prefetch the very next track so autoplay transition is instant
             merged.getOrNull(updatedIdx + 1)?.let { nextUp ->
                 prefetchStreamForVideoId(nextUp.videoId)
@@ -1547,17 +1559,27 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (track.id.startsWith("yt_") && track.uriString.startsWith("https://www.youtube.com/watch?v=")) {
             val vid = track.id.removePrefix("yt_")
-            playYouTubeAudio(
-                YtMusicItem(
-                    videoId = vid,
-                    title = track.title,
-                    artist = track.artist,
-                    album = track.album,
-                    durationSec = (track.durationMs / 1000L).coerceAtLeast(0L),
-                    thumbnailUrl = track.artUri.orEmpty(),
-                    isVideo = false
+            val existingStreamQueue = _nativeStreamSession.value.streamQueue
+            val matchInQueue = existingStreamQueue.indexOfFirst {
+                (vid.isNotBlank() && it.videoId == vid) ||
+                    (it.title.equals(track.title, ignoreCase = true) && it.artist.equals(track.artist, ignoreCase = true))
+            }
+            if (matchInQueue >= 0) {
+                playYouTubeMusicQueue(existingStreamQueue, startIndex = matchInQueue, openVideo = false)
+            } else {
+                playYouTubeMusicItem(
+                    YtMusicItem(
+                        videoId = vid,
+                        title = track.title,
+                        artist = track.artist,
+                        album = track.album,
+                        durationSec = (track.durationMs / 1000L).coerceAtLeast(0L),
+                        thumbnailUrl = track.artUri.orEmpty(),
+                        isVideo = false
+                    ),
+                    openVideo = false
                 )
-            )
+            }
             return
         }
 
@@ -2309,6 +2331,68 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         showToast("Tuning live stream: ${streamTrack.title}")
     }
 
+
+    private fun syncStreamQueueIntoPlaybackUi(
+        activeTrack: TrackEntity? = null,
+        activeVideoId: String = ""
+    ) {
+        val session = _nativeStreamSession.value
+        val cur = _playback.value
+        val resolvedActive = activeTrack ?: cur.currentTrack ?: return
+        val effectiveVid = activeVideoId.ifBlank { resolvedActive.id.removePrefix("yt_") }
+        val streamList = session.streamQueue
+        if (streamList.isEmpty()) {
+            _playback.value = cur.copy(
+                currentTrack = resolvedActive,
+                queue = listOf(resolvedActive),
+                queueIndex = 0
+            )
+            return
+        }
+
+        val normActiveTitle = resolvedActive.title.trim().lowercase(Locale.US)
+        val matchedIdx = streamList.indexOfFirst { q ->
+            (effectiveVid.isNotBlank() && q.videoId == effectiveVid) ||
+                (q.title.trim().lowercase(Locale.US) == normActiveTitle && normActiveTitle.isNotBlank())
+        }.let { found ->
+            if (found >= 0) found else session.streamQueueIndex.coerceIn(0, streamList.lastIndex)
+        }
+
+        val uiQueue = streamList.mapIndexed { idx, q ->
+            if (idx == matchedIdx) {
+                resolvedActive
+            } else {
+                val safeId = q.videoId.ifBlank { "q_${idx}_${(q.artist + q.title).hashCode()}" }
+                TrackEntity(
+                    id = "yt_$safeId",
+                    uriString = "https://www.youtube.com/watch?v=$safeId",
+                    title = q.title.ifBlank { "Track ${idx + 1}" },
+                    artist = q.artist.replace(" - Topic", "", ignoreCase = true).ifBlank { "YouTube Music" },
+                    album = q.album.ifBlank { resolvedActive.album },
+                    genre = resolvedActive.genre,
+                    durationMs = q.durationSec.coerceAtLeast(180L) * 1000L,
+                    codec = "STREAM",
+                    sampleRateHz = 48000,
+                    bitDepth = 16,
+                    bitrateKbps = 256,
+                    channels = 2,
+                    artUri = q.thumbnailUrl.ifBlank { resolvedActive.artUri },
+                    folderLabel = "Stream Queue"
+                )
+            }
+        }
+
+        if (session.streamQueueIndex != matchedIdx) {
+            _nativeStreamSession.value = session.copy(streamQueueIndex = matchedIdx)
+        }
+        _playback.value = _playback.value.copy(
+            currentTrack = resolvedActive,
+            queue = uiQueue,
+            queueIndex = matchedIdx.coerceIn(0, uiQueue.lastIndex),
+            durationMs = if (resolvedActive.durationMs > 0L) resolvedActive.durationMs else _playback.value.durationMs
+        )
+    }
+
     fun playYouTubeMusicQueue(
         items: List<YtMusicItem>,
         startIndex: Int = 0,
@@ -2333,6 +2417,19 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             streamQueue = items,
             streamQueueIndex = safeIdx
         )
+        val leadItem = items[safeIdx]
+        val leadPreview = TrackEntity(
+            id = "yt_${leadItem.videoId.ifBlank { "lead_$safeIdx" }}",
+            uriString = "https://www.youtube.com/watch?v=${leadItem.videoId}",
+            title = leadItem.title,
+            artist = leadItem.artist.replace(" - Topic", "", ignoreCase = true),
+            album = leadItem.album,
+            genre = "YouTube Music",
+            durationMs = leadItem.durationSec.coerceAtLeast(180L) * 1000L,
+            artUri = leadItem.thumbnailUrl,
+            folderLabel = "Stream Queue"
+        )
+        syncStreamQueueIntoPlaybackUi(activeTrack = leadPreview, activeVideoId = leadItem.videoId)
         playYouTubeMusicItem(
             item = items[safeIdx],
             openVideo = openVideo,
@@ -3066,11 +3163,10 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             if (openVideo) {
                 _playback.value = _playback.value.copy(
                     currentTrack = ytTrack,
-                    queue = listOf(ytTrack),
-                    queueIndex = 0,
                     isPlaying = false,
                     durationMs = ytTrack.durationMs
                 )
+                syncStreamQueueIntoPlaybackUi(activeTrack = ytTrack, activeVideoId = effectiveVideoId)
                 updateArtTintForTrack(ytTrack)
                 ensureOnlineLyricsForTrack(ytTrack)
                 autoEnrichTrackCreditsSilently(ytTrack)
@@ -3081,16 +3177,16 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
             if (audioUrl != null) {
                 playTrackInternal(ytTrack, listOf(ytTrack), expectedToken = myToken)
+                syncStreamQueueIntoPlaybackUi(activeTrack = ytTrack, activeVideoId = effectiveVideoId)
                 updatedQueue.getOrNull(qIdx + 1)?.let { prefetchStreamForVideoId(it.videoId) }
                 ensureNonstopStreamQueueInBackground(effectiveVideoId, finalTitle, finalArtist, finalGenre, myToken)
             } else {
                 _playback.value = _playback.value.copy(
                     currentTrack = ytTrack,
-                    queue = listOf(ytTrack),
-                    queueIndex = 0,
                     isPlaying = false,
                     durationMs = ytTrack.durationMs
                 )
+                syncStreamQueueIntoPlaybackUi(activeTrack = ytTrack, activeVideoId = effectiveVideoId)
                 updateArtTintForTrack(ytTrack)
                 ensureOnlineLyricsForTrack(ytTrack)
                 autoEnrichTrackCreditsSilently(ytTrack)

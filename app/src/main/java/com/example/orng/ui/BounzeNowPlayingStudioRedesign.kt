@@ -505,7 +505,14 @@ fun BounzeRealisticStageSurface(
         classifyStageMaterial(stageMode, activeSkinName)
     }
 
-    if (material == StagePhysicalMaterial.VINYL_PLATTER) {
+    // Our 18 redesigned BounzeStudioMasterStages + Vinyl Platter each render their own authentic tailored chassis
+    if (material == StagePhysicalMaterial.VINYL_PLATTER || stageMode.uppercase(Locale.US) in setOf(
+            "RETRO_RADIO", "REEL_TO_REEL", "BOOMBOX", "DRUM_MACHINE", "CRT_TV",
+            "HOLO_CARD", "POLAROID", "HANDHELD_DMG", "VU_CONSOLE", "CLEAR_WALKMAN",
+            "SWISS_POSTER", "BAUHAUS_GRID", "RISO_PRINT", "DUAL_DJ", "NEON_JUKEBOX",
+            "ZINE_POSTER", "DOT_MATRIX_SCOPE", "RETRO_D3"
+        )
+    ) {
         Box(modifier = modifier, content = content)
         return
     }

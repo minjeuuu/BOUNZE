@@ -68,6 +68,9 @@ object BounzeSmartQueueBridge {
     var onPlayVibeQueue: ((selected: YtMusicItem, fullMix: List<YtMusicItem>) -> Unit)? = null
 
     @Volatile
+    var onPlayTrackWithQueue: ((selected: YtMusicItem, fullList: List<YtMusicItem>) -> Unit)? = null
+
+    @Volatile
     var onEnqueueVibeTrack: ((item: YtMusicItem, playNext: Boolean) -> Unit)? = null
 
     @Volatile
