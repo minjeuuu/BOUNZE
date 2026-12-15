@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
 
 import coil.compose.AsyncImage
 import com.example.orng.data.TrackEntity
@@ -191,9 +193,9 @@ fun BounzeOversizedVinylDeckStage(
         bounzeSeedPalette("$titleText|$artistText")
     }
     val deepWash = Color(
-        red = (baseWash.red * 0.42f).coerceIn(0.06f, 0.20f),
-        green = (baseWash.green * 0.42f).coerceIn(0.06f, 0.20f),
-        blue = (baseWash.blue * 0.44f).coerceIn(0.07f, 0.23f),
+        red = (baseWash.red * 0.40f).coerceIn(0.06f, 0.19f),
+        green = (baseWash.green * 0.40f).coerceIn(0.06f, 0.19f),
+        blue = (baseWash.blue * 0.42f).coerceIn(0.07f, 0.22f),
         alpha = 1f
     )
 
@@ -214,7 +216,7 @@ fun BounzeOversizedVinylDeckStage(
     }
 
     val tonearmAngle by animateFloatAsState(
-        targetValue = if (isPlaying) 19f + (progressFraction.coerceIn(0f, 1f) * 14f) else 3f,
+        targetValue = if (isPlaying) 18f + (progressFraction.coerceIn(0f, 1f) * 14f) else 2f,
         animationSpec = spring(dampingRatio = 0.74f, stiffness = 200f),
         label = "bounze_picture_disc_tonearm"
     )
@@ -238,132 +240,137 @@ fun BounzeOversizedVinylDeckStage(
                 .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(baseWash.copy(alpha = 0.88f), deepWash, Color(0xFF0F1015))
+                        colors = listOf(baseWash.copy(alpha = 0.85f), deepWash, Color(0xFF0E0F14))
                     )
                 )
                 .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
         ) {
-            val discDiameter = maxWidth * 1.24f
+            // Mathematically locked 1:1 circular 12-inch LP (requiredSize prevents rectangular clamping!)
+            val baseSide = minOf(maxWidth, maxHeight)
+            val discDiameter = (baseSide * 1.18f).coerceAtLeast(240.dp)
+            val leftOffset = -(discDiameter * 0.27f)
 
-            // Spinning 180g Picture-Disc LP anchored upper-left
+            // Flush circular platter drop shadow (exact 1:1 circle — ZERO detached crescent gap!)
             Box(
                 modifier = Modifier
-                    .size(discDiameter)
-                    .offset(x = -(discDiameter * 0.28f), y = -(discDiameter * 0.08f))
+                    .align(Alignment.CenterStart)
+                    .offset(x = leftOffset + 5.dp, y = 7.dp)
+                    .requiredSize(discDiameter + 6.dp)
+                    .aspectRatio(1f)
+                    .clip(CircleShape)
+                    .background(Color(0xB8040508))
+            )
+
+            // Machined dark-aluminum outer platter lip hugging the record
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = leftOffset, y = 0.dp)
+                    .requiredSize(discDiameter + 5.dp)
+                    .aspectRatio(1f)
+                    .clip(CircleShape)
+                    .background(Color(0xFF232630))
+                    .border(1.4.dp, Color(0x45FFFFFF), CircleShape)
+            )
+
+            // Spinning 180g Picture-Disc LP (exact 1:1 circle, taps cycle vinyl pressing finish)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = leftOffset, y = 0.dp)
+                    .requiredSize(discDiameter)
+                    .aspectRatio(1f)
+                    .graphicsLayer { rotationZ = discAngle }
+                    .clip(CircleShape)
+                    .background(Color(0xFF0D0E12))
+                    .border(2.5.dp, Color(0xFF0A0B0E), CircleShape)
                     .clickable {
                         val all = BounzeVinylPressingMode.values()
                         pressing = all[(pressing.ordinal + 1) % all.size]
                     }
             ) {
-                // Deep turntable platter cast shadow
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset(x = 8.dp, y = 10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xD8050609))
+                BounzeStageCoverArt(
+                    model = coverModel,
+                    fallbackColor = baseWash,
+                    modifier = Modifier.fillMaxSize()
                 )
 
-                // Brushed aluminum platter rim peeking subtly behind 180g disc
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset(x = 1.5.dp, y = 2.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF282B34))
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val r = size.minDimension / 2f
+                    val c = Offset(size.width / 2f, size.height / 2f)
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationZ = discAngle }
-                        .clip(CircleShape)
-                        .background(Color(0xFF0D0E12))
-                        .border(2.5.dp, Color(0xFF0A0B0E), CircleShape)
-                ) {
-                    BounzeStageCoverArt(
-                        model = coverModel,
-                        fallbackColor = baseWash,
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val r = size.minDimension / 2f
-                        val c = Offset(size.width / 2f, size.height / 2f)
-
-                        when (pressing) {
-                            BounzeVinylPressingMode.SHIMMER -> drawCircle(Color(0x880D0D12), r, c)
-                            BounzeVinylPressingMode.METALLIC -> drawCircle(
-                                brush = Brush.sweepGradient(
-                                    listOf(Color(0x50222228), Color(0x42FFFFFF), Color(0x5016161B), Color(0x42FFFFFF), Color(0x50222228)),
-                                    center = c
-                                ),
-                                radius = r,
-                                center = c
-                            )
-                            BounzeVinylPressingMode.GLITTER -> {
-                                drawCircle(Color(0x40121218), r, c)
-                                for (i in 0 until 48) {
-                                    val a = (i * 137.5f) * (PI / 180.0)
-                                    val d = r * (0.24f + (i % 10) * 0.070f)
-                                    drawCircle(
-                                        Color.White.copy(alpha = 0.36f),
-                                        2.2f,
-                                        Offset(c.x + (d * cos(a)).toFloat(), c.y + (d * sin(a)).toFloat())
-                                    )
-                                }
-                            }
-                            BounzeVinylPressingMode.PINWHEEL -> {
-                                for (sector in 0 until 8 step 2) {
-                                    drawArc(accentRaw.copy(alpha = 0.24f), sector * 45f, 45f, true, Offset.Zero, size)
-                                }
-                            }
-                            BounzeVinylPressingMode.TRICOLOR -> {
-                                drawArc(accentRaw.copy(alpha = 0.24f), 0f, 120f, true, Offset.Zero, size)
-                                drawArc(Color.White.copy(alpha = 0.14f), 120f, 120f, true, Offset.Zero, size)
-                                drawArc(Color.Black.copy(alpha = 0.30f), 240f, 120f, true, Offset.Zero, size)
-                            }
-                            BounzeVinylPressingMode.PICTURE -> Unit
-                        }
-
-                        // 42 high-density concentric micro-grooves + track-band lead-out rings
-                        for (i in 1..42) {
-                            val frac = 0.24f + (i / 42f) * 0.73f
-                            val isBandGap = (i == 12 || i == 25 || i == 37)
-                            drawCircle(
-                                color = when {
-                                    isBandGap -> Color.Black.copy(alpha = 0.34f)
-                                    i % 3 == 0 -> Color.White.copy(alpha = 0.11f)
-                                    else -> Color.Black.copy(alpha = 0.20f)
-                                },
-                                radius = r * frac,
-                                center = c,
-                                style = Stroke(width = if (isBandGap) 2.2f else 1.0f)
-                            )
-                        }
-
-                        // Dual-lobe studio lacquer specular light catch
-                        drawCircle(
+                    when (pressing) {
+                        BounzeVinylPressingMode.SHIMMER -> drawCircle(Color(0x880D0D12), r, c)
+                        BounzeVinylPressingMode.METALLIC -> drawCircle(
                             brush = Brush.sweepGradient(
-                                0.00f to Color.Transparent,
-                                0.10f to Color.White.copy(alpha = 0.22f),
-                                0.19f to Color.Transparent,
-                                0.50f to Color.Transparent,
-                                0.60f to Color.White.copy(alpha = 0.15f),
-                                0.69f to Color.Transparent,
-                                1.00f to Color.Transparent,
+                                listOf(Color(0x50222228), Color(0x42FFFFFF), Color(0x5016161B), Color(0x42FFFFFF), Color(0x50222228)),
                                 center = c
                             ),
-                            radius = r * 0.98f,
+                            radius = r,
                             center = c
                         )
-                        // Thick 180g beveled outer vinyl edge & machined metal spindle
-                        drawCircle(Color(0xDD090A0D), r * 0.990f, c, style = Stroke(width = 9f))
-                        drawCircle(Color.White.copy(alpha = 0.16f), r * 0.976f, c, style = Stroke(width = 1.4f))
-                        drawCircle(Color(0xFF14151A), r * 0.086f, c)
-                        drawCircle(Color(0xFFB5BAC6), r * 0.036f, c)
-                        drawCircle(Color(0xFF1A1C22), r * 0.017f, c)
+                        BounzeVinylPressingMode.GLITTER -> {
+                            drawCircle(Color(0x40121218), r, c)
+                            for (i in 0 until 48) {
+                                val a = (i * 137.5f) * (PI / 180.0)
+                                val d = r * (0.24f + (i % 10) * 0.070f)
+                                drawCircle(
+                                    Color.White.copy(alpha = 0.36f),
+                                    2.2f,
+                                    Offset(c.x + (d * cos(a)).toFloat(), c.y + (d * sin(a)).toFloat())
+                                )
+                            }
+                        }
+                        BounzeVinylPressingMode.PINWHEEL -> {
+                            for (sector in 0 until 8 step 2) {
+                                drawArc(accentRaw.copy(alpha = 0.24f), sector * 45f, 45f, true, Offset.Zero, size)
+                            }
+                        }
+                        BounzeVinylPressingMode.TRICOLOR -> {
+                            drawArc(accentRaw.copy(alpha = 0.24f), 0f, 120f, true, Offset.Zero, size)
+                            drawArc(Color.White.copy(alpha = 0.14f), 120f, 120f, true, Offset.Zero, size)
+                            drawArc(Color.Black.copy(alpha = 0.30f), 240f, 120f, true, Offset.Zero, size)
+                        }
+                        BounzeVinylPressingMode.PICTURE -> Unit
                     }
+
+                    // 42 high-density concentric micro-grooves + track-band lead-out rings
+                    for (i in 1..42) {
+                        val frac = 0.23f + (i / 42f) * 0.74f
+                        val isBandGap = (i == 12 || i == 25 || i == 37)
+                        drawCircle(
+                            color = when {
+                                isBandGap -> Color.Black.copy(alpha = 0.30f)
+                                i % 3 == 0 -> Color.White.copy(alpha = 0.10f)
+                                else -> Color.Black.copy(alpha = 0.17f)
+                            },
+                            radius = r * frac,
+                            center = c,
+                            style = Stroke(width = if (isBandGap) 2.0f else 0.95f)
+                        )
+                    }
+
+                    // Dual-lobe studio lacquer specular light reflection
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            0.00f to Color.Transparent,
+                            0.10f to Color.White.copy(alpha = 0.20f),
+                            0.19f to Color.Transparent,
+                            0.50f to Color.Transparent,
+                            0.60f to Color.White.copy(alpha = 0.14f),
+                            0.69f to Color.Transparent,
+                            1.00f to Color.Transparent,
+                            center = c
+                        ),
+                        radius = r * 0.98f,
+                        center = c
+                    )
+                    // Pressed 180g outer vinyl bevel & machined center spindle
+                    drawCircle(Color(0xDC090A0D), r * 0.990f, c, style = Stroke(width = 8.5f))
+                    drawCircle(Color.White.copy(alpha = 0.16f), r * 0.976f, c, style = Stroke(width = 1.4f))
+                    drawCircle(Color(0xFF14151A), r * 0.082f, c)
+                    drawCircle(Color(0xFFB5BAC6), r * 0.034f, c)
+                    drawCircle(Color(0xFF1A1C22), r * 0.016f, c)
                 }
             }
 
@@ -373,66 +380,66 @@ fun BounzeOversizedVinylDeckStage(
                     .align(Alignment.TopEnd)
                     .fillMaxSize()
             ) {
-                val pivot = Offset(size.width * 0.875f, size.height * 0.165f)
+                val pivot = Offset(size.width * 0.87f, size.height * 0.175f)
                 val unit = (size.minDimension / 340f).coerceIn(0.8f, 1.55f)
 
                 // 1. Matte-black pill gimbal plinth base + cast drop shadow
                 drawRoundRect(
                     color = Color(0x66000000),
-                    topLeft = Offset(pivot.x - 32f * unit + 5f, pivot.y - 38f * unit + 7f),
-                    size = Size(64f * unit, 114f * unit),
-                    cornerRadius = CornerRadius(32f * unit, 32f * unit)
+                    topLeft = Offset(pivot.x - 30f * unit + 5f, pivot.y - 36f * unit + 7f),
+                    size = Size(60f * unit, 108f * unit),
+                    cornerRadius = CornerRadius(30f * unit, 30f * unit)
                 )
                 drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(Color(0xFF20222A), Color(0xFF101116))),
-                    topLeft = Offset(pivot.x - 32f * unit, pivot.y - 38f * unit),
-                    size = Size(64f * unit, 114f * unit),
-                    cornerRadius = CornerRadius(32f * unit, 32f * unit)
+                    brush = Brush.verticalGradient(listOf(Color(0xFF22252E), Color(0xFF101116))),
+                    topLeft = Offset(pivot.x - 30f * unit, pivot.y - 36f * unit),
+                    size = Size(60f * unit, 108f * unit),
+                    cornerRadius = CornerRadius(30f * unit, 30f * unit)
                 )
                 drawRoundRect(
                     color = Color(0x38FFFFFF),
-                    topLeft = Offset(pivot.x - 32f * unit, pivot.y - 38f * unit),
-                    size = Size(64f * unit, 114f * unit),
-                    cornerRadius = CornerRadius(32f * unit, 32f * unit),
-                    style = Stroke(width = 1.8f * unit)
+                    topLeft = Offset(pivot.x - 30f * unit, pivot.y - 36f * unit),
+                    size = Size(60f * unit, 108f * unit),
+                    cornerRadius = CornerRadius(30f * unit, 30f * unit),
+                    style = Stroke(width = 1.6f * unit)
                 )
 
                 // Side metallic cueing lift lever with white tip
-                val leverStart = Offset(pivot.x + 14f * unit, pivot.y + 26f * unit)
-                val leverEnd = Offset(pivot.x + 34f * unit, pivot.y + 42f * unit)
-                drawLine(Color(0xFFD5DAE4), leverStart, leverEnd, strokeWidth = 3.2f * unit, cap = StrokeCap.Round)
-                drawCircle(Color(0xFFF6F7FA), 4.2f * unit, leverEnd)
+                val leverStart = Offset(pivot.x + 14f * unit, pivot.y + 24f * unit)
+                val leverEnd = Offset(pivot.x + 33f * unit, pivot.y + 39f * unit)
+                drawLine(Color(0xFFD5DAE4), leverStart, leverEnd, strokeWidth = 3.0f * unit, cap = StrokeCap.Round)
+                drawCircle(Color(0xFFF6F7FA), 4.0f * unit, leverEnd)
 
                 // 2. Concentric machined brushed-aluminum gimbal collar & bearing housing
-                drawCircle(Color(0x55000000), 27f * unit, Offset(pivot.x + 2f, pivot.y + 3f))
+                drawCircle(Color(0x55000000), 26f * unit, Offset(pivot.x + 2f, pivot.y + 3f))
                 drawCircle(
                     brush = Brush.sweepGradient(
                         listOf(Color(0xFFE7EBF2), Color(0xFF7B818E), Color(0xFFF8F9FC), Color(0xFF5D626E), Color(0xFFE7EBF2)),
                         center = pivot
                     ),
-                    radius = 25.5f * unit,
+                    radius = 24.5f * unit,
                     center = pivot
                 )
-                drawCircle(Color(0xFF1A1C22), 20f * unit, pivot)
+                drawCircle(Color(0xFF1A1C22), 19f * unit, pivot)
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color(0xFFF3F5F8), Color(0xFFB1B6C2), Color(0xFF555A66)),
                         center = Offset(pivot.x - 4f * unit, pivot.y - 4f * unit),
-                        radius = 22f * unit
+                        radius = 20f * unit
                     ),
-                    radius = 17.5f * unit,
+                    radius = 16.5f * unit,
                     center = pivot
                 )
 
                 rotate(degrees = tonearmAngle, pivot = pivot) {
                     // 3. Machined brushed-aluminum gimbal bridge block over pivot
-                    val blockRectTop = Offset(pivot.x - 14f * unit, pivot.y - 16f * unit)
-                    val blockSize = Size(30f * unit, 32f * unit)
+                    val blockRectTop = Offset(pivot.x - 13f * unit, pivot.y - 15f * unit)
+                    val blockSize = Size(28f * unit, 30f * unit)
                     drawRoundRect(
                         color = Color(0x50000000),
                         topLeft = Offset(blockRectTop.x + 3f, blockRectTop.y + 4f),
                         size = blockSize,
-                        cornerRadius = CornerRadius(10f * unit, 10f * unit)
+                        cornerRadius = CornerRadius(9f * unit, 9f * unit)
                     )
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
@@ -440,22 +447,21 @@ fun BounzeOversizedVinylDeckStage(
                         ),
                         topLeft = blockRectTop,
                         size = blockSize,
-                        cornerRadius = CornerRadius(10f * unit, 10f * unit)
+                        cornerRadius = CornerRadius(9f * unit, 9f * unit)
                     )
                     drawRoundRect(
                         color = Color(0xFF1A1C22),
                         topLeft = blockRectTop,
                         size = blockSize,
-                        cornerRadius = CornerRadius(10f * unit, 10f * unit),
-                        style = Stroke(width = 1.6f * unit)
+                        cornerRadius = CornerRadius(9f * unit, 9f * unit),
+                        style = Stroke(width = 1.5f * unit)
                     )
-                    // Dual recessed gimbal pivot screws
-                    drawCircle(Color(0xFF2B2F39), 3.6f * unit, Offset(pivot.x + 2f * unit, pivot.y - 5.5f * unit))
-                    drawCircle(Color(0xFF8C92A0), 2.2f * unit, Offset(pivot.x + 2f * unit, pivot.y + 6.5f * unit))
+                    drawCircle(Color(0xFF2B2F39), 3.4f * unit, Offset(pivot.x + 2f * unit, pivot.y - 5f * unit))
+                    drawCircle(Color(0xFF8C92A0), 2.1f * unit, Offset(pivot.x + 2f * unit, pivot.y + 6f * unit))
 
                     // 4. Knurled cylindrical metallic counterweight behind pivot
-                    val cwTop = Offset(pivot.x - 11f * unit, pivot.y - 49f * unit)
-                    val cwSize = Size(22f * unit, 31f * unit)
+                    val cwTop = Offset(pivot.x - 10.5f * unit, pivot.y - 46f * unit)
+                    val cwSize = Size(21f * unit, 29f * unit)
                     drawRoundRect(
                         color = Color(0x55000000),
                         topLeft = Offset(cwTop.x + 3f, cwTop.y + 4f),
@@ -470,35 +476,34 @@ fun BounzeOversizedVinylDeckStage(
                         size = cwSize,
                         cornerRadius = CornerRadius(6f * unit, 6f * unit)
                     )
-                    // Counterweight tracking-force scale ring & cap
                     drawLine(
                         color = Color(0xFF252832),
                         start = Offset(cwTop.x + 1f, cwTop.y + 8f * unit),
                         end = Offset(cwTop.x + cwSize.width - 1f, cwTop.y + 8f * unit),
-                        strokeWidth = 2.4f * unit
+                        strokeWidth = 2.2f * unit
                     )
                     drawLine(
                         color = Color(0xFF252832),
-                        start = Offset(cwTop.x + 1f, cwTop.y + 23f * unit),
-                        end = Offset(cwTop.x + cwSize.width - 1f, cwTop.y + 23f * unit),
-                        strokeWidth = 2.2f * unit
+                        start = Offset(cwTop.x + 1f, cwTop.y + 22f * unit),
+                        end = Offset(cwTop.x + cwSize.width - 1f, cwTop.y + 22f * unit),
+                        strokeWidth = 2.0f * unit
                     )
 
-                    // 5. Realistic S-Curved Polished Chrome Tonearm Tube + Cast Shadow on Vinyl
-                    val armStart = Offset(pivot.x + 1f * unit, pivot.y + 14f * unit)
-                    val elbow = Offset(pivot.x - size.width * 0.032f, size.height * 0.625f)
-                    val neck = Offset(pivot.x - size.width * 0.088f, size.height * 0.705f)
-                    val tip = Offset(pivot.x - size.width * 0.145f, size.height * 0.765f)
+                    // 5. Realistic S-Curved Polished Chrome Tonearm Tube + Cast Shadow
+                    val armStart = Offset(pivot.x + 1f * unit, pivot.y + 13f * unit)
+                    val elbow = Offset(pivot.x - size.width * 0.032f, size.height * 0.61f)
+                    val neck = Offset(pivot.x - size.width * 0.084f, size.height * 0.695f)
+                    val tip = Offset(pivot.x - size.width * 0.138f, size.height * 0.755f)
 
                     val shadowPath = Path().apply {
-                        moveTo(armStart.x + 8f * unit, armStart.y + 9f * unit)
-                        lineTo(elbow.x + 8f * unit, elbow.y + 9f * unit)
-                        quadraticTo(neck.x + 8f * unit, neck.y + 9f * unit, tip.x + 8f * unit, tip.y + 9f * unit)
+                        moveTo(armStart.x + 7f * unit, armStart.y + 8f * unit)
+                        lineTo(elbow.x + 7f * unit, elbow.y + 8f * unit)
+                        quadraticTo(neck.x + 7f * unit, neck.y + 8f * unit, tip.x + 7f * unit, tip.y + 8f * unit)
                     }
                     drawPath(
                         shadowPath,
-                        Color.Black.copy(alpha = 0.42f),
-                        style = Stroke(width = 12f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        Color.Black.copy(alpha = 0.40f),
+                        style = Stroke(width = 11.5f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
 
                     val armPath = Path().apply {
@@ -506,68 +511,61 @@ fun BounzeOversizedVinylDeckStage(
                         lineTo(elbow.x, elbow.y)
                         quadraticTo(neck.x, neck.y, tip.x, tip.y)
                     }
-                    // Dark crisp edge contour
                     drawPath(
                         armPath,
                         Color(0xFF14161B),
-                        style = Stroke(width = 11.2f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 10.8f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
-                    // Brushed chrome tube body
                     drawPath(
                         armPath,
                         brush = Brush.horizontalGradient(
                             listOf(Color(0xFF9EA4B0), Color(0xFFFFFFFF), Color(0xFFC8CDD8), Color(0xFF7B818E))
                         ),
-                        style = Stroke(width = 8.4f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 8.0f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
-                    // Razor-thin specular chrome highlight ridge
                     val specPath = Path().apply {
-                        moveTo(armStart.x - 1.4f * unit, armStart.y)
-                        lineTo(elbow.x - 1.4f * unit, elbow.y)
-                        quadraticTo(neck.x - 1.4f * unit, neck.y, tip.x - 1.4f * unit, tip.y)
+                        moveTo(armStart.x - 1.3f * unit, armStart.y)
+                        lineTo(elbow.x - 1.3f * unit, elbow.y)
+                        quadraticTo(neck.x - 1.3f * unit, neck.y, tip.x - 1.3f * unit, tip.y)
                     }
                     drawPath(
                         specPath,
                         Color.White.copy(alpha = 0.85f),
-                        style = Stroke(width = 2.0f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 1.9f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
 
                     // 6. Machined silver locking collar nut at headshell junction
                     drawCircle(
-                        brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFF8C92A0)), center = neck, radius = 9f * unit),
-                        radius = 7.2f * unit,
+                        brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFF8C92A0)), center = neck, radius = 8.5f * unit),
+                        radius = 6.8f * unit,
                         center = neck
                     )
-                    drawCircle(Color(0xFF181A20), 7.2f * unit, neck, style = Stroke(width = 1.6f * unit))
+                    drawCircle(Color(0xFF181A20), 6.8f * unit, neck, style = Stroke(width = 1.5f * unit))
 
                     // 7. Angled Matte-Black Headshell + Dual Silver Screws + Curved Finger Lift + Stylus Tip
                     val head = Path().apply {
                         moveTo(neck.x - 5f * unit, neck.y - 6f * unit)
-                        lineTo(neck.x + 11f * unit, neck.y + 6f * unit)
-                        lineTo(tip.x + 3f * unit, tip.y + 20f * unit)
-                        lineTo(tip.x - 17f * unit, tip.y + 10f * unit)
+                        lineTo(neck.x + 10f * unit, neck.y + 6f * unit)
+                        lineTo(tip.x + 3f * unit, tip.y + 19f * unit)
+                        lineTo(tip.x - 16f * unit, tip.y + 9f * unit)
                         close()
                     }
                     drawPath(head, Color(0xFF121318))
-                    drawPath(head, Color(0xFF474C5A), style = Stroke(width = 1.8f * unit, join = StrokeJoin.Round))
+                    drawPath(head, Color(0xFF474C5A), style = Stroke(width = 1.7f * unit, join = StrokeJoin.Round))
 
-                    // Dual silver cartridge mounting screws
-                    drawCircle(Color(0xFFEFF2F7), 2.5f * unit, Offset(tip.x - 1f * unit, tip.y + 4f * unit))
-                    drawCircle(Color(0xFFEFF2F7), 2.5f * unit, Offset(tip.x - 9f * unit, tip.y + 0f * unit))
+                    drawCircle(Color(0xFFEFF2F7), 2.4f * unit, Offset(tip.x - 1f * unit, tip.y + 4f * unit))
+                    drawCircle(Color(0xFFEFF2F7), 2.4f * unit, Offset(tip.x - 9f * unit, tip.y + 0f * unit))
 
-                    // Curved chrome finger-lift hook
                     val hook = Path().apply {
-                        moveTo(tip.x - 13f * unit, tip.y + 10f * unit)
-                        quadraticTo(tip.x - 27f * unit, tip.y + 13f * unit, tip.x - 32f * unit, tip.y + 26f * unit)
+                        moveTo(tip.x - 12f * unit, tip.y + 9f * unit)
+                        quadraticTo(tip.x - 25f * unit, tip.y + 12f * unit, tip.x - 30f * unit, tip.y + 24f * unit)
                     }
-                    drawPath(hook, Color(0xFFE6E9F0), style = Stroke(width = 3.2f * unit, cap = StrokeCap.Round))
-
-                    // Crisp stylus needle tip touching the groove
-                    drawCircle(Color(0xFFF8FAFC), 2.8f * unit, Offset(tip.x - 6f * unit, tip.y + 17f * unit))
+                    drawPath(hook, Color(0xFFE6E9F0), style = Stroke(width = 3.0f * unit, cap = StrokeCap.Round))
+                    drawCircle(Color(0xFFF8FAFC), 2.6f * unit, Offset(tip.x - 6f * unit, tip.y + 16f * unit))
                 }
             }
 
-            // Crisp Neo-Brutalist Pressing Selector Pill (clean geometric sans-serif, zero monospace!)
+            // Crisp Neo-Brutalist Pressing Selector Pill (clean sans-serif)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)

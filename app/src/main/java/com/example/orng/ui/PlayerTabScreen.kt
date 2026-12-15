@@ -824,7 +824,7 @@ fun PlayerTabScreen(
         } else if (piecewiseAlignedBundle != null) {
             playerVocalTracker.applyPreScannedLocalOffset(0L, isSignificantLock = true)
             playerAutoVocalOffsetMs = 0L
-        } else if (!isRadioStream && !videoSessionActive && triLineBundle.parsed.isSynced && track != null) {
+        } else if (!isRadioStream && !videoSessionActive && triLineBundle.parsed.isSynced && track != null && track.isLocalFile) {
             val scan = com.example.orng.lyrics.LocalTrackVocalOffsetScanner.scanExactOffset(
                 context = context,
                 trackId = track.id,
@@ -832,9 +832,9 @@ fun PlayerTabScreen(
                 parsedLyrics = triLineBundle.parsed
             )
             val decisiveForLocal = scan != null && scan.isSignificantShift &&
-                kotlin.math.abs(scan.offsetMs) >= 450L &&
-                scan.peakScore >= 0.30f &&
-                (scan.peakScore - scan.zeroScore) >= 0.08f
+                kotlin.math.abs(scan.offsetMs) >= 650L &&
+                scan.peakScore >= 0.45f &&
+                (scan.peakScore - scan.zeroScore) >= 0.16f
             val acceptShift = scan != null && (if (isTrustedLocalLrc) decisiveForLocal else scan.isSignificantShift)
             if (acceptShift && scan != null) {
                 localPreScanDetectedOffset = true
@@ -855,7 +855,7 @@ fun PlayerTabScreen(
             return@LaunchedEffect
         }
         // Keep exact synced LRC/TTML/YRC/KRC timestamps locked cleanly without FFT drum-RMS drift!
-        val allowAutoGlobal = !isRadioStream && !videoSessionActive && offsetMs == 0L && piecewiseAlignedBundle == null && !isTrustedLocalLrc
+        val allowAutoGlobal = false
 
         var lastAnchorPosMs = when {
             isRadioStream -> latestRadioClockMs
@@ -894,7 +894,7 @@ fun PlayerTabScreen(
             }
             val speedNow = if (videoNow || isRadioStream) 1f else latestPlaybackSpeed
             // Smooth 60fps monotonic extrapolation across up to 420ms between MediaController position ticks
-            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 1_200L)
+            val elapsedSinceAnchor = (nowWallMs - lastAnchorWallMs).coerceIn(0L, 280L)
             val rawSmoothMs = if (playingNow) {
                 lastAnchorPosMs + (elapsedSinceAnchor * speedNow).toLong()
             } else {
@@ -909,9 +909,9 @@ fun PlayerTabScreen(
                     // Gently slew toward ExoPlayer's authoritative clock without backward flicker
                     val drift = rawSmoothMs - prevSmoothPosMs
                     when {
-                        drift < -180L -> rawSmoothMs.coerceAtLeast(0L)
+                        drift < -75L -> rawSmoothMs.coerceAtLeast(0L)
                         drift < 0L -> prevSmoothPosMs
-                        drift > 220L -> rawSmoothMs.coerceAtLeast(0L)
+                        drift > 180L -> rawSmoothMs.coerceAtLeast(0L)
                         else -> rawSmoothMs.coerceAtLeast(prevSmoothPosMs)
                     }
                 }
@@ -935,7 +935,7 @@ fun PlayerTabScreen(
                 autoOffsetMs = appliedAutoOff
             )
             // Forward-only line ratchet during continuous playback (never jump back to an already-finished line)
-            val curIdx = if (!explicitSeek && playingNow && lastConfirmedLineIdx >= 0 && rawCurIdx in 0 until lastConfirmedLineIdx) {
+            val curIdx = if (!explicitSeek && playingNow && rawSmoothMs >= prevSmoothPosMs - 75L && lastConfirmedLineIdx >= 0 && rawCurIdx in 0 until lastConfirmedLineIdx) {
                 lastConfirmedLineIdx
             } else {
                 rawCurIdx
@@ -6198,53 +6198,6 @@ private fun PlayerDeckModePanel(
             }
         }
         }
-        if (track != null && activeLyricLine.isNotBlank()) {
-            val lyricBg = if (tokens.palette.isDark) Color(0xFF171A24) else Color(0xFF111218)
-            val lyricBorder = if (tokens.palette.isDark) Color(0xFF33394D) else Color(0xFF111111)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .padding(end = 3.dp, bottom = 3.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 3.dp, y = 3.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tokens.shadowColor)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(lyricBg)
-                        .border(2.dp, lyricBorder, RoundedCornerShape(12.dp))
-                        .bouncyClick(onClick = onOpenLyricsMode)
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lyrics,
-                        contentDescription = "Synced Lyrics",
-                        tint = Color(0xFFCCFF00),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = activeLyricLine,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 12.5.sp
-                        ),
-                        color = Color(0xFFCCFF00),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
         }
     }
 }
@@ -6739,72 +6692,72 @@ private fun PlayerLiveLyricAndSpecStrip(
         track.channels == 1 -> "Mono"
         else -> "Stereo"
     }
-    val specSummary = buildList {
+    val specItems = buildList {
         add(normCodecSpec)
         if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
         add(khzText)
         if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
         add(channelLabel)
-    }.joinToString("  ·  ")
+        if (track.bpm > 0) add("${track.bpm} BPM")
+        add(if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "Stream" else "Local")
+    }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
+        // 1. Single Clean Neo-Brutalist Live Lyric Preview Row (replaces both duplicates cleanly!)
         val lyricPreviewText = activeLyricLine.trim()
             .ifBlank { firstTriLineFallback }
             .ifBlank { "Just the groove for now" }
 
-        Box(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 2.dp, bottom = 2.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface)
+                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                .bouncyClick { onOpenLyrics() }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 2.5.dp, y = 2.5.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.shadowColor)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                    .bouncyClick { onOpenLyrics() }
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFFCCFF00))
+                    .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MusicNote,
                     contentDescription = null,
-                    tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
-                    modifier = Modifier.size(15.dp)
-                )
-                Text(
-                    text = lyricPreviewText,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = tokens.bodyFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    ),
-                    color = stageInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = "Open lyrics",
-                    tint = stageMuted,
-                    modifier = Modifier.size(17.dp)
+                    tint = Color(0xFF111111),
+                    modifier = Modifier.size(13.dp)
                 )
             }
+            Text(
+                text = lyricPreviewText,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = tokens.bodyFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp
+                ),
+                color = stageInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = "Open lyrics",
+                tint = stageMuted,
+                modifier = Modifier.size(18.dp)
+            )
         }
 
+        // 2. Restored Neo-Brutalist Scrolling Hi-Res Spec Marquee (crisp geometric sans-serif — ZERO ugly monospace!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -6819,28 +6772,56 @@ private fun PlayerLiveLyricAndSpecStrip(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(11.dp))
-                    .background(tokens.palette.surface2)
-                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                    .background(Color(0xFF111218))
+                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
                     .clickable { onOpenSignalPath() }
-                    .padding(horizontal = 11.dp, vertical = 6.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text(
-                    text = specSummary,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = tokens.bodyFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.1.sp
-                    ),
-                    color = stageInk.copy(alpha = 0.88f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            initialDelayMillis = 0,
+                            repeatDelayMillis = 0,
+                            spacing = MarqueeSpacing(0.dp),
+                            velocity = 38.dp
+                        )
+                ) {
+                    val repeated = specItems + specItems + specItems + specItems
+                    repeated.forEach { specChip ->
+                        Text(
+                            text = specChip,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.bodyFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                letterSpacing = 0.2.sp
+                            ),
+                            color = Color(0xFFCCFF00),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.bodyFont,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 12.sp
+                            ),
+                            color = Color(0xFFCCFF00).copy(alpha = 0.55f),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(Modifier.width(10.dp))
+                    }
+                }
+
                 if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
                     Spacer(Modifier.width(8.dp))
                     Row(
@@ -6873,7 +6854,7 @@ private fun PlayerLiveLyricAndSpecStrip(
                         Text(
                             text = when {
                                 isAtmosSpec -> "Dolby Atmos"
-                                isHiResSpec -> "Hi-Res Lossless"
+                                isHiResSpec -> "Hi-Res"
                                 else -> "Lossless"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
