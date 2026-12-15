@@ -1220,7 +1220,12 @@ fun PlayerTabScreen(
             )
     ) {
         if (!isBorderlessVideoPip) {
-            OrngBackdrop(modifier = Modifier.fillMaxSize()) {}
+            BounzeNowPlayingStudioBackdrop(
+                track = track,
+                isPlaying = playback.isPlaying,
+                beatPulse = telemetry.beatPulse,
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -1246,247 +1251,45 @@ fun PlayerTabScreen(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. SOLID EDGE-TO-EDGE SYMMETRIC TOP BAR (hidden in LYRICS and 100% borderless PiP mode!)
+            // 1. REDESIGNED FLOATING NEO-BRUTALIST STUDIO TOP BAR
             if (mode != "LYRICS" && !isBorderlessVideoPip) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (isFullScreenPanel) tokens.palette.surface else Color.Transparent)
-                        .statusBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .then(if (isTabletPlayer) Modifier.widthIn(max = 1480.dp) else Modifier)
-                            .fillMaxWidth()
-                            .padding(horizontal = if (isTabletPlayer) 24.dp else 16.dp, vertical = 8.dp)
-                            .height(44.dp)
-                            .pointerInput(Unit) {
-                                detectVerticalDragGestures(
-                                    onDragStart = { swipeDownY = 0f },
-                                    onVerticalDrag = { _, drag -> swipeDownY += drag },
-                                    onDragEnd = {
-                                        if (swipeDownY > 72f) onCollapse()
-                                        swipeDownY = 0f
-                                    }
-                                )
-                            }
-                    ) {
-                        // Left: Uniform 40dp Collapse / Back Button
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .size(40.dp)
-                                .coachAnchor("coach_player_collapse")
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(tokens.palette.surface)
-                                .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                .testTag("np_collapse_button")
-                                .bouncyClick {
-                                    if (mode != "DECK") mode = "DECK" else onCollapse()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = "Collapse or back",
-                                tint = stageInk,
-                                modifier = Modifier.size(22.dp)
-                            )
+                BounzeRedesignedNowPlayingTopBar(
+                    mode = mode,
+                    queueSize = playback.queue.size,
+                    stageMode = settings.nowPlayingStageMode,
+                    activeSkinName = activeSkin.name,
+                    isFullScreenPanel = isFullScreenPanel,
+                    isTabletPlayer = isTabletPlayer,
+                    canOfferSplitDeck = canOfferSplitDeck,
+                    useTabletSplitDeck = useTabletSplitDeck,
+                    videoSessionActive = videoSessionActive,
+                    isPlaying = playback.isPlaying,
+                    videoIsLivePlaying = videoIsLivePlaying,
+                    stageInk = stageInk,
+                    onCollapse = onCollapse,
+                    onBackToDeck = { mode = "DECK" },
+                    onOpenStageGrid = { showStageGridSheet = true },
+                    onOpenTrackMenu = {
+                        if (track != null) showTrackMenuSheet = true else onOpenSongDetector()
+                    },
+                    onOpenQueueManage = { showQueueManageOverlay = true },
+                    onEnterPip = {
+                        val ok = NativePictureInPictureHelper.enterNativePiP(hostActivity)
+                        if (!ok) onShowToast("Picture-in-Picture is not supported on this device")
+                    },
+                    onToggleVideo = {
+                        if (mode == "VIDEO") {
+                            videoSessionActive = false
+                            mode = "DECK"
+                            onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
+                        } else if (track != null) {
+                            mode = "VIDEO"
+                        } else {
+                            onShowToast("Select a track to watch video")
                         }
-
-                        // Center: True dead-center mode label (never pushed off-center by right buttons)
-                        Text(
-                            text = when (mode) {
-                                "QUEUE" -> "UP NEXT (${playback.queue.size})"
-                                "EQ" -> "EFFECTS"
-                                "INFO" -> "TRACK INFO"
-                                else -> "NOW PLAYING"
-                            },
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontFamily = tokens.displayFont,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.2.sp
-                            ),
-                            color = stageInk,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(start = 54.dp, end = 148.dp)
-                        )
-
-                        // Right: Max 2 clean uniform 40dp buttons
-                        Row(
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            when (mode) {
-                                "QUEUE" -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFFFFD84D))
-                                            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                                            .bouncyClick { showQueueManageOverlay = true }
-                                            .testTag("np_queue_manage_btn"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Reorder,
-                                            contentDescription = "Manage Queue",
-                                            tint = Color(0xFF111111),
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                    TopRightVideoIconButton(
-                                        isVideoActive = false,
-                                        isPlaying = playback.isPlaying,
-                                        onClick = {
-                                            if (track != null) mode = "VIDEO"
-                                            else onShowToast("Select a track to watch video")
-                                        }
-                                    )
-                                }
-
-                                "VIDEO" -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .coachAnchor("coach_video_pip")
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFFFFD84D))
-                                            .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                                            .bouncyClick {
-                                                val ok = NativePictureInPictureHelper.enterNativePiP(hostActivity)
-                                                if (!ok) onShowToast("Picture-in-Picture is not supported on this device")
-                                            }
-                                            .testTag("np_video_pip_btn"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.PictureInPictureAlt,
-                                            contentDescription = "Picture in Picture",
-                                            tint = Color(0xFF111111),
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(tokens.palette.surface)
-                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                            .bouncyClick {
-                                                if (track != null) showTrackMenuSheet = true
-                                                else onOpenSongDetector()
-                                            }
-                                            .testTag("np_quick_tools_btn"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.MoreVert,
-                                            contentDescription = "Tools & Options",
-                                            tint = stageInk,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    TopRightVideoIconButton(
-                                        isVideoActive = true,
-                                        isPlaying = videoIsLivePlaying || playback.isPlaying,
-                                        onClick = {
-                                            videoSessionActive = false
-                                            mode = "DECK"
-                                            onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
-                                        }
-                                    )
-                                }
-
-                                else -> {
-                                    // Compact Quick Tools / Menu trigger (Song Detector, Full-Screen Visualizer, Output Switcher, Track Tools)
-                                    if (canOfferSplitDeck) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(if (useTabletSplitDeck) Color(0xFFCCFF00) else tokens.palette.surface)
-                                                .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                                .bouncyClick { userSplitDeckPref = !userSplitDeckPref },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = if (useTabletSplitDeck) Icons.Rounded.ViewStream else Icons.Rounded.VerticalSplit,
-                                                contentDescription = if (useTabletSplitDeck) "Full Stage Layout" else "Split Studio Layout",
-                                                tint = if (useTabletSplitDeck) Color(0xFF111111) else stageInk,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    }
-                                    // 1-Tap Stage Style & Skin Chooser button (always visible right in Now Playing top bar!)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(tokens.palette.accent)
-                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                            .bouncyClick { showStageGridSheet = true }
-                                            .testTag("np_stage_style_btn"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.AutoAwesomeMosaic,
-                                            contentDescription = "Stage Styles & Skins",
-                                            tint = tokens.palette.onAccent,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .coachAnchor("coach_player_tools")
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(tokens.palette.surface)
-                                            .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                            .bouncyClick {
-                                                if (track != null) showTrackMenuSheet = true
-                                                else onOpenSongDetector()
-                                            }
-                                            .testTag("np_quick_tools_btn"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.MoreVert,
-                                            contentDescription = "Tools & Options",
-                                            tint = stageInk,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Box(modifier = Modifier.coachAnchor("coach_player_video_btn")) {
-                                        TopRightVideoIconButton(
-                                            isVideoActive = false,
-                                            isPlaying = playback.isPlaying,
-                                            onClick = {
-                                                if (track != null) mode = "VIDEO"
-                                                else onShowToast("Play a track to open video")
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (isFullScreenPanel) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(2.2.dp)
-                                .background(tokens.palette.borderColor)
-                        )
-                    }
-                }
+                    },
+                    onToggleSplitDeck = { userSplitDeckPref = !userSplitDeckPref }
+                )
             }
 
             // MAIN CONTENT AREA (True Spotify/Apple-Music 2-Pane Split Stage on Tablets | 100% borderless in PiP!)
@@ -1841,89 +1644,24 @@ fun PlayerTabScreen(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = onCycleShuffle,
-                            modifier = Modifier
-                                .coachAnchor("coach_player_shuffle")
-                                .minimumInteractiveComponentSize()
-                                .testTag("np_shuffle_btn")
-                        ) {
-                            Icon(
-                                Icons.Rounded.Shuffle,
-                                contentDescription = "Shuffle",
-                                tint = if (isShuf) tokens.palette.accent else stageMuted,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        BrutalMechanicalButton(
-                            onClick = onPrev,
-                            containerColor = tokens.palette.surface,
-                            shadowOffset = 3.dp,
-                            cornerRadius = 999.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(56.dp).testTag("np_prev_btn")
-                        ) {
-                            Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = stageInk, modifier = Modifier.size(28.dp))
-                        }
-
-                        BrutalMechanicalButton(
-                            onClick = {
-                                if (isVideoTransportActive) {
-                                    videoTogglePlaySeq += 1
-                                } else {
-                                    onTogglePlay()
-                                }
-                            },
-                            containerColor = Color(0xFFCCFF00),
-                            borderColor = Color(0xFF111111),
-                            shadowOffset = 5.dp,
-                            cornerRadius = 999.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier
-                                .size(76.dp)
-                                .coachAnchor("coach_player_play")
-                                .testTag("np_play_pause_btn")
-                        ) {
-                            Icon(
-                                if (unifiedPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (unifiedPlaying) "Pause" else "Play",
-                                tint = Color(0xFF111111),
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-
-                        BrutalMechanicalButton(
-                            onClick = onNext,
-                            containerColor = tokens.palette.surface,
-                            shadowOffset = 3.dp,
-                            cornerRadius = 999.dp,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(56.dp).testTag("np_next_btn")
-                        ) {
-                            Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = stageInk, modifier = Modifier.size(28.dp))
-                        }
-
-                        IconButton(
-                            onClick = onCycleRepeat,
-                            modifier = Modifier
-                                .coachAnchor("coach_player_repeat")
-                                .minimumInteractiveComponentSize()
-                                .testTag("np_repeat_btn")
-                        ) {
-                            Icon(
-                                if (rep == RepeatModeState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                contentDescription = "Repeat",
-                                tint = if (rep != RepeatModeState.OFF) tokens.palette.accent else stageMuted,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
+                    BounzeRedesignedTransportDeck(
+                        isPlaying = unifiedPlaying,
+                        isShuffleOn = isShuf,
+                        repeatMode = rep,
+                        stageInk = stageInk,
+                        stageMuted = stageMuted,
+                        onCycleShuffle = onCycleShuffle,
+                        onPrev = onPrev,
+                        onTogglePlay = {
+                            if (isVideoTransportActive) {
+                                videoTogglePlaySeq += 1
+                            } else {
+                                onTogglePlay()
+                            }
+                        },
+                        onNext = onNext,
+                        onCycleRepeat = onCycleRepeat
+                    )
                 }
             }
 
@@ -6185,12 +5923,33 @@ private fun PlayerDeckModePanel(
                                         scaleY = coverScale
                                     }
                             ) {
+                                val coverMotionUrl by androidx.compose.runtime.produceState(
+                                    initialValue = "",
+                                    key1 = track.id,
+                                    key2 = track.artist,
+                                    key3 = track.album
+                                ) {
+                                    value = runCatching {
+                                        com.example.orng.online.BounzeRichMetadataAndArtEngine.fetchTrackAnimatedCoverUrl(
+                                            artistName = track.artist,
+                                            albumTitle = track.album,
+                                            trackTitle = track.title
+                                        )
+                                    }.getOrDefault("")
+                                }
                                 GenerativeAlbumCover(
                                     track = track,
                                     size = squareSide,
                                     cornerRadius = coverRadius,
                                     modifier = Modifier.fillMaxSize()
                                 )
+                                if (coverMotionUrl.startsWith("http")) {
+                                    BounzeAnimatedCanvasPlayer(
+                                        hlsUrl = coverMotionUrl,
+                                        isPlaying = playback.isPlaying,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                             }
                         }
                     }
