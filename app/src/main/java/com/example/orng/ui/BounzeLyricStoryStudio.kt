@@ -1135,8 +1135,8 @@ private fun renderLyricStoryBitmap(
         val archPath = Path().apply {
             moveTo(bodyRect.left - 6f, my - 4f)
             lineTo(bodyRect.left - 6f, bodyRect.top - 4f)
-            quadraticTo(bodyRect.left - 6f, bodyRect.top - 16f, mx, bodyRect.top - 16f)
-            quadraticTo(bodyRect.right + 6f, bodyRect.top - 16f, bodyRect.right + 6f, bodyRect.top - 4f)
+            quadTo(bodyRect.left - 6f, bodyRect.top - 16f, mx, bodyRect.top - 16f)
+            quadTo(bodyRect.right + 6f, bodyRect.top - 16f, bodyRect.right + 6f, bodyRect.top - 4f)
             lineTo(bodyRect.right + 6f, my - 4f)
         }
         c.drawPath(archPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkDark; style = Paint.Style.STROKE; strokeWidth = 10.5f; strokeCap = Paint.Cap.ROUND })
