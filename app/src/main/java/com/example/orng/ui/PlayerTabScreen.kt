@@ -1791,173 +1791,22 @@ fun PlayerTabScreen(
                     )
                 }
 
-                // 3B. Clean Neo-Brutalist Live Lyric Preview + Crisp Sans-Serif Audio Spec Strip (Unified across ALL stage styles!)
+                // 3B. Clean Neo-Brutalist Live Lyric Preview + Crisp Sans-Serif Audio Spec Strip
                 if (track != null && mode == "DECK" && !isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
-                    val khzText = String.format(Locale.US, "%.1f kHz", track.sampleRateHz.coerceAtLeast(44100) / 1000f)
-                    val normCodecSpec = track.codec.uppercase(Locale.US).ifBlank { "STREAM" }
-                    val isAtmosSpec = normCodecSpec.contains("ATMOS") || normCodecSpec.contains("E-AC-3") || normCodecSpec.contains("EAC3") || normCodecSpec.contains("AC-4")
-                    val isLosslessSpec = normCodecSpec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSD", "DSF", "DFF", "WV", "APE")
-                    val isHiResSpec = isLosslessSpec && (track.sampleRateHz > 48000 || track.bitDepth > 16)
-                    val displayBitrateKbps = if (isLosslessSpec && track.bitrateKbps in 1..420) {
-                        val pcmKbps = (track.sampleRateHz.coerceAtLeast(44100) * track.bitDepth.coerceAtLeast(16) * track.channels.coerceIn(1, 2)) / 1000
-                        (pcmKbps * 68) / 100
-                    } else {
-                        track.bitrateKbps
-                    }
-                    val channelLabel = when { isAtmosSpec -> "Dolby Atmos"; track.channels >= 6 -> "5.1 Surround"; track.channels == 1 -> "Mono"; else -> "Stereo" }
-                    val specSummary = buildList {
-                        add(normCodecSpec)
-                        if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
-                        add(khzText)
-                        if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
-                        add(channelLabel)
-                    }.joinToString("  ·  ")
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(7.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // Crisp single-line live lyric preview strip (tap to open full tri-line lyrics)
-                        val lyricPreviewText = activeLyricLine.trim().ifBlank {
-                            if (triLineBundle.items.isNotEmpty()) triLineBundle.items.first().line1Original.trim()
-                            else "Just the groove for now"
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = 2.dp, bottom = 2.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .offset(x = 2.5.dp, y = 2.5.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.shadowColor)
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.palette.surface)
-                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                    .bouncyClick {
-                                        if (triLineBundle.items.isEmpty()) {
-                                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
-                                        }
-                                        mode = "LYRICS"
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = lyricPreviewText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = tokens.bodyFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = stageInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = "Open lyrics",
-                                    tint = stageMuted,
-                                    modifier = Modifier.size(17.dp)
-                                )
+                    PlayerLiveLyricAndSpecStrip(
+                        track = track,
+                        activeLyricLine = activeLyricLine,
+                        firstTriLineFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
+                        stageInk = stageInk,
+                        stageMuted = stageMuted,
+                        onOpenLyrics = {
+                            if (triLineBundle.items.isEmpty()) {
+                                onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
                             }
-                        }
-
-                        // Clean centered Neo-Brutalist Audio Quality Strip (crisp sans-serif typography, ZERO ugly monospace!)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = 2.dp, bottom = 2.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .offset(x = 2.dp, y = 2.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(tokens.shadowColor)
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(tokens.palette.surface2)
-                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
-                                    .clickable { showSignalPathDialog = true }
-                                    .padding(horizontal = 11.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = specSummary,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = tokens.bodyFont,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.1.sp
-                                    ),
-                                    color = stageInk.copy(alpha = 0.88f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
-                                    Spacer(Modifier.width(8.dp))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(if (isAtmosSpec) Color(0xFF7CD4FF) else Color(0xFFCCFF00))
-                                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
-                                    ) {
-                                        androidx.compose.foundation.Canvas(modifier = Modifier.size(13.dp)) {
-                                            val w = size.width
-                                            val h = size.height
-                                            val p = androidx.compose.ui.graphics.Path().apply {
-                                                moveTo(w * 0.06f, h * 0.56f)
-                                                cubicTo(w * 0.18f, h * 0.14f, w * 0.28f, h * 0.86f, w * 0.40f, h * 0.50f)
-                                                cubicTo(w * 0.50f, h * 0.14f, w * 0.60f, h * 0.86f, w * 0.72f, h * 0.50f)
-                                                cubicTo(w * 0.82f, h * 0.22f, w * 0.90f, h * 0.72f, w * 0.96f, h * 0.46f)
-                                            }
-                                            drawPath(
-                                                p,
-                                                color = Color(0xFF111111),
-                                                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                                                    width = h * 0.14f,
-                                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                                )
-                                            )
-                                        }
-                                        Text(
-                                            text = when { isAtmosSpec -> "Dolby Atmos"; isHiResSpec -> "Hi-Res Lossless"; else -> "Lossless" },
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = tokens.bodyFont,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 10.sp
-                                            ),
-                                            color = Color(0xFF111111),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                            mode = "LYRICS"
+                        },
+                        onOpenSignalPath = { showSignalPathDialog = true }
+                    )
                 }
 
                 // 4 & 5. all 12 seekbars + unified Audio/Video transport row
@@ -2118,88 +1967,25 @@ fun PlayerTabScreen(
 
             // 6. solid opaque 5-icon bottom dock
             if (mode != "LYRICS") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (isFullScreenPanel) tokens.palette.surface else Color.Transparent),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (isFullScreenPanel) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(2.2.dp)
-                                .background(tokens.palette.borderColor)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .then(if (isTabletPlayer) Modifier.widthIn(max = 640.dp) else Modifier)
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = if (useTabletSplitDeck) 5.dp else 8.dp)
-                            .padding(end = 3.dp, bottom = 3.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .offset(x = 3.dp, y = 3.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(tokens.shadowColor)
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(tokens.palette.surface)
-                                .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                                .padding(5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val dockItems = listOf(
-                                Triple("DECK", Icons.Rounded.Album, "Cover"),
-                                Triple("LYRICS", Icons.Rounded.Lyrics, "Lyrics"),
-                                Triple("QUEUE", Icons.Rounded.QueueMusic, "Queue"),
-                                Triple("EQ", Icons.Rounded.Tune, "Effects"),
-                                Triple("INFO", Icons.Rounded.Info, "Info")
-                            )
-                            dockItems.forEach { (key, icon, cd) ->
-                                val active = mode == key || (key == "DECK" && mode == "VIDEO")
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(42.dp)
-                                        .coachAnchor("coach_player_dock_${key.lowercase()}")
-                                        .clip(RoundedCornerShape(11.dp))
-                                        .background(if (active) Color(0xFFCCFF00) else Color.Transparent)
-                                        .then(if (active) Modifier.border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)) else Modifier)
-                                        .bouncyClick {
-                                            if (key == "DECK" && mode == "VIDEO") {
-                                                videoSessionActive = false
-                                                mode = "DECK"
-                                                onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
-                                            } else {
-                                                mode = key
-                                            }
-                                            if (key == "LYRICS" && triLineBundle.items.isEmpty() && track != null) {
-                                                onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
-                                            }
-                                        }
-                                        .testTag("np_dock_${key.lowercase()}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = cd,
-                                        tint = if (active) Color(0xFF111111) else stageInk,
-                                        modifier = Modifier.size(21.dp)
-                                    )
-                                }
-                            }
+                PlayerBottomDockBar(
+                    mode = mode,
+                    isFullScreenPanel = isFullScreenPanel,
+                    isTabletPlayer = isTabletPlayer,
+                    useTabletSplitDeck = useTabletSplitDeck,
+                    stageInk = stageInk,
+                    onSelectTab = { key ->
+                        if (key == "DECK" && mode == "VIDEO") {
+                            videoSessionActive = false
+                            mode = "DECK"
+                            onSwitchToOfficialAudio((videoLivePosMs - videoSponsorIntroOffsetMs).coerceAtLeast(0L))
+                        } else {
+                            mode = key
+                        }
+                        if (key == "LYRICS" && triLineBundle.items.isEmpty() && track != null) {
+                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
                         }
                     }
-                }
+                )
             }
         }
 
@@ -6917,6 +6703,270 @@ private fun PlayerTabletSidePanel(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun PlayerLiveLyricAndSpecStrip(
+    track: TrackEntity,
+    activeLyricLine: String,
+    firstTriLineFallback: String,
+    stageInk: Color,
+    stageMuted: Color,
+    onOpenLyrics: () -> Unit,
+    onOpenSignalPath: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val khzText = String.format(Locale.US, "%.1f kHz", track.sampleRateHz.coerceAtLeast(44100) / 1000f)
+    val normCodecSpec = track.codec.uppercase(Locale.US).ifBlank { "STREAM" }
+    val isAtmosSpec = normCodecSpec.contains("ATMOS") || normCodecSpec.contains("E-AC-3") || normCodecSpec.contains("EAC3") || normCodecSpec.contains("AC-4")
+    val isLosslessSpec = normCodecSpec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSD", "DSF", "DFF", "WV", "APE")
+    val isHiResSpec = isLosslessSpec && (track.sampleRateHz > 48000 || track.bitDepth > 16)
+    val displayBitrateKbps = if (isLosslessSpec && track.bitrateKbps in 1..420) {
+        val pcmKbps = (track.sampleRateHz.coerceAtLeast(44100) * track.bitDepth.coerceAtLeast(16) * track.channels.coerceIn(1, 2)) / 1000
+        (pcmKbps * 68) / 100
+    } else {
+        track.bitrateKbps
+    }
+    val channelLabel = when {
+        isAtmosSpec -> "Dolby Atmos"
+        track.channels >= 6 -> "5.1 Surround"
+        track.channels == 1 -> "Mono"
+        else -> "Stereo"
+    }
+    val specSummary = buildList {
+        add(normCodecSpec)
+        if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
+        add(khzText)
+        if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
+        add(channelLabel)
+    }.joinToString("  ·  ")
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        val lyricPreviewText = activeLyricLine.trim()
+            .ifBlank { firstTriLineFallback }
+            .ifBlank { "Just the groove for now" }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 2.dp, bottom = 2.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = 2.5.dp, y = 2.5.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.shadowColor)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.palette.surface)
+                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                    .bouncyClick { onOpenLyrics() }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = lyricPreviewText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = tokens.bodyFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    color = stageInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = "Open lyrics",
+                    tint = stageMuted,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 2.dp, bottom = 2.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = 2.dp, y = 2.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(tokens.shadowColor)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(tokens.palette.surface2)
+                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                    .clickable { onOpenSignalPath() }
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = specSummary,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.bodyFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.1.sp
+                    ),
+                    color = stageInk.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (isAtmosSpec) Color(0xFF7CD4FF) else Color(0xFFCCFF00))
+                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                    ) {
+                        androidx.compose.foundation.Canvas(modifier = Modifier.size(13.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val pth = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(w * 0.06f, h * 0.56f)
+                                cubicTo(w * 0.18f, h * 0.14f, w * 0.28f, h * 0.86f, w * 0.40f, h * 0.50f)
+                                cubicTo(w * 0.50f, h * 0.14f, w * 0.60f, h * 0.86f, w * 0.72f, h * 0.50f)
+                                cubicTo(w * 0.82f, h * 0.22f, w * 0.90f, h * 0.72f, w * 0.96f, h * 0.46f)
+                            }
+                            drawPath(
+                                pth,
+                                color = Color(0xFF111111),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                    width = h * 0.14f,
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                            )
+                        }
+                        Text(
+                            text = when {
+                                isAtmosSpec -> "Dolby Atmos"
+                                isHiResSpec -> "Hi-Res Lossless"
+                                else -> "Lossless"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.bodyFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp
+                            ),
+                            color = Color(0xFF111111),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerBottomDockBar(
+    mode: String,
+    isFullScreenPanel: Boolean,
+    isTabletPlayer: Boolean,
+    useTabletSplitDeck: Boolean,
+    stageInk: Color,
+    onSelectTab: (String) -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (isFullScreenPanel) tokens.palette.surface else Color.Transparent),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (isFullScreenPanel) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.2.dp)
+                    .background(tokens.palette.borderColor)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .then(if (isTabletPlayer) Modifier.widthIn(max = 640.dp) else Modifier)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = if (useTabletSplitDeck) 5.dp else 8.dp)
+                .padding(end = 3.dp, bottom = 3.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = 3.dp, y = 3.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(tokens.shadowColor)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(tokens.palette.surface)
+                    .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                    .padding(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val dockItems = listOf(
+                    Triple("DECK", Icons.Rounded.Album, "Cover"),
+                    Triple("LYRICS", Icons.Rounded.Lyrics, "Lyrics"),
+                    Triple("QUEUE", Icons.Rounded.QueueMusic, "Queue"),
+                    Triple("EQ", Icons.Rounded.Tune, "Effects"),
+                    Triple("INFO", Icons.Rounded.Info, "Info")
+                )
+                dockItems.forEach { (key, icon, cd) ->
+                    val active = mode == key || (key == "DECK" && mode == "VIDEO")
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .coachAnchor("coach_player_dock_${key.lowercase()}")
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (active) Color(0xFFCCFF00) else Color.Transparent)
+                            .then(if (active) Modifier.border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)) else Modifier)
+                            .bouncyClick { onSelectTab(key) }
+                            .testTag("np_dock_${key.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = cd,
+                            tint = if (active) Color(0xFF111111) else stageInk,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
                 }
             }
