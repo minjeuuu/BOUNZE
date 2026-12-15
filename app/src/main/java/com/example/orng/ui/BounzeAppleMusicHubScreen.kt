@@ -458,7 +458,7 @@ fun BounzeAppleMusicHubScreen(
                                         .clip(CircleShape)
                                         .background(if (selected) HubBounzeLime else tokens.palette.surface)
                                         .border(
-                                            width = if (selected) 1.6.dp else 1.2.dp,
+                                            width = if (selected) 2.dp else 1.5.dp,
                                             color = if (selected) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.40f),
                                             shape = CircleShape
                                         )
@@ -481,14 +481,70 @@ fun BounzeAppleMusicHubScreen(
                 when (activeSection) {
                     HubSectionTab.HOME -> {
                         // CONTINUE LISTENING
-                        if (localRecentTracks.isNotEmpty() || chartTracks.isNotEmpty()) {
+                        if ((localRecentTracks.isNotEmpty() && onPlayLocalTrack != null) || chartTracks.isNotEmpty()) {
                             item(key = "home_continue") {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 HubSectionTitle("Continue Listening")
                                 Spacer(modifier = Modifier.height(10.dp))
 
                                 val leadLocal = localRecentTracks.firstOrNull()
-                                if (leadLocal != null && onPlayLocalTrack != null) {
+                                val leadChart = chartTracks.firstOrNull()
+                                if (leadLocal == null && leadChart != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp)
+                                            .padding(end = 3.dp, bottom = 3.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .matchParentSize()
+                                                .offset(x = 3.dp, y = 3.dp)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(tokens.shadowColor)
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(tokens.palette.surface)
+                                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                                                .clickable { onPlayAudio(leadChart) }
+                                                .padding(12.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(64.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(tokens.palette.surface2)
+                                                    .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                            ) {
+                                                if (leadChart.thumbnailUrl.startsWith("http")) {
+                                                    AsyncImage(model = leadChart.thumbnailUrl, contentDescription = leadChart.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                                } else {
+                                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(26.dp).align(Alignment.Center))
+                                                }
+                                            }
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(leadChart.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(leadChart.artist, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(CircleShape)
+                                                    .background(HubBounzeLime)
+                                                    .border(1.8.dp, Color(0xFF111111), CircleShape)
+                                            ) {
+                                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = HubBounzeInkDark, modifier = Modifier.size(22.dp))
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                } else if (leadLocal != null && onPlayLocalTrack != null) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),

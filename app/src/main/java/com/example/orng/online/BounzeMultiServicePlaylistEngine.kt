@@ -21,17 +21,17 @@ enum class StreamingServiceSource(
     val credentialHint: String,
     val playlistUrlHint: String
 ) {
-    YOUTUBE_MUSIC("ytm", "YouTube Music", 0xFFFF3B30, "Sign in with Google", "https://music.youtube.com/playlist?list=..."),
-    SPOTIFY("spotify", "Spotify", 0xFF1DB954, "Spotify OAuth Token or Public URL", "https://open.spotify.com/playlist/..."),
-    APPLE_MUSIC("apple_music", "Apple Music", 0xFFFA2D48, "Apple Music User Token or Public URL", "https://music.apple.com/.../playlist/..."),
-    DEEZER("deezer", "Deezer", 0xFFA238FF, "Deezer User ID (numeric) or OAuth Token", "https://www.deezer.com/playlist/..."),
-    QOBUZ("qobuz", "Qobuz", 0xFF00A8E8, "Qobuz User Auth Token", "https://play.qobuz.com/playlist/..."),
-    TIDAL("tidal", "Tidal", 0xFF00FFFF, "Tidal Access Token", "https://tidal.com/browse/playlist/..."),
-    AMAZON_MUSIC("amazon_music", "Amazon Music", 0xFF00D4FF, "Amazon Music Token or Public URL", "https://music.amazon.com/playlists/..."),
-    AUDIOMACK("audiomack", "Audiomack", 0xFFFFA200, "Audiomack Username (e.g. audiomack)", "https://audiomack.com/.../playlist/..."),
-    SOUNDCLOUD("soundcloud", "SoundCloud", 0xFFFF5500, "SoundCloud Username", "https://soundcloud.com/.../sets/..."),
-    NETEASE("netease", "NetEase Cloud", 0xFFE60026, "NetEase User UID (numeric)", "https://music.163.com/#/playlist?id=..."),
-    QQ_MUSIC("qq_music", "QQ Music", 0xFF31C27C, "QQ Music Playlist URL", "https://y.qq.com/n/ryqq/playlist/..."),
+    YOUTUBE_MUSIC("ytm", "YouTube Music", 0xFFFF3B30, "Sync YouTube Music playlists & likes", "https://music.youtube.com/playlist?list=..."),
+    SPOTIFY("spotify", "Spotify", 0xFF1DB954, "Sign in to sync Spotify playlists & library", "https://open.spotify.com/playlist/..."),
+    APPLE_MUSIC("apple_music", "Apple Music", 0xFFFA2D48, "Sign in to sync your Apple Music library", "https://music.apple.com/.../playlist/..."),
+    DEEZER("deezer", "Deezer", 0xFFA238FF, "Sign in to sync Deezer playlists & mixes", "https://www.deezer.com/playlist/..."),
+    QOBUZ("qobuz", "Qobuz", 0xFF00A8E8, "Sign in to sync Qobuz Hi-Res playlists", "https://play.qobuz.com/playlist/..."),
+    TIDAL("tidal", "Tidal", 0xFF00FFFF, "Sign in to sync Tidal playlists & favorites", "https://tidal.com/browse/playlist/..."),
+    AMAZON_MUSIC("amazon_music", "Amazon Music", 0xFF00D4FF, "Sign in to sync Amazon Music playlists", "https://music.amazon.com/playlists/..."),
+    AUDIOMACK("audiomack", "Audiomack", 0xFFFFA200, "Sign in to sync Audiomack playlists", "https://audiomack.com/.../playlist/..."),
+    SOUNDCLOUD("soundcloud", "SoundCloud", 0xFFFF5500, "Sign in to sync SoundCloud sets & likes", "https://soundcloud.com/.../sets/..."),
+    NETEASE("netease", "NetEase Cloud", 0xFFE60026, "Sign in to sync NetEase Cloud playlists", "https://music.163.com/#/playlist?id=..."),
+    QQ_MUSIC("qq_music", "QQ Music", 0xFF31C27C, "Sign in to sync QQ Music playlists", "https://y.qq.com/n/ryqq/playlist/..."),
     CUSTOM_IMPORT("imported", "Imported", 0xFFCCFF00, "Paste URL or Tracklist", "Artist - Song Title")
 }
 

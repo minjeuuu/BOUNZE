@@ -359,6 +359,7 @@ fun ExploreStudioHub(
         if (currentDest != null) {
             Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
+                if (currentDest != ExploreDestination.YOUTUBE_MUSIC) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -409,6 +410,7 @@ fun ExploreStudioHub(
                             .height(2.4.dp)
                             .background(tokens.palette.borderColor)
                     )
+                }
                 }
 
                 when (currentDest) {
