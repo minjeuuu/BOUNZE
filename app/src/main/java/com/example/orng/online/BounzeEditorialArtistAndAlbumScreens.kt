@@ -603,7 +603,7 @@ private fun BounzeCompactTrackRow(
                 }
                 fun cleanMetaLabel(raw: String?): String {
                     val trimmed = raw.orEmpty()
-                        .replace(Regex("^[\s,\u2022\u00B7|•\-]+|[\s,\u2022\u00B7|•\-]+$"), "")
+                        .trim { it.isWhitespace() || it == ',' || it == '\u2022' || it == '\u00B7' || it == '|' || it == '-' }
                         .replace(Regex("\\s*,\\s*,+"), ", ")
                         .trim()
                     if (trimmed.isBlank()) return ""
