@@ -1791,72 +1791,169 @@ fun PlayerTabScreen(
                     )
                 }
 
-                // 3B. hi-res spec marquee
-                if (track != null && mode == "DECK" && !isDominantHeroStage) {
-                    val khzText = if (track.sampleRateHz % 1000 == 0) {
-                        "${track.sampleRateHz / 1000}KHZ"
-                    } else {
-                        String.format(Locale.US, "%.1fKHZ", track.sampleRateHz / 1000f)
-                    }
-                    val normCodecSpec = track.codec.uppercase(Locale.US)
+                // 3B. Clean Neo-Brutalist Live Lyric Preview + Crisp Sans-Serif Audio Spec Strip (Unified across ALL stage styles!)
+                if (track != null && mode == "DECK" && !isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
+                    val khzText = String.format(Locale.US, "%.1f kHz", track.sampleRateHz.coerceAtLeast(44100) / 1000f)
+                    val normCodecSpec = track.codec.uppercase(Locale.US).ifBlank { "STREAM" }
                     val isLosslessSpec = normCodecSpec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSD", "DSF", "DFF", "WV", "APE")
+                    val isHiResSpec = isLosslessSpec && (track.sampleRateHz > 48000 || track.bitDepth > 16)
                     val displayBitrateKbps = if (isLosslessSpec && track.bitrateKbps in 1..420) {
                         val pcmKbps = (track.sampleRateHz.coerceAtLeast(44100) * track.bitDepth.coerceAtLeast(16) * track.channels.coerceIn(1, 2)) / 1000
                         (pcmKbps * 68) / 100
                     } else {
                         track.bitrateKbps
                     }
-                    val specItems = listOfNotNull(
-                        normCodecSpec.takeIf { it.isNotBlank() },
-                        "${track.bitDepth}-BIT",
-                        khzText,
-                        "$displayBitrateKbps KBPS",
-                        "${track.bpm} BPM",
-                        if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "STREAM" else "LOCAL"
-                    )
+                    val channelLabel = if (track.channels == 1) "Mono" else "Stereo"
+                    val specSummary = buildList {
+                        add(normCodecSpec)
+                        if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
+                        add(khzText)
+                        if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
+                        add(channelLabel)
+                    }.joinToString("  ·  ")
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF111111))
-                            .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                            .clickable { showSignalPathDialog = true }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        // Crisp single-line live lyric preview strip (tap to open full tri-line lyrics)
+                        val lyricPreviewText = activeLyricLine.trim().ifBlank {
+                            if (triLineBundle.items.isNotEmpty()) triLineBundle.items.first().line1Original.trim()
+                            else "Just the groove for now"
+                        }
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
-                                    initialDelayMillis = 0,
-                                    repeatDelayMillis = 0,
-                                    spacing = MarqueeSpacing(0.dp),
-                                    velocity = 42.dp
-                                )
+                                .padding(end = 2.dp, bottom = 2.dp)
                         ) {
-                            val repeated = specItems + specItems + specItems + specItems
-                            repeated.forEachIndexed { idx, specChip ->
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .offset(x = 2.5.dp, y = 2.5.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(tokens.shadowColor)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(tokens.palette.surface)
+                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                    .bouncyClick {
+                                        if (triLineBundle.items.isEmpty()) {
+                                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
+                                        }
+                                        mode = "LYRICS"
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
+                                    modifier = Modifier.size(15.dp)
+                                )
                                 Text(
-                                    text = specChip,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        letterSpacing = 1.sp
+                                    text = lyricPreviewText,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = tokens.bodyFont,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
                                     ),
-                                    color = Color(0xFFCCFF00),
+                                    color = stageInk,
                                     maxLines = 1,
-                                    softWrap = false
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
-                                Spacer(Modifier.width(12.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.5.dp)
-                                        .height(10.dp)
-                                        .background(Color(0xFFCCFF00).copy(alpha = 0.55f))
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = "Open lyrics",
+                                    tint = stageMuted,
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(Modifier.width(12.dp))
+                            }
+                        }
+
+                        // Clean centered Neo-Brutalist Audio Quality Strip (crisp sans-serif typography, ZERO ugly monospace!)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 2.dp, bottom = 2.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .offset(x = 2.dp, y = 2.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(tokens.shadowColor)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(tokens.palette.surface2)
+                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
+                                    .clickable { showSignalPathDialog = true }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = specSummary,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = tokens.bodyFont,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.1.sp
+                                    ),
+                                    color = stageInk.copy(alpha = 0.88f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isLosslessSpec || isHiResSpec) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(Color(0xFFCCFF00))
+                                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                    ) {
+                                        androidx.compose.foundation.Canvas(modifier = Modifier.size(13.dp)) {
+                                            val w = size.width
+                                            val h = size.height
+                                            val p = androidx.compose.ui.graphics.Path().apply {
+                                                moveTo(w * 0.06f, h * 0.56f)
+                                                cubicTo(w * 0.18f, h * 0.14f, w * 0.28f, h * 0.86f, w * 0.40f, h * 0.50f)
+                                                cubicTo(w * 0.50f, h * 0.14f, w * 0.60f, h * 0.86f, w * 0.72f, h * 0.50f)
+                                                cubicTo(w * 0.82f, h * 0.22f, w * 0.90f, h * 0.72f, w * 0.96f, h * 0.46f)
+                                            }
+                                            drawPath(
+                                                p,
+                                                color = Color(0xFF111111),
+                                                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                                    width = h * 0.14f,
+                                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                                )
+                                            )
+                                        }
+                                        Text(
+                                            text = if (isHiResSpec) "Hi-Res Lossless" else "Lossless",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.bodyFont,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = Color(0xFF111111),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -4401,60 +4401,119 @@ fun OversizedPictureDiscVinylStage(
 
         // Articulated Right-Edge Brushed-Aluminum Metallic Tonearm
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val pivot = Offset(size.width * 0.87f, size.height * 0.15f)
-            val armLen = size.minDimension * 0.56f
+            val pivot = Offset(size.width * 0.875f, size.height * 0.16f)
+            val u = (size.minDimension / 340f).coerceIn(0.8f, 1.55f)
 
-            // Gimbal base mount plate
-            drawCircle(Color(0x45000000), radius = 28f, center = pivot + Offset(3f, 4f))
-            drawCircle(Color(0xFF232632), radius = 27f, center = pivot)
-            drawCircle(Color(0xFFD8DEE9), radius = 20f, center = pivot)
-            drawCircle(Color(0xFF111111), radius = 20f, center = pivot, style = Stroke(width = 2.8f))
+            // Matte-black pill gimbal plinth + metallic cueing lever
+            drawRoundRect(
+                color = Color(0x55000000),
+                topLeft = Offset(pivot.x - 30f * u + 4f, pivot.y - 34f * u + 6f),
+                size = androidx.compose.ui.geometry.Size(60f * u, 106f * u),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(30f * u, 30f * u)
+            )
+            drawRoundRect(
+                brush = Brush.verticalGradient(listOf(Color(0xFF222530), Color(0xFF101116))),
+                topLeft = Offset(pivot.x - 30f * u, pivot.y - 34f * u),
+                size = androidx.compose.ui.geometry.Size(60f * u, 106f * u),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(30f * u, 30f * u)
+            )
+            drawLine(
+                Color(0xFFD5DAE4),
+                Offset(pivot.x + 14f * u, pivot.y + 24f * u),
+                Offset(pivot.x + 32f * u, pivot.y + 39f * u),
+                strokeWidth = 3f * u,
+                cap = StrokeCap.Round
+            )
+            drawCircle(Color(0xFFF6F7FA), 4f * u, Offset(pivot.x + 32f * u, pivot.y + 39f * u))
+
+            // Brushed chrome gimbal collar
+            drawCircle(
+                brush = Brush.sweepGradient(
+                    listOf(Color(0xFFE7EBF2), Color(0xFF7B818E), Color(0xFFF8F9FC), Color(0xFF5D626E), Color(0xFFE7EBF2)),
+                    center = pivot
+                ),
+                radius = 24f * u,
+                center = pivot
+            )
+            drawCircle(Color(0xFF181A22), 18.5f * u, pivot)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFF4F6FA), Color(0xFFB0B6C2), Color(0xFF545965)),
+                    center = Offset(pivot.x - 3f * u, pivot.y - 3f * u),
+                    radius = 20f * u
+                ),
+                radius = 16f * u,
+                center = pivot
+            )
 
             rotate(degrees = armDeg, pivot = pivot) {
-                // Counterweight cylinder behind pivot
-                drawLine(
-                    color = Color(0xFF111111),
-                    start = pivot + Offset(0f, -10f),
-                    end = pivot + Offset(0f, -38f),
-                    strokeWidth = 18f,
-                    cap = StrokeCap.Butt
+                // Machined gimbal bridge block + recessed screws
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(Color(0xFFA6ACB8), Color(0xFFF8F9FC), Color(0xFF838996))),
+                    topLeft = Offset(pivot.x - 13f * u, pivot.y - 15f * u),
+                    size = androidx.compose.ui.geometry.Size(28f * u, 30f * u),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(9f * u, 9f * u)
                 )
-                drawLine(
-                    color = Color(0xFFAAB4C4),
-                    start = pivot + Offset(0f, -13f),
-                    end = pivot + Offset(0f, -35f),
-                    strokeWidth = 13f,
-                    cap = StrokeCap.Butt
+                drawCircle(Color(0xFF282C36), 3.2f * u, Offset(pivot.x + 2f * u, pivot.y - 5f * u))
+                drawCircle(Color(0xFF8C92A0), 2.1f * u, Offset(pivot.x + 2f * u, pivot.y + 6f * u))
+
+                // Knurled metallic counterweight cylinder
+                val cwTop = Offset(pivot.x - 10.5f * u, pivot.y - 46f * u)
+                val cwSz = androidx.compose.ui.geometry.Size(21f * u, 29f * u)
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(Color(0xFF868C99), Color(0xFFF7F8FB), Color(0xFF666B77))),
+                    topLeft = cwTop,
+                    size = cwSz,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f * u, 6f * u)
+                )
+                drawLine(Color(0xFF232630), Offset(cwTop.x + 1f, cwTop.y + 8f * u), Offset(cwTop.x + cwSz.width - 1f, cwTop.y + 8f * u), strokeWidth = 2.2f * u)
+                drawLine(Color(0xFF232630), Offset(cwTop.x + 1f, cwTop.y + 21f * u), Offset(cwTop.x + cwSz.width - 1f, cwTop.y + 21f * u), strokeWidth = 2.0f * u)
+
+                // S-curved polished aluminum arm tube + cast shadow
+                val armLen = size.minDimension * 0.57f
+                val armStart = Offset(pivot.x + 1f * u, pivot.y + 14f * u)
+                val elbow = pivot + Offset(-armLen * 0.06f, armLen * 0.67f)
+                val neck = pivot + Offset(-armLen * 0.14f, armLen * 0.80f)
+                val headTip = pivot + Offset(-armLen * 0.24f, armLen * 0.91f)
+
+                val shPath = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(armStart.x + 7f * u, armStart.y + 8f * u)
+                    lineTo(elbow.x + 7f * u, elbow.y + 8f * u)
+                    quadraticTo(neck.x + 7f * u, neck.y + 8f * u, headTip.x + 7f * u, headTip.y + 8f * u)
+                }
+                drawPath(shPath, Color(0x66000000), style = Stroke(width = 11.5f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+
+                val armPath = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(armStart.x, armStart.y)
+                    lineTo(elbow.x, elbow.y)
+                    quadraticTo(neck.x, neck.y, headTip.x, headTip.y)
+                }
+                drawPath(armPath, Color(0xFF14161C), style = Stroke(width = 10.8f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawPath(
+                    armPath,
+                    brush = Brush.horizontalGradient(listOf(Color(0xFF9EA4B0), Color(0xFFFFFFFF), Color(0xFF7B818E))),
+                    style = Stroke(width = 8.0f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
                 )
 
-                // Brushed aluminum S-curve arm tube (shadow + metallic sheen)
-                val elbow = pivot + Offset(-armLen * 0.07f, armLen * 0.68f)
-                val headTip = pivot + Offset(-armLen * 0.23f, armLen * 0.90f)
-                drawLine(Color(0x55000000), pivot + Offset(3f, 4f), elbow + Offset(3f, 4f), strokeWidth = 10f, cap = StrokeCap.Round)
-                drawLine(Color(0xFF111111), pivot, elbow, strokeWidth = 10.5f, cap = StrokeCap.Round)
-                drawLine(Color(0xFFE2E8F0), pivot, elbow, strokeWidth = 6f, cap = StrokeCap.Round)
-
-                drawLine(Color(0xFF111111), elbow, headTip, strokeWidth = 9.5f, cap = StrokeCap.Round)
-                drawLine(Color(0xFFCBD5E1), elbow, headTip, strokeWidth = 5f, cap = StrokeCap.Round)
-
-                // Angled cartridge headshell + subtle stylus indicator
-                drawLine(
-                    Color(0xFF111111),
-                    elbow.copy(x = elbow.x - (elbow.x - headTip.x) * 0.62f, y = elbow.y + (headTip.y - elbow.y) * 0.62f),
-                    headTip,
-                    strokeWidth = 19f,
-                    cap = StrokeCap.Round
-                )
-                drawCircle(
-                    color = if (isPlaying) Color(0xFFCCFF00) else Color(0xFFFF6B6B),
-                    radius = 4.8f,
-                    center = headTip
-                )
+                // Collar nut + detailed angled headshell + finger lift
+                drawCircle(Color(0xFFE2E6EE), 6.6f * u, neck)
+                val headPath = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(neck.x - 5f * u, neck.y - 5f * u)
+                    lineTo(neck.x + 10f * u, neck.y + 6f * u)
+                    lineTo(headTip.x + 2f * u, headTip.y + 18f * u)
+                    lineTo(headTip.x - 16f * u, headTip.y + 8f * u)
+                    close()
+                }
+                drawPath(headPath, Color(0xFF121318))
+                drawPath(headPath, Color(0xFF474C5A), style = Stroke(width = 1.8f * u))
+                drawCircle(Color(0xFFF0F2F7), 2.4f * u, Offset(headTip.x - 1f * u, headTip.y + 3f * u))
+                drawCircle(Color(0xFFF0F2F7), 2.4f * u, Offset(headTip.x - 9f * u, headTip.y - 1f * u))
+                val hook = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(headTip.x - 12f * u, headTip.y + 9f * u)
+                    quadraticTo(headTip.x - 25f * u, headTip.y + 12f * u, headTip.x - 30f * u, headTip.y + 24f * u)
+                }
+                drawPath(hook, Color(0xFFE4E7EE), style = Stroke(width = 3.0f * u, cap = StrokeCap.Round))
             }
-
-            // Center gimbal cap screw
-            drawCircle(Color(0xFF111111), radius = 8.5f, center = pivot)
-            drawCircle(Color(0xFFCCFF00), radius = 3.8f, center = pivot)
         }
     }
 }
