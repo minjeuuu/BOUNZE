@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import com.example.orng.data.NowPlayingSkin
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn

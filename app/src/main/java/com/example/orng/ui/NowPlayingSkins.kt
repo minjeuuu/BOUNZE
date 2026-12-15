@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.draw.rotate
 
