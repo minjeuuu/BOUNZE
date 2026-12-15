@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import coil.compose.AsyncImage
+import androidx.compose.ui.draw.rotate
 
 import android.graphics.drawable.BitmapDrawable
 import android.view.HapticFeedbackConstants
@@ -2504,208 +2506,259 @@ private fun CassetteDeckSkin(
     val reelAngle = rememberPersistentSpinAngle(
         isSpinning = isPlaying,
         reducedMotion = reducedMotion,
-        degreesPerSecond = 210f
+        degreesPerSecond = 175f
     )
-    val seed = AlbumArtPastelExtractor.hexToColor(track?.artSeedColorHex ?: "#C7B8FF", tokens.palette.accent2)
-    val shellGradients = remember(seed) {
+    val seed = AlbumArtPastelExtractor.hexToColor(track?.artSeedColorHex ?: "#7CD4FF", tokens.palette.accent2)
+    val shellSpecs = remember(seed) {
         listOf(
-            listOf(seed.copy(alpha = 0.48f), Color(0xFF23252F).copy(alpha = 0.92f), seed.copy(alpha = 0.34f)),
-            listOf(Color(0xFFCCFF00).copy(alpha = 0.52f), Color(0xFF1A2218).copy(alpha = 0.92f), Color(0xFF7CD4FF).copy(alpha = 0.40f)),
-            listOf(Color(0xFFFF9248).copy(alpha = 0.56f), Color(0xFF2B1C14).copy(alpha = 0.92f), Color(0xFFFFD84D).copy(alpha = 0.42f)),
-            listOf(Color(0xFFFF9DE2).copy(alpha = 0.52f), Color(0xFF261A2B).copy(alpha = 0.92f), Color(0xFFC7B8FF).copy(alpha = 0.45f))
+            Triple("METAL-IV", listOf(Color(0xFF3E4452), Color(0xFF1F232D), Color(0xFF11131A)), Color(0xFFCCFF00)),
+            Triple("TITANIUM", listOf(Color(0xFFDCE2EC), Color(0xFFA7B1C2), Color(0xFF647084)), Color(0xFF111114)),
+            Triple("CLEAR LIME", listOf(Color(0xFF2B3B1E), Color(0xFF182214), Color(0xFF0E140C)), Color(0xFFCCFF00)),
+            Triple("STUDIO SEED", listOf(seed.copy(alpha = 0.85f), Color(0xFF1E222E), Color(0xFF11131A)), Color(0xFFFFE66D))
         )
     }
+    val (shellName, shellColors, shellAccent) = shellSpecs[shellIdx % shellSpecs.size]
 
-    OrngCard(containerColor = tokens.palette.surface) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
+    // FULLSCREEN OVERSIZED CASSETTE DECK (dramatic hardware presence just like the Oversized Vinyl!)
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.radialGradient(listOf(seed.copy(alpha = 0.35f), Color(0xFF12141B), Color(0xFF0A0B0F))))
+            .clickable { onTogglePlay() }
+    ) {
+        val deckW = (maxWidth * 1.16f).coerceAtLeast(320.dp)
+        val deckH = (maxHeight * 0.78f).coerceIn(220.dp, 310.dp)
+
+        // Cast drop shadow under angled oversized cassette
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = (-18).dp, y = 10.dp)
+                .width(deckW)
+                .height(deckH)
+                .rotate(-4.5f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xB8030407))
+        )
+
+        // Precision-Molded Brushed Metal & Smoked Acrylic Type-IV Cassette Shell
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = (-26).dp, y = 0.dp)
+                .width(deckW)
+                .height(deckH)
+                .rotate(-4.5f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(shellColors))
+                .border(2.6.dp, Color(0x88E2E8F0), RoundedCornerShape(22.dp))
+        ) {
+            // Brushed aluminum micro-lines + 5 machined recessed Phillips corner screws + magnetic bridge details
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                // Subtle brushed metal highlight streaks
+                drawRect(
+                    brush = Brush.linearGradient(
+                        0.0f to Color.White.copy(alpha = 0.16f),
+                        0.32f to Color.Transparent,
+                        0.68f to Color.White.copy(alpha = 0.08f),
+                        1.0f to Color.Black.copy(alpha = 0.25f)
+                    )
+                )
+                // Inner molded shell recess border
+                drawRoundRect(
+                    color = Color(0x45FFFFFF),
+                    topLeft = Offset(8.dp.toPx(), 8.dp.toPx()),
+                    size = Size(w - 16.dp.toPx(), h - 16.dp.toPx()),
+                    cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+                    style = Stroke(width = 1.4.dp.toPx())
+                )
+                // 5 realistic machined stainless-steel Phillips screws
+                val ins = 16.dp.toPx()
+                val sr = 5.2.dp.toPx()
+                val screws = listOf(
+                    Offset(ins, ins), Offset(w - ins, ins),
+                    Offset(ins, h - ins), Offset(w - ins, h - ins),
+                    Offset(w * 0.50f, h - ins * 0.85f)
+                )
+                screws.forEach { pt ->
+                    drawCircle(Color(0xAA07080B), sr + 1.5f, pt + Offset(1f, 1.2f))
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFF94A3B8), Color(0xFF334155)), center = pt - Offset(1.5f, 1.5f), radius = sr * 1.4f),
+                        radius = sr,
+                        center = pt
+                    )
+                    drawLine(Color(0xFF1E293B), pt - Offset(sr * 0.55f, 0f), pt + Offset(sr * 0.55f, 0f), strokeWidth = 1.6f)
+                    drawLine(Color(0xFF1E293B), pt - Offset(0f, sr * 0.55f), pt + Offset(0f, sr * 0.55f), strokeWidth = 1.6f)
+                }
+            }
+
+            Column(
+                verticalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(shellGradients[shellIdx % shellGradients.size]))
-                    .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(10.dp)
+                    .fillMaxSize()
+                    .padding(start = 34.dp, end = 22.dp, top = 16.dp, bottom = 14.dp)
             ) {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0xFFFFFCF2))
-                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
-                            .clickable {
-                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                shellIdx = (shellIdx + 1) % shellGradients.size
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        GenerativeAlbumCover(track = track, size = 38.dp, cornerRadius = 6.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "SIDE A | ${track?.title ?: "CASSETTE"}",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = tokens.displayFont,
-                                    fontWeight = FontWeight.Black
-                                ),
-                                color = Color(0xFF111111),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
-                            )
-                            Text(
-                                text = "${track?.artist ?: "BOUNZE!"} | TYPE II CHROME | ${(frac * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold),
-                                color = Color(0xFF474352),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                // Upper Textured J-Card Album Art Label (tap to cycle all 4 shell finishes!)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFFFAF6EC))
+                        .border(2.dp, Color(0xFF111114), RoundedCornerShape(11.dp))
+                        .clickable {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            shellIdx = (shellIdx + 1) % shellSpecs.size
                         }
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    GenerativeAlbumCover(track = track, size = 46.dp, cornerRadius = 7.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("SIDE A · C-90 $shellName", color = Color(0xFF475569), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                            Text("CNT $tapeCounter", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                        }
+                        Text(
+                            text = track?.title ?: "CASSETTE MASTER",
+                            color = Color(0xFF111114),
+                            fontFamily = tokens.displayFont,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = track?.artist ?: "BOUNZE! ANALOG",
+                            color = Color(0xFF334155),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Deep Smoked Acrylic Central Window with Dynamic Ferric Tape Spools & Spinning 6-Tooth Chrome Hubs
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(vertical = 10.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF0A0C12))
+                        .border(2.dp, Color(0x88CBD5E1), RoundedCornerShape(14.dp))
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        val leftC = Offset(w * 0.27f, h * 0.50f)
+                        val rightC = Offset(w * 0.73f, h * 0.50f)
+                        val hubR = minOf(w * 0.135f, h * 0.34f)
+                        val leftPackR = hubR * (1.28f + (1f - frac) * 0.62f)
+                        val rightPackR = hubR * (1.28f + frac * 0.62f)
+
+                        // Connecting dark magnetic oxide ribbon
+                        drawLine(
+                            Color(0xFF3B2316),
+                            Offset(leftC.x, leftC.y + leftPackR * 0.78f),
+                            Offset(rightC.x, rightC.y + rightPackR * 0.78f),
+                            strokeWidth = 3.2f
+                        )
+
+                        fun drawTapeSpool(center: Offset, packR: Float, deg: Float) {
+                            // Ferric oxide tape roll with subtle concentric sheen
+                            drawCircle(Color(0xFF2E1C13), packR, center)
+                            drawCircle(Color(0xFF4A2E20), packR * 0.86f, center, style = Stroke(1.4f))
+                            drawCircle(Color(0xFF1A0F0A), packR, center, style = Stroke(2.2f))
+                            // Machined white/chrome cassette drive hub
+                            drawCircle(
+                                brush = Brush.sweepGradient(listOf(Color(0xFFF8FAFC), Color(0xFF94A3B8), Color(0xFFFFFFFF), Color(0xFF64748B), Color(0xFFF8FAFC)), center = center),
+                                radius = hubR,
+                                center = center
+                            )
+                            drawCircle(Color(0xFF0D1017), hubR * 0.58f, center)
+                            // 6 precision drive teeth rotating live
+                            rotate(deg, pivot = center) {
+                                for (k in 0 until 6) {
+                                    val rad = k * 60.0 * PI / 180.0
+                                    drawLine(
+                                        Color(0xFFF8FAFC),
+                                        Offset(center.x + (hubR * 0.34f * cos(rad)).toFloat(), center.y + (hubR * 0.34f * sin(rad)).toFloat()),
+                                        Offset(center.x + (hubR * 0.64f * cos(rad)).toFloat(), center.y + (hubR * 0.64f * sin(rad)).toFloat()),
+                                        strokeWidth = 3.2f,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                            }
+                        }
+
+                        drawTapeSpool(leftC, leftPackR, -reelAngle)
+                        drawTapeSpool(rightC, rightPackR, -reelAngle * 1.08f + 22f)
+
+                        // Center window measurement gauge ticks
+                        for (t in 0..8) {
+                            val tx = w * 0.38f + (t / 8f) * (w * 0.24f)
+                            drawLine(Color(0x88E2E8F0), Offset(tx, h * 0.42f), Offset(tx, h * 0.58f), strokeWidth = if (t % 4 == 0) 2f else 1f)
+                        }
+
+                        // Realistic diagonal acrylic glass glare streak
+                        val glare = Path().apply {
+                            moveTo(w * 0.08f, 0f); lineTo(w * 0.36f, 0f); lineTo(w * 0.16f, h); lineTo(0f, h); close()
+                        }
+                        drawPath(glare, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)))
+                    }
+                }
+
+                // Bottom Raised Magnetic Tape-Head Bridge with Chrome Capstans & Interactive Deck Keys
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF282D3A), Color(0xFF141720))))
+                        .border(1.5.dp, Color(0x55E2E8F0), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp)
+                ) {
+                    Box(Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFCBD5E1)).border(1.5.dp, Color(0xFF111114), CircleShape))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("REW", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onRewind))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(5.dp))
-                                .background(Color(0xFF111111))
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                                .background(shellAccent)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .clickable(onClick = onTogglePlay)
                         ) {
-                            Text(
-                                tapeCounter,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 10.sp
-                                ),
-                                color = Color(0xFFCCFF00),
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            Text(if (isPlaying) "PLAYING" else "PAUSED", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black)
                         }
+                        Text("FF", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onFastForward))
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(82.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xCC111319))
-                            .border(2.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(10.dp))
-                            .pointerInput(Unit) {
-                                detectTapGestures { onTogglePlay() }
-                            }
-                            .pointerInput(safeDur) {
-                                detectHorizontalDragGestures { change, _ ->
-                                    change.consume()
-                                    val f = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    onSeekMs((f * safeDur).toLong())
-                                }
-                            }
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val leftC = Offset(size.width * 0.27f, size.height * 0.50f)
-                            val rightC = Offset(size.width * 0.73f, size.height * 0.50f)
-                            val supplyR = 16.dp.toPx() + (1f - frac) * 18.dp.toPx()
-                            val takeUpR = 16.dp.toPx() + frac * 18.dp.toPx()
-
-                            drawCircle(Color(0xFF3E291F), radius = supplyR, center = leftC)
-                            drawCircle(Color(0xFF1E130F), radius = supplyR, center = leftC, style = Stroke(2.dp.toPx()))
-                            drawCircle(Color(0xFF3E291F), radius = takeUpR, center = rightC)
-                            drawCircle(Color(0xFF1E130F), radius = takeUpR, center = rightC, style = Stroke(2.dp.toPx()))
-
-                            drawLine(
-                                color = Color(0xFF6B4837),
-                                start = Offset(leftC.x, leftC.y + supplyR * 0.72f),
-                                end = Offset(rightC.x, rightC.y + takeUpR * 0.72f),
-                                strokeWidth = 3.dp.toPx()
-                            )
-
-                            val winLeft = size.width * 0.40f
-                            val winRight = size.width * 0.60f
-                            drawRoundRect(
-                                color = Color(0x33FFFFFF),
-                                topLeft = Offset(winLeft, size.height * 0.25f),
-                                size = Size(winRight - winLeft, size.height * 0.50f),
-                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                                style = Stroke(1.2.dp.toPx())
-                            )
-                            val markerX = winLeft + (winRight - winLeft) * frac
-                            drawLine(Color(0xFFCCFF00), Offset(markerX, size.height * 0.25f), Offset(markerX, size.height * 0.75f), strokeWidth = 2.5.dp.toPx())
-
-                            listOf(leftC, rightC).forEachIndexed { i, c ->
-                                drawCircle(Color(0xFFF4F1E8), radius = 12.dp.toPx(), center = c)
-                                drawCircle(Color(0xFF111111), radius = 12.dp.toPx(), center = c, style = Stroke(1.8.dp.toPx()))
-                                val deg = (reelAngle * (1f + i * 0.14f)) % 360f
-                                rotate(deg, pivot = c) {
-                                    for (s in 0 until 6) {
-                                        val a = s * (2f * PI.toFloat() / 6f)
-                                        drawLine(
-                                            Color(0xFF111111),
-                                            Offset(c.x + cos(a) * 5.dp.toPx(), c.y + sin(a) * 5.dp.toPx()),
-                                            Offset(c.x + cos(a) * 11.dp.toPx(), c.y + sin(a) * 11.dp.toPx()),
-                                            strokeWidth = 2.2.dp.toPx()
-                                        )
-                                    }
-                                }
-                                drawCircle(Color(0xFF181A22), radius = 5.dp.toPx(), center = c)
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFB5BAC6)).border(1.dp, Color(0xFF111111), CircleShape))
-                        Text(
-                            "CASSETTE | ${formatDurationMs(positionMs)} / ${formatDurationMs(durationMs)}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                            color = Color.White.copy(alpha = 0.92f),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFB5BAC6)).border(1.dp, Color(0xFF111111), CircleShape))
-                    }
+                    Box(Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFCBD5E1)).border(1.5.dp, Color(0xFF111114), CircleShape))
                 }
             }
+        }
 
-            AnalogVuNeedleMeter(
-                leftLevel = if (isPlaying) envelope.leftVu else 0f,
-                rightLevel = if (isPlaying) envelope.rightVu else 0f,
-                isClipping = envelope.isClipping,
-                isPlaying = isPlaying
-            )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrutalMechanicalButton(
-                    onClick = onRewind,
-                    containerColor = tokens.palette.surface2,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Icon(Icons.Rounded.FastRewind, contentDescription = "Rewind", tint = tokens.palette.ink)
+        // Top-Left Interactive Shell Finish Switch Pill
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(start = 14.dp, top = 12.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xE614161E))
+                .border(1.8.dp, Color(0x88E2E8F0), RoundedCornerShape(10.dp))
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    shellIdx = (shellIdx + 1) % shellSpecs.size
                 }
-                BrutalMechanicalButton(
-                    onClick = onTogglePlay,
-                    containerColor = Color(0xFFCCFF00),
-                    modifier = Modifier.weight(1.4f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Icon(
-                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = "Play/Pause",
-                        tint = Color(0xFF111111)
-                    )
-                }
-                BrutalMechanicalButton(
-                    onClick = onFastForward,
-                    containerColor = tokens.palette.surface2,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Icon(Icons.Rounded.FastForward, contentDescription = "Fast Forward", tint = tokens.palette.ink)
-                }
-            }
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        ) {
+            Text(shellName, color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -2729,220 +2782,160 @@ private fun CdDiscmanSkin(
     val activeDeg = rememberPersistentSpinAngle(
         isSpinning = isPlaying && !lidOpen,
         reducedMotion = reducedMotion,
-        degreesPerSecond = 150f
+        degreesPerSecond = 145f
     )
     val playFrac = (positionMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
     val lidRotationX by animateFloatAsState(
-        targetValue = if (lidOpen) -112f else 0f,
+        targetValue = if (lidOpen) -52f else 0f,
         animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow),
         label = "cd_lid_hinge"
     )
     val laserPulse by animateFloatAsState(
-        targetValue = if (isPlaying && !lidOpen) 0.55f + envelope.beat * 0.45f else 0.14f,
+        targetValue = if (isPlaying && !lidOpen) 0.55f + envelope.beat * 0.45f else 0.18f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "cd_laser_pulse"
     )
 
-    OrngCard(containerColor = tokens.palette.surface) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (lidOpen) Color(0xFFFF6B57)
-                                else Color(0xFF00E5FF).copy(alpha = laserPulse)
-                            )
-                            .border(1.4.dp, tokens.palette.borderColor, CircleShape)
-                    )
-                    OrngPillBadge(
-                        text = if (lidOpen) "LID OPEN" else if (espEnabled) "CD-DA | ESP 45S" else "CD-DA DIRECT",
-                        bgColor = if (lidOpen) Color(0xFFFFD84D) else Color(0xFFC7B8FF),
-                        contentColor = Color(0xFF111111),
-                        useMono = true,
-                        modifier = Modifier.clickable { espEnabled = !espEnabled }
-                    )
-                }
-                BrutalMechanicalButton(
-                    onClick = {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        val opening = !lidOpen
-                        lidOpen = opening
-                        if (opening && isPlaying) {
-                            onTogglePlay()
-                        }
-                    },
-                    containerColor = if (lidOpen) Color(0xFFFFD84D) else Color(0xFFCCFF00),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = if (lidOpen) "CLOSE LID" else "OPEN LID",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 10.sp
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+    // FULLSCREEN OVERSIZED BRUSHED-TITANIUM CD DISCMAN
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.radialGradient(listOf(Color(0xFF282D38), Color(0xFF151820), Color(0xFF0A0B0F))))
+    ) {
+        val discSize = (minOf(maxWidth, maxHeight) * 1.06f).coerceAtLeast(250.dp)
+        val leftOff = -(discSize * 0.16f)
 
+        // Brushed Titanium Outer Clamshell Rim
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = leftOff - 8.dp)
+                .requiredSize(discSize + 24.dp)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .background(
+                    Brush.sweepGradient(
+                        listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFF475569), Color(0xFFE2E8F0))
+                    )
+                )
+                .border(2.4.dp, Color(0xFF0F172A), CircleShape)
+        )
+
+        // Optical Laser Sled & Dark Disc Tray Bay
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = leftOff)
+                .requiredSize(discSize + 8.dp)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .background(Color(0xFF0B0D13))
+                .border(2.dp, Color(0xFF1E293B), CircleShape)
+        ) {
+            // Spinning 1:1 Compact Disc with Album Art Print + Iridescent Optical Refraction + Stainless Spindle Clamp
             Box(
                 modifier = Modifier
-                    .size(258.dp)
-                    .padding(end = 5.dp, bottom = 5.dp),
-                contentAlignment = Alignment.Center
+                    .requiredSize(discSize)
+                    .aspectRatio(1f)
+                    .graphicsLayer {
+                        rotationZ = activeDeg
+                        rotationX = lidRotationX * 0.35f
+                        cameraDistance = 14f * density
+                    }
+                    .clip(CircleShape)
+                    .background(Color(0xFF161922))
+                    .border(2.dp, Color(0xAAE2E8F0), CircleShape)
+                    .clickable { onTogglePlay() }
             ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 5.dp, y = 5.dp)
-                        .background(Color(0xFF111111), CircleShape)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(if (tokens.palette.isDark) Color(0xFF1A1D26) else Color(0xFFDCD7C9))
-                        .border(3.dp, Color(0xFF111111), CircleShape)
-                        .bouncyClick {
-                            if (lidOpen) {
-                                lidOpen = false
-                                if (!isPlaying) onTogglePlay()
-                            } else {
-                                onTogglePlay()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val sledStart = Offset(size.width * 0.56f, size.height * 0.54f)
-                        val sledEnd = Offset(size.width * 0.86f, size.height * 0.72f)
-                        drawLine(Color(0xFF555A68), sledStart, sledEnd, strokeWidth = 6f, cap = StrokeCap.Round)
-                        val lx = sledStart.x + (sledEnd.x - sledStart.x) * playFrac
-                        val ly = sledStart.y + (sledEnd.y - sledStart.y) * playFrac
-                        drawCircle(
-                            color = if (isPlaying && !lidOpen) Color(0xFFFF2E55).copy(alpha = laserPulse) else Color(0xFF444444),
-                            radius = 6f + envelope.treble * 3f,
-                            center = Offset(lx, ly)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(196.dp)
-                            .graphicsLayer { rotationZ = activeDeg }
-                            .clip(CircleShape)
-                            .border(2.2.dp, Color(0xFF111111), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GenerativeAlbumCover(
-                            track = track,
-                            size = 196.dp,
-                            cornerRadius = 120.dp,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawCircle(
-                                brush = Brush.sweepGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = 0.28f),
-                                        Color(0x4400E5FF),
-                                        Color.Transparent,
-                                        Color(0x44FF9DE2),
-                                        Color.White.copy(alpha = 0.24f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                            drawCircle(Color.White.copy(alpha = 0.45f), radius = size.minDimension * 0.24f, style = Stroke(2.2f))
-                            drawCircle(Color(0xDDFFFFFF), radius = size.minDimension * 0.16f)
-                            drawCircle(Color(0xFF111111), radius = size.minDimension * 0.16f, style = Stroke(2.2f))
-                            drawCircle(if (tokens.palette.isDark) Color(0xFF1A1D26) else Color(0xFFDCD7C9), radius = size.minDimension * 0.085f)
-                            drawCircle(Color(0xFF111111), radius = size.minDimension * 0.085f, style = Stroke(2.2f))
-                        }
-                    }
+                if (!track?.artUri.isNullOrBlank()) {
+                    AsyncImage(model = track?.artUri, contentDescription = track?.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
-
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer {
-                            transformOrigin = TransformOrigin(0.5f, 0f)
-                            rotationX = lidRotationX
-                            cameraDistance = 14f * density
-                            alpha = if (lidRotationX < -92f) 0.18f else 1f
-                        }
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.36f),
-                                    Color(0x227CD4FF),
-                                    Color.Transparent,
-                                    Color.White.copy(alpha = 0.22f)
-                                )
-                            )
-                        )
-                        .border(4.dp, Color(0xFF111111), CircleShape)
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.55f),
-                            radius = size.minDimension * 0.43f,
-                            style = Stroke(width = 10f)
-                        )
-                        drawCircle(
-                            color = Color(0xFF111111),
-                            radius = size.minDimension * 0.40f,
-                            style = Stroke(width = 2.5f)
-                        )
-                        drawLine(
-                            color = Color.White.copy(alpha = 0.45f),
-                            start = Offset(size.width * 0.20f, size.height * 0.28f),
-                            end = Offset(size.width * 0.46f, size.height * 0.16f),
-                            strokeWidth = 10f,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 4.dp)
-                            .width(42.dp)
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFFFFD84D))
-                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(4.dp))
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    val r = size.minDimension * 0.5f
+                    // Realistic prismatic CD rainbow diffraction bands
+                    drawCircle(
+                        brush = Brush.sweepGradient(
+                            0.00f to Color.Transparent,
+                            0.14f to Color(0x457CD4FF),
+                            0.24f to Color(0x45FF9DE2),
+                            0.34f to Color(0x45CCFF00),
+                            0.48f to Color.Transparent,
+                            0.64f to Color(0x3D7CD4FF),
+                            0.74f to Color(0x3DFF9DE2),
+                            0.84f to Color.Transparent,
+                            1.00f to Color.Transparent,
+                            center = c
+                        ),
+                        radius = r,
+                        center = c
                     )
+                    // Translucent inner polycarbonate mirror band + 3-ball stainless clamping hub
+                    drawCircle(Color(0xB8E2E8F0), r * 0.30f, c)
+                    drawCircle(Color(0xFF94A3B8), r * 0.30f, c, style = Stroke(2.2f))
+                    drawCircle(Color(0xFF1E293B), r * 0.20f, c)
+                    drawCircle(
+                        brush = Brush.sweepGradient(listOf(Color(0xFFF8FAFC), Color(0xFF475569), Color(0xFFFFFFFF), Color(0xFF334155), Color(0xFFF8FAFC)), center = c),
+                        radius = r * 0.14f,
+                        center = c
+                    )
+                    for (k in 0..2) {
+                        val a = k * 120.0 * PI / 180.0
+                        drawCircle(Color(0xFFF8FAFC), r * 0.024f, Offset(c.x + (r * 0.105f * cos(a)).toFloat(), c.y + (r * 0.105f * sin(a)).toFloat()))
+                    }
+                    drawCircle(Color(0xFF0A0C12), r * 0.055f, c)
                 }
+            }
+        }
 
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = (-4).dp)
-                        .width(56.dp)
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Color(0xFF2B2D38))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
-                )
+        // Right-Side Machined Laser Readout Track & Optical Cyan Diode
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val railX = w * 0.87f
+            val railTop = h * 0.24f
+            val railBot = h * 0.76f
+            drawLine(Color(0xFF94A3B8), Offset(railX, railTop), Offset(railX, railBot), strokeWidth = 5f, cap = StrokeCap.Round)
+            val headY = railTop + (railBot - railTop) * playFrac
+            drawCircle(Color(0xFF00E5FF).copy(alpha = laserPulse * 0.45f), 16.dp.toPx(), Offset(railX, headY))
+            drawCircle(Color(0xFF1E293B), 10.dp.toPx(), Offset(railX, headY))
+            drawCircle(Color(0xFF00E5FF), 4.5.dp.toPx(), Offset(railX, headY))
+        }
+
+        // Top Interactive Controls (LID OPEN / ESP 45S preserved 100%!)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(start = 14.dp, top = 12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (lidOpen) Color(0xFFFFD84D) else Color(0xE614161E))
+                    .border(1.8.dp, Color(0x88E2E8F0), RoundedCornerShape(10.dp))
+                    .clickable {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        lidOpen = !lidOpen
+                    }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(if (lidOpen) "LID OPEN" else "CD-DA", color = if (lidOpen) Color(0xFF111114) else Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (espEnabled) Color(0xFFCCFF00) else Color(0xE614161E))
+                    .border(1.8.dp, Color(0x88E2E8F0), RoundedCornerShape(10.dp))
+                    .clickable {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        espEnabled = !espEnabled
+                    }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(if (espEnabled) "ESP 45S" else "DIRECT", color = if (espEnabled) Color(0xFF111114) else Color.White, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
             }
         }
     }
@@ -2975,211 +2968,141 @@ private fun MiniDiscSkin(
         animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
         label = "md_shutter_slide"
     )
-    val safeDur = durationMs.coerceAtLeast(1L)
-    val progressFrac = (positionMs.toFloat() / safeDur).coerceIn(0f, 1f)
 
-    OrngCard(containerColor = tokens.palette.surface) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(194.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFF00E5FF).copy(alpha = 0.24f),
-                                Color(0xFF1A2229),
-                                Color(0xFFC7B8FF).copy(alpha = 0.28f)
-                            )
-                        )
-                    )
-                    .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                    .padding(10.dp)
+    // FULLSCREEN OVERSIZED SONY HI-MD MAGNESIUM-ALLOY MINIDISC
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.radialGradient(listOf(Color(0xFF1E2D38), Color(0xFF111620), Color(0xFF0A0B0F))))
+    ) {
+        val caddySide = (minOf(maxWidth, maxHeight) * 0.90f).coerceAtLeast(240.dp)
+
+        // Cast drop shadow under MD cartridge
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(x = 6.dp, y = 8.dp)
+                .size(caddySide)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xAA030508))
+        )
+
+        // Translucent Smoked-Cyan & Brushed-Magnesium MiniDisc Caddy
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(caddySide)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF283B4A), Color(0xFF161E29), Color(0xFF232C3C))))
+                .border(2.6.dp, Color(0x99CBD5E1), RoundedCornerShape(22.dp))
+                .padding(14.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxSize()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Left Printed Album Art MD Sticker
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF0D1117))
+                        .border(1.8.dp, Color(0x55E2E8F0), RoundedCornerShape(12.dp))
+                        .clickable { onTogglePlay() }
+                        .padding(8.dp)
                 ) {
+                    Text("HI-MD · 80", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                     Box(
                         modifier = Modifier
-                            .size(152.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x990D1117))
-                            .border(2.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(12.dp))
-                            .bouncyClick { onTogglePlay() },
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 6.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .border(1.4.dp, Color(0x66FFFFFF), RoundedCornerShape(9.dp))
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(134.dp)
-                                .graphicsLayer { rotationZ = activeDeg }
-                                .clip(CircleShape)
-                                .border(2.dp, Color(0xFF8BE5C9), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            GenerativeAlbumCover(track = track, size = 134.dp, cornerRadius = 80.dp, modifier = Modifier.fillMaxSize())
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawCircle(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            Color(0x4400E5FF),
-                                            Color.Transparent,
-                                            Color(0x55FF9DE2),
-                                            Color.Transparent,
-                                            Color(0x44CCFF00)
-                                        )
-                                    )
-                                )
-                                drawCircle(Color(0xFFDDE5EC), radius = size.minDimension * 0.16f)
-                                drawCircle(Color(0xFF111111), radius = size.minDimension * 0.16f, style = Stroke(2.dp.toPx()))
-                                drawCircle(Color(0xFF1A2229), radius = size.minDimension * 0.07f)
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(44.dp)
-                                .graphicsLayer { translationX = size.width * shutterSlide }
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFFD5DCE2), Color(0xFF9EA8B3), Color(0xFFE3E9EE))
-                                    )
-                                )
-                                .border(1.8.dp, Color(0xFF111111))
-                        ) {
-                            Text(
-                                text = "MD",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                color = Color(0xFF111111),
-                                modifier = Modifier.align(Alignment.Center)
-                            )
+                        if (!track?.artUri.isNullOrBlank()) {
+                            AsyncImage(model = track?.artUri, contentDescription = track?.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                     }
+                    Text(track?.title ?: "MINIDISC", color = Color.White, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
 
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(Color(0xFF10191C))
-                                .border(2.dp, Color(0xFF8BE5C9), RoundedCornerShape(9.dp))
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "HI-MD | ${track?.codec ?: "ATRAC"}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                                    color = Color(0xFF8BE5C9),
-                                    maxLines = 1,
-                                    softWrap = false
+                // Right Magneto-Optical Bay + Interactive Sliding Brushed-Aluminum Shutter!
+                Box(
+                    modifier = Modifier
+                        .weight(0.74f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF080A0F))
+                        .border(1.8.dp, Color(0x7794A3B8), RoundedCornerShape(12.dp))
+                        .clickable {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            shutterOpen = !shutterOpen
+                        }
+                ) {
+                    // Spinning Metallic Magneto-Optical Disc visible behind shutter
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val c = Offset(size.width * 0.15f, size.height * 0.50f)
+                        val r = size.height * 0.44f
+                        rotate(activeDeg, pivot = c) {
+                            drawCircle(
+                                brush = Brush.sweepGradient(
+                                    listOf(Color(0xFF94A3B8), Color(0xFF00E5FF), Color(0xFFE2E8F0), Color(0xFFC7B8FF), Color(0xFF64748B), Color(0xFF94A3B8)),
+                                    center = c
+                                ),
+                                radius = r,
+                                center = c
+                            )
+                        }
+                        drawCircle(Color(0xFF0B0E14), r * 0.25f, c)
+                        drawCircle(Color(0xFFE2E8F0), r * 0.25f, c, style = Stroke(2f))
+                    }
+
+                    // Sliding Brushed Stainless-Steel Shutter Plate
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(1f - shutterSlide * 0.72f)
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFFCBD5E1), Color(0xFF64748B))
                                 )
-                                Canvas(modifier = Modifier.width(34.dp).height(10.dp)) {
-                                    val cols = 6
-                                    val cw = size.width / cols
-                                    for (i in 0 until cols) {
-                                        val v = envelope.history.getOrElse(i * 3) { envelope.rms }
-                                        val bh = size.height * (if (isPlaying) (0.2f + v * 0.8f) else 0.15f)
-                                        drawRect(Color(0xFFCCFF00), Offset(i * cw + 1f, size.height - bh), Size(cw - 2f, bh))
-                                    }
-                                }
-                            }
-                            Text(
-                                track?.title ?: "MINIDISC READY",
-                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                                color = Color(0xFFD6FFF1),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
                             )
-                            Text(
-                                formatDurationMs(positionMs),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                color = Color(0xFFCCFF00),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color(0xFF20343A))
-                                    .pointerInput(safeDur) {
-                                        detectTapGestures { pos ->
-                                            val f = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onSeekMs((f * safeDur).toLong())
-                                        }
-                                    }
-                            ) {
-                                Box(Modifier.fillMaxWidth(progressFrac).fillMaxHeight().background(Color(0xFFCCFF00)))
-                            }
-                        }
-
-                        BrutalMechanicalButton(
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                shutterOpen = !shutterOpen
-                            },
-                            containerColor = if (shutterOpen) Color(0xFFFFD84D) else Color(0xFFC7B8FF),
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = if (shutterOpen) "SHUTTER: OPEN" else "SHUTTER: LOCK",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
-                                color = Color(0xFF111111),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                            .border(1.6.dp, Color(0xFF1E293B))
+                    ) {
+                        Text(
+                            text = if (shutterOpen) "SHUTTER OPEN" else "MD LOCK",
+                            color = Color(0xFF111114),
+                            fontFamily = tokens.monoFont,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
                     }
                 }
             }
+        }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BrutalMechanicalButton(
-                    onClick = onPrev,
-                    containerColor = tokens.palette.surface2,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                        Text("PREV", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false)
-                    }
+        // Top-Left Shutter Toggle Pill
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(start = 14.dp, top = 12.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (shutterOpen) Color(0xFFCCFF00) else Color(0xE614161E))
+                .border(1.8.dp, Color(0x88E2E8F0), RoundedCornerShape(10.dp))
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    shutterOpen = !shutterOpen
                 }
-                BrutalMechanicalButton(
-                    onClick = onTogglePlay,
-                    containerColor = Color(0xFFCCFF00),
-                    modifier = Modifier.weight(1.3f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Text(if (isPlaying) "PAUSE" else "PLAY", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
-                }
-                BrutalMechanicalButton(
-                    onClick = onNext,
-                    containerColor = tokens.palette.surface2,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("NEXT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false)
-                        Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        ) {
+            Text(if (shutterOpen) "SHUTTER OPEN" else "SHUTTER CLOSED", color = if (shutterOpen) Color(0xFF111114) else Color.White, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
         }
     }
 }

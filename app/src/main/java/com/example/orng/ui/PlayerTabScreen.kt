@@ -478,6 +478,7 @@ fun PlayerTabScreen(
     var showLyricsSourceDialog by remember { mutableStateOf(false) }
     var showQueueManageOverlay by remember { mutableStateOf(false) }
     var showCastPickerSheet by remember { mutableStateOf(false) }
+    var showAudioOutputSheet by remember { mutableStateOf(false) }
     var showTrimmerDialog by remember { mutableStateOf(false) }
     var showBookmarkDialog by remember { mutableStateOf(false) }
     var showVisTunerSheet by remember { mutableStateOf(false) }
@@ -1174,13 +1175,7 @@ fun PlayerTabScreen(
 
     val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isBorderlessVideoPip = NativePictureInPictureHelper.isActivityInPipMode && videoSessionActive
-    val useVinylRailLayout = mode == "DECK" && track != null && !isBorderlessVideoPip && (
-        settings.nowPlayingStageMode == "PICTURE_VINYL" ||
-            (settings.nowPlayingStageMode == "SKIN" && activeSkin == NowPlayingSkin.VINYL_TURNTABLE)
-        )
-    val useCurvedArcHeroLayout = mode == "DECK" && track != null && !isBorderlessVideoPip &&
-        settings.nowPlayingStageMode == "CURVED_ARC"
-    val useCustomFullStageLayout = useVinylRailLayout || useCurvedArcHeroLayout
+    val useCustomFullStageLayout = mode == "DECK" && track != null && !isBorderlessVideoPip && !videoSessionActive
 
     Box(
         modifier = Modifier
@@ -1272,33 +1267,10 @@ fun PlayerTabScreen(
                 )
             }
 
-            if (useVinylRailLayout && !useTabletSplitDeck && track != null) {
-                BounzeVinylRailNowPlayingLayout(
-                    track = track,
-                    playback = playback,
-                    telemetry = telemetry,
-                    activeLyricLine = activeLyricLine,
-                    firstLyricFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
-                    onCollapse = onCollapse,
-                    onOpenStageGrid = { showStageGridSheet = true },
-                    onOpenTrackMenu = { showTrackMenuSheet = true },
-                    onOpenSignalPath = { showSignalPathDialog = true },
-                    onOpenCastOutput = { showCastPickerSheet = true },
-                    onToggleFavorite = { onToggleFavorite(track) },
-                    onPrev = onPrev,
-                    onTogglePlay = onTogglePlay,
-                    onNext = onNext,
-                    onSeekMs = onSeekMs,
-                    onVolumeChange = onVolumeChange,
-                    onSelectMode = { nextM ->
-                        mode = nextM
-                        if (nextM == "LYRICS" && triLineBundle.items.isEmpty()) {
-                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
-                        }
-                    }
-                )
-            } else if (useCurvedArcHeroLayout && !useTabletSplitDeck && track != null) {
-                BounzeCurvedArcHeroLyricsLayout(
+            if (useCustomFullStageLayout && !useTabletSplitDeck && track != null) {
+                BounzeAdaptiveNowPlayingDeckShell(
+                    stageMode = settings.nowPlayingStageMode,
+                    activeSkin = activeSkin,
                     track = track,
                     playback = playback,
                     activeLyricLine = activeLyricLine,
@@ -1309,7 +1281,7 @@ fun PlayerTabScreen(
                     onOpenStageGrid = { showStageGridSheet = true },
                     onOpenTrackMenu = { showTrackMenuSheet = true },
                     onOpenSignalPath = { showSignalPathDialog = true },
-                    onOpenCastOutput = { showCastPickerSheet = true },
+                    onOpenAudioOutput = { showAudioOutputSheet = true },
                     onToggleFavorite = { onToggleFavorite(track) },
                     onPrev = onPrev,
                     onTogglePlay = onTogglePlay,
@@ -1321,6 +1293,39 @@ fun PlayerTabScreen(
                         if (nextM == "LYRICS" && triLineBundle.items.isEmpty()) {
                             onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
                         }
+                    },
+                    stageContent = {
+                        PlayerDeckModePanel(
+                                    track = track,
+                                    playback = playback,
+                                    settings = settings,
+                                    telemetry = telemetry,
+                                    activeSkin = activeSkin,
+                                    mode = mode,
+                                    activeLyricLine = activeLyricLine,
+                                    pomodoroText = pomodoroText,
+                                    companionBuddyId = companionBuddyId,
+                                    companionSnapshot = companionSnapshot,
+                                    selectedCanvasVisIdx = selectedCanvasVisIdx,
+                                    onSelectCanvasVisIdx = { selectedCanvasVisIdx = it },
+                                    selectedArtBoardIdx = selectedArtBoardIdx,
+                                    onSelectArtBoardIdx = { selectedArtBoardIdx = it },
+                                    coverZoomMode = coverZoomMode,
+                                    onChangeCoverZoomMode = { coverZoomMode = it },
+                                    onTogglePlay = onTogglePlay,
+                                    onNext = onNext,
+                                    onPrev = onPrev,
+                                    onSeekMs = onSeekMs,
+                                    onSpeedChange = onSpeedChange,
+                                    onVolumeChange = onVolumeChange,
+                                    onSelectTrack = onSelectTrack,
+                                    onCollapse = onCollapse,
+                                    onOpenLibrary = onOpenLibrary,
+                                    onOpenLyricsMode = { mode = "LYRICS" },
+                                    onOpenStageGrid = { showStageGridSheet = true },
+                                    onOpenTrackMenu = { showTrackMenuSheet = true },
+                                    onOpenVisTuner = { showVisTunerSheet = true }
+                                )
                     }
                 )
             } else
@@ -1821,6 +1826,18 @@ fun PlayerTabScreen(
         }
     }
 
+    if (showAudioOutputSheet) {
+        BounzeAudioOutputSheet(
+            track = track,
+            volume = playback.volume,
+            onVolumeChange = onVolumeChange,
+            onOpenCast = { showCastPickerSheet = true },
+            onOpenListenTogether = onOpenParty,
+            onOpenAudioPipeline = { showSignalPathDialog = true },
+            onDismiss = { showAudioOutputSheet = false }
+        )
+    }
+
     if (showCastPickerSheet) {
         com.example.orng.system.BounzeCastPickerSheet(
             track = track,
@@ -1967,6 +1984,7 @@ fun PlayerTabScreen(
 
     if (showStageGridSheet) {
         PlayerStageGridDialog(
+            track = track,
             settings = settings,
             navBottomInset = navBottomInset,
             onDismiss = { showStageGridSheet = false },
@@ -3873,6 +3891,91 @@ private fun PlayerTrackMenuBottomSheet(
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
             ) {
+            // Top Screenshot-Style Quick Controls: Now Playing Layout | Video Mode | Like / Dislike / Share
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFCCFF00))
+                        .border(2.dp, Color(0xFF111114), RoundedCornerShape(14.dp))
+                        .clickable { onDismiss(); onOpenSkinPicker() }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Icon(Icons.Rounded.Brush, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
+                    Text("Now Playing layout", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    Text("33 STAGES", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tokens.palette.surface)
+                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                        .clickable { onDismiss(); onSetMode("VIDEO") }
+                        .padding(horizontal = 14.dp, vertical = 11.dp)
+                ) {
+                    Icon(Icons.Rounded.Videocam, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(20.dp))
+                    Text("Video mode", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(if (track.isFavorite) Color(0xFFFF9DE2) else tokens.palette.surface)
+                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                            .clickable { onToggleFavorite(track) }
+                            .padding(vertical = 10.dp)
+                    ) {
+                        Icon(if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = "Like", tint = if (track.isFavorite) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(20.dp))
+                        Text("Like", color = if (track.isFavorite) Color(0xFF111114) else tokens.palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(if (isDisliked) Color(0xFFFF6B57) else tokens.palette.surface)
+                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                            .clickable { onToggleDislike(track.id) }
+                            .padding(vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Rounded.HeartBroken, contentDescription = "Dislike", tint = if (isDisliked) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(20.dp))
+                        Text("Dislike", color = if (isDisliked) Color(0xFF111114) else tokens.palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(Color(0xFF7CD4FF))
+                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(13.dp))
+                            .clickable { onDismiss(); onOpenSignalPath() }
+                            .padding(vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Rounded.GraphicEq, contentDescription = "Audio Pipeline", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
+                        Text("Pipeline", color = Color(0xFF111114), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
                 Row(
                     modifier = Modifier.fillMaxWidth().background(Color(0xFFCCFF00)).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -4102,6 +4205,7 @@ private data class PlayerStageGridItem(
 
 @Composable
 private fun PlayerStageGridDialog(
+    track: TrackEntity? = null,
     settings: OrngSettingsState,
     navBottomInset: Dp,
     onDismiss: () -> Unit,
@@ -4110,129 +4214,16 @@ private fun PlayerStageGridDialog(
     onSetVisualizerMode: (String) -> Unit,
     onSetStageMode: (String) -> Unit
 ) {
-    val tokens = LocalOrngTokens.current
-    val stageGroups = remember {
-        listOf(
-            "CORE & EDITORIAL" to listOf(
-                PlayerStageGridItem("cover", "Brutal Cover", "SQUARE ART", "COVER", null, Color(0xFFCCFF00)),
-                PlayerStageGridItem("picture_vinyl", "Picture Disc LP", "135% FULL VINYL", "PICTURE_VINYL", null, Color(0xFFCCFF00)),
-                PlayerStageGridItem("lp_photo", "LP Photo", "FULL BLEED LP", "LP_PHOTO", null, Color(0xFFA7F3D0)),
-                PlayerStageGridItem("curved_arc", "Curved Arc", "ARC + LYRICS", "CURVED_ARC", null, Color(0xFFFDE68A)),
-                PlayerStageGridItem("swiss_poster", "Swiss Poster", "TYPE + DISC", "SWISS_POSTER", null, Color(0xFFCCFF00)),
-                PlayerStageGridItem("bauhaus_grid", "Bauhaus Grid", "CONSTRUCTIVIST", "BAUHAUS_GRID", null, Color(0xFF2563EB)),
-                PlayerStageGridItem("riso_print", "Riso Halftone", "2-INK ZINE", "RISO_PRINT", null, Color(0xFFFF48B0)),
-                PlayerStageGridItem("zine_poster", "Zine Poster", "RISOGRAPH", "ZINE_POSTER", null, Color(0xFFFF9DE2)),
-                PlayerStageGridItem("poster", "Editorial Poster", "ZINE PRINT", "SKIN", NowPlayingSkin.EDITORIAL.id, Color(0xFFFDA4AF)),
-                PlayerStageGridItem("book", "Photobook", "SPREAD VIEW", "SKIN", NowPlayingSkin.BOOK_SPREAD.id, Color(0xFFFDE68A)),
-                PlayerStageGridItem("coverflow", "Vinyl Coverflow", "3D STACK", "SKIN", NowPlayingSkin.COVERFLOW_VINYL.id, Color(0xFF93C5FD))
-            ),
-            "RETRO HARDWARE" to listOf(
-                PlayerStageGridItem("ipod", "iPod Classic", "FULL IPOD", "SKIN", NowPlayingSkin.IPOD_CLASSIC.id, Color(0xFFA8F5D4)),
-                PlayerStageGridItem("vinyl", "Vinyl Turntable", "SLEEVE + DISC", "SKIN", NowPlayingSkin.VINYL_TURNTABLE.id, Color(0xFFFF9DE2)),
-                PlayerStageGridItem("cd", "CD Discman", "ART PRINT CD", "SKIN", NowPlayingSkin.CD_DISCMAN.id, Color(0xFFC7B8FF)),
-                PlayerStageGridItem("cassette", "Cassette", "J-CARD + VU", "SKIN", NowPlayingSkin.CASSETTE_DECK.id, Color(0xFFFFB58A)),
-                PlayerStageGridItem("minidisc", "Hi-Res MiniDisc", "OPTICAL MD", "SKIN", NowPlayingSkin.MINIDISC.id, Color(0xFF8BE5C9)),
-                PlayerStageGridItem("clear_walkman", "Walkman", "MEGA BASS", "CLEAR_WALKMAN", null, Color(0xFF7CD4FF)),
-                PlayerStageGridItem("handheld_dmg", "Handheld LCD", "8-BIT LCD", "HANDHELD_DMG", null, Color(0xFF9BBC0F)),
-                PlayerStageGridItem("reel", "Reel-to-Reel", "DUAL TAPE + VU", "REEL_TO_REEL", null, Color(0xFF7CD4FF)),
-                PlayerStageGridItem("boombox", "80s Boombox", "BASS WOOFERS", "BOOMBOX", null, Color(0xFFFF85C8)),
-                PlayerStageGridItem("retro_radio", "Retro FM Radio", "ANALOG DIAL", "RETRO_RADIO", null, Color(0xFFFF9F68)),
-                PlayerStageGridItem("vu_console", "VU Console", "STUDIO NEEDLES", "VU_CONSOLE", null, Color(0xFFFF9F68)),
-                PlayerStageGridItem("drum", "MPC Drum Pad", "16 LIVE PADS", "DRUM_MACHINE", null, Color(0xFFC7B8FF)),
-                PlayerStageGridItem("dual_dj", "Dual DJ Deck", "SYNC + FADER", "DUAL_DJ", null, Color(0xFFC7B8FF)),
-                PlayerStageGridItem("crt", "CRT Monitor", "PHOSPHOR WAVE", "CRT_TV", null, Color(0xFF4BE3B0)),
-                PlayerStageGridItem("neon_jukebox", "Neon Jukebox", "45 RPM ARCH", "NEON_JUKEBOX", null, Color(0xFFFF4D8D)),
-                PlayerStageGridItem("y2k", "Y2K Desktop", "RETRO POPUP", "SKIN", NowPlayingSkin.STATIONERY.id, Color(0xFFD8B4FE))
-            ),
-            "LIVE AUDIO VISUALIZERS" to listOf(
-                PlayerStageGridItem("vis", "Canvas Visualizer", "28 AUDIO FX", "VISUALIZER", null, Color(0xFFBEF264)),
-                PlayerStageGridItem("retro_d3", "Retro D3", "LIVE D3.JS", "RETRO_D3", null, Color(0xFFFFD84D)),
-                PlayerStageGridItem("dot_scope", "Dot-Matrix Scope", "TE LED RACK", "DOT_MATRIX_SCOPE", null, Color(0xFF00E5FF))
-            ),
-            "ART & COLLECTIBLES" to listOf(
-                PlayerStageGridItem("cartoon", "Neo-Brutal Art", "40 BOARDS", "CARTOON", null, Color(0xFFFFE14D)),
-                PlayerStageGridItem("holo_card", "Photocard", "3D FLIPPABLE", "HOLO_CARD", null, Color(0xFFFF9DE2)),
-                PlayerStageGridItem("polaroid", "Polaroid", "3D FLIPPABLE", "POLAROID", null, Color(0xFFFFD84D))
-            )
-        )
-    }
-    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = true) {
-        OrngBackdrop(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                BrutalModalTopHeader(
-                    title = "CHOOSE STAGE STYLE",
-                    subtitle = "${stageGroups.sumOf { it.second.size }} NEO-BRUTALIST STAGES",
-                    headerBg = Color(0xFFCCFF00),
-                    onClose = onDismiss,
-                    trailingAction = {
-                        NeoBrutalOptionPill(label = "SEEKBARS", selected = true, selectedColor = Color(0xFF7CD4FF), onClick = onOpenSeekbars)
-                    }
-                )
-            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                val stageGridCols = when {
-                    maxWidth >= 900.dp -> 4
-                    maxWidth >= 600.dp -> 3
-                    else -> 2
-                }
-                LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = 1200.dp)
-                        .fillMaxSize()
-                        .brutalElasticOverscroll(),
-                    contentPadding = PaddingValues(
-                        start = if (stageGridCols > 2) 22.dp else 16.dp,
-                        end = if (stageGridCols > 2) 22.dp else 16.dp,
-                        top = 14.dp,
-                        bottom = navBottomInset + 28.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    stageGroups.forEach { (groupTitle, items) ->
-                        item {
-                            Text(text = groupTitle, style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, letterSpacing = 1.sp), color = tokens.palette.accent, modifier = Modifier.padding(top = 4.dp))
-                        }
-                        val rows = items.chunked(stageGridCols)
-                        itemsIndexed(rows) { _, rowItems ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                rowItems.forEach { item ->
-                                    val isSelected = if (item.skinId != null) {
-                                        settings.nowPlayingStageMode == "SKIN" && settings.activeSkinId == item.skinId
-                                    } else {
-                                        settings.nowPlayingStageMode == item.stageMode
-                                    }
-                                    OrngCard(
-                                        containerColor = if (isSelected) item.accent else tokens.palette.surface,
-                                        onClick = {
-                                            if (item.skinId != null) onSelectSkin(item.skinId)
-                                            if (item.stageMode == "VISUALIZER" && settings.visualizerMode == "OFF") {
-                                                onSetVisualizerMode("FULL_BLEED")
-                                            }
-                                            onSetStageMode(item.stageMode)
-                                            onDismiss()
-                                        },
-                                        modifier = Modifier.weight(1f).testTag("np_stage_${item.id}")
-                                    ) {
-                                        val cardInk = if (isSelected) Color(0xFF111111) else tokens.palette.ink
-                                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(if (isSelected) Color(0xFF111111) else item.accent).border(1.4.dp, Color(0xFF111111), CircleShape))
-                                                Text(text = if (isSelected) "ACTIVE" else item.tag, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = if (isSelected) Color(0xFF111111) else tokens.palette.inkMuted)
-                                            }
-                                            Text(text = item.label, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = cardInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
-                                repeat((stageGridCols - rowItems.size).coerceAtLeast(0)) {
-                                    Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            }
-        }
-    }
+    BounzeVisualStageLayoutPickerDialog(
+        track = track,
+        settings = settings,
+        navBottomInset = navBottomInset,
+        onDismiss = onDismiss,
+        onOpenSeekbars = onOpenSeekbars,
+        onSelectSkin = onSelectSkin,
+        onSetVisualizerMode = onSetVisualizerMode,
+        onSetStageMode = onSetStageMode
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -468,7 +468,59 @@ fun BounzeRealisticStageSurface(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(modifier = modifier, content = content)
+    val m = stageMode.uppercase(Locale.US)
+    val s = activeSkinName.uppercase(Locale.US)
+    val isSelfMetallic = m in setOf("PICTURE_VINYL", "CURVED_ARC", "COVER", "LP_PHOTO") ||
+        (m == "SKIN" && s in setOf("CASSETTE_DECK", "CD_DISCMAN", "MINIDISC", "VINYL_TURNTABLE", "EDITORIAL"))
+    if (isSelfMetallic) {
+        Box(modifier = modifier, content = content)
+        return
+    }
+    val isMetalHardware = m in setOf("RETRO_RADIO", "REEL_TO_REEL", "BOOMBOX", "DRUM_MACHINE", "VU_CONSOLE", "DUAL_DJ", "HANDHELD_DMG", "SKIN")
+    val isOpticalGlass = m in setOf("CRT_TV", "CLEAR_WALKMAN", "VISUALIZER", "DOT_MATRIX_SCOPE", "RETRO_D3", "NEON_JUKEBOX")
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .drawWithContent {
+                drawContent()
+                val w = size.width
+                val h = size.height
+                val cr = 20.dp.toPx()
+                if (isMetalHardware) {
+                    // Subtle brushed-titanium chamfer rim + top studio specular highlight (zero intruding screws over stage UI!)
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            listOf(Color(0x58FFFFFF), Color(0x1894A3B8), Color(0x42F8FAFC), Color(0x2E0F172A), Color(0x44E2E8F0)),
+                            start = Offset.Zero,
+                            end = Offset(w, h)
+                        ),
+                        cornerRadius = CornerRadius(cr, cr),
+                        style = Stroke(width = 3.2.dp.toPx())
+                    )
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            0.00f to Color.White.copy(alpha = 0.11f),
+                            0.10f to Color.Transparent,
+                            0.90f to Color.Transparent,
+                            1.00f to Color.Black.copy(alpha = 0.18f)
+                        ),
+                        cornerRadius = CornerRadius(cr, cr)
+                    )
+                } else if (isOpticalGlass) {
+                    val glare = Path().apply {
+                        moveTo(w * 0.03f, 0f); lineTo(w * 0.34f, 0f); lineTo(w * 0.10f, h * 0.36f); lineTo(0f, h * 0.24f); close()
+                    }
+                    drawPath(glare, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)))
+                    drawRoundRect(
+                        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent, Color.White.copy(alpha = 0.16f))),
+                        cornerRadius = CornerRadius(cr, cr),
+                        style = Stroke(width = 1.6.dp.toPx())
+                    )
+                }
+            },
+        content = content
+    )
 }
 
 /**
