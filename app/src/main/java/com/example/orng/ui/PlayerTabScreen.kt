@@ -1227,7 +1227,7 @@ fun PlayerTabScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 1. REDESIGNED FLOATING NEO-BRUTALIST STUDIO TOP BAR
-            if (mode != "LYRICS" && !isBorderlessVideoPip && !(useCustomFullStageLayout && !useTabletSplitDeck)) {
+            if (mode != "LYRICS" && !(mode == "QUEUE" && !useTabletSplitDeck) && !isBorderlessVideoPip && !(useCustomFullStageLayout && !useTabletSplitDeck)) {
                 BounzeRedesignedNowPlayingTopBar(
                     mode = mode,
                     queueSize = playback.queue.size,
@@ -1336,7 +1336,7 @@ fun PlayerTabScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .then(
-                        if (mode == "LYRICS" || isBorderlessVideoPip) Modifier
+                        if (mode == "LYRICS" || mode == "QUEUE" || isBorderlessVideoPip) Modifier
                         else Modifier.padding(horizontal = if (isTabletPlayer) 24.dp else 10.dp).padding(top = 2.dp)
                     ),
                 horizontalArrangement = Arrangement.spacedBy(if (useTabletSplitDeck) 24.dp else 0.dp)
@@ -1415,7 +1415,7 @@ fun PlayerTabScreen(
                     if (!isBorderlessVideoPip && mode != "VIDEO") {
                         AnimatedContent(
                         targetState = mode,
-                        transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(130)) },
+                        transitionSpec = { (fadeIn(tween(240)) + androidx.compose.animation.slideInVertically(tween(240)) { it / 20 }).togetherWith(fadeOut(tween(170))) },
                         label = "np_mode_switch",
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     ) { activeMode ->
@@ -1425,45 +1425,36 @@ fun PlayerTabScreen(
                             }
 
                             "LYRICS" -> {
-                                PlayerLyricsModePanel(
+                                BounzeStudioFullLyricsScreen(
                                     track = track,
                                     playback = playback,
                                     settings = settings,
                                     triLineBundle = triLineBundle,
                                     parsedLyrics = parsedLyrics,
-                                    lyricRule = lyricRule,
-                                    targetLangCode = targetLangCode,
                                     healedTranslations = healedTranslations,
                                     activeLyricIdx = activeLyricIdx,
-                                    effectiveLyricsPosMs = effectiveLyricsPosMs,
                                     playerActiveLinePlan = playerActiveLinePlan,
                                     playerVocalSnap = playerVocalSnap,
-                                    isRadioStream = isRadioStream,
-                                    radioDriftMs = radioDriftMs,
                                     offsetMs = offsetMs,
-                                    lyricsLatencyPreset = lyricsLatencyPreset,
                                     showTranslation = showTranslation,
-                                    hasAnyLine3Translation = hasAnyLine3Translation,
                                     showPronunciation = showPronunciation,
-                                    pronunciationLrc = pronunciationLrc,
-                                    showKaraokeBar = showKaraokeBar,
-                                    showLyricsSyncBar = showLyricsSyncBar,
                                     lyricsFetchStatus = lyricsFetchStatus,
-                                    videoSessionActive = videoSessionActive,
-                                    videoIsLivePlaying = videoIsLivePlaying,
-                                    safeTop = safeTop,
-                                    navBottomInset = navBottomInset,
-                                    stageInk = stageInk,
-                                    stageMuted = stageMuted,
+                                    isShuffleOn = isShuf,
+                                    repeatMode = rep,
                                     onReturnFromLyrics = { mode = if (videoSessionActive) "VIDEO" else "DECK" },
+                                    onOpenQueue = { mode = "QUEUE" },
+                                    onOpenAudioOutput = { showAudioOutputSheet = true },
+                                    onOpenSignalPath = { showSignalPathDialog = true },
                                     onOpenTrackMenu = { showTrackMenuSheet = true },
-                                    onTogglePlay = onTogglePlay,
-                                    onOpenVideo = {
-                                        if (track != null) mode = "VIDEO"
-                                        else onShowToast("Play a track to open video")
-                                    },
                                     onOpenLyricsSource = { showLyricsSourceDialog = true },
                                     onOpenLyricStory = { showLyricStoryStudio = true },
+                                    onToggleFavorite = { track?.let(onToggleFavorite) },
+                                    onPrev = onPrev,
+                                    onTogglePlay = onTogglePlay,
+                                    onNext = onNext,
+                                    onVolumeChange = onVolumeChange,
+                                    onCycleShuffle = onCycleShuffle,
+                                    onCycleRepeat = onCycleRepeat,
                                     onToggleTranslation = {
                                         val next = !showTranslation
                                         showTranslation = next
@@ -1480,14 +1471,6 @@ fun PlayerTabScreen(
                                             onGeneratePronunciation()
                                         }
                                     },
-                                    onToggleKaraokeBar = {
-                                        showKaraokeBar = !showKaraokeBar
-                                        if (showKaraokeBar && settings.karaokeStrength <= 0.05f) {
-                                            onKaraokeChange(1.0f)
-                                        }
-                                    },
-                                    onToggleSyncBar = { showLyricsSyncBar = !showLyricsSyncBar },
-                                    onCycleLatencyPreset = { lyricsLatencyPreset = lyricsLatencyPreset.next() },
                                     onAdjustSyncOffset = { delta ->
                                         if (isRadioStream) {
                                             radioDriftMs = if (delta == 0L) 220L else radioDriftMs + delta
@@ -1502,7 +1485,6 @@ fun PlayerTabScreen(
                                         }
                                     },
                                     onKaraokeChange = onKaraokeChange,
-                                    onPitchChange = onPitchChange,
                                     onFetchLyrics = { onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track?.title, track?.artist) },
                                     onSeekLyricLine = { ts ->
                                         if (isRadioStream) {
@@ -1531,46 +1513,31 @@ fun PlayerTabScreen(
                             }
 
                             "QUEUE" -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .navigationBarsPadding()
-                                        .padding(bottom = 6.dp)
-                                ) {
-                                    BounzeQueueMiniNowPlayingHeader(
-                                        track = track,
-                                        onBackToDeck = { mode = "DECK" },
-                                        onToggleFavorite = { track?.let(onToggleFavorite) },
-                                        onOpenTrackMenu = { showTrackMenuSheet = true }
-                                    )
-                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                        PlayerQueueModePanel(
-                                            queue = playback.queue,
-                                            currentTrackId = track?.id,
-                                            onSelectTrack = onSelectTrack
-                                        )
-                                    }
-                                    BounzeQueuePersistentTransportDeck(
-                                        playback = playback,
-                                        activeLyricLine = activeLyricLine,
-                                        isShuffleOn = isShuf,
-                                        repeatMode = rep,
-                                        onOpenLyrics = {
-                                            if (triLineBundle.items.isEmpty() && track != null) {
-                                                onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
-                                            }
-                                            mode = "LYRICS"
-                                        },
-                                        onSeekMs = onSeekMs,
-                                        onPrev = onPrev,
-                                        onTogglePlay = onTogglePlay,
-                                        onNext = onNext,
-                                        onVolumeChange = onVolumeChange,
-                                        onCycleShuffle = onCycleShuffle,
-                                        onCycleRepeat = onCycleRepeat,
-                                        onBackToDeck = { mode = "DECK" }
-                                    )
-                                }
+                                BounzeStudioCleanQueueScreen(
+                                    track = track,
+                                    playback = playback,
+                                    isShuffleOn = isShuf,
+                                    repeatMode = rep,
+                                    onSelectTrack = onSelectTrack,
+                                    onOpenQueueManage = { showQueueManageOverlay = true },
+                                    onBackToDeck = { mode = "DECK" },
+                                    onOpenLyrics = {
+                                        if (triLineBundle.items.isEmpty() && track != null) {
+                                            onSelectLyricsProviderAndFetch(LyricsProvider.AUTO, track.title, track.artist)
+                                        }
+                                        mode = "LYRICS"
+                                    },
+                                    onOpenAudioOutput = { showAudioOutputSheet = true },
+                                    onOpenSignalPath = { showSignalPathDialog = true },
+                                    onOpenTrackMenu = { showTrackMenuSheet = true },
+                                    onToggleFavorite = { track?.let(onToggleFavorite) },
+                                    onPrev = onPrev,
+                                    onTogglePlay = onTogglePlay,
+                                    onNext = onNext,
+                                    onVolumeChange = onVolumeChange,
+                                    onCycleShuffle = onCycleShuffle,
+                                    onCycleRepeat = onCycleRepeat
+                                )
                             }
 
                             "EQ" -> {

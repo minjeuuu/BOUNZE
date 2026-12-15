@@ -1,4 +1,11 @@
 package com.example.orng.ui
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 
 import android.content.Context
 import android.media.AudioDeviceInfo
@@ -108,7 +115,7 @@ fun rememberAudioOutputDeviceLabel(): String {
     return dev.activeExternalName ?: dev.phoneName
 }
 
-private fun buildSpecAndQuality(track: TrackEntity): Pair<String, String> {
+internal fun buildSpecAndQuality(track: TrackEntity): Pair<String, String> {
     val codec = track.codec.uppercase(Locale.US).ifBlank { "STREAM" }
     val khz = String.format(Locale.US, "%.1f kHz", track.sampleRateHz.coerceAtLeast(44100) / 1000f)
     val isAtmos = codec.contains("ATMOS") || codec.contains("E-AC-3") || codec.contains("EAC3") || codec.contains("AC-4")
@@ -1203,32 +1210,41 @@ fun BounzeCurvedArcHeroLyricsLayout(
                             .fillMaxWidth()
                             .clickable { onSelectMode("LYRICS") }
                     ) {
-                        if (activeLinePlan != null) {
-                            VoiceSyncedSyllableLine(
-                                plan = activeLinePlan,
-                                fallbackText = heroLyricText,
-                                snapshot = vocalSnap,
-                                granularity = VoiceSyncGranularity.SYLLABLE,
-                                isActiveLine = true,
-                                isPassedLine = false,
-                                fontSize = 27.sp,
-                                activeColor = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
-                                sungColor = tokens.palette.ink,
-                                upcomingColor = tokens.palette.inkMuted.copy(alpha = 0.44f),
-                                activePillBg = if (tokens.palette.isDark) Color.Transparent else Color(0xFFCCFF00),
-                                activePillInk = if (tokens.palette.isDark) Color(0xFFCCFF00) else Color(0xFF111114)
-                            )
-                        } else {
-                            Text(
-                                text = heroLyricText,
-                                color = tokens.palette.ink,
-                                fontFamily = tokens.displayFont,
-                                fontSize = 27.sp,
-                                lineHeight = 33.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        AnimatedContent(
+                            targetState = heroLyricText,
+                            transitionSpec = {
+                                (fadeIn(tween(260)) + slideInVertically(tween(280)) { it / 3 })
+                                    .togetherWith(fadeOut(tween(190)) + slideOutVertically(tween(210)) { -it / 3 })
+                            },
+                            label = "curved_arc_hero_lyric_glide"
+                        ) { animatedText ->
+                            if (activeLinePlan != null && animatedText == heroLyricText) {
+                                VoiceSyncedSyllableLine(
+                                    plan = activeLinePlan,
+                                    fallbackText = animatedText,
+                                    snapshot = vocalSnap,
+                                    granularity = VoiceSyncGranularity.SYLLABLE,
+                                    isActiveLine = true,
+                                    isPassedLine = false,
+                                    fontSize = 28.sp,
+                                    activeColor = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink,
+                                    sungColor = tokens.palette.ink,
+                                    upcomingColor = tokens.palette.inkMuted.copy(alpha = 0.46f),
+                                    activePillBg = Color.Transparent,
+                                    activePillInk = if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink
+                                )
+                            } else {
+                                Text(
+                                    text = animatedText,
+                                    color = tokens.palette.ink,
+                                    fontFamily = tokens.displayFont,
+                                    fontSize = 28.sp,
+                                    lineHeight = 34.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
