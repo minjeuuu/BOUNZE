@@ -34,7 +34,12 @@ data class ResolvedAudioStream(
     val bitrateKbps: Int = 0,
     val mimeType: String = "audio/mpeg",
     val headers: Map<String, String> = emptyMap(),
-    val matchScore: Int = 90
+    val matchScore: Int = 90,
+    val sampleRateHz: Int = 48000,
+    val bitDepth: Int = 16,
+    val channels: Int = 2,
+    val codecLabel: String = "",
+    val isDolbyAtmos: Boolean = false
 )
 
 private data class CachedAudioStreamEntry(
@@ -300,6 +305,20 @@ object BounzeMultiSourceAudioResolver {
                 if (now < entry.expiresAtMs) return@withContext entry.stream
             }
 
+            val hiResHit = runCatching {
+                BounzeHiResLosslessResolver.resolveHighestQualityAudio(
+                    title = query.title,
+                    artist = query.artist,
+                    albumTitle = query.albumTitle,
+                    expectedDurationSec = query.expectedDurationSec,
+                    timeoutMs = 3_600L
+                )
+            }.getOrNull()
+            if (hiResHit != null) {
+                streamCache[cacheKey] = CachedAudioStreamEntry(hiResHit, now + CACHE_TTL_MS)
+                return@withContext hiResHit
+            }
+
             val combined = "${query.artist} ${query.title} ${query.albumTitle.orEmpty()}".lowercase(Locale.ROOT)
             val isAsianCatalog = containsCjkOrAsianScript(combined) ||
                 asianPriorityKeywords.any { it in combined }
@@ -400,7 +419,7 @@ object BounzeMultiSourceAudioResolver {
         val cid = JSONObject(viewBody).optJSONObject("data")?.optLong("cid", 0L) ?: 0L
         if (cid <= 0L) return null
 
-        val playBody = httpGet("https://api.bilibili.com/x/player/playurl?bvid=$bvid&cid=$cid&fnval=16&fourk=1", headers)
+        val playBody = httpGet("https://api.bilibili.com/x/player/playurl?bvid=$bvid&cid=$cid&fnval=4048&fourk=1", headers)
             ?: return null
         val dataObj = JSONObject(playBody).optJSONObject("data") ?: return null
         val audioArr = dataObj.optJSONObject("dash")?.optJSONArray("audio")

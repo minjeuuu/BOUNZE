@@ -1795,6 +1795,7 @@ fun PlayerTabScreen(
                 if (track != null && mode == "DECK" && !isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
                     val khzText = String.format(Locale.US, "%.1f kHz", track.sampleRateHz.coerceAtLeast(44100) / 1000f)
                     val normCodecSpec = track.codec.uppercase(Locale.US).ifBlank { "STREAM" }
+                    val isAtmosSpec = normCodecSpec.contains("ATMOS") || normCodecSpec.contains("E-AC-3") || normCodecSpec.contains("EAC3") || normCodecSpec.contains("AC-4")
                     val isLosslessSpec = normCodecSpec in setOf("FLAC", "WAV", "ALAC", "AIFF", "DSD", "DSF", "DFF", "WV", "APE")
                     val isHiResSpec = isLosslessSpec && (track.sampleRateHz > 48000 || track.bitDepth > 16)
                     val displayBitrateKbps = if (isLosslessSpec && track.bitrateKbps in 1..420) {
@@ -1803,7 +1804,7 @@ fun PlayerTabScreen(
                     } else {
                         track.bitrateKbps
                     }
-                    val channelLabel = if (track.channels == 1) "Mono" else "Stereo"
+                    val channelLabel = when { isAtmosSpec -> "Dolby Atmos"; track.channels >= 6 -> "5.1 Surround"; track.channels == 1 -> "Mono"; else -> "Stereo" }
                     val specSummary = buildList {
                         add(normCodecSpec)
                         if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
@@ -1913,14 +1914,14 @@ fun PlayerTabScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (isLosslessSpec || isHiResSpec) {
+                                if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
                                     Spacer(Modifier.width(8.dp))
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(7.dp))
-                                            .background(Color(0xFFCCFF00))
+                                            .background(if (isAtmosSpec) Color(0xFF7CD4FF) else Color(0xFFCCFF00))
                                             .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
                                             .padding(horizontal = 7.dp, vertical = 2.5.dp)
                                     ) {
@@ -1943,7 +1944,7 @@ fun PlayerTabScreen(
                                             )
                                         }
                                         Text(
-                                            text = if (isHiResSpec) "Hi-Res Lossless" else "Lossless",
+                                            text = when { isAtmosSpec -> "Dolby Atmos"; isHiResSpec -> "Hi-Res Lossless"; else -> "Lossless" },
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = tokens.bodyFont,
                                                 fontWeight = FontWeight.ExtraBold,

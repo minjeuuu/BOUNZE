@@ -398,7 +398,13 @@ data class YtResolvedStreams(
     val videoVariants: List<YtVideoVariant> = emptyList(),
     val userAgent: String = YouTubeMusicService.DEFAULT_PLAYBACK_UA,
     val sourceClient: String = "",
-    val description: String = ""
+    val description: String = "",
+    val audioCodec: String = "",
+    val audioBitrateKbps: Int = 0,
+    val audioSampleRateHz: Int = 48000,
+    val audioBitDepth: Int = 16,
+    val audioChannels: Int = 2,
+    val isDolbyAtmos: Boolean = false
 )
 
 /**
@@ -832,23 +838,33 @@ object YouTubeMusicService {
     }
 
     private fun scoreStereoAudioFormat(mime: String, itag: Int, bitrate: Int, channels: Int, isDefaultTrack: Boolean): Int {
-        if (!isSafeStereoAudioMime(mime, channels)) return -1
         val low = mime.lowercase(Locale.US)
-        var score = bitrate.coerceIn(0, 280_000)
+        val isAtmosOrDolby = itag == 328 || itag == 380 ||
+            low.contains("ec-3") || low.contains("eac3") || low.contains("ac-4") || low.contains("ac-3")
+        val isFlac = low.contains("flac")
+        if (isAtmosOrDolby && !BounzeHiResLosslessResolver.deviceSupportsDolbyAtmos) return -1
+        if (isFlac && !BounzeHiResLosslessResolver.deviceSupportsFlac) return -1
+        if (!isAtmosOrDolby && !isFlac && !isSafeStereoAudioMime(mime, channels.coerceAtMost(2))) return -1
+
+        var score = bitrate.coerceIn(0, 4_000_000)
         score += when {
-            itag == 774 -> 360_000 // 256kbps Opus Hi-Res
-            itag == 141 -> 350_000 // 256kbps AAC
-            itag == 251 -> 320_000 // 160kbps Opus
-            itag == 140 -> 300_000 // 128kbps AAC
-            itag == 250 -> 235_000
+            isFlac -> 1_400_000
+            isAtmosOrDolby && (low.contains("joc") || low.contains("ac-4") || itag == 328) -> 1_100_000
+            isAtmosOrDolby -> 920_000
+            itag == 258 || itag == 327 -> 760_000 // 384kbps AAC 5.1 Surround
+            itag == 774 -> 580_000 // 256kbps Opus Hi-Res
+            itag == 141 -> 550_000 // 256kbps AAC
+            itag == 251 -> 440_000 // 160kbps Opus
+            itag == 140 -> 360_000 // 128kbps AAC
+            itag == 250 -> 240_000
             itag == 139 -> 220_000
-            low.contains("opus") -> 270_000
-            low.contains("mp4a.40.2") -> 255_000
-            low.contains("mp4a") -> 225_000
+            low.contains("opus") -> 310_000
+            low.contains("mp4a.40.2") -> 285_000
+            low.contains("mp4a") -> 245_000
             else -> 120_000
         }
-        if (isDefaultTrack) score += 120_000
-        if (channels == 2) score += 20_000
+        if (isDefaultTrack) score += 140_000
+        if (channels >= 6) score += 80_000 else if (channels == 2) score += 25_000
         return score
     }
 
@@ -1492,8 +1508,70 @@ object YouTubeMusicService {
             videoVariants = emptyList(),
             userAgent = resolvedUa,
             sourceClient = "BOUNZE_" + resolved.providerName.uppercase(java.util.Locale.US).replace(" ", "_"),
-            description = "Verified via " + resolved.providerName
+            description = "Verified via " + resolved.providerName,
+            audioCodec = resolved.codecLabel.ifBlank {
+                when {
+                    resolved.isDolbyAtmos -> "DOLBY ATMOS"
+                    resolved.mimeType.contains("flac", true) -> "FLAC"
+                    resolved.mimeType.contains("opus", true) -> "OPUS"
+                    resolved.mimeType.contains("mp4", true) || resolved.mimeType.contains("aac", true) -> "AAC"
+                    else -> "MP3"
+                }
+            },
+            audioBitrateKbps = resolved.bitrateKbps,
+            audioSampleRateHz = resolved.sampleRateHz,
+            audioBitDepth = resolved.bitDepth,
+            audioChannels = resolved.channels,
+            isDolbyAtmos = resolved.isDolbyAtmos
         )
+    }
+
+
+    suspend fun resolveHiResOrAtmosAudio(
+        videoId: String,
+        title: String,
+        artist: String,
+        album: String = "",
+        durationSec: Long = 0L,
+        thumbnailUrl: String = ""
+    ): YtResolvedStreams? = withContext(Dispatchers.IO) {
+        val resolved = BounzeHiResLosslessResolver.resolveHighestQualityAudio(
+            title = title,
+            artist = artist,
+            albumTitle = album.takeIf { it.isNotBlank() },
+            expectedDurationSec = durationSec,
+            timeoutMs = 3_800L
+        ) ?: return@withContext null
+
+        val resolvedUa = resolved.headers["User-Agent"]?.takeIf { it.isNotBlank() } ?: DEFAULT_PLAYBACK_UA
+        BounzeStreamHeaderRegistry.register(
+            url = resolved.streamUrl,
+            headers = resolved.headers,
+            providerName = resolved.providerName
+        )
+        StreamUserAgentRegistry.register(resolved.streamUrl, resolvedUa)
+
+        val streams = YtResolvedStreams(
+            videoId = videoId.ifBlank { "hires_${resolved.streamUrl.hashCode()}" },
+            audioStreamUrl = resolved.streamUrl,
+            videoStreamUrl = null,
+            title = title.ifBlank { resolved.matchedTitle },
+            artist = artist.ifBlank { resolved.matchedArtist },
+            thumbnailUrl = thumbnailUrl,
+            durationSec = if (resolved.durationSec > 0L) resolved.durationSec else durationSec,
+            videoVariants = emptyList(),
+            userAgent = resolvedUa,
+            sourceClient = "BOUNZE_HIRES_" + resolved.providerName.uppercase(Locale.US).replace(" ", "_"),
+            description = "Master stream via " + resolved.providerName,
+            audioCodec = resolved.codecLabel.ifBlank { if (resolved.isDolbyAtmos) "DOLBY ATMOS" else "FLAC" },
+            audioBitrateKbps = resolved.bitrateKbps,
+            audioSampleRateHz = resolved.sampleRateHz,
+            audioBitDepth = resolved.bitDepth,
+            audioChannels = resolved.channels,
+            isDolbyAtmos = resolved.isDolbyAtmos
+        )
+        registerStreamsInUaRegistry(streams)
+        streams
     }
 
     suspend fun resolveMultiSourceAudioByMetadata(
@@ -2190,6 +2268,21 @@ object YouTubeMusicService {
                     if (score > bestAudioScore) {
                         bestAudioScore = score
                         bestAudio = url
+                        val sr = f.optString("audioSampleRate").toIntOrNull()?.takeIf { it > 0 } ?: 48000
+                        val atmosFlag = itag == 328 || mime.contains("ec-3") || mime.contains("eac3") || mime.contains("ac-4")
+                        bestAudioBitrateKbps = (bitrate / 1000).coerceAtLeast(0)
+                        bestAudioSampleRateHz = sr
+                        bestAudioChannels = channels
+                        bestAudioIsAtmos = atmosFlag
+                        bestAudioBitDepth = if (mime.contains("flac") || atmosFlag) 24 else 16
+                        bestAudioCodec = when {
+                            mime.contains("flac") -> "FLAC"
+                            atmosFlag -> "DOLBY ATMOS"
+                            mime.contains("ac-3") -> "DOLBY 5.1"
+                            mime.contains("opus") -> "OPUS"
+                            mime.contains("mp4a") || mime.contains("aac") -> "AAC"
+                            else -> "AUDIO"
+                        }
                     }
                 } else if (isSafeHardwareVideoMime(mime)) {
                     val height = f.optInt("height", 0)
@@ -2294,7 +2387,13 @@ object YouTubeMusicService {
             userAgent = userAgent,
             sourceClient = clientKey,
             description = details?.optString("shortDescription").orEmpty()
-        )
+        ,
+            audioCodec = bestAudioCodec,
+            audioBitrateKbps = bestAudioBitrateKbps,
+            audioSampleRateHz = bestAudioSampleRateHz,
+            audioBitDepth = bestAudioBitDepth,
+            audioChannels = bestAudioChannels,
+            isDolbyAtmos = bestAudioIsAtmos)
     }.getOrNull()
 
     private fun parsePipedSearch(body: String, videosOnly: Boolean): List<YtMusicItem> = runCatching {

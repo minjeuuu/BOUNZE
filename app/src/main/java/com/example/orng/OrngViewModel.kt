@@ -2893,6 +2893,31 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 isVideo = openVideo
             )
 
+            // Always upgrade official audio streams to true Hi-Res Lossless FLAC or Dolby Atmos when available
+            if (!openVideo && !isUnofficialUserUpload) {
+                val alreadyMaster = resolved != null && (
+                    resolved.isDolbyAtmos ||
+                        resolved.audioCodec.equals("FLAC", ignoreCase = true) ||
+                        resolved.audioCodec.contains("ATMOS", ignoreCase = true)
+                    )
+                if (!alreadyMaster) {
+                    val masterHit = withTimeoutOrNull(3_900L) {
+                        YouTubeMusicService.resolveHiResOrAtmosAudio(
+                            videoId = effectiveVideoId,
+                            title = finalTitle,
+                            artist = finalArtist,
+                            album = finalAlbum,
+                            durationSec = (resolved?.durationSec?.takeIf { it > 0 } ?: routedItem.durationSec),
+                            thumbnailUrl = finalArtUrl
+                        )
+                    }
+                    if (masterHit != null && !masterHit.audioStreamUrl.isNullOrBlank()) {
+                        cacheResolvedStreams(masterHit)
+                        resolved = masterHit
+                    }
+                }
+            }
+
             val audioUrl = resolved?.audioStreamUrl
                 ?: resolved?.videoVariants?.firstOrNull { it.isMuxed }?.videoUrl
                 ?: resolved?.videoStreamUrl
@@ -2905,10 +2930,11 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 album = finalAlbum,
                 genre = finalGenre,
                 durationMs = (resolved?.durationSec?.takeIf { it > 0 } ?: routedItem.durationSec).coerceAtLeast(180L) * 1000L,
-                codec = if (openVideo) "NATIVE HD" else if (audioUrl != null) "OFFICIAL AUDIO" else "STREAMING",
-                sampleRateHz = 48000,
-                bitDepth = 24,
-                bitrateKbps = 256,
+                codec = if (openVideo) "NATIVE HD" else resolved?.audioCodec?.takeIf { it.isNotBlank() } ?: if (audioUrl != null) "OPUS" else "STREAMING",
+                sampleRateHz = resolved?.audioSampleRateHz?.takeIf { it > 0 } ?: 48000,
+                bitDepth = resolved?.audioBitDepth?.takeIf { it > 0 } ?: 16,
+                bitrateKbps = resolved?.audioBitrateKbps?.takeIf { it > 0 } ?: 256,
+                channels = resolved?.audioChannels?.coerceIn(1, 8) ?: 2,
                 artUri = finalArtUrl,
                 folderLabel = if (isUnofficialUserUpload || openVideo) "YouTube Video" else "YouTube Stream"
             )

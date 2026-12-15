@@ -482,7 +482,7 @@ class OrngPlaybackService : MediaSessionService() {
                 val preTapProcessor = VideoAudioTelemetryProcessor(feedPcmTap = true)
                 dspProcessor.publishTelemetryEnabled = false
                 return DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableFloatOutput(true)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     // Pipeline order: pre-tap telemetry -> karaoke vocal suppression -> EQ/spatial/echo/reverb DSP.
                     // Telemetry & Song Detector always hear untouched vocals, while Karaoke runs on the pure stereo master.
@@ -496,11 +496,18 @@ class OrngPlaybackService : MediaSessionService() {
             AdaptiveTrackSelection.Factory()
         ).apply {
             parameters = buildUponParameters()
-                .setMaxAudioChannelCount(2)
+                .setMaxAudioChannelCount(8)
+                .setMaxAudioBitrate(Int.MAX_VALUE)
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !StreamPlaybackModeController.isVideoTheaterActive)
                 .setPreferredAudioMimeTypes(
-                    MimeTypes.AUDIO_AAC,
+                    MimeTypes.AUDIO_E_AC3_JOC,
+                    MimeTypes.AUDIO_AC4,
+                    MimeTypes.AUDIO_FLAC,
+                    MimeTypes.AUDIO_ALAC,
+                    MimeTypes.AUDIO_E_AC3,
+                    MimeTypes.AUDIO_AC3,
                     MimeTypes.AUDIO_OPUS,
+                    MimeTypes.AUDIO_AAC,
                     MimeTypes.AUDIO_MPEG
                 )
                 .setAllowAudioMixedMimeTypeAdaptiveness(true)
