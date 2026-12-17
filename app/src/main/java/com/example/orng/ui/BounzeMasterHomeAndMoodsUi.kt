@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -329,9 +331,9 @@ fun BounzeSwitchAccountDialog(
     val tokens = LocalOrngTokens.current
     val handle = accountLabel.ifBlank { "BOUNZE Listener" }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        lightStatusBarIcons = false
     ) {
         Box(
             contentAlignment = Alignment.TopCenter,
@@ -688,7 +690,8 @@ fun BounzeAll28MoodsFullscreenDialog(
     val tokens = LocalOrngTokens.current
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            val botIns = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -709,7 +712,7 @@ fun BounzeAll28MoodsFullscreenDialog(
                 }
 
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = botIns + 28.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) {
@@ -756,10 +759,12 @@ fun BounzeExploreDrillDownDialog(
     val tokens = LocalOrngTokens.current
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            val topIns = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val botIns = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 32.dp),
+                contentPadding = PaddingValues(top = topIns + 4.dp, bottom = botIns + 36.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                modifier = Modifier.fillMaxSize()
             ) {
                 item(key = "exp_dd_hdr") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
@@ -859,10 +864,12 @@ fun BounzeRadioDrillDownDialog(
 
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
         OrngBackdrop(modifier = Modifier.fillMaxSize()) {
+            val topIns = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val botIns = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = topIns + 8.dp, bottom = botIns + 36.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                modifier = Modifier.fillMaxSize()
             ) {
                 item(key = "rad_hdr") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

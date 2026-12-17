@@ -3838,243 +3838,208 @@ private fun PlayerTrackMenuBottomSheet(
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val openBounzeDrop = LocalOpenBounzeDrop.current
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 640.dp,
-        containerColor = tokens.palette.bg,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        dragHandle = null,
+        containerColor = Color(0xFF151822),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp, bottom = 6.dp)
+                    .width(40.dp)
+                    .height(4.5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.28f))
+            )
+        },
         contentWindowInsets = { WindowInsets(0) }
     ) {
-        Box(
+        @Composable
+        fun MenuActionRow(
+            icon: androidx.compose.ui.graphics.vector.ImageVector,
+            title: String,
+            subtitle: String? = null,
+            tint: Color = Color.White,
+            badge: String? = null,
+            onClick: () -> Unit
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onDismiss(); onClick() }
+                    .padding(horizontal = 18.dp, vertical = 13.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(title, color = tint, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (!badge.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color(0xFFCCFF00))
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text(badge, color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
+
+        @Composable
+        fun MenuDivider() {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.08f))
+            )
+        }
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = 18.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-            ) {
-            // Top Screenshot-Style Quick Controls: Now Playing Layout | Video Mode | Like / Dislike / Share
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFCCFF00))
-                        .border(2.dp, Color(0xFF111114), RoundedCornerShape(14.dp))
-                        .clickable { onDismiss(); onOpenSkinPicker() }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Icon(Icons.Rounded.Brush, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
-                    Text("Now Playing layout", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                    Text("33 STAGES", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tokens.palette.surface)
-                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                        .clickable { onDismiss(); onSetMode("VIDEO") }
-                        .padding(horizontal = 14.dp, vertical = 11.dp)
-                ) {
-                    Icon(Icons.Rounded.Videocam, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(20.dp))
-                    Text("Video mode", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(if (track.isFavorite) Color(0xFFFF9DE2) else tokens.palette.surface)
-                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
-                            .clickable { onToggleFavorite(track) }
-                            .padding(vertical = 10.dp)
-                    ) {
-                        Icon(if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = "Like", tint = if (track.isFavorite) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(20.dp))
-                        Text("Like", color = if (track.isFavorite) Color(0xFF111114) else tokens.palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(if (isDisliked) Color(0xFFFF6B57) else tokens.palette.surface)
-                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
-                            .clickable { onToggleDislike(track.id) }
-                            .padding(vertical = 10.dp)
-                    ) {
-                        Icon(Icons.Rounded.HeartBroken, contentDescription = "Dislike", tint = if (isDisliked) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(20.dp))
-                        Text("Dislike", color = if (isDisliked) Color(0xFF111114) else tokens.palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xFF7CD4FF))
-                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(13.dp))
-                            .clickable { onDismiss(); onOpenSignalPath() }
-                            .padding(vertical = 10.dp)
-                    ) {
-                        Icon(Icons.Rounded.GraphicEq, contentDescription = "Audio Pipeline", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
-                        Text("Pipeline", color = Color(0xFF111114), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFFCCFF00)).padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    InteractiveBounzyBuddy(defaultMood = BounzyMood.CASSETTE_BOOGIE, size = 44.dp)
-                    Box(modifier = Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)).border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))) {
-                        GenerativeAlbumCover(track = track, size = 54.dp, cornerRadius = 12.dp)
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(text = track.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = "${track.artist} | ${formatDurationMs(track.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF282433), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(
-                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (track.isFavorite) Color(0xFFFF9DE2) else Color.White).border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).bouncyClick { onToggleFavorite(track) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.ThumbUp, contentDescription = "Favorite", tint = Color(0xFF111111), modifier = Modifier.size(18.dp)) }
-                    Box(
-                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (isDisliked) Color(0xFFFF6B6B) else Color.White).border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).bouncyClick { onToggleDislike(track.id) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.ThumbDown, contentDescription = "Dislike", tint = Color(0xFF111111), modifier = Modifier.size(18.dp)) }
-                }
-                Box(modifier = Modifier.fillMaxWidth().height(2.4.dp).background(Color(0xFF111111)))
-
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().coachAnchor("coach_tools_cast_vis"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PowerampMenuTile(Icons.Rounded.Hearing, "Detect", { onDismiss(); onOpenSongDetector() }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.GraphicEq, "Visualizer", { onDismiss(); onOpenFullScreenVisualizer() }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.Cast, "TV Cast", { onDismiss(); onOpenCastPicker() }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.Headphones, "Output", { onDismiss(); com.example.orng.system.BounzeAudioOutputHelper.openSystemOutputSwitcher(context) }, Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PowerampMenuTile(Icons.Rounded.PlaylistAdd, "Playlist", { onDismiss(); onOpenAddPlaylist() }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.Info, "Info", { onDismiss(); onSetMode("INFO") }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.Radio, "Radio Mix", { onDismiss(); onStartTrackRadio(track) }, Modifier.weight(1f))
-                        PowerampMenuTile(Icons.Rounded.DeleteOutline, "Delete", { onDismiss(); onOpenDeleteConfirm() }, Modifier.weight(1f))
-                    }
-                    val rows = buildList {
-                        add(
-                            Triple(Icons.Rounded.Groups, "Open Aux") { onDismiss(); onCollapse(); onOpenParty() } to
-                                Triple(Icons.Rounded.SendToMobile, "Ricochet") { onDismiss(); openBounzeDrop?.invoke(track); Unit }
-                        )
-                        add(
-                            Triple(Icons.Rounded.Lyrics, "Lyrics") { onDismiss(); onSetMode("LYRICS") } to
-                                Triple(Icons.Rounded.Edit, "Edit Tags") { onDismiss(); onEditTags(track) }
-                        )
-                        add(
-                            Triple(Icons.Rounded.VideoFile, "Save Video") { onDismiss(); onDownloadCurrentTrack(true) } to
-                                Triple(Icons.Rounded.QueueMusic, "Manage Queue") { onDismiss(); onOpenQueueManage() }
-                        )
-                        add(
-                            Triple(Icons.Rounded.BookmarkAdd, "Bookmark ($bookmarksCount)") { onDismiss(); onOpenBookmark() } to
-                                Triple(Icons.Rounded.ContentCut, "Trim WAV") { onDismiss(); onOpenTrimmer() }
-                        )
-                        add(
-                            Triple(Icons.Rounded.LinearScale, "Seekbars") { onDismiss(); onOpenSkinPicker() } to
-                                Triple(Icons.Rounded.DesignServices, "Export Lab") { onDismiss(); onOpenCreativeStudio() }
-                        )
-                        add(
-                            Triple(Icons.Rounded.Equalizer, "10-Band EQ") { onDismiss(); onCollapse(); onOpenFullDsp() } to
-                                Triple(Icons.Rounded.AudioFile, "Save Audio") { onDismiss(); onDownloadCurrentTrack(false) }
-                        )
-                        add(
-                            Triple(Icons.Rounded.Verified, "Signal Path") { onDismiss(); onOpenSignalPath() } to
-                                Triple(Icons.Rounded.Tune, "AutoEQ & Stems") { onDismiss(); onOpenProLab() }
-                        )
-                        add(
-                            Triple(Icons.Rounded.PhotoCamera, "Lyric Story") { onDismiss(); onOpenLyricStory() } to
-                                Triple(Icons.Rounded.Sync, "Lyrics Offset") { onDismiss(); onOpenLyricsStudio() }
-                        )
-                        add(
-                            Triple(
-                                Icons.Rounded.Bedtime,
-                                if (sleepTimerRemainingSec > 0) "Sleep (${sleepTimerRemainingSec / 60}m)" else "Sleep Timer"
-                            ) { onDismiss(); onOpenSleepTimer() } to
-                                Triple(Icons.Rounded.BugReport, "Copy Log") { onDismiss(); onCopyDiagnosticLog() }
-                        )
-                    }
-                    rows.forEach { (left, right) ->
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PowerampMenuRowTile(left.first, left.second, left.third, Modifier.weight(1f))
-                            PowerampMenuRowTile(right.first, right.second, right.third, Modifier.weight(1f))
-                        }
-                    }
-                    BrutalMechanicalButton(
-                        onClick = {
-                            when {
-                                playback.abLoopStartMs == null -> onSetAbLoop(playback.positionMs, null)
-                                playback.abLoopEndMs == null -> onSetAbLoop(playback.abLoopStartMs, playback.positionMs)
-                                else -> onSetAbLoop(null, null)
-                            }
-                        },
-                        containerColor = if (playback.abLoopStartMs != null) Color(0xFFCCFF00) else tokens.palette.surface,
-                        modifier = Modifier.fillMaxWidth().coachAnchor("coach_tools_ab_loop"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp)
-                    ) {
-                        Text(
-                            text = when {
-                                playback.abLoopStartMs == null -> "SET A-B LOOP START"
-                                playback.abLoopEndMs == null -> "SET A-B LOOP END"
-                                else -> "CLEAR A-B LOOP"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                            color = if (playback.abLoopStartMs != null) Color(0xFF111111) else tokens.palette.ink,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BrutalMechanicalButton(onClick = { onDismiss(); onOpenQuickJump() }, containerColor = Color(0xFFFFD84D), modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.TravelExplore, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                                Text("Quick Jump", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                            }
-                        }
-                        BrutalMechanicalButton(onClick = { onDismiss(); onOpenSettings() }, containerColor = Color(0xFFC7B8FF), modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.Settings, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                                Text("Settings", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                            }
-                        }
-                    }
-                }
-            }
-            BounzeCoachMarkOverlay(
-                screenId = "player_tools_sheet",
-                steps = listOf(
-                    BounzeCoachStep(title = "Detect, Visualizer, TV Cast & Output", description = "Identify songs, launch 60fps Neo-Brutal Visualizers, cast to your Smart TV, or switch Bluetooth/Wired outputs in 1 tap!", arrowDirection = CoachArrowDirection.UP_CENTER, badge = "QUICK TOOLS", anchorId = "coach_tools_cast_vis", mascotMood = BounzyMood.CAST_BEAM),
-                    BounzeCoachStep(title = "Precision A-B Section Looper", description = "Tap once to set Point A, tap again for Point B | perfect for practicing lyrics, guitar riffs, or dance breaks!", arrowDirection = CoachArrowDirection.DOWN_CENTER, badge = "A-B LOOP", anchorId = "coach_tools_ab_loop", mascotMood = BounzyMood.DRUMMER_BEAT)
-                )
+            // 1. Top Layout & Video Section (matching 1000018315.jpg!)
+            MenuActionRow(
+                icon = Icons.Rounded.Brush,
+                title = "Now Playing layout",
+                subtitle = "Preview all 33 fullscreen stage styles",
+                tint = Color(0xFFCCFF00),
+                badge = "33 STAGES",
+                onClick = onOpenSkinPicker
             )
+            MenuActionRow(
+                icon = Icons.Rounded.Videocam,
+                title = "Video mode",
+                subtitle = "Watch music video with synced lyrics below",
+                onClick = { onSetMode("VIDEO") }
+            )
+
+            MenuDivider()
+
+            // 2. Clean 3-Column Quick Strip: Like | Dislike | Share
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onToggleFavorite(track) }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Like",
+                        tint = if (track.isFavorite) Color(0xFFCCFF00) else Color.White,
+                        modifier = Modifier.size(23.dp)
+                    )
+                    Text("Like", color = if (track.isFavorite) Color(0xFFCCFF00) else Color(0xFFCBD5E1), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onToggleDislike(track.id) }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.HeartBroken,
+                        contentDescription = "Dislike",
+                        tint = if (isDisliked) Color(0xFFFF6B57) else Color.White,
+                        modifier = Modifier.size(23.dp)
+                    )
+                    Text("Dislike", color = if (isDisliked) Color(0xFFFF6B57) else Color(0xFFCBD5E1), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onDismiss(); onOpenLyricStory() }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Icon(Icons.Rounded.Share, contentDescription = "Share", tint = Color.White, modifier = Modifier.size(22.dp))
+                    Text("Share", color = Color(0xFFCBD5E1), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            MenuDivider()
+
+            // 3. Audio Quality, Pipeline & Mastering Section
+            MenuActionRow(
+                icon = Icons.Rounded.GraphicEq,
+                title = "Audio Pipeline & Quality",
+                subtitle = "${track.codec.ifBlank { "PCM" }} · ${(track.sampleRateHz.coerceAtLeast(44100) / 1000f)} kHz · Live Signal Path",
+                onClick = onOpenSignalPath
+            )
+            MenuActionRow(
+                icon = Icons.Rounded.Tune,
+                title = "Audio FX & Mastering Rack",
+                subtitle = "64-Bit EQ, Tube Warmth, Air & Spatial Stage",
+                onClick = onOpenFullDsp
+            )
+
+            MenuDivider()
+
+            // 4. Queue, Playlists & Downloads Section
+            MenuActionRow(icon = Icons.Rounded.PlaylistAdd, title = "Add to playlist", onClick = onOpenAddPlaylist)
+            MenuActionRow(icon = Icons.Rounded.Radio, title = "Start radio", onClick = { onStartTrackRadio(track) })
+            MenuActionRow(icon = Icons.Rounded.QueueMusic, title = "Manage queue", subtitle = "${playback.queue.size} tracks in queue", onClick = onOpenQueueManage)
+            MenuActionRow(icon = Icons.Rounded.Download, title = "Download audio", onClick = { onDownloadCurrentTrack(false) })
+            MenuActionRow(icon = Icons.Rounded.Videocam, title = "Download video", onClick = { onDownloadCurrentTrack(true) })
+
+            MenuDivider()
+
+            // 5. Track Details, Lyrics Tools & Diagnostics Section (matching 1000018317.jpg!)
+            MenuActionRow(
+                icon = Icons.Rounded.Info,
+                title = "Song Info",
+                subtitle = "${track.title} · ${track.artist}",
+                onClick = { onSetMode("INFO") }
+            )
+            MenuActionRow(
+                icon = Icons.Rounded.Bedtime,
+                title = "Sleep timer",
+                subtitle = if (sleepTimerRemainingSec > 0) "${sleepTimerRemainingSec / 60}m remaining" else "Off",
+                onClick = onOpenSleepTimer
+            )
+            MenuActionRow(icon = Icons.Rounded.Tune, title = "Lyrics offset & studio", onClick = onOpenLyricsStudio)
+            MenuActionRow(icon = Icons.Rounded.ContentCut, title = "Audio trimmer & ringtone", onClick = onOpenTrimmer)
+            MenuActionRow(icon = Icons.Rounded.Edit, title = "Edit tags & cover", onClick = { onEditTags(track) })
+            MenuActionRow(icon = Icons.Rounded.BugReport, title = "Copy log", onClick = onCopyDiagnosticLog)
+
+            if (track.isLocalFile) {
+                MenuDivider()
+                MenuActionRow(
+                    icon = Icons.Rounded.DeleteOutline,
+                    title = "Delete local file",
+                    tint = Color(0xFFFF6B57),
+                    onClick = onOpenDeleteConfirm
+                )
+            }
         }
     }
 }

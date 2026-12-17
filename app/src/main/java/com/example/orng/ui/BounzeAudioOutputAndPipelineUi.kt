@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsPadding
 
 import android.content.Context
 import android.media.AudioDeviceInfo
@@ -135,8 +137,19 @@ fun BounzeAudioOutputSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tokens.palette.bg,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        containerColor = Color(0xFF151821),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp, bottom = 6.dp)
+                    .width(40.dp)
+                    .height(4.5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.28f))
+            )
+        },
+        contentWindowInsets = { WindowInsets(0) }
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -148,7 +161,7 @@ fun BounzeAudioOutputSheet(
         ) {
             Text(
                 text = "Audio output",
-                color = tokens.palette.ink,
+                color = Color.White,
                 fontFamily = tokens.displayFont,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
@@ -213,18 +226,20 @@ fun BounzeAudioOutputSheet(
                 }
             )
 
-            // 6. Tactile Neo-Brutalist Volume Card
+            // 6. Sleek Studio Volume Card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1E222E))
+                    .border(1.2.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 14.dp, vertical = 15.dp)
             ) {
                 BounzeNeoBrutalVolumeBar(
                     volume = volume,
-                    onVolumeChange = onVolumeChange
+                    onVolumeChange = onVolumeChange,
+                    accentColor = Color(0xFFB9C6F6),
+                    mutedTint = Color(0xFF94A3B8)
                 )
             }
 
@@ -252,55 +267,49 @@ private fun AudioOutputOptionCard(
     onClick: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    val fill = accentBg ?: if (selected) Color(0xFFCCFF00) else tokens.palette.surface
-    val ink = if (selected || accentBg != null) Color(0xFF111114) else tokens.palette.ink
-    val subInk = if (selected || accentBg != null) Color(0xFF282B36) else tokens.palette.inkMuted
+    val fill = when {
+        accentBg != null -> Color(0xFF222736)
+        selected -> Color(0xFF292E3E)
+        else -> Color(0xFF1E222E)
+    }
+    val borderCol = when {
+        selected -> Color(0xFFCCFF00).copy(alpha = 0.65f)
+        accentBg != null -> Color(0xFF7CD4FF).copy(alpha = 0.45f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+    val iconBg = if (selected) Color(0xFFCCFF00) else Color(0xFF2C3142)
+    val iconTint = if (selected) Color(0xFF111114) else Color.White
 
-    Box(modifier = Modifier.fillMaxWidth().padding(end = 2.dp, bottom = 2.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(fill)
+            .border(1.2.dp, borderCol, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp)
+    ) {
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .matchParentSize()
-                .offset(x = 2.5.dp, y = 2.5.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(tokens.shadowColor)
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(fill)
-                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(iconBg)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(if (selected || accentBg != null) Color(0xFF111114) else tokens.palette.surface2)
-                    .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected || accentBg != null) Color(0xFFCCFF00) else tokens.palette.ink,
-                    modifier = Modifier.size(20.dp)
-                )
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, color = ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) {
-                    Text(subtitle, color = subInk, fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            if (selected) {
-                Icon(Icons.Rounded.Check, contentDescription = "Active", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
-            } else if (trailingChevron) {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = subInk, modifier = Modifier.size(20.dp))
-            }
+        }
+        if (selected) {
+            Icon(Icons.Rounded.Check, contentDescription = "Active", tint = Color(0xFFCCFF00), modifier = Modifier.size(20.dp))
+        } else if (trailingChevron) {
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -346,52 +355,44 @@ fun BounzeTimelineAudioPipelineDialog(
     }
     val isBt = signalPath.outputTransport.contains("Bluetooth", ignoreCase = true)
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        lightStatusBarIcons = false
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xB8090A0F))
+                .background(Color(0xBA090B10))
                 .clickable(onClick = onDismiss)
-                .padding(horizontal = 16.dp, vertical = 28.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = false, onClick = {})
-                    .padding(end = 4.dp, bottom = 4.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 4.dp, y = 4.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFF0A0B0F))
-                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(tokens.palette.surface)
-                        .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(24.dp))
-                        .navigationBarsPadding()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Color(0xFF171A24))
+                        .border(1.4.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(26.dp))
                 ) {
-                    // Header
+                    // Sleek Centered Header matching 1000018323.jpg
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFCCFF00))
-                            .padding(horizontal = 18.dp, vertical = 14.dp)
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
                     ) {
-                        Text("Audio Pipeline", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                        Text("Live signal path, decoder to output", color = Color(0xFF1E222D), fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Audio Pipeline", color = Color.White, fontFamily = tokens.displayFont, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        Text("Live signal path, decoder to output", color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
-                    Box(Modifier.fillMaxWidth().height(2.2.dp).background(Color(0xFF111114)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
 
                     // Scrollable Body
                     Column(
@@ -407,8 +408,8 @@ fun BounzeTimelineAudioPipelineDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(tokens.palette.surface2)
-                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                                .background(Color(0xFF1F2330))
+                                .border(1.2.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                                 .padding(14.dp)
                         ) {
                             Row(
@@ -485,8 +486,8 @@ fun BounzeTimelineAudioPipelineDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(tokens.palette.surface2)
-                                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
+                                .background(Color(0xFF1F2330))
+                                .border(1.2.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
                                 .padding(14.dp)
                         ) {
                             PipelineTimelineNode(
@@ -540,17 +541,17 @@ fun BounzeTimelineAudioPipelineDialog(
                         }
                     }
 
-                    // Bottom Done Button
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(tokens.palette.borderColor))
+                    // Clean Bottom Done Button
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(tokens.palette.surface)
+                            .background(Color(0xFF1B1F2B))
                             .clickable(onClick = onDismiss)
                             .padding(vertical = 15.dp)
                     ) {
-                        Text("Done", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                        Text("Done", color = Color.White, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

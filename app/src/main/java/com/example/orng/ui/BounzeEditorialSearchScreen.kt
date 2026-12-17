@@ -594,11 +594,10 @@ fun BounzePerfectedSearchTabScreen(
 
     OrngBackdrop(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             LazyColumn(
-                contentPadding = PaddingValues(bottom = navBarBottom + 156.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
+                contentPadding = PaddingValues(top = statusTop + 2.dp, bottom = navBarBottom + 156.dp),
+                modifier = Modifier.fillMaxSize()
             ) {
                 // 1. BOUNZE-THEMED EDITORIAL HEADER
                 item(key = "search_header") {

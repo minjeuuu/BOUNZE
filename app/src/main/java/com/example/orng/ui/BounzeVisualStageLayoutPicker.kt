@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.example.orng.data.NowPlayingSkin
 
 import androidx.compose.foundation.Canvas

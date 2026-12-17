@@ -346,8 +346,16 @@ fun BounzeCreatePlaylistDialog(
     val tokens = LocalOrngTokens.current
     var nameInput by remember { mutableStateOf("") }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
+    BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xA8090B10))
+                .clickable(onClick = onDismiss)
+                .padding(horizontal = 24.dp)
+        ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false, onClick = {}).padding(end = 4.dp, bottom = 4.dp)) {
             Box(Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0A0B0F)))
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -407,5 +415,6 @@ fun BounzeCreatePlaylistDialog(
                 }
             }
         }
+            }
     }
 }

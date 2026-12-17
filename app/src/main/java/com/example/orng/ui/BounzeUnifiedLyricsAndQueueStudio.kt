@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.ui.graphics.Brush
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
@@ -155,11 +156,12 @@ fun BounzeUnifiedBottomTransportDeck(
         if (track != null) buildSpecAndQuality(track) else ("PCM · 48.0 kHz · Stereo" to "High quality")
     }
 
+    val deckPal = rememberDynamicNowPlayingPalette(track)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .background(tokens.palette.bg)
+            .background(deckPal.canvasBottom.copy(alpha = 0.94f))
             .navigationBarsPadding()
             .padding(horizontal = 18.dp)
             .padding(top = 6.dp, bottom = 8.dp)
@@ -461,10 +463,11 @@ fun BounzeStudioFullLyricsScreen(
         }
     }
 
+    val dynPal = rememberDynamicNowPlayingPalette(track)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(tokens.palette.bg)
+            .background(Brush.verticalGradient(listOf(dynPal.canvasTop, dynPal.canvasBottom)))
     ) {
         // Minimal Top Header: Rounded-Square Mini Album Art LEFT | Compact Tools & Share RIGHT
         Row(
@@ -848,10 +851,11 @@ fun BounzeStudioCleanQueueScreen(
         else -> emptyList()
     }
 
+    val dynPal = rememberDynamicNowPlayingPalette(track)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(tokens.palette.bg)
+            .background(Brush.verticalGradient(listOf(dynPal.canvasTop, dynPal.canvasBottom)))
     ) {
         // 1. Clean Top Queue Header Row: Queue | [Up Next | Familiar | Discovery] | Select
         Row(

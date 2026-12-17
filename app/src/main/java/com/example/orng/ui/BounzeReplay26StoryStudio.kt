@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.foundation.layout.WindowInsets
 
 import android.content.ContentValues
 import android.content.Context
@@ -372,14 +373,22 @@ fun BounzeReplay26StoryDialog(
 
     val (bgTop, bgBot, accent) = replaySlidePalettes[slideIndex.coerceIn(0, replaySlidePalettes.lastIndex)]
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        lightStatusBarIcons = false,
+        dismissOnClickOutside = false
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                        center = Offset(540f, 380f),
+                        radius = 860f
+                    )
+                )
                 .pointerInput(buildingYear, slideIndex) {
                     detectTapGestures { offset ->
                         if (buildingYear) return@detectTapGestures
@@ -525,8 +534,9 @@ fun BounzeReplay26StoryDialog(
         ModalBottomSheet(
             onDismissRequest = { showShareSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = tokens.palette.bg,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            containerColor = Color(0xFF141720),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            contentWindowInsets = { WindowInsets(0) }
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
