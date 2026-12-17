@@ -68,6 +68,7 @@ class VideoAudioTelemetryProcessor(
 
     private var sampleRateHz: Int = 48000
     private var channelCount: Int = 2
+    private var pcmEncoding: Int = C.ENCODING_PCM_16BIT
     private val fftSize = 1024
     private val ringMono = FloatArray(fftSize)
     private var ringIdx = 0
@@ -107,6 +108,7 @@ class VideoAudioTelemetryProcessor(
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
             return AudioProcessor.AudioFormat.NOT_SET
         }
+        pcmEncoding = inputAudioFormat.encoding
         sampleRateHz = inputAudioFormat.sampleRate.coerceAtLeast(8000)
         channelCount = inputAudioFormat.channelCount.coerceAtLeast(1)
         ringIdx = 0

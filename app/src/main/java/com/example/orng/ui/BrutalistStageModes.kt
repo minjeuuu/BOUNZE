@@ -98,7 +98,6 @@ fun ZinePosterStage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(end = 5.dp, bottom = 5.dp)
             .testTag("zine_poster_stage")
     ) {
         Box(
@@ -341,7 +340,6 @@ fun DotMatrixOscilloscopeStage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(end = 5.dp, bottom = 5.dp)
             .testTag("dot_matrix_scope_stage")
     ) {
         Box(

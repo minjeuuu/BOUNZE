@@ -1268,7 +1268,7 @@ private fun CoverflowVinylSkin(
     var useColorVinyl by AlbumVinylColorCache.useAlbumMatchedColor
     val albumVinylColor = rememberAlbumVinylPressingColor(track)
 
-    OrngCard(containerColor = tokens.palette.surface) {
+    FullscreenSkinPlate(containerColor = tokens.palette.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2012,7 +2012,7 @@ private fun VinylTurntableSkin(
     var oversizedMode by AlbumVinylColorCache.oversizedPictureDisc
     val albumVinylColor = rememberAlbumVinylPressingColor(track)
 
-    OrngCard(containerColor = tokens.palette.surface) {
+    FullscreenSkinPlate(containerColor = tokens.palette.surface) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Spacious Single-Row Vinyl Controls: Mode Toggle + Color/Black LP + 33 / 45 / 78 RPM
             Row(
@@ -2714,33 +2714,52 @@ private fun CassetteDeckSkin(
                     }
                 }
 
-                // Bottom Raised Magnetic Tape-Head Bridge with Chrome Capstans & Interactive Deck Keys
+                // Bottom Authentic Trapezoidal Magnetic Tape-Head Bridge (Dual Chrome Capstan Holes + Guide Pins + Copper-Spring Felt Pressure Pad!)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF282D3A), Color(0xFF141720))))
-                        .border(1.5.dp, Color(0x55E2E8F0), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF2D3342), Color(0xFF151822))))
+                        .border(1.6.dp, Color(0x66E2E8F0), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 10.dp)
                 ) {
-                    Box(Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFCBD5E1)).border(1.5.dp, Color(0xFF111114), CircleShape))
+                    // Left capstan + guide pin holes
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFF0A0C10)).border(1.8.dp, Color(0xFFCBD5E1), CircleShape))
+                        Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF0A0C10)).border(1.2.dp, Color(0xFF94A3B8), RoundedCornerShape(2.dp)))
+                    }
+                    // Center Magnetic Head Aperture with Copper Leaf Spring + Felt Pressure Pad & Interactive REW/PLAY/FF
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("REW", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onRewind))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(shellAccent)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                .clickable(onClick = onTogglePlay)
-                        ) {
-                            Text(if (isPlaying) "PLAYING" else "PAUSED", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .width(34.dp)
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(Color(0xFFD97706))
+                                    .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(2.dp))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(shellAccent)
+                                    .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                                    .clickable(onClick = onTogglePlay)
+                            ) {
+                                Text(if (isPlaying) "PLAY" else "STOP", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 7.5.sp, fontWeight = FontWeight.Black)
+                            }
                         }
                         Text("FF", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onFastForward))
                     }
-                    Box(Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFCBD5E1)).border(1.5.dp, Color(0xFF111114), CircleShape))
+                    // Right guide pin + capstan holes
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF0A0C10)).border(1.2.dp, Color(0xFF94A3B8), RoundedCornerShape(2.dp)))
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFF0A0C10)).border(1.8.dp, Color(0xFFCBD5E1), CircleShape))
+                    }
                 }
             }
         }
@@ -3134,7 +3153,7 @@ private fun BookSpreadSkin(
     val cardBg = if (tokens.palette.isDark) tokens.palette.surface else Color(0xFFFDF8EE)
     val ink = tokens.palette.ink
 
-    OrngCard(containerColor = cardBg) {
+    FullscreenSkinPlate(containerColor = cardBg) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3357,7 +3376,7 @@ private fun EditorialGallerySkin(
         else -> Color(0xFFCCFF00)
     }
 
-    OrngCard(containerColor = frameBg) {
+    FullscreenSkinPlate(containerColor = frameBg) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3451,5 +3470,22 @@ private fun EditorialGallerySkin(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FullscreenSkinPlate(
+    containerColor: Color,
+    content: @Composable () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(22.dp))
+            .background(containerColor)
+            .border(1.5.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+    ) {
+        content()
     }
 }

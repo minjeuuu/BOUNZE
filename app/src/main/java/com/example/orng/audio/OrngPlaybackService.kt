@@ -481,7 +481,7 @@ class OrngPlaybackService : MediaSessionService() {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
                 val preTapProcessor = VideoAudioTelemetryProcessor(feedPcmTap = true)
-                dspProcessor.publishTelemetryEnabled = false
+                dspProcessor.publishTelemetryEnabled = true
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(true)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

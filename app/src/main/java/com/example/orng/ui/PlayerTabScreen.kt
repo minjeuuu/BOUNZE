@@ -1274,6 +1274,7 @@ fun PlayerTabScreen(
                     track = track,
                     playback = playback,
                     activeLyricLine = activeLyricLine,
+                    activePronunciationLine = triLineBundle.items.getOrNull(activeLyricIdx)?.line2Secondary.orEmpty(),
                     firstLyricFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
                     activeLinePlan = playerActiveLinePlan,
                     vocalSnap = playerVocalSnap,
@@ -5467,6 +5468,10 @@ private fun PlayerDeckModePanel(
     onOpenVisTuner: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val liveBusTelemetry by com.example.orng.audio.AudioAnalysisBus.telemetry.collectAsState()
+    val effectiveTelemetry = if (liveBusTelemetry.overallEnergy > 0.001f || liveBusTelemetry.leftVu > 0.001f || liveBusTelemetry.bassEnergy > 0.001f) {
+        liveBusTelemetry
+    } else telemetry
     var artSwipeX by remember { mutableFloatStateOf(0f) }
     var swipeDownY by remember { mutableFloatStateOf(0f) }
     var pinchAccum by remember { mutableFloatStateOf(1f) }
@@ -5543,7 +5548,7 @@ private fun PlayerDeckModePanel(
                 NeoBrutalCanvasVisualizerStage(
                     selectedStyleIdx = selectedCanvasVisIdx,
                     onSelectStyle = onSelectCanvasVisIdx,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     trackTitle = track.title,
@@ -5556,7 +5561,7 @@ private fun PlayerDeckModePanel(
                 NeoBrutalArtStudioStage(
                     selectedBoardIdx = selectedArtBoardIdx,
                     onSelectBoard = onSelectArtBoardIdx,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     trackTitle = track.title,
@@ -5567,7 +5572,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "RETRO_RADIO" -> {
                 RetroRadioBrutalStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5577,7 +5582,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "REEL_TO_REEL" -> {
                 ReelToReelBrutalStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5587,7 +5592,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "BOOMBOX" -> {
                 BoomboxBrutalStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5596,7 +5601,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "DRUM_MACHINE" -> {
                 DrumMachineBrutalStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5606,7 +5611,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "CRT_TV" -> {
                 CrtMonitorBrutalStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5616,7 +5621,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "HOLO_CARD" -> {
                 HolographicPhotocardStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5625,7 +5630,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "POLAROID" -> {
                 PolaroidInstantFilmStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5634,7 +5639,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "HANDHELD_DMG" -> {
                 HandheldDotMatrixStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5644,7 +5649,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "VU_CONSOLE" -> {
                 AnalogVuConsoleStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5653,7 +5658,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "CLEAR_WALKMAN" -> {
                 ClearShellWalkmanStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5666,7 +5671,7 @@ private fun PlayerDeckModePanel(
                 } else 0f
                 BounzeOversizedVinylDeckStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     progressFraction = progFrac,
                     onTapOpenLyrics = onOpenLyricsMode,
@@ -5680,7 +5685,7 @@ private fun PlayerDeckModePanel(
                 } else 0f
                 BounzeLpPhotoStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     progressFraction = progFrac,
                     onTapOpenLyrics = onOpenLyricsMode,
@@ -5691,7 +5696,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "CURVED_ARC" -> {
                 BounzeCurvedArcCoverStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     positionMs = playback.positionMs,
                     durationMs = playback.durationMs,
@@ -5703,7 +5708,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "SWISS_POSTER" -> {
                 SwissBrutalPosterStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5712,7 +5717,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "BAUHAUS_GRID" -> {
                 BauhausKineticGridStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5721,7 +5726,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "RISO_PRINT" -> {
                 RisographHalftoneDeckStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5730,7 +5735,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "DUAL_DJ" -> {
                 DualDjDeckStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
@@ -5740,7 +5745,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "NEON_JUKEBOX" -> {
                 NeonJukeboxStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5749,7 +5754,7 @@ private fun PlayerDeckModePanel(
             settings.nowPlayingStageMode == "ZINE_POSTER" -> {
                 ZinePosterStage(
                     track = track,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     beatPulseBorderEnabled = false,
                     onTapOpenLyrics = onOpenLyricsMode,
@@ -5759,7 +5764,7 @@ private fun PlayerDeckModePanel(
 
             settings.nowPlayingStageMode == "DOT_MATRIX_SCOPE" -> {
                 DotMatrixOscilloscopeStage(
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     track = track,
                     modifier = Modifier.fillMaxSize()
@@ -5768,7 +5773,7 @@ private fun PlayerDeckModePanel(
 
             settings.nowPlayingStageMode == "RETRO_D3" -> {
                 RetroD3VisualizerStage(
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     trackTitle = track.title,
                     bpm = track.bpm,
@@ -5786,7 +5791,7 @@ private fun PlayerDeckModePanel(
                     durationMs = playback.durationMs,
                     playbackSpeed = settings.playbackSpeed,
                     volume = playback.volume,
-                    telemetry = telemetry,
+                    telemetry = effectiveTelemetry,
                     pomodoroText = pomodoroText,
                     reducedMotion = settings.reducedMotion,
                     activeLyricLine = activeLyricLine,
