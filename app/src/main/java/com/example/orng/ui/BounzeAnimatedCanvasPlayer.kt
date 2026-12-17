@@ -1,4 +1,7 @@
 package com.example.orng.ui
+import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 import android.graphics.Matrix
 import android.view.TextureView
@@ -69,20 +72,40 @@ fun BounzeAnimatedCanvasPlayer(
 
     val exoPlayer = remember(cleanUrl) {
         runCatching {
-            ExoPlayer.Builder(context.applicationContext).build().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                        .build(),
-                    false // CRITICAL: never request audio focus so music never pauses!
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15")
+                .setDefaultRequestProperties(
+                    mapOf(
+                        "Referer" to "https://music.apple.com/",
+                        "Origin" to "https://music.apple.com"
+                    )
                 )
-                volume = 0f
-                repeatMode = Player.REPEAT_MODE_ONE
-                playWhenReady = isPlaying
-                setMediaItem(MediaItem.fromUri(cleanUrl))
-                prepare()
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(8_000)
+                .setReadTimeoutMs(10_000)
+            val mediaSourceFactory = DefaultMediaSourceFactory(context.applicationContext)
+                .setDataSourceFactory(httpFactory)
+            val itemBuilder = MediaItem.Builder().setUri(cleanUrl)
+            if (cleanUrl.contains(".m3u8", ignoreCase = true)) {
+                itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
             }
+            ExoPlayer.Builder(context.applicationContext)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build()
+                .apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(C.USAGE_MEDIA)
+                            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                            .build(),
+                        false // Never request audio focus so music never pauses
+                    )
+                    volume = 0f
+                    repeatMode = Player.REPEAT_MODE_ONE
+                    playWhenReady = isPlaying
+                    setMediaItem(itemBuilder.build())
+                    prepare()
+                }
         }.getOrNull()
     }
 
@@ -124,7 +147,7 @@ fun BounzeAnimatedCanvasPlayer(
     }
 
     val canvasAlpha by animateFloatAsState(
-        targetValue = if (firstFrameReady) 1f else 0f,
+        targetValue = if (firstFrameReady) 1f else 0.01f,
         animationSpec = tween(durationMillis = 480),
         label = "bounze_motion_canvas_fade"
     )
@@ -149,6 +172,10 @@ fun BounzeAnimatedCanvasPlayer(
                 }
             },
             update = { tv ->
+                if (textureRef !== tv) {
+                    textureRef = tv
+                    exoPlayer.setVideoTextureView(tv)
+                }
                 if (videoW > 0 && videoH > 0) {
                     applyCenterCrop(tv, videoW, videoH)
                 }

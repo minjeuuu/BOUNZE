@@ -82,7 +82,7 @@ object BounzeArtistLogoAndDossierEngine {
         fanartApiKey: String? = null
     ): ArtistBrandingAssets = withContext(Dispatchers.IO) {
         val cleanName = artistName.trim()
-        val key = "v3_music_verified|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
+        val key = "v4_verified_wordmark|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
         val now = System.currentTimeMillis()
         brandingCache[key]?.let { box ->
             if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
@@ -121,12 +121,16 @@ object BounzeArtistLogoAndDossierEngine {
             }
         }
 
+        val resolvedMbid = mbid?.takeIf { it.isNotBlank() } ?: findMusicBrainzArtistMbid(cleanName)
         if (logoUrl == null || backdropUrl == null) {
-            val adbUrl = if (!mbid.isNullOrBlank()) {
-                "https://www.theaudiodb.com/api/v1/json/2/artist-mb.php?i=${enc(mbid)}"
-            } else {
-                "https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(cleanName)}"
+            val adbUrls = buildList {
+                if (!resolvedMbid.isNullOrBlank()) {
+                    add("https://www.theaudiodb.com/api/v1/json/2/artist-mb.php?i=${enc(resolvedMbid)}")
+                }
+                add("https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(cleanName)}")
             }
+            for (adbUrl in adbUrls) {
+                if (logoUrl != null && backdropUrl != null) break
             httpGet(adbUrl)?.let { adbJson ->
                 runCatching {
                     val artists = JSONObject(adbJson).optJSONArray("artists")
@@ -157,6 +161,7 @@ object BounzeArtistLogoAndDossierEngine {
                     }
                 }
             }
+            }
         }
 
         val resolvedQid = wikidataQid ?: findWikidataQidByName(cleanName)
@@ -171,7 +176,7 @@ object BounzeArtistLogoAndDossierEngine {
                         val p154 = extractWikidataStringClaim(claims, "P154")
                         if (!p154.isNullOrBlank()) {
                             val resolved = resolveWikimediaCommonsFileUrl(p154)
-                            val badEntityLogo = resolved?.lowercase()?.let { u -> u.contains("neuchatel") || u.contains("neuch%c3%a2tel") || u.contains("university") || u.contains("college") } == true
+                            val badEntityLogo = resolved?.lowercase()?.let { u -> listOf("neuchatel", "neuch%c3%a2tel", "university", "college", "school", "institute", "municipality", "coat_of_arms", "flag_of_", "seal_of_", "church", "ministry", "records", "entertainment", "network", "television").any { b -> u.contains(b) } } == true
                             if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
                                 logoUrl = resolved
                                 logoSource = "Wikidata"
@@ -190,25 +195,7 @@ object BounzeArtistLogoAndDossierEngine {
             }
         }
 
-        if (logoUrl == null && !resolvedQid.isNullOrBlank()) {
-            val commonsCandidates = listOf(
-                "${cleanName}_logo.svg",
-                "${cleanName}_Logo.svg",
-                "${cleanName}_logo.png",
-                "${cleanName}_wordmark.svg"
-            )
-            for (candFile in commonsCandidates) {
-                val resolved = resolveWikimediaCommonsFileUrl(candFile)
-                val badEntityLogo = resolved?.lowercase()?.let { u ->
-                    u.contains("neuchatel") || u.contains("neuch%c3%a2tel") || u.contains("university") || u.contains("college")
-                } == true
-                if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
-                    logoUrl = resolved
-                    logoSource = "Wikimedia"
-                    break
-                }
-            }
-        }
+        // Blind Commons filename guessing disabled so unrelated institutions (e.g. UniNE) never hijack artist logos.
 
         val result = ArtistBrandingAssets(
             artistName = cleanName,
@@ -240,11 +227,12 @@ object BounzeArtistLogoAndDossierEngine {
                 val root: Any = if (jsonText.startsWith("[")) JSONArray(jsonText) else JSONObject(jsonText)
                 val collector = mutableMapOf<String, String>()
                 scanAppleJsonForArtwork(root, collector)
-                foundLogo = collector["brandLogo"]
-                    ?: collector["artistLogo"]
+                foundLogo = collector["artistLogo"]
+                    ?: collector["brandLogo"]
+                    ?: collector["clearLogo"]
                     ?: collector["logoArtwork"]
+                    ?: collector["titleLogo"]
                     ?: collector["wordmark"]
-                    ?: collector["logo"]
                 foundHero = collector["bannerUber"]
                     ?: collector["centeredFullscreenBackground"]
                     ?: collector["storeFlowcase"]
@@ -268,15 +256,15 @@ object BounzeArtistLogoAndDossierEngine {
                 ?: continue
             val matched = runCatching {
                 val results = JSONObject(body).optJSONArray("results") ?: return@runCatching null
-                val targetNorm = artistName.lowercase().replace(Regex("[^a-z0-9]"), "")
+                val targetNorm = artistName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
                 var fallbackLink: String? = null
                 for (i in 0 until results.length()) {
                     val obj = results.getJSONObject(i)
                     val name = obj.optString("artistName")
                     val link = obj.optString("artistLinkUrl").substringBefore("?")
                     if (!link.startsWith("https://music.apple.com/")) continue
-                    val norm = name.lowercase().replace(Regex("[^a-z0-9]"), "")
-                    if (norm == targetNorm) return@runCatching link
+                    val norm = name.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+                    if (targetNorm.isNotBlank() && norm == targetNorm) return@runCatching link
                 }
                 fallbackLink
             }.getOrNull()
@@ -287,7 +275,7 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun scanAppleJsonForArtwork(node: Any?, out: MutableMap<String, String>, depth: Int = 0) {
         if (node == null || depth > 18) return
-        val logoKeys = setOf("brandLogo", "artistLogo", "logoArtwork", "wordmark", "logo")
+        val logoKeys = setOf("artistLogo", "brandLogo", "clearLogo", "logoArtwork", "titleLogo", "wordmark")
         val heroKeys = setOf("bannerUber", "centeredFullscreenBackground", "storeFlowcase")
         when (node) {
             is JSONObject -> {
@@ -530,6 +518,28 @@ object BounzeArtistLogoAndDossierEngine {
             }
             fallbackMusicQid ?: findWikidataQidViaMusicBrainz(artistName)
         }.getOrNull()
+    }
+
+
+    private fun findMusicBrainzArtistMbid(artistName: String): String? {
+        val quotedArtist = "\"" + artistName + "\""
+        val searchBody = httpGet("https://musicbrainz.org/ws/2/artist/?query=artist:${enc(quotedArtist)}&fmt=json&limit=6")
+            ?: return null
+        val artists = runCatching { JSONObject(searchBody).optJSONArray("artists") }.getOrNull() ?: return null
+        val targetNorm = artistName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        if (targetNorm.isBlank()) return null
+        var bestId: String? = null
+        var bestScore = 0
+        for (i in 0 until artists.length()) {
+            val a = artists.optJSONObject(i) ?: continue
+            val nm = a.optString("name").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+            val sc = a.optInt("score", 0)
+            if (nm == targetNorm && sc >= 90 && sc > bestScore) {
+                bestScore = sc
+                bestId = a.optString("id").trim().takeIf { it.length >= 30 }
+            }
+        }
+        return bestId
     }
 
     private fun findWikidataQidViaMusicBrainz(artistName: String): String? {

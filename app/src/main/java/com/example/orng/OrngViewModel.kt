@@ -1557,7 +1557,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 durationSec = (track.durationMs / 1000L).coerceAtLeast(0L)
             )
         }
-        if (track.id.startsWith("yt_") && track.uriString.startsWith("https://www.youtube.com/watch?v=")) {
+        if (track.id.startsWith("yt_") && !track.isLocalFile && (track.uriString.isBlank() || track.uriString.startsWith("https://www.youtube.com/watch"))) {
             val vid = track.id.removePrefix("yt_")
             val existingStreamQueue = _nativeStreamSession.value.streamQueue
             val matchInQueue = existingStreamQueue.indexOfFirst {
@@ -1793,6 +1793,13 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         if (mc.mediaItemCount == 0 && _playback.value.queue.isNotEmpty()) {
+            val cur = _playback.value.currentTrack ?: _playback.value.queue.getOrNull(_playback.value.queueIndex)
+            if (cur != null && cur.id.startsWith("yt_") && !cur.isLocalFile &&
+                (cur.uriString.isBlank() || cur.uriString.startsWith("https://www.youtube.com/watch"))
+            ) {
+                playTrack(cur)
+                return
+            }
             syncControllerQueue(_playback.value.queue, _playback.value.queueIndex, autoPlay = true)
             return
         }
@@ -2417,19 +2424,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             streamQueue = items,
             streamQueueIndex = safeIdx
         )
-        val leadItem = items[safeIdx]
-        val leadPreview = TrackEntity(
-            id = "yt_${leadItem.videoId.ifBlank { "lead_$safeIdx" }}",
-            uriString = "https://www.youtube.com/watch?v=${leadItem.videoId}",
-            title = leadItem.title,
-            artist = leadItem.artist.replace(" - Topic", "", ignoreCase = true),
-            album = leadItem.album,
-            genre = "YouTube Music",
-            durationMs = leadItem.durationSec.coerceAtLeast(180L) * 1000L,
-            artUri = leadItem.thumbnailUrl,
-            folderLabel = "Stream Queue"
-        )
-        syncStreamQueueIntoPlaybackUi(activeTrack = leadPreview, activeVideoId = leadItem.videoId)
+        // Queue UI sync happens safely inside playYouTubeMusicItem after stopping any previous local/stream player.
         playYouTubeMusicItem(
             item = items[safeIdx],
             openVideo = openVideo,
@@ -2475,12 +2470,19 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         // Never stop/restart if tapping the same already-active stream during navigation
         val activeMc = mediaController
+        val loadedMcItem = activeMc?.currentMediaItem
+        val loadedMcUri = loadedMcItem?.localConfiguration?.uri?.toString().orEmpty()
+        val isRealResolvedStreamLoaded = loadedMcItem != null &&
+            loadedMcItem.mediaId == "yt_${item.videoId}" &&
+            loadedMcUri.startsWith("http") &&
+            !loadedMcUri.startsWith("https://www.youtube.com/watch")
         val sameStreamActive = !openVideo &&
-            item.videoId.isNotBlank() &&
+            item.videoId.length == 11 &&
             !item.videoId.startsWith("search_") &&
             _playback.value.currentTrack?.id == "yt_${item.videoId}" &&
             activeMc != null &&
-            activeMc.mediaItemCount > 0
+            activeMc.mediaItemCount > 0 &&
+            isRealResolvedStreamLoaded
         if (sameStreamActive) {
             if (!activeMc!!.isPlaying) activeMc.play()
             onReadyOpenPlayer(false)
@@ -2509,7 +2511,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         ytPlayJob = viewModelScope.launch(safeCoroutineHandler) {
-            val initialVideoId = item.videoId.takeIf { it.isNotBlank() && !it.startsWith("search_") }
+            val initialVideoId = item.videoId.trim().takeIf { it.length == 11 && !it.startsWith("search_") && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
             // Instant Offline-First Playback: if this track/video is already saved in the Offline Vault,
             // play the verified local file & offline synced lyrics immediately without touching the network
             if (!initialVideoId.isNullOrBlank()) {
@@ -2599,8 +2601,6 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             )
             _playback.value = _playback.value.copy(
                 currentTrack = provisionalTrack,
-                queue = listOf(provisionalTrack),
-                queueIndex = 0,
                 isPlaying = false,
                 positionMs = 0L,
                 durationMs = provisionalTrack.durationMs,
@@ -2609,6 +2609,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 isMuted = false,
                 volume = restoredVol
             )
+            syncStreamQueueIntoPlaybackUi(activeTrack = provisionalTrack, activeVideoId = initialVideoId.orEmpty())
 
             // Lock unofficial / cover / remix / fancam uploads synchronously BEFORE opening player or theater
             val earlyUnofficialUpload = initialVideoId != null && (
@@ -3096,7 +3097,24 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                             thumbnailUrl = finalArtUrl
                         )
                     }
-                    if (masterHit != null && !masterHit.audioStreamUrl.isNullOrBlank()) {
+                    val expectedDur = resolved?.durationSec?.takeIf { it > 0L } ?: routedItem.durationSec
+                    val masterTitleArtistOk = masterHit != null && (
+                        masterHit.title.isBlank() ||
+                            com.example.orng.online.BounzeMultiSourceMediaBridge.isCandidateTitleAndArtistValid(
+                                requestedTitle = finalTitle,
+                                requestedArtist = finalArtist,
+                                expectedDurationSec = expectedDur,
+                                candidateTitle = masterHit.title,
+                                candidateArtist = masterHit.artist.ifBlank { finalArtist },
+                                candidateDurationSec = masterHit.durationSec
+                            )
+                        )
+                    val masterDurSafe = masterHit != null && (
+                        !primaryReady ||
+                            expectedDur <= 15L ||
+                            (masterHit.durationSec > 15L && kotlin.math.abs(expectedDur - masterHit.durationSec) <= 9L)
+                        )
+                    if (masterHit != null && !masterHit.audioStreamUrl.isNullOrBlank() && masterTitleArtistOk && masterDurSafe) {
                         cacheResolvedStreams(masterHit)
                         resolved = masterHit
                     } else if (!primaryReady) {

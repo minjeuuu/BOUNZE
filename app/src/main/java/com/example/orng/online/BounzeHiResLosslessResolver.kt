@@ -103,7 +103,7 @@ object BounzeHiResLosslessResolver {
         val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
         if (cleanTitle.isBlank()) return@withContext null
 
-        val key = "v2_14src|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
+        val key = "v3_strict_verified|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
         val now = System.currentTimeMillis()
         cache[key]?.let { entry ->
             if (now < entry.expiresAt) return@withContext entry.stream
@@ -211,7 +211,7 @@ object BounzeHiResLosslessResolver {
                 bestArtist = artName.ifBlank { query.artist }
             }
         }
-        if (bestId.isBlank() || bestScore < 70) return null
+        if (bestId.isBlank() || bestScore < 82) return null
 
         val brTiers = if (allow320Fallback) listOf(999, 740, 320) else listOf(999, 740)
         for (br in brTiers) {
@@ -301,7 +301,7 @@ object BounzeHiResLosslessResolver {
                 bestSr = if (srRaw > 1000.0) srRaw.toInt() else (srRaw * 1000.0).toInt().coerceAtLeast(44100)
             }
         }
-        if (bestId.isBlank() || bestScore < 74) return null
+        if (bestId.isBlank() || bestScore < 82) return null
 
         for (qCode in listOf("27", "7", "6")) {
             val streamObj = httpGetJson("$base/stream?trackId=${enc(bestId)}&quality=$qCode", timeoutMs = 2_000)
@@ -400,7 +400,7 @@ object BounzeHiResLosslessResolver {
             }
         }
 
-        if (bestId.isBlank() || bestScore < 72) return null
+        if (bestId.isBlank() || bestScore < 82) return null
 
         val tiers = buildList {
             add("HI_RES_LOSSLESS")
@@ -594,7 +594,7 @@ object BounzeHiResLosslessResolver {
                 bestDur = durSec
             }
         }
-        if (bestBvid.isBlank() || bestScore < 74) return null
+        if (bestBvid.isBlank() || bestScore < 84) return null
 
         val viewObj = httpGetJson("https://api.bilibili.com/x/web-interface/view?bvid=${enc(bestBvid)}", headers = biliHeaders, timeoutMs = 1_600)
             ?: return null

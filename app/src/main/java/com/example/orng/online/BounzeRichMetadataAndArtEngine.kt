@@ -236,14 +236,17 @@ object BounzeRichMetadataAndArtEngine {
 
     private fun fetchAppleMusicMotionUrlFromPage(pageUrl: String): String {
         if (!pageUrl.startsWith("http")) return ""
-        val html = httpGetText(pageUrl, 4200, customUa = BROWSER_UA)?.replace("\\/", "/") ?: return ""
-        val matches = Regex("""https://mvod\.itunes\.apple\.com/[^"'\\<>\s]+?\.m3u8""")
+        val rawHtml = httpGetText(pageUrl, 4800, customUa = BROWSER_UA) ?: return ""
+        val html = rawHtml.replace("\\/", "/").replace("\\u002F", "/")
+        val matches = Regex("""https://mvod\.itunes\.apple\.com/[^"'\\<>\s]+?\.m3u8(?:\?[^"'\\<>\s]*)?""")
             .findAll(html)
-            .map { it.value }
+            .map { it.value.trimEnd('\\', '"', '\'') }
             .distinct()
             .toList()
-        // Prefer wide/editorial HLS streams when multiple exist
-        return matches.firstOrNull { it.contains("HLSMusic", ignoreCase = true) || it.contains("HLSVideo", ignoreCase = true) }
+        if (matches.isEmpty()) return ""
+        // Prefer 1x1 square album motion artwork for Album View / Now Playing, then HLSMusic/HLSVideo, then first valid HLS
+        return matches.firstOrNull { it.contains("Square", ignoreCase = true) || it.contains("1x1", ignoreCase = true) || it.contains("HLSMusic", ignoreCase = true) }
+            ?: matches.firstOrNull { it.contains("HLSVideo", ignoreCase = true) || it.contains("master.m3u8", ignoreCase = true) }
             ?: matches.firstOrNull().orEmpty()
     }
 
@@ -439,33 +442,54 @@ object BounzeRichMetadataAndArtEngine {
         fetchAppleMusicArtistAssets(artist, topAlbumTitle).motionCanvasUrl
 
     private fun fetchAnimatedMotionCover(artist: String, albumOrTitle: String): String {
-        val q = enc("$artist $albumOrTitle")
-        // 1. Apple Music direct public page editorial HLS motion artwork (.m3u8)
-        val appleAlbumUrl = runCatching {
+        val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
+        val cleanAlb = albumOrTitle
+            .replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s*\((?:Deluxe|Expanded|Special|Remastered|Complete|Bonus)[^)]*\)\s*$""", RegexOption.IGNORE_CASE), "")
+            .trim()
+        if (cleanAlb.isBlank()) return ""
+
+        val normTargetArtist = normalizeArtistKey(cleanArtist)
+        val normTargetAlb = normalizeArtistKey(cleanAlb)
+
+        // 1. Multi-region Apple Music direct editorial motion artwork (.m3u8)
+        for (cc in listOf("us", "gb", "jp", "kr", "ph", "cn", "hk", "tw")) {
+            val term = enc(listOf(cleanArtist, cleanAlb).filter { it.isNotBlank() }.joinToString(" "))
             val albSearch = httpGetJson(
-                "https://itunes.apple.com/search?term=$q&entity=album&limit=2",
+                "https://itunes.apple.com/search?term=$term&country=$cc&entity=album&limit=6",
                 2600
-            )
-            val r0 = albSearch?.optJSONArray("results")?.optJSONObject(0)
-            val link = r0?.optString("collectionViewUrl").orEmpty()
-            val foundArtist = r0?.optString("artistName").orEmpty()
-            if (link.startsWith("http") &&
-                (artist.isBlank() || foundArtist.contains(artist, ignoreCase = true) || artist.contains(foundArtist, ignoreCase = true))
-            ) {
-                fetchAppleMusicMotionUrlFromPage(link)
-            } else ""
-        }.getOrDefault("")
-        if (appleAlbumUrl.isNotBlank()) return appleAlbumUrl
+            ) ?: continue
+            val results = albSearch.optJSONArray("results") ?: continue
+            for (i in 0 until minOf(results.length(), 6)) {
+                val r = results.optJSONObject(i) ?: continue
+                val link = r.optString("collectionViewUrl").trim()
+                if (!link.startsWith("http")) continue
+                val fArt = normalizeArtistKey(r.optString("artistName"))
+                val fAlb = normalizeArtistKey(
+                    r.optString("collectionName")
+                        .replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
+                )
+                val artOk = normTargetArtist.isBlank() || fArt == normTargetArtist ||
+                    (normTargetArtist.length >= 2 && (fArt.contains(normTargetArtist) || normTargetArtist.contains(fArt)))
+                val albOk = fAlb == normTargetAlb ||
+                    (normTargetAlb.length >= 2 && (fAlb.contains(normTargetAlb) || normTargetAlb.contains(fAlb)))
+                if (artOk && albOk) {
+                    val m3u8 = fetchAppleMusicMotionUrlFromPage(link)
+                    if (m3u8.isNotBlank()) return m3u8
+                }
+            }
+        }
 
         // 2. BetterLyrics / Apple Music Motion Artwork bridge
-        val betterUrl = "https://api.betterlyrics.org/artwork?artist=${enc(artist)}&album=${enc(albumOrTitle)}"
-        httpGetJson(betterUrl, 2500)?.let { j ->
+        val betterUrl = "https://api.betterlyrics.org/artwork?artist=${enc(cleanArtist)}&album=${enc(cleanAlb)}"
+        httpGetJson(betterUrl, 2600)?.let { j ->
             val vid = j.optString("videoUrl").ifBlank { j.optString("motionUrl") }.ifBlank { j.optString("hlsUrl") }
             if (vid.startsWith("http")) return vid
         }
         // 3. artwork.m8tec.top motion artwork lookup
+        val q = enc("$cleanArtist $cleanAlb".trim())
         val m8Url = "https://artwork.m8tec.top/api/search?q=$q"
-        httpGetJson(m8Url, 2500)?.let { j ->
+        httpGetJson(m8Url, 2600)?.let { j ->
             val arr = j.optJSONArray("results") ?: j.optJSONArray("data")
             if (arr != null && arr.length() > 0) {
                 val first = arr.optJSONObject(0)
@@ -861,33 +885,44 @@ object BounzeRichMetadataAndArtEngine {
         val clean = artistName.trim()
         if (clean.length < 2) return "" to ""
         val sr = httpGetJson(
-            "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(clean)}&srlimit=3&format=json",
+            "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc("$clean music band singer")}&srlimit=6&format=json",
             3200
         ) ?: return "" to ""
         val results = sr.optJSONObject("query")?.optJSONArray("search") ?: return "" to ""
+        val compactArtist = clean.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
+        if (compactArtist.length < 2) return "" to ""
         val normArtistTokens = clean.lowercase(Locale.US)
             .replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
             .split(" ")
             .filter { it.length >= 2 }
+
         var pageTitle = ""
         for (i in 0 until results.length()) {
             val item = results.optJSONObject(i) ?: continue
-            val t = item.optString("title")
+            val t = item.optString("title").trim()
+            val tBase = t.substringBefore("(").trim()
+            val tDisambig = if (t.contains("(")) t.substringAfter("(").substringBefore(")").lowercase(Locale.US) else ""
+            val tBaseCompact = tBase.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
             val snip = item.optString("snippet").lowercase(Locale.US)
             val tLow = t.lowercase(Locale.US)
-            val nameOk = tLow.contains(clean.lowercase(Locale.US)) ||
-                (normArtistTokens.isNotEmpty() && normArtistTokens.all { tLow.contains(it) })
-            val nonMusicReject = snip.contains("university") || snip.contains("neuchâtel") || snip.contains("neuchatel") ||
-                snip.contains("college") || snip.contains("municipality") || snip.contains("corporation") ||
-                snip.contains("software") || snip.contains("airline") || snip.contains("football") ||
-                tLow.contains("university") || tLow.contains("neuchâtel") || tLow.contains("neuchatel")
-            val musicHint = !nonMusicReject && (
-                snip.contains("singer") || snip.contains("band") || snip.contains("boy band") ||
-                    snip.contains("girl group") || snip.contains("group") || snip.contains("rapper") ||
-                    snip.contains("musician") || snip.contains("album") || snip.contains("song") ||
-                    snip.contains("idol") || snip.contains("produce") || snip.contains("c-pop") || snip.contains("k-pop")
-                )
-            if (nameOk && musicHint) {
+
+            // STRICT exact artist title match (never match a random article whose title merely contains one word!)
+            val exactTitleMatch = tBaseCompact == compactArtist
+            if (!exactTitleMatch) continue
+
+            val nonMusicReject = listOf(
+                "university", "neuchâtel", "neuchatel", "college", "municipality", "corporation",
+                "software", "airline", "football", "basketball", "megachurch", "parish", "diocese",
+                "television", "film", "movie", "novel", "video game", "album", "song", "single", "ep"
+            ).any { bad -> tDisambig.contains(bad) || (snip.contains(bad) && !snip.contains("band") && !snip.contains("singer") && !snip.contains("musician")) }
+            if (nonMusicReject) continue
+
+            val musicHint = listOf(
+                "singer", "band", "boy band", "girl group", "musical group", "music group",
+                "worship band", "rapper", "musician", "vocalist", "recording artist",
+                "duo", "trio", "quartet", "k-pop", "c-pop", "j-pop", "idol group", "pop group"
+            ).any { h -> tDisambig.contains(h) || snip.contains(h) }
+            if (musicHint) {
                 pageTitle = t
                 break
             }
@@ -902,9 +937,10 @@ object BounzeRichMetadataAndArtEngine {
         val blacklisted = listOf(
             "commons", "wiki", "spotify", "youtube", "apple", "grammy", "billboard", "mtv",
             "tiktok", "instagram", "facebook", "twitter", "open access", "plos", "ambox",
-            "padlock", "flag", "symbol", "crystal", "folder", "nuvola", "question", "edit"
+            "padlock", "flag", "symbol", "crystal", "folder", "nuvola", "question", "edit",
+            "neuchatel", "neuchâtel", "university", "college", "school", "records", "entertainment",
+            "iqiyi", "tencent", "produce", "youth_with_you", "church", "ministry", "network", "award", "chart"
         )
-        val compactArtist = clean.lowercase(Locale.US).replace(Regex("""[^\p{L}\p{N}]"""), "")
         var logoFile = ""
         var sigFile = ""
         val pKeys = pages.keys()
@@ -917,12 +953,13 @@ object BounzeRichMetadataAndArtEngine {
                 if (!low.endsWith(".svg") && !low.endsWith(".png")) continue
                 if (blacklisted.any { low.contains(it) }) continue
                 val compactFile = low.replace(Regex("""[^\p{L}\p{N}]"""), "")
-                val matchesArtist = (compactArtist.length >= 2 && compactFile.contains(compactArtist)) ||
-                    (normArtistTokens.isNotEmpty() && normArtistTokens.any { it.length >= 3 && compactFile.contains(it) })
+                // STRICT: filename MUST contain the FULL compact artist name OR ALL artist tokens (never `.any`!)
+                val matchesArtist = compactFile.contains(compactArtist) ||
+                    (normArtistTokens.size >= 2 && normArtistTokens.all { compactFile.contains(it) })
                 if (!matchesArtist) continue
                 when {
                     sigFile.isBlank() && (low.contains("signature") || low.contains("autograph")) -> sigFile = fTitle
-                    logoFile.isBlank() && (low.contains("logo") || low.contains("wordmark") || low.contains("emblem")) -> logoFile = fTitle
+                    logoFile.isBlank() && (low.contains("logo") || low.contains("wordmark")) -> logoFile = fTitle
                 }
             }
         }
@@ -930,7 +967,7 @@ object BounzeRichMetadataAndArtEngine {
         fun resolveWikiImage(fileTitle: String): String {
             if (fileTitle.isBlank()) return ""
             val info = httpGetJson(
-                "https://en.wikipedia.org/w/api.php?action=query&titles=${enc(fileTitle)}&prop=imageinfo&iiprop=url&iiurlwidth=900&format=json",
+                "https://en.wikipedia.org/w/api.php?action=query&titles=${enc(fileTitle)}&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json",
                 3200
             ) ?: return ""
             val ipages = info.optJSONObject("query")?.optJSONObject("pages") ?: return ""
@@ -938,79 +975,15 @@ object BounzeRichMetadataAndArtEngine {
             while (ik.hasNext()) {
                 val p = ipages.optJSONObject(ik.next()) ?: continue
                 val ii = p.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
-                val u = ii.optString("thumburl").ifBlank { ii.optString("url") }
+                val origUrl = ii.optString("url")
+                val thumbUrl = ii.optString("thumburl")
+                val u = if (origUrl.lowercase(Locale.US).endsWith(".svg") && thumbUrl.startsWith("http")) thumbUrl else origUrl.ifBlank { thumbUrl }
                 if (u.startsWith("http")) return u
             }
             return ""
         }
 
-        val resolvedWikiLogo = resolveWikiImage(logoFile)
-        val resolvedWikiSig = resolveWikiImage(sigFile)
-        if (resolvedWikiLogo.isNotBlank() || resolvedWikiSig.isNotBlank()) {
-            return resolvedWikiLogo to resolvedWikiSig
-        }
-        // Fallback to C-Pop / K-Pop Fandom wikis for official group logos (e.g., R1SE -> File:R1se_logo.png)
-        for (fandomHost in listOf("cpop.fandom.com", "kpop.fandom.com")) {
-            val fImg = httpGetJson(
-                "https://$fandomHost/api.php?action=query&titles=${enc(clean)}&prop=images&imlimit=30&redirects=1&format=json",
-                2800
-            ) ?: continue
-            val fPages = fImg.optJSONObject("query")?.optJSONObject("pages") ?: continue
-            val fk = fPages.keys()
-            var fandomLogoFile = ""
-            while (fk.hasNext() && fandomLogoFile.isBlank()) {
-                val p = fPages.optJSONObject(fk.next()) ?: continue
-                val arr = p.optJSONArray("images") ?: continue
-                for (i in 0 until arr.length()) {
-                    val ft = arr.optJSONObject(i)?.optString("title").orEmpty()
-                    val low = ft.lowercase(Locale.US)
-                    if ((low.endsWith(".png") || low.endsWith(".svg")) &&
-                        (low.contains("logo") || low.contains("wordmark")) &&
-                        !blacklisted.any { low.contains(it) }
-                    ) {
-                        val cf = low.replace(Regex("""[^\p{L}\p{N}]"""), "")
-                        if (compactArtist.length >= 2 && cf.contains(compactArtist)) {
-                            fandomLogoFile = ft
-                            break
-                        }
-                    }
-                }
-            }
-            if (fandomLogoFile.isNotBlank()) {
-                val info = httpGetJson(
-                    "https://$fandomHost/api.php?action=query&titles=${enc(fandomLogoFile)}&prop=imageinfo&iiprop=url&iiurlwidth=900&format=json",
-                    2800
-                )
-                val ipages = info?.optJSONObject("query")?.optJSONObject("pages")
-                val ik = ipages?.keys()
-                while (ik != null && ik.hasNext()) {
-                    val p = ipages.optJSONObject(ik.next()) ?: continue
-                    val u = p.optJSONArray("imageinfo")?.optJSONObject(0)
-                        ?.let { it.optString("thumburl").ifBlank { it.optString("url") } }.orEmpty()
-                    if (u.startsWith("http")) return u to ""
-                }
-            }
-        }
-        // Fallback to Wikidata P154 (official logo) and P109 (handwritten signature)
-        val wdSearch = httpGetJson(
-            "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(clean)}&language=en&limit=2&format=json",
-            2800
-        )
-        val wdId = wdSearch?.optJSONArray("search")?.optJSONObject(0)?.optString("id").orEmpty()
-        if (wdId.startsWith("Q")) {
-            val claimsJson = httpGetJson(
-                "https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=$wdId&format=json",
-                2800
-            )?.optJSONObject("claims")
-            val p154File = claimsJson?.optJSONArray("P154")?.optJSONObject(0)
-                ?.optJSONObject("mainsnak")?.optJSONObject("datavalue")?.optString("value").orEmpty()
-            val p109File = claimsJson?.optJSONArray("P109")?.optJSONObject(0)
-                ?.optJSONObject("mainsnak")?.optJSONObject("datavalue")?.optString("value").orEmpty()
-            val wdLogo = if (p154File.isNotBlank()) resolveWikiImage("File:$p154File") else ""
-            val wdSig = if (p109File.isNotBlank()) resolveWikiImage("File:$p109File") else ""
-            if (wdLogo.isNotBlank() || wdSig.isNotBlank()) return wdLogo to wdSig
-        }
-        return "" to ""
+        return resolveWikiImage(logoFile) to resolveWikiImage(sigFile)
     }
 
     suspend fun fetchArtistVisualIdentity(

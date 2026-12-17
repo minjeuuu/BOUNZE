@@ -214,14 +214,15 @@ object BounzeMultiSourceAudioResolver {
         }
 
         val durationBonus = when {
-            query.expectedDurationSec <= 0L || candidateDurationSec <= 0L -> 15
+            query.expectedDurationSec <= 0L -> 12
+            candidateDurationSec <= 0L -> if (exactTitleMatch && artistInArtistField) 10 else 0
             abs(query.expectedDurationSec - candidateDurationSec) <= 4L -> 28
             abs(query.expectedDurationSec - candidateDurationSec) <= 9L -> 20
-            else -> 10
+            else -> 6
         }
 
         val total = titleScore + durationBonus
-        return if (total >= 68) total.coerceAtMost(100) else 0
+        return if (total >= 78) total.coerceAtMost(100) else 0
     }
 
     fun resolveDirectByCatalogId(
