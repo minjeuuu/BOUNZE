@@ -1487,7 +1487,7 @@ fun BounzeCollectorAndAboutDialog(
                             }
                             updateInfo?.let { info ->
                                 Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(tokens.palette.surface2).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Latest Release: ${info.tagName} | Obtainium: ${if (info.obtainiumInstalled) "Detected" else "Available"}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                    Text("Latest Release: ${info.tagName}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
                                     if (info.apkDownloadUrl.isNotBlank()) {
                                         CommunityActionBtn("DOWNLOAD APK (${info.tagName})", Color(0xFFCCFF00), Modifier.fillMaxWidth()) {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkDownloadUrl)))

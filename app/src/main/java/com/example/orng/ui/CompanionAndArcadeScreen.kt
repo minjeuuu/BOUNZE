@@ -550,18 +550,20 @@ fun CompanionAndArcadeScreen(
                                             text = game.title,
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black
+                                                fontWeight = FontWeight.Black,
+                                                lineHeight = 17.sp
                                             ),
                                             color = tokens.palette.ink,
-                                            maxLines = 1,
-                                            softWrap = false,
+                                            maxLines = 2,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = game.desc,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
                                             color = tokens.palette.inkMuted,
-                                            maxLines = 2,
+                                            maxLines = 3,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Row(

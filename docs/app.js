@@ -163,22 +163,22 @@
   ];
 
   const APP_ICONS = [
-    { id: 'acid_wink', name: 'Acid B-Note', desc: 'Signature B monogram sculpted from an eighth music note on acid lime' },
-    { id: 'pink_pop', name: 'Star Pop', desc: 'Bold four-point starburst framing an eighth note on bubblegum pink' },
-    { id: 'cyan_wave', name: 'Cyan Wave', desc: 'Neo-Brutalist audio scope tracing an acid acoustic crest on electric cyan' },
-    { id: 'obsidian', name: 'Obsidian B', desc: 'Acid-lime B-Note monogram with electric cyan offset shadow on obsidian' },
-    { id: 'poster_gold', name: 'Gold B', desc: 'Jet-ink B-Note monogram with hot-pink offset shadow on poster gold' },
-    { id: 'matcha', name: 'Matcha Synth', desc: 'Pocket hardware synthesizer deck with OLED wave, rotary knobs, and keys' },
-    { id: 'lavender', name: 'Lavender Disc', desc: 'Prismatic compact disc with lime, cyan, and pink optical reflections' },
-    { id: 'coral', name: 'Coral Bars', desc: 'Five-band tactile equalizer tower with crisp ink shadows on punchy coral' },
-    { id: 'vinyl', name: 'Vinyl Press', desc: 'Grooved LP platter with acid lime center label and articulated tonearm' },
-    { id: 'cyber', name: 'Cyber Tape', desc: 'Twin-reel carbon cassette tape with acid label and neon pink-cyan hubs' },
-    { id: 'chrome', name: 'Chrome B', desc: 'High-contrast ink B-Note monogram with cyan offset shadow on studio chrome' },
-    { id: 'cherry', name: 'Sonic Heart', desc: 'Bold warm-paper heart pulsing with a three-bar audio waveform on cherry red' },
-    { id: 'studio', name: 'Studio Cans', desc: 'Over-ear studio headphones framing a tri-color acid spectrum' },
-    { id: 'radio', name: 'Retro FM', desc: 'Pocket FM broadcast receiver with acid tuner dial and telescoping antenna' },
-    { id: 'volt', name: 'Volt Surge', desc: 'High-voltage acid lime bolt with hot-pink offset shadow on pitch black' },
-    { id: 'note', name: 'Beamed Note', desc: 'Chunky beamed double eighth-note in cobalt and acid lime on cream paper' }
+    { id: 'acid_wink', name: 'Acid Lime', desc: 'Signature B-Note monogram with warm paper shadow on electric acid lime' },
+    { id: 'pink_pop', name: 'Pink Pop', desc: 'Jet-ink B-Note monogram with warm paper shadow on bubblegum pink' },
+    { id: 'cyan_wave', name: 'Cyan Wave', desc: 'Jet-ink B-Note monogram with crisp cream shadow on bright cyan' },
+    { id: 'obsidian', name: 'Obsidian', desc: 'Acid-lime B-Note monogram with neon pink offset shadow on obsidian' },
+    { id: 'poster_gold', name: 'Poster Gold', desc: 'Jet-ink B-Note monogram with warm paper shadow on poster gold' },
+    { id: 'matcha', name: 'Matcha', desc: 'Jet-ink B-Note monogram with warm paper shadow on fresh matcha' },
+    { id: 'lavender', name: 'Lavender', desc: 'Jet-ink B-Note monogram with warm paper shadow on pastel lavender' },
+    { id: 'coral', name: 'Coral', desc: 'Jet-ink B-Note monogram with poster-gold shadow on punchy coral' },
+    { id: 'vinyl', name: 'Vinyl Dark', desc: 'Warm-paper B-Note monogram with cyan offset shadow on vinyl slate' },
+    { id: 'cyber', name: 'Cyber Mint', desc: 'Electric-mint B-Note monogram with lavender shadow on deep carbon' },
+    { id: 'chrome', name: 'Chrome', desc: 'Jet-ink B-Note monogram with cool cyan shadow on brushed chrome' },
+    { id: 'cherry', name: 'Cherry', desc: 'Warm-paper B-Note monogram with jet-ink offset shadow on cherry red' },
+    { id: 'studio', name: 'Studio Navy', desc: 'Poster-gold B-Note monogram with coral offset shadow on studio navy' },
+    { id: 'radio', name: 'Retro Orange', desc: 'Jet-ink B-Note monogram with warm paper shadow on broadcast orange' },
+    { id: 'volt', name: 'Volt Black', desc: 'Acid-lime B-Note monogram with gold offset shadow on pitch black' },
+    { id: 'note', name: 'Cream Paper', desc: 'Jet-ink B-Note monogram with acid-lime shadow on editorial cream paper' }
   ];
 
   let activeSkinIdx = 0;
@@ -1104,7 +1104,7 @@
     const fadeEl = document.getElementById('heroFadingPhrase');
     const phrases = [
       '4-Stem Studio Karaoke & Audiophile Signal Path',
-      '38+ Lyrics Sources with CJK Phonetics & Translation',
+      'Multi-Source Synced Lyrics with CJK Phonetics & Translation',
       'Edge-to-Edge 3D World Broadcast Globe & Radio DVR',
       'Open Aux Speaker Array & Ricochet P2P Transfers',
       'Bounceback Stories, Listening Stats & 36 Live Widgets',
@@ -1459,7 +1459,7 @@
       requestAnimationFrame(renderFft);
     }
 
-    // 3. 38+ Lyrics + Phonetic Romanization + 9:16 Lyric Story Studio
+    // 3. Synced Lyrics + Phonetic Romanization + 9:16 Lyric Story Studio
     const dictWordStage = document.getElementById('dictWordStage');
     const dictWordHead = document.getElementById('dictWordHead');
     const dictSourceBadge = document.getElementById('dictSourceBadge');

@@ -210,6 +210,12 @@ object BounzeArtistLogoAndDossierEngine {
                 logoSource = "Music Wiki"
             }
         }
+        if (sigUrl == null) {
+            BounzeNativeMusicSourceAddonsEngine.resolveArtistSignatureUrl(cleanName)?.let { velixirSig ->
+                sigUrl = velixirSig
+                sigSource = "Artist Signature API"
+            }
+        }
 
         val result = ArtistBrandingAssets(
             artistName = cleanName,

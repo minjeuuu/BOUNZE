@@ -195,7 +195,7 @@ fun BounzeAutoMashupPanel() {
                                         .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
-                                    Text("$lbl • ${tr.bpm} BPM • ${tr.camelotKey}", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1)
+                                    Text("$lbl | ${tr.bpm} BPM | ${tr.camelotKey}", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1)
                                 }
                                 Text(tr.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -505,7 +505,7 @@ fun BounzeSoundLabToolsPanel() {
                                 .padding(horizontal = 9.dp, vertical = 6.dp),
                         ) {
                             Text(role, color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp)
-                            Text("$code • ${spec?.musicalName.orEmpty()}", color = Color(0xFF111111), fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                            Text("$code | ${spec?.musicalName.orEmpty()}", color = Color(0xFF111111), fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                         }
                     }
                 }
@@ -589,7 +589,7 @@ fun BounzeSoundLabToolsPanel() {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("${item.format.uppercase()} | ${item.catalogCode}", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp)
                                     Text(item.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${item.artist} • ${item.pressingNote}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${item.artist} | ${item.pressingNote}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

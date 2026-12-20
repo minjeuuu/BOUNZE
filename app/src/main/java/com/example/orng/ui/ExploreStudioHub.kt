@@ -595,7 +595,7 @@ fun ExploreStudioHub(
                 StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists & Bounceback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
                 StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & palette studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
                 StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive Glance decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
-                StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Lyric Blank, Block Blast & rhythm", "12 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
+                StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Circle Pop, MeloBeat, Lyric Blank & rhythm", "15 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
                 StudioTile(ExploreDestination.SETTINGS, "System Settings", "Audio DSP, packs, scan & backups", "SETTINGS", Icons.Rounded.Tune, "tile_settings", Color(0xFF8CFF9B))
             )
 
@@ -960,22 +960,25 @@ fun ExploreStudioHub(
                                                 color = tile.accent
                                             )
                                         }
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(
                                                 text = tile.title,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = tokens.displayFont,
-                                                    fontWeight = FontWeight.Black
+                                                    fontWeight = FontWeight.Black,
+                                                    lineHeight = 17.sp
                                                 ),
                                                 color = tokens.palette.ink,
-                                                maxLines = 1,
+                                                maxLines = 2,
+                                                softWrap = true,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = tile.subtitle,
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
                                                 color = tokens.palette.inkMuted,
-                                                maxLines = 2,
+                                                maxLines = 3,
+                                                softWrap = true,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
@@ -1172,22 +1175,25 @@ fun ExploreStudioHub(
                                                 color = if (tokens.palette.isDark) tile.accent else tokens.palette.inkMuted
                                             )
                                         }
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(
                                                 text = tile.title,
                                                 style = MaterialTheme.typography.titleSmall.copy(
                                                     fontFamily = tokens.displayFont,
-                                                    fontWeight = FontWeight.Black
+                                                    fontWeight = FontWeight.Black,
+                                                    lineHeight = 17.sp
                                                 ),
                                                 color = tokens.palette.ink,
-                                                maxLines = 1,
+                                                maxLines = 2,
+                                                softWrap = true,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = tile.subtitle,
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
                                                 color = tokens.palette.inkMuted,
-                                                maxLines = 2,
+                                                maxLines = 3,
+                                                softWrap = true,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
@@ -1235,9 +1241,10 @@ fun ExploreStudioHub(
                                         )
                                         Text(
                                             text = "Receiptify, Cassette Posters, Vinyl Cards & Lyric Art",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
                                             color = Color(0xFF222222),
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -1309,22 +1316,25 @@ fun ExploreStudioHub(
                                             maxLines = 1
                                         )
                                     }
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(
                                             text = tile.title,
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = tokens.displayFont,
-                                                fontWeight = FontWeight.Black
+                                                fontWeight = FontWeight.Black,
+                                                lineHeight = 17.sp
                                             ),
                                             color = tokens.palette.ink,
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = tile.subtitle,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
                                             color = tokens.palette.inkMuted,
-                                            maxLines = 2,
+                                            maxLines = 3,
+                                            softWrap = true,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -2374,7 +2384,9 @@ private fun LiveWebRadioScreen(
                                     text = "DETECT SONG",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                                     color = Color(0xFF111111),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -2398,7 +2410,9 @@ private fun LiveWebRadioScreen(
                                     text = if (isFetchingRadioLyrics) "SYNCING..." else if (hasCompleteLyrics) "3-LINE LYRICS" else "LYRICS",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                                     color = if (hasCompleteLyrics || showRadioLyricsPanel) Color(0xFF111111) else Color.White,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

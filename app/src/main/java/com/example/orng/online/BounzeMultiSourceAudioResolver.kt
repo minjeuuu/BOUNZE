@@ -361,10 +361,18 @@ object BounzeMultiSourceAudioResolver {
                 )
             }
 
-            // Run GDStudio 999k/320k + top fallback resolvers IN PARALLEL and verify every URL returns real audio (HTTP 200/206 > 450KB)!
+            // Run GDStudio 999k/320k + native source addons (JioSaavn, NhacCuaTui & built-in relays) + top fallback resolvers IN PARALLEL and verify every URL returns real audio (HTTP 200/206 > 450KB)!
             val resolved: ResolvedAudioStream? = coroutineScope {
                 val gdJob = async {
                     runCatching { BounzeHiResLosslessResolver.resolveFromGdStudioMaster(query, allow320Fallback = true) }.getOrNull()
+                }
+                val nativeAddonJob = async {
+                    val cand = runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromNativeSources(query) }.getOrNull()
+                    if (cand != null && cand.streamUrl.startsWith("http") &&
+                        BounzeHiResLosslessResolver.verifyPlayableFullAudio(cand.streamUrl, cand.headers.ifEmpty { mapOf("User-Agent" to BROWSER_UA) })
+                    ) {
+                        cand
+                    } else null
                 }
                 val otherJobs = resolvers.take(5).map { (_, fn) ->
                     async {
@@ -376,7 +384,7 @@ object BounzeMultiSourceAudioResolver {
                         } else null
                     }
                 }
-                val allHits = listOfNotNull(gdJob.await()) + otherJobs.mapNotNull { it.await() }
+                val allHits = listOfNotNull(gdJob.await(), nativeAddonJob.await()) + otherJobs.mapNotNull { it.await() }
                 allHits.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }
             }
 

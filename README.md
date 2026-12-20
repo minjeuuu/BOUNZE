@@ -22,23 +22,23 @@
 Switch your Android launcher icon anytime inside BOUNZE! to match your home screen theme:
 
 <div align="center">
-  <img src="docs/assets/bounze-icon.svg" alt="BOUNZE! Classic Lime" width="64" />
-  <img src="docs/assets/icons/note.svg" alt="BOUNZE! Note" width="64" />
-  <img src="docs/assets/icons/vinyl.svg" alt="BOUNZE! Vinyl" width="64" />
-  <img src="docs/assets/icons/studio.svg" alt="BOUNZE! Studio" width="64" />
-  <img src="docs/assets/icons/radio.svg" alt="BOUNZE! Radio" width="64" />
+  <img src="docs/assets/icons/acid_wink.svg" alt="BOUNZE! Acid Lime" width="64" />
   <img src="docs/assets/icons/pink_pop.svg" alt="BOUNZE! Pink Pop" width="64" />
-  <img src="docs/assets/icons/poster_gold.svg" alt="BOUNZE! Poster Gold" width="64" />
-  <img src="docs/assets/icons/cherry.svg" alt="BOUNZE! Cherry" width="64" />
-  <br />
-  <img src="docs/assets/icons/cyber.svg" alt="BOUNZE! Cyber" width="64" />
   <img src="docs/assets/icons/cyan_wave.svg" alt="BOUNZE! Cyan Wave" width="64" />
-  <img src="docs/assets/icons/lavender.svg" alt="BOUNZE! Lavender" width="64" />
-  <img src="docs/assets/icons/matcha.svg" alt="BOUNZE! Matcha" width="64" />
-  <img src="docs/assets/icons/coral.svg" alt="BOUNZE! Coral" width="64" />
-  <img src="docs/assets/icons/chrome.svg" alt="BOUNZE! Chrome" width="64" />
   <img src="docs/assets/icons/obsidian.svg" alt="BOUNZE! Obsidian" width="64" />
-  <img src="docs/assets/icons/volt.svg" alt="BOUNZE! Volt" width="64" />
+  <img src="docs/assets/icons/poster_gold.svg" alt="BOUNZE! Poster Gold" width="64" />
+  <img src="docs/assets/icons/matcha.svg" alt="BOUNZE! Matcha" width="64" />
+  <img src="docs/assets/icons/lavender.svg" alt="BOUNZE! Lavender" width="64" />
+  <img src="docs/assets/icons/coral.svg" alt="BOUNZE! Coral" width="64" />
+  <br />
+  <img src="docs/assets/icons/vinyl.svg" alt="BOUNZE! Vinyl Dark" width="64" />
+  <img src="docs/assets/icons/cyber.svg" alt="BOUNZE! Cyber Mint" width="64" />
+  <img src="docs/assets/icons/chrome.svg" alt="BOUNZE! Chrome" width="64" />
+  <img src="docs/assets/icons/cherry.svg" alt="BOUNZE! Cherry" width="64" />
+  <img src="docs/assets/icons/studio.svg" alt="BOUNZE! Studio Navy" width="64" />
+  <img src="docs/assets/icons/radio.svg" alt="BOUNZE! Retro Orange" width="64" />
+  <img src="docs/assets/icons/volt.svg" alt="BOUNZE! Volt Black" width="64" />
+  <img src="docs/assets/icons/note.svg" alt="BOUNZE! Cream Paper" width="64" />
 </div>
 
 ---

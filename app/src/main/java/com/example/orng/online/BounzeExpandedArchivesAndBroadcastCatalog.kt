@@ -23,7 +23,7 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
 
     private val curatedReleases: List<CuratedRelease> = listOf(
         // =========================================================================
-        // JUNIOR EUROVISION SONG CONTEST 2014 (MALTA 2014 — COMPLETE 16 TRACKS)
+        // JUNIOR EUROVISION SONG CONTEST 2014 (MALTA 2014 - COMPLETE 16 TRACKS)
         // =========================================================================
         CuratedRelease(
             keywords = listOf(
