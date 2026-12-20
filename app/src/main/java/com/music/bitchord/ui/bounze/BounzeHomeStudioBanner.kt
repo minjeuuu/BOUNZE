@@ -78,6 +78,7 @@ fun BounzeHomeStudioBanner(
     onOpenWidgets: () -> Unit,
     onOpenArcade: () -> Unit = {},
     onOpenMashup: () -> Unit = {},
+    onOpenSoundLab: () -> Unit = {},
     onOpenReplay: () -> Unit,
     onOpenEqualizer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -104,7 +105,8 @@ fun BounzeHomeStudioBanner(
         HomeQuickTile("Ricochet", "Offline P2P", Icons.Rounded.Wifi, Color(0xFF8CFF9B), onOpenRicochet),
         HomeQuickTile("Open Aux", "Listen live", Icons.Rounded.Groups, Color(0xFFC7B8FF), onOpenAux),
         HomeQuickTile("Mashup", "Auto dual-mix", Icons.Rounded.BlurOn, Color(0xFFFF6B6B), onOpenMashup),
-        HomeQuickTile("Arcade", "12 mini-games", Icons.Rounded.SportsEsports, Color(0xFFFF9DE2), onOpenArcade),
+        HomeQuickTile("Sound Lab", "BPM, Zen & Vault", Icons.Rounded.Tune, Color(0xFF5EEAD4), onOpenSoundLab),
+        HomeQuickTile("Arcade", "14 BOUNZE! games", Icons.Rounded.SportsEsports, Color(0xFFFF9DE2), onOpenArcade),
         HomeQuickTile("Widgets", "42 home decks", Icons.Rounded.Widgets, Color(0xFFFFB58A), onOpenWidgets),
         HomeQuickTile("Audio Lab", "EQ & DAC", Icons.Rounded.Equalizer, Color(0xFF38BDF8), onOpenEqualizer),
     )

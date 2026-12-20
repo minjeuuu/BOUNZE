@@ -78,6 +78,9 @@ sealed interface AppRoute {
 
     /** BOUNZE! Auto-Mashup Studio (dual-track BPM/key/stem mashup & section editor). */
     data object MashupStudio : AppRoute
+
+    /** BOUNZE! Sound Lab (BPM Tapper, Camelot Wheel, Zen Focus, Ringtone Trimmer & Collector Vault). */
+    data object SoundLab : AppRoute
 }
 
 /**

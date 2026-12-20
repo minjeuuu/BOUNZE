@@ -719,11 +719,10 @@ private fun BounzeStageVisualDeck(
             }
         }
 
-        NowPlayingLayout.RETRO_3D, NowPlayingLayout.NEOBRUTAL_ART -> {
-            // Bold Neo-Editorial Brutalist Poster / 3D Stacked Print Slab
+        NowPlayingLayout.RETRO_3D -> {
+            // Bold 3D Stacked Print Slab
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
                 Box(modifier = Modifier.fillMaxSize(0.86f).aspectRatio(1f)) {
-                    // Stacked hard offset print slabs
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -749,6 +748,109 @@ private fun BounzeStageVisualDeck(
                             .clip(RoundedCornerShape(14.dp))
                             .border(3.dp, Color(0xFF111114), RoundedCornerShape(14.dp)),
                     )
+                }
+            }
+        }
+
+        NowPlayingLayout.NEOBRUTAL_ART -> {
+            // Signature Neo-Editorial Brutalist Art Print Stage with riso halftone dots,
+            // corner registration marks, triple offset print slabs, and rotating vinyl seal
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val step = 22.dp.toPx()
+                    var gx = 0f
+                    while (gx < size.width) {
+                        drawLine(Color(0xFF111114).copy(alpha = 0.08f), Offset(gx, 0f), Offset(gx, size.height), 1.2f)
+                        gx += step
+                    }
+                    var gy = 0f
+                    while (gy < size.height) {
+                        drawLine(Color(0xFF111114).copy(alpha = 0.08f), Offset(0f, gy), Offset(size.width, gy), 1.2f)
+                        gy += step
+                    }
+                    // Halftone dot clusters in opposite corners
+                    val dotStep = 14.dp.toPx()
+                    val beatScale = 1f + 0.18f * kotlin.math.abs(sin(beatPhase))
+                    for (r in 0 until 5) {
+                        for (c in 0 until (5 - r)) {
+                            val dr = (2.2f + (4 - r) * 0.85f) * beatScale
+                            drawCircle(Color(0xFFFF4D9E).copy(alpha = 0.45f), dr, Offset(14f + c * dotStep, 14f + r * dotStep))
+                            drawCircle(Color(0xFF2563EB).copy(alpha = 0.40f), dr, Offset(size.width - 14f - c * dotStep, size.height - 14f - r * dotStep))
+                        }
+                    }
+                    // Swiss print registration crosshairs
+                    val regInset = 12.dp.toPx()
+                    val regR = 5.dp.toPx()
+                    listOf(
+                        Offset(size.width - regInset, regInset),
+                        Offset(regInset, size.height - regInset),
+                    ).forEach { pt ->
+                        drawCircle(Color(0xFF111114), regR, pt, style = Stroke(1.8f))
+                        drawLine(Color(0xFF111114), pt - Offset(regR * 1.6f, 0f), pt + Offset(regR * 1.6f, 0f), 1.5f)
+                        drawLine(Color(0xFF111114), pt - Offset(0f, regR * 1.6f), pt + Offset(0f, regR * 1.6f), 1.5f)
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize(0.84f).aspectRatio(1f)) {
+                    // Deep ink drop block
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 14.dp, top = 14.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF111114)),
+                    )
+                    // Secondary riso magenta slab
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 8.dp, top = 8.dp, end = 6.dp, bottom = 6.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFFF76B8))
+                            .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(14.dp)),
+                    )
+                    // Acid-lime offset frame
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(start = 4.dp, top = 4.dp, end = 10.dp, bottom = 10.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFCCFF00))
+                            .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(14.dp)),
+                    )
+                    // Unobstructed crisp album cover
+                    AsyncImage(
+                        model = coverModel,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(end = 14.dp, bottom = 14.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(3.dp, Color(0xFF111114), RoundedCornerShape(14.dp)),
+                    )
+                    // Rotating Neo-Brutalist press seal outside top-right corner
+                    if (!preview) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 0.dp, end = 0.dp)
+                                .size(46.dp)
+                                .rotate(spin * 0.4f)
+                                .clip(CircleShape)
+                                .background(Color(0xFFCCFF00))
+                                .border(2.5.dp, Color(0xFF111114), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "BNZ",
+                                color = Color(0xFF111114),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 10.sp,
+                            )
+                        }
+                    }
                 }
             }
         }

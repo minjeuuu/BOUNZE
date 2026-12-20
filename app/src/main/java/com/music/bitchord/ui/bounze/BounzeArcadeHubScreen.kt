@@ -123,18 +123,20 @@ fun BounzeArcadeHubScreen(
 
     val games = remember {
         listOf(
-            ArcadeGameEntry("rhythm_tap", "Rhythm Tap 4-Lane", "Four-lane highway note tapper with combos & latency tuner", "RHYTHM", Color(0xFFCCFF00), Icons.Rounded.GraphicEq),
-            ArcadeGameEntry("beat_catcher", "Beat Catcher", "Catch falling neon beat notes across the stage", "ACTION", Color(0xFFFF6B6B), Icons.Rounded.MusicNote),
-            ArcadeGameEntry("lyric_fill", "Lyric Fill-Blank", "Complete missing synced lyric words before the timer runs out", "LYRICS", Color(0xFF7CD4FF), Icons.Rounded.Lyrics),
-            ArcadeGameEntry("guess_track", "Guess The Track", "Fast multi-round track recognition trivia challenge", "TRIVIA", Color(0xFFFFD84D), Icons.Rounded.Quiz),
-            ArcadeGameEntry("album_memory", "Album Memory Flip", "Match neon album cover pairs with streak multipliers", "MEMORY", Color(0xFFFF9DE2), Icons.Rounded.Album),
-            ArcadeGameEntry("block_blast", "Block Blast", "8x8 Neo-Brutalist combo block puzzle", "PUZZLE", Color(0xFF8CFF9B), Icons.Rounded.Grid4x4),
-            ArcadeGameEntry("pastel_tetris", "Pastel Tetris", "Stack, rotate, and clear lines to the beat", "CLASSIC", Color(0xFFC7B8FF), Icons.Rounded.Extension),
-            ArcadeGameEntry("brick_breaker", "Beat Brick Breaker", "BPM-reactive paddle & neon brick waves", "ARCADE", Color(0xFF7CD4FF), Icons.Rounded.SportsEsports),
-            ArcadeGameEntry("simon_beats", "Simon Beats", "Musical memory pad sequence challenge", "MEMORY", Color(0xFFFFD84D), Icons.Rounded.MusicNote),
-            ArcadeGameEntry("beat_2048", "Beat 2048", "Merge neon rhythm tiles up to 2048+", "LOGIC", Color(0xFFC7B8FF), Icons.Rounded.VideogameAsset),
-            ArcadeGameEntry("synth_snake", "Synth Snake", "Grid-paper arcade snake with speed combos", "RETRO", Color(0xFF8CFF9B), Icons.Rounded.SportsEsports),
-            ArcadeGameEntry("tempo_tapper", "Tempo Tapper", "Lock onto exact BPM timing windows", "TIMING", Color(0xFFFFB58A), Icons.Rounded.TouchApp),
+            ArcadeGameEntry("circle_pop", "Bounze! Circle Pop", "Approach-ring beat circles with 300/100/50 timing windows", "OSU! STYLE", Color(0xFFFF76B8), Icons.Rounded.TouchApp),
+            ArcadeGameEntry("melobeat_5k", "Bounze! MeloBeat 5-Key", "5-lane arcade falling notes with hold bars & 8x Fever Mode", "MELOBEAT", Color(0xFF7CD4FF), Icons.Rounded.GraphicEq),
+            ArcadeGameEntry("rhythm_tap", "Bounze! Tap Highway", "4-lane neon rhythm highway with live combos & latency tuner", "RHYTHM", Color(0xFFCCFF00), Icons.Rounded.GraphicEq),
+            ArcadeGameEntry("beat_catcher", "Bounze! Beat Catch", "Catch falling studio beat drops across the Neo-Brutal stage", "ACTION", Color(0xFFFF6B6B), Icons.Rounded.MusicNote),
+            ArcadeGameEntry("lyric_fill", "Bounze! Lyric Drop", "Complete missing synced lyric words before the bar ends", "LYRICS", Color(0xFF7CD4FF), Icons.Rounded.Lyrics),
+            ArcadeGameEntry("guess_track", "Bounze! Track Trivia", "Fast multi-round track identification challenge", "TRIVIA", Color(0xFFFFD84D), Icons.Rounded.Quiz),
+            ArcadeGameEntry("album_memory", "Bounze! Crate Flip", "Match neon vinyl cover pairs with streak multipliers", "MEMORY", Color(0xFFFF9DE2), Icons.Rounded.Album),
+            ArcadeGameEntry("block_blast", "Bounze! Block Drop", "8x8 Neo-Brutalist combo block puzzle", "PUZZLE", Color(0xFF8CFF9B), Icons.Rounded.Grid4x4),
+            ArcadeGameEntry("pastel_tetris", "Bounze! Groove Stack", "Stack, rotate, and clear lines to the beat", "CLASSIC", Color(0xFFC7B8FF), Icons.Rounded.Extension),
+            ArcadeGameEntry("brick_breaker", "Bounze! Bass Breaker", "BPM-reactive paddle & neon brick waves", "ARCADE", Color(0xFF7CD4FF), Icons.Rounded.SportsEsports),
+            ArcadeGameEntry("simon_beats", "Bounze! Echo Pads", "Musical drum-pad memory sequence challenge", "MEMORY", Color(0xFFFFD84D), Icons.Rounded.MusicNote),
+            ArcadeGameEntry("beat_2048", "Bounze! Vinyl 2048", "Merge neon record tiles up to 2048+", "LOGIC", Color(0xFFC7B8FF), Icons.Rounded.VideogameAsset),
+            ArcadeGameEntry("synth_snake", "Bounze! Cable Snake", "Grid-paper studio cable snake with speed combos", "RETRO", Color(0xFF8CFF9B), Icons.Rounded.SportsEsports),
+            ArcadeGameEntry("tempo_tapper", "Bounze! Pulse Tapper", "Lock onto exact BPM timing windows", "TIMING", Color(0xFFFFB58A), Icons.Rounded.TouchApp),
         )
     }
 
@@ -154,6 +156,8 @@ fun BounzeArcadeHubScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             when (activeGameId) {
+                "circle_pop" -> BounzeCirclePopGame(bpm = 128, onFinish = onGameFinish, onExit = { activeGameId = null })
+                "melobeat_5k" -> BounzeMeloBeatGame(bpm = 132, onFinish = onGameFinish, onExit = { activeGameId = null })
                 "rhythm_tap" -> RhythmTapGame(
                     track = arcadeTracks.first(),
                     positionMs = rhythmPosMs,
@@ -239,7 +243,7 @@ fun BounzeArcadeHubScreen(
                         )
                     }
                     Text(
-                        text = "12 Playable Music Games",
+                        text = "14 Playable BOUNZE! Games",
                         color = tokens.ink,
                         fontFamily = orngTokens.displayFont,
                         fontWeight = FontWeight.Black,
