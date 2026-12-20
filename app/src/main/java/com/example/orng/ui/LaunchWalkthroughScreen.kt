@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -78,6 +79,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -145,7 +147,7 @@ fun LaunchWalkthroughScreen(
             "CHOOSE YOUR SEEKBAR",
             "DIAL THE AUDIO ENGINE",
             "LYRICS & KARAOKE",
-            "DOWNLOADABLE AI PACKS",
+            "YOUR NAME & SIGN IN",
             "READY TO SPIN"
         )
     }
@@ -343,7 +345,9 @@ fun LaunchWalkthroughScreen(
                             settings = settings,
                             onUpdateSettings = onUpdateSettings
                         )
-                        5 -> WalkthroughAiPacksStep()
+                        5 -> WalkthroughProfileAndSignInStep(
+                            onSkipToFinish = { step = 6 }
+                        )
                         else -> WalkthroughReadyStep(
                             settings = settings,
                             paletteName = tokens.palette.name
@@ -1161,13 +1165,19 @@ private fun WalkthroughLyricsStep(
 }
 
 @Composable
-private fun WalkthroughAiPacksStep() {
+private fun WalkthroughProfileAndSignInStep(
+    onSkipToFinish: () -> Unit
+) {
     val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("bounze_profile", android.content.Context.MODE_PRIVATE) }
+    var displayName by remember { mutableStateOf(prefs.getString("user_display_name", "").orEmpty()) }
+    var signInChoice by remember { mutableStateOf(prefs.getString("walkthrough_signin_mode", "SKIP").orEmpty()) }
 
     OrngCard(containerColor = Color(0xFFCCFF00)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "EVERYTHING READY OUT OF THE BOX",
+                text = "WHAT SHOULD BOUNZE! CALL YOU?",
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = tokens.displayFont,
                     fontWeight = FontWeight.Black
@@ -1175,17 +1185,47 @@ private fun WalkthroughAiPacksStep() {
                 color = Color(0xFF111111)
             )
             Text(
-                text = "Synced lyrics, vocal karaoke isolation, Auto-Mashup Studio, global broadcast globe, and all visualizers are ready immediately with zero extra pack downloads.",
+                text = "Personalize your Home greeting, Bounceback recaps, and Open Aux sessions.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF1D1D22)
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFFAF9F4))
+                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                if (displayName.isBlank()) {
+                    Text(
+                        text = "Enter your name or nickname...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF6B655B)
+                    )
+                }
+                BasicTextField(
+                    value = displayName,
+                    onValueChange = { updated ->
+                        displayName = updated.take(36)
+                        prefs.edit().putString("user_display_name", displayName.trim()).apply()
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = Color(0xFF111111),
+                        fontWeight = FontWeight.Black
+                    ),
+                    cursorBrush = SolidColor(Color(0xFF111111)),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 
     OrngCard(containerColor = tokens.palette.surface) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "CONNECT STREAMING PLATFORMS ANYTIME",
+                text = "SIGN IN OR SKIP FOR NOW",
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = tokens.displayFont,
                     fontWeight = FontWeight.Black
@@ -1193,10 +1233,62 @@ private fun WalkthroughAiPacksStep() {
                 color = tokens.palette.ink
             )
             Text(
-                text = "Sign in or skip right now. You can link your music accounts, scrobblers, and playlists anytime from the Music Hub or Settings.",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Link YouTube Music, Spotify, Last.fm, or Discord to sync playlists, library, and live presence, or skip and connect anytime in the Music Hub.",
+                style = MaterialTheme.typography.bodySmall,
                 color = tokens.palette.inkMuted
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (signInChoice == "CONNECT") Color(0xFF7CD4FF) else tokens.palette.surface2)
+                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                        .clickable {
+                            signInChoice = "CONNECT"
+                            prefs.edit().putString("walkthrough_signin_mode", "CONNECT").apply()
+                        }
+                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "CONNECT IN HUB",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black
+                        ),
+                        color = if (signInChoice == "CONNECT") Color(0xFF111111) else tokens.palette.ink,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (signInChoice == "SKIP") Color(0xFFFFD84D) else tokens.palette.surface2)
+                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                        .clickable {
+                            signInChoice = "SKIP"
+                            prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
+                            onSkipToFinish()
+                        }
+                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "SKIP FOR NOW",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.Black
+                        ),
+                        color = if (signInChoice == "SKIP") Color(0xFF111111) else tokens.palette.ink,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -1207,8 +1299,11 @@ private fun WalkthroughReadyStep(
     paletteName: String
 ) {
     val tokens = LocalOrngTokens.current
-    val packStates by BounzeAiPackManager.packStates.collectAsState()
-    val installedPacks = packStates.count { it.status == AiPackInstallStatus.INSTALLED }
+    val context = LocalContext.current
+    val savedName = remember {
+        context.getSharedPreferences("bounze_profile", android.content.Context.MODE_PRIVATE)
+            .getString("user_display_name", "").orEmpty().trim()
+    }
     val seekbarLabel = SeekbarStyle.entries.firstOrNull { it.id == settings.seekbarStyleId }?.label ?: "Hi-Res Waveform"
 
     Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
@@ -1246,7 +1341,7 @@ private fun WalkthroughReadyStep(
                 NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFFFF9DE2), modifier = Modifier.size(width = 24.dp, height = 28.dp))
             }
             Text(
-                text = "CALIBRATION COMPLETE",
+                text = if (savedName.isNotBlank()) "READY TO SPIN, ${savedName.uppercase(Locale.US)}" else "CALIBRATION COMPLETE",
                 style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp),
                 color = Color(0xFFCCFF00),
                 textAlign = TextAlign.Center
@@ -1273,8 +1368,8 @@ private fun WalkthroughReadyStep(
                 "BACKDROP" to settings.paperBackdropStyle.replace('_', ' '),
                 "SEEKBAR" to seekbarLabel,
                 "AUDIO ENGINE" to "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
-                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO 38+" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}",
-                "AI PACKS" to "$installedPacks / ${BounzeAiPackManager.catalog.size} INSTALLED"
+                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO SYNC" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}",
+                "PROFILE" to savedName.ifBlank { "LISTENER" }
             ).forEach { (k, v) ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

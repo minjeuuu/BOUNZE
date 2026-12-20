@@ -210,6 +210,24 @@ object BounzeArtistLogoAndDossierEngine {
                 logoSource = "Music Wiki"
             }
         }
+        if (logoUrl == null) {
+            findNamuWikiArtistLogo(cleanName)?.let { namuLogo ->
+                logoUrl = namuLogo
+                logoSource = "Namuwiki"
+            }
+        }
+        if (logoUrl == null) {
+            findWikimediaCommonsDirectLogo(cleanName)?.let { commonsLogo ->
+                logoUrl = commonsLogo
+                logoSource = "Wikimedia Commons"
+            }
+        }
+        if (logoUrl == null) {
+            findKprofilesArtistLogo(cleanName)?.let { kpLogo ->
+                logoUrl = kpLogo
+                logoSource = "Kprofiles"
+            }
+        }
         if (sigUrl == null) {
             BounzeNativeMusicSourceAddonsEngine.resolveArtistSignatureUrl(cleanName)?.let { velixirSig ->
                 sigUrl = velixirSig
@@ -666,6 +684,61 @@ object BounzeArtistLogoAndDossierEngine {
             }
             null
         }.getOrNull()
+    }
+
+    private fun findNamuWikiArtistLogo(artistName: String): String? {
+        val clean = artistName.trim()
+        if (clean.length < 2) return null
+        val slug = enc(clean)
+        val html = httpGet("https://namu.wiki/w/$slug", useBrowserUa = true) ?: return null
+        val imgRegex = Regex("""https?:\/\/i\.namu\.wiki\/i\/[A-Za-z0-9_\-]+\.(?:png|webp)""", RegexOption.IGNORE_CASE)
+        val matches = imgRegex.findAll(html).map { it.value }.distinct().take(18).toList()
+        return matches.firstOrNull { it.endsWith(".png", ignoreCase = true) }
+            ?: matches.firstOrNull { it.endsWith(".webp", ignoreCase = true) }
+    }
+
+    private fun findWikimediaCommonsDirectLogo(artistName: String): String? {
+        val clean = artistName.trim()
+        if (clean.length < 2) return null
+        val query = "\"$clean\" logo"
+        val body = httpGet(
+            "https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srlimit=8&srsearch=${enc(query)}&format=json"
+        ) ?: return null
+        val results = runCatching { JSONObject(body).optJSONObject("query")?.optJSONArray("search") }.getOrNull()
+            ?: return null
+        val normArtist = clean.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        for (i in 0 until results.length()) {
+            val title = results.optJSONObject(i)?.optString("title").orEmpty()
+            val low = title.lowercase()
+            if (!low.contains("logo") && !low.contains("wordmark")) continue
+            if (listOf("university", "school", "football", "airline", "bank", "company", "channel", "tv", "radio").any { it in low }) continue
+            val normTitle = low.replace(Regex("[^\\p{L}\\p{N}]"), "")
+            if (normArtist.length >= 3 && !normTitle.contains(normArtist)) continue
+            if (low.endsWith(".svg") || low.endsWith(".png")) {
+                resolveWikimediaCommonsFileUrl(title)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun findKprofilesArtistLogo(artistName: String): String? {
+        val clean = artistName.trim()
+        if (clean.length < 2) return null
+        val searchBody = httpGet("https://kprofiles.com/wp-json/wp/v2/posts?search=${enc(clean)}&per_page=3") ?: return null
+        val posts = runCatching { JSONArray(searchBody) }.getOrNull() ?: return null
+        val normArtist = clean.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        for (i in 0 until posts.length()) {
+            val post = posts.optJSONObject(i) ?: continue
+            val postTitle = post.optJSONObject("title")?.optString("rendered").orEmpty().lowercase()
+            if (!postTitle.replace(Regex("[^\\p{L}\\p{N}]"), "").contains(normArtist)) continue
+            val content = post.optJSONObject("content")?.optString("rendered").orEmpty()
+            val logoMatch = Regex(
+                """https?:\/\/kprofiles\.com\/wp-content\/uploads\/[^"'\s<>]*logo[^"'\s<>]*\.(?:png|webp)""",
+                RegexOption.IGNORE_CASE
+            ).find(content)
+            if (logoMatch != null) return logoMatch.value
+        }
+        return null
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")

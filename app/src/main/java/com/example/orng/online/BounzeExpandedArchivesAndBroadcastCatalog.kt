@@ -294,7 +294,7 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
             ),
             album = YtAlbumItem(
                 browseId = "curated_alb_treasure_effect_cd",
-                title = "THE FIRST STEP : TREASURE EFFECT (CD Edition)",
+                title = "THE FIRST STEP : TREASURE EFFECT",
                 artist = "TREASURE",
                 year = "2021",
                 thumbnailUrl = "",
@@ -313,8 +313,8 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
                 YtMusicItem("search_tr_te_08", "MMM", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 209L, "", "", false),
                 YtMusicItem("search_tr_te_09", "ORANGE", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 254L, "", "", false),
                 YtMusicItem("search_tr_te_10", "GOING CRAZY", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 223L, "", "", false),
-                YtMusicItem("search_tr_te_11", "I LOVE YOU (Piano Ver.) (CD Only)", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 182L, "", "", false),
-                YtMusicItem("search_tr_te_12", "MMM (Rock Ver.) (CD Only)", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 210L, "", "", false),
+                YtMusicItem("search_tr_te_11", "I LOVE YOU (Piano Ver.)", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 182L, "", "", false),
+                YtMusicItem("search_tr_te_12", "MMM (Rock Ver.)", "TREASURE", "THE FIRST STEP : TREASURE EFFECT", 210L, "", "", false),
             ),
         ),
         CuratedRelease(
@@ -324,8 +324,8 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
             ),
             album = YtAlbumItem(
                 browseId = "curated_sng_meaning_of_meeting",
-                title = "Meaning of Meeting (相遇的意义)",
-                artist = "YUQI (宋雨琦)",
+                title = "Meaning of Meeting",
+                artist = "YUQI",
                 year = "2024",
                 thumbnailUrl = "",
                 trackCountHint = 1,
@@ -333,7 +333,7 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
                 releaseDateIso = "2024-09-23",
             ),
             tracks = listOf(
-                YtMusicItem("search_cn_mom_01", "Meaning of Meeting (相遇的意义)", "YUQI (宋雨琦)", "Meaning of Meeting", 224L, "", "", false),
+                YtMusicItem("search_cn_mom_01", "Meaning of Meeting", "YUQI", "Meaning of Meeting", 224L, "", "", false),
             ),
         ),
     )
