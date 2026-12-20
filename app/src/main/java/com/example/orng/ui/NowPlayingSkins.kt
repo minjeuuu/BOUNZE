@@ -2374,38 +2374,80 @@ private fun VinylTurntableSkin(
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val r = size.minDimension * 0.48f
                                 val pivot = Offset(size.width * 0.93f, size.height * 0.14f)
-                                drawCircle(Color(0xFF111111), radius = 16.5f, center = pivot)
-                                drawCircle(Color(0xFFDAD5C9), radius = 12.5f, center = pivot)
-                                drawCircle(Color(0xFF111111), radius = 6f, center = pivot)
+                                // Machined gimbal pedestal + knurled anti-skate ring
+                                drawCircle(Color(0x55000000), radius = 19f, center = pivot + Offset(3f, 4f))
+                                drawCircle(
+                                    brush = Brush.sweepGradient(
+                                        listOf(Color(0xFF2B2E38), Color(0xFF94A3B8), Color(0xFF1A1C22), Color(0xFFCBD5E1), Color(0xFF2B2E38)),
+                                        center = pivot
+                                    ),
+                                    radius = 17.5f,
+                                    center = pivot
+                                )
+                                drawCircle(Color(0xFF111111), radius = 13.5f, center = pivot)
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        listOf(Color(0xFFFFFFFF), Color(0xFFDAD5C9), Color(0xFF64748B)),
+                                        center = pivot - Offset(2.5f, 2.5f),
+                                        radius = 12f
+                                    ),
+                                    radius = 11.2f,
+                                    center = pivot
+                                )
+                                drawCircle(Color(0xFF111111), radius = 4.6f, center = pivot)
+                                // Floating 3D tonearm cast shadow onto vinyl surface
                                 rotate(tonearmAngle, pivot = pivot) {
-                                    val counterTop = Offset(pivot.x + r * 0.04f, pivot.y - r * 0.17f)
+                                    val sOff = Offset(5.5f, 7.5f)
                                     val elbow = Offset(pivot.x - r * 0.08f, pivot.y + r * 0.54f)
                                     val tip = Offset(pivot.x - r * 0.33f, pivot.y + r * 0.89f)
-                                    drawLine(Color(0xFF232226), counterTop, pivot, strokeWidth = 11.5f, cap = StrokeCap.Round)
-                                    drawLine(Color(0xFFD6C28F), Offset(pivot.x + r * 0.02f, pivot.y - r * 0.09f), pivot, strokeWidth = 11.5f, cap = StrokeCap.Butt)
-                                    drawLine(Color(0xFF111111), pivot, elbow, strokeWidth = 8.2f, cap = StrokeCap.Round)
-                                    drawLine(Color(0xFFF3EFE3), pivot, elbow, strokeWidth = 5.4f, cap = StrokeCap.Round)
-                                    drawLine(Color(0xFF111111), elbow, tip, strokeWidth = 6.8f, cap = StrokeCap.Round)
-                                    drawLine(Color(0xFFF3EFE3), elbow, tip, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                                    drawLine(Color(0x40000000), pivot + sOff, elbow + sOff, strokeWidth = 9.5f, cap = StrokeCap.Round)
+                                    drawLine(Color(0x40000000), elbow + sOff, tip + sOff, strokeWidth = 8.0f, cap = StrokeCap.Round)
+                                    drawRoundRect(
+                                        color = Color(0x45000000),
+                                        topLeft = Offset(tip.x - 11f, tip.y - 7f) + sOff,
+                                        size = Size(23f, 16f),
+                                        cornerRadius = CornerRadius(4f, 4f)
+                                    )
+                                }
+                                rotate(tonearmAngle, pivot = pivot) {
+                                    val counterTop = Offset(pivot.x + r * 0.04f, pivot.y - r * 0.19f)
+                                    val elbow = Offset(pivot.x - r * 0.08f, pivot.y + r * 0.54f)
+                                    val tip = Offset(pivot.x - r * 0.33f, pivot.y + r * 0.89f)
+                                    // Knurled tungsten counterweight + brass tracking gauge collar
+                                    drawLine(Color(0xFF1E2028), counterTop, pivot, strokeWidth = 12.5f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xFFE5C97B), Offset(pivot.x + r * 0.02f, pivot.y - r * 0.10f), pivot, strokeWidth = 12.2f, cap = StrokeCap.Butt)
+                                    drawLine(Color(0x88FFFFFF), Offset(pivot.x + r * 0.025f, pivot.y - r * 0.16f), Offset(pivot.x + r * 0.005f, pivot.y - r * 0.03f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+                                    // Chrome S-tube + specular highlight edge
+                                    drawLine(Color(0xFF111111), pivot, elbow, strokeWidth = 8.4f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xFFE8E4D9), pivot, elbow, strokeWidth = 5.4f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xCCFFFFFF), pivot + Offset(-1.2f, 0f), elbow + Offset(-1.2f, 0f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xFF111111), elbow, tip, strokeWidth = 7.0f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xFFE8E4D9), elbow, tip, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xCCFFFFFF), elbow + Offset(-1f, 0f), tip + Offset(-1f, 0f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+                                    // Finger lift lever + machined headshell + ruby tracking LED
                                     drawLine(
-                                        Color(0xFFDAD5C9),
+                                        Color(0xFFE2E8F0),
                                         Offset(tip.x + 4f, tip.y - 2f),
-                                        Offset(tip.x + 15f, tip.y - 8f),
-                                        strokeWidth = 2.6f,
+                                        Offset(tip.x + 16f, tip.y - 8.5f),
+                                        strokeWidth = 2.8f,
                                         cap = StrokeCap.Round
                                     )
                                     drawRoundRect(
                                         color = Color(0xFF111111),
-                                        topLeft = Offset(tip.x - 11f, tip.y - 7f),
-                                        size = Size(22f, 15f),
+                                        topLeft = Offset(tip.x - 11.5f, tip.y - 7.5f),
+                                        size = Size(23f, 16f),
                                         cornerRadius = CornerRadius(4f, 4f)
                                     )
                                     drawRoundRect(
-                                        color = if (isPlaying) Color(0xFFFFB703) else Color(0xFFFF6B57),
+                                        color = if (isPlaying) Color(0xFFFFC300) else Color(0xFFFF6B57),
                                         topLeft = Offset(tip.x - 8.5f, tip.y - 4.5f),
                                         size = Size(17f, 10f),
                                         cornerRadius = CornerRadius(3f, 3f)
                                     )
+                                    if (isPlaying) {
+                                        drawCircle(Color(0x70CCFF00), radius = 7.5f, center = Offset(tip.x - 4f, tip.y + 7f))
+                                        drawCircle(Color(0xFFCCFF00), radius = 2.6f, center = Offset(tip.x - 4f, tip.y + 7f))
+                                    }
                                 }
                             }
                         }
@@ -2620,7 +2662,7 @@ private fun CassetteDeckSkin(
                     GenerativeAlbumCover(track = track, size = 46.dp, cornerRadius = 7.dp)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("SIDE A · C-90 $shellName", color = Color(0xFF475569), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                            Text("SIDE A | C-90 $shellName", color = Color(0xFF475569), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                             Text("CNT $tapeCounter", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                         }
                         Text(
@@ -2662,12 +2704,33 @@ private fun CassetteDeckSkin(
                         val leftPackR = hubR * (1.28f + (1f - frac) * 0.62f)
                         val rightPackR = hubR * (1.28f + frac * 0.62f)
 
-                        // Connecting dark magnetic oxide ribbon
+                        // Precision ferric-oxide tape path across twin brass guide rollers & central copper magnetic head
+                        val guideY = h * 0.86f
+                        val leftGuide = Offset(w * 0.14f, guideY)
+                        val rightGuide = Offset(w * 0.86f, guideY)
+                        val headCenter = Offset(w * 0.50f, h * 0.88f)
+                        drawLine(Color(0xFF3E2416), Offset(leftC.x - leftPackR * 0.65f, leftC.y + leftPackR * 0.65f), leftGuide, strokeWidth = 3.0f)
+                        drawLine(Color(0xFF4B2B1A), leftGuide, rightGuide, strokeWidth = 3.4f)
+                        drawLine(Color(0xFF3E2416), Offset(rightC.x + rightPackR * 0.65f, rightC.y + rightPackR * 0.65f), rightGuide, strokeWidth = 3.0f)
+                        // Twin machined brass guide rollers
+                        listOf(leftGuide, rightGuide).forEach { gp ->
+                            drawCircle(Color(0xFFD4AF37), 5.5f, gp)
+                            drawCircle(Color(0xFF111114), 2.2f, gp)
+                        }
+                        // Central magnetic read head block + copper coil gleam + felt pressure pad
+                        drawRoundRect(
+                            color = Color(0xFF64748B),
+                            topLeft = Offset(headCenter.x - 16f, headCenter.y - 6f),
+                            size = Size(32f, 12f),
+                            cornerRadius = CornerRadius(3f, 3f)
+                        )
+                        drawRect(color = Color(0xFFD97706), topLeft = Offset(headCenter.x - 8f, headCenter.y - 3f), size = Size(16f, 6f))
+                        // Subtle acrylic window diagonal glass sheen
                         drawLine(
-                            Color(0xFF3B2316),
-                            Offset(leftC.x, leftC.y + leftPackR * 0.78f),
-                            Offset(rightC.x, rightC.y + rightPackR * 0.78f),
-                            strokeWidth = 3.2f
+                            color = Color.White.copy(alpha = 0.09f),
+                            start = Offset(w * 0.08f, h * 0.05f),
+                            end = Offset(w * 0.34f, h * 0.95f),
+                            strokeWidth = 18.dp.toPx()
                         )
 
                         fun drawTapeSpool(center: Offset, packR: Float, deg: Float) {
@@ -2875,17 +2938,28 @@ private fun CdDiscmanSkin(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension * 0.5f
-                    // Realistic prismatic CD rainbow diffraction bands
+                    // Concentric microscopic polycarbonate optical data grooves
+                    for (ring in 1..22) {
+                        val frac = 0.33f + (ring / 22f) * 0.64f
+                        drawCircle(
+                            color = if (ring % 4 == 0) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.10f),
+                            radius = r * frac,
+                            center = c,
+                            style = Stroke(width = 0.9f)
+                        )
+                    }
+                    // Realistic prismatic CD rainbow diffraction bands + radial mirror specular gleam
                     drawCircle(
                         brush = Brush.sweepGradient(
                             0.00f to Color.Transparent,
-                            0.14f to Color(0x457CD4FF),
-                            0.24f to Color(0x45FF9DE2),
-                            0.34f to Color(0x45CCFF00),
-                            0.48f to Color.Transparent,
-                            0.64f to Color(0x3D7CD4FF),
-                            0.74f to Color(0x3DFF9DE2),
-                            0.84f to Color.Transparent,
+                            0.12f to Color(0x527CD4FF),
+                            0.22f to Color(0x52FF9DE2),
+                            0.32f to Color(0x52CCFF00),
+                            0.42f to Color(0x36FFFFFF),
+                            0.50f to Color.Transparent,
+                            0.62f to Color(0x457CD4FF),
+                            0.72f to Color(0x45FF9DE2),
+                            0.82f to Color(0x36FFFFFF),
                             1.00f to Color.Transparent,
                             center = c
                         ),
@@ -2910,18 +2984,37 @@ private fun CdDiscmanSkin(
             }
         }
 
-        // Right-Side Machined Laser Readout Track & Optical Cyan Diode
+        // Right-Side Twin Parallel Chrome Laser Guide Rails & Machined Optical Sled Carriage
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val railX = w * 0.87f
-            val railTop = h * 0.24f
-            val railBot = h * 0.76f
-            drawLine(Color(0xFF94A3B8), Offset(railX, railTop), Offset(railX, railBot), strokeWidth = 5f, cap = StrokeCap.Round)
+            val railTop = h * 0.22f
+            val railBot = h * 0.78f
+            // Twin brushed steel sled guide rails
+            drawLine(Color(0xFF475569), Offset(railX - 5.dp.toPx(), railTop), Offset(railX - 5.dp.toPx(), railBot), strokeWidth = 3.5f, cap = StrokeCap.Round)
+            drawLine(Color(0xFFCBD5E1), Offset(railX - 5.dp.toPx(), railTop), Offset(railX - 5.dp.toPx(), railBot), strokeWidth = 1.4f, cap = StrokeCap.Round)
+            drawLine(Color(0xFF64748B), Offset(railX + 5.dp.toPx(), railTop), Offset(railX + 5.dp.toPx(), railBot), strokeWidth = 4.5f, cap = StrokeCap.Round)
+            drawLine(Color(0xFFF1F5F9), Offset(railX + 5.dp.toPx(), railTop), Offset(railX + 5.dp.toPx(), railBot), strokeWidth = 1.6f, cap = StrokeCap.Round)
             val headY = railTop + (railBot - railTop) * playFrac
-            drawCircle(Color(0xFF00E5FF).copy(alpha = laserPulse * 0.45f), 16.dp.toPx(), Offset(railX, headY))
-            drawCircle(Color(0xFF1E293B), 10.dp.toPx(), Offset(railX, headY))
-            drawCircle(Color(0xFF00E5FF), 4.5.dp.toPx(), Offset(railX, headY))
+            // Brushed aluminum laser pickup carriage block
+            drawRoundRect(
+                color = Color(0xFF1E293B),
+                topLeft = Offset(railX - 12.dp.toPx(), headY - 11.dp.toPx()),
+                size = Size(24.dp.toPx(), 22.dp.toPx()),
+                cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+            )
+            drawRoundRect(
+                color = Color(0xFF94A3B8),
+                topLeft = Offset(railX - 12.dp.toPx(), headY - 11.dp.toPx()),
+                size = Size(24.dp.toPx(), 22.dp.toPx()),
+                cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                style = Stroke(1.6f)
+            )
+            drawCircle(Color(0xFF00E5FF).copy(alpha = laserPulse * 0.50f), 17.dp.toPx(), Offset(railX, headY))
+            drawCircle(Color(0xFF0B1120), 6.5.dp.toPx(), Offset(railX, headY))
+            drawCircle(Color(0xFF00E5FF), 4.2.dp.toPx(), Offset(railX, headY))
+            drawCircle(Color.White, 1.8.dp.toPx(), Offset(railX - 1.dp.toPx(), headY - 1.dp.toPx()))
         }
 
         // Top Interactive Controls (LID OPEN / ESP 45S preserved 100%!)
