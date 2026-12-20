@@ -463,19 +463,24 @@ object BounzeBroadcastDirectoryEngine {
                     url = "https://iptv-org.github.io/iptv/countries/$cc.m3u",
                     fallbackCountry = ccUpper,
                     providerName = "IPTV-org"
+                ) + parseM3uPlaylist(
+                    url = "https://iptv-org.github.io/iptv/categories/music.m3u",
+                    fallbackCountry = ccUpper,
+                    providerName = "IPTV-org Music"
                 )
             }
             val freeTvJob = async {
-                if (cc in setOf("us", "gb", "ph", "jp", "kr", "fr", "de", "it", "es", "ca", "au")) {
+                val slug = countrySlug(cc)
+                if (slug != cc || cc in setOf("us", "gb", "ph", "jp", "kr", "fr", "de", "it", "es", "ca", "au", "br", "mx", "in", "cn", "tw", "hk", "sg", "my", "th", "vn", "id", "nl", "se", "no", "pl", "tr")) {
                     parseM3uPlaylist(
-                        url = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_${countrySlug(cc)}.m3u8",
+                        url = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_$slug.m3u8",
                         fallbackCountry = ccUpper,
                         providerName = "Free-TV"
                     )
                 } else emptyList()
             }
             val fastJob = async {
-                if (cc in setOf("us", "gb", "ca", "au", "de", "fr", "es", "it", "br", "mx")) {
+                val baseFast = if (cc in setOf("us", "gb", "ca", "au", "de", "fr", "es", "it", "br", "mx")) {
                     parseM3uPlaylist(
                         url = "https://i.mjh.nz/PlutoTV/$cc.m3u8",
                         fallbackCountry = ccUpper,
@@ -496,14 +501,29 @@ object BounzeBroadcastDirectoryEngine {
                         url = "https://i.mjh.nz/Tubi/$cc.m3u8",
                         fallbackCountry = ccUpper,
                         providerName = "Tubi FAST"
+                    ) + parseM3uPlaylist(
+                        url = "https://i.mjh.nz/Stirr/all.m3u8",
+                        fallbackCountry = ccUpper,
+                        providerName = "Stirr FAST"
+                    ) + parseM3uPlaylist(
+                        url = "https://i.mjh.nz/PBS/all.m3u8",
+                        fallbackCountry = ccUpper,
+                        providerName = "PBS FAST"
                     )
                 } else emptyList()
+                val buddyChewFast = parseM3uPlaylist(
+                    url = "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plex_all.m3u",
+                    fallbackCountry = ccUpper,
+                    providerName = "FastChannels Plex"
+                ) + parseM3uPlaylist(
+                    url = "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/xumo_all.m3u",
+                    fallbackCountry = ccUpper,
+                    providerName = "Xumo FAST"
+                )
+                baseFast + buddyChewFast
             }
 
-            val curatedFast = BounzeExpandedArchivesAndBroadcastCatalog.expandedGlobalTvFeeds.filter {
-                cc == "all" || it.countryCode.equals(ccUpper, ignoreCase = true)
-            }
-            val combined = (curatedFast + iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
+            val combined = (iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
                 .filter {
                     val u = it.streamUrl.trim()
                     (u.startsWith("http://", true) || u.startsWith("https://", true) || u.startsWith("rtsp://", true)) &&
@@ -607,26 +627,109 @@ object BounzeBroadcastDirectoryEngine {
         "es" -> "spain"
         "ca" -> "canada"
         "au" -> "australia"
+        "br" -> "brazil"
+        "mx" -> "mexico"
+        "in" -> "india"
+        "cn" -> "china"
+        "tw" -> "taiwan"
+        "hk" -> "hong_kong"
+        "sg" -> "singapore"
+        "my" -> "malaysia"
+        "th" -> "thailand"
+        "vn" -> "vietnam"
+        "id" -> "indonesia"
+        "nl" -> "netherlands"
+        "se" -> "sweden"
+        "no" -> "norway"
+        "pl" -> "poland"
+        "tr" -> "turkey"
         else -> cc
     }
 
-    // --- 2. Global Radio Super-Directory (Zero Hardcoded Prefills: Radio Browser + Radio Garden + SomaFM + Icecast) ---
+    // --- 2. Global Radio Super-Directory (100% Live API Directory Providers: Radio Browser, Radio Garden, SomaFM, Icecast YP, Radio Paradise API, Radio France API) ---
 
-    suspend fun fetchLiveRadioForCountry(countryCode: String, limit: Int = 80): List<GlobalRadioStation> = withContext(Dispatchers.IO) {
+    suspend fun fetchLiveRadioForCountry(countryCode: String, limit: Int = 120): List<GlobalRadioStation> = withContext(Dispatchers.IO) {
         val cc = countryCode.uppercase(Locale.US).ifBlank { "US" }
         coroutineScope {
             val rbJob = async { fetchRadioBrowserByCountry(cc, limit) }
-            val rgJob = async { fetchRadioGardenByCountry(cc, 24) }
-            val somaJob = async { if (cc == "US") fetchSomaFmChannels() else emptyList() }
-            val icecastJob = async { if (cc == "ALL" || cc == "US") fetchIcecastDirectory(20) else emptyList() }
-            val curatedRadio = BounzeExpandedArchivesAndBroadcastCatalog.expandedHiResRadioStations.filter {
-                cc == "ALL" || it.countryCode.equals(cc, ignoreCase = true)
-            }
-            (curatedRadio + rbJob.await() + rgJob.await() + somaJob.await() + icecastJob.await())
+            val rgJob = async { fetchRadioGardenByCountry(cc, 40) }
+            val somaJob = async { if (cc == "US" || cc == "ALL") fetchSomaFmChannels() else emptyList() }
+            val rpJob = async { if (cc == "US" || cc == "ALL") fetchRadioParadiseDirectory() else emptyList() }
+            val rfJob = async { if (cc == "FR" || cc == "ALL") fetchRadioFranceDirectory() else emptyList() }
+            val icecastJob = async { if (cc == "ALL" || cc == "US") fetchIcecastDirectory(36) else emptyList() }
+            (rbJob.await() + rgJob.await() + somaJob.await() + rpJob.await() + rfJob.await() + icecastJob.await())
                 .filter { it.streamUrl.startsWith("http://", true) || it.streamUrl.startsWith("https://", true) }
                 .distinctBy { it.streamUrl.trim() }
                 .sortedBy { it.name.lowercase(Locale.US) }
         }
+    }
+
+    private fun fetchRadioParadiseDirectory(): List<GlobalRadioStation> {
+        val txt = httpGetText("https://api.radioparadise.com/api/list_chan", 3200) ?: return emptyList()
+        val arr = runCatching { JSONArray(txt) }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<GlobalRadioStation>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val title = o.optString("title").trim()
+            val chan = o.optInt("chan", i)
+            val stream = o.optString("stream_url").ifBlank {
+                when (chan) {
+                    0 -> "https://stream.radioparadise.com/flac"
+                    1 -> "https://stream.radioparadise.com/mellow-flac"
+                    2 -> "https://stream.radioparadise.com/rock-flac"
+                    3 -> "https://stream.radioparadise.com/global-flac"
+                    else -> ""
+                }
+            }
+            if (title.isBlank() || stream.isBlank()) continue
+            out.add(
+                GlobalRadioStation(
+                    id = "rp_chan_$chan",
+                    name = "Radio Paradise: $title (FLAC)",
+                    countryCode = "US",
+                    countryName = "United States",
+                    city = "Paradise, CA",
+                    streamUrl = stream,
+                    tags = "lossless,flac,radioparadise",
+                    bitrateKbps = 1411,
+                    latitude = 39.7596,
+                    longitude = -121.6219,
+                    sourceProvider = "Radio Paradise API"
+                )
+            )
+        }
+        return out
+    }
+
+    private fun fetchRadioFranceDirectory(): List<GlobalRadioStation> {
+        val txt = httpGetText("https://www.radiofrance.fr/api/v2.0/stations", 3200) ?: return emptyList()
+        val root = runCatching { JSONObject(txt) }.getOrNull() ?: return emptyList()
+        val items = root.optJSONArray("stations") ?: root.optJSONArray("items") ?: return emptyList()
+        val out = mutableListOf<GlobalRadioStation>()
+        for (i in 0 until items.length()) {
+            val st = items.optJSONObject(i) ?: continue
+            val title = st.optString("name").ifBlank { st.optString("title") }.trim()
+            val stream = st.optString("liveStream").ifBlank {
+                st.optJSONObject("streams")?.optString("hifi").orEmpty()
+            }.trim()
+            if (title.isBlank() || !stream.startsWith("http")) continue
+            out.add(
+                GlobalRadioStation(
+                    id = "rf_${st.optString("id").ifBlank { title.hashCode().toString() }}",
+                    name = title,
+                    countryCode = "FR",
+                    countryName = "France",
+                    city = "Paris",
+                    streamUrl = stream,
+                    tags = "hifi,aac,france,public-radio",
+                    bitrateKbps = 192,
+                    latitude = 48.8566,
+                    longitude = 2.3522,
+                    sourceProvider = "Radio France API"
+                )
+            )
+        }
+        return out
     }
 
     private fun fetchRadioGardenByCountry(countryCode: String, maxItems: Int): List<GlobalRadioStation> {
@@ -698,7 +801,10 @@ object BounzeBroadcastDirectoryEngine {
         val hosts = listOf(
             "https://de1.api.radio-browser.info",
             "https://nl1.api.radio-browser.info",
-            "https://at1.api.radio-browser.info"
+            "https://at1.api.radio-browser.info",
+            "https://fi1.api.radio-browser.info",
+            "https://fr1.api.radio-browser.info",
+            "https://all.api.radio-browser.info"
         )
         for (host in hosts) {
             val url = "$host/json/stations/bycountrycodeexact/${enc(countryCode)}?hidebroken=true&order=clickcount&reverse=true&limit=$limit"
