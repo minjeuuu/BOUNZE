@@ -1365,9 +1365,9 @@
     <string name="artist_signatures_unconfigured">לא מוגדר - הקש כדי להגדיר את כתובת ה-API</string>
     <string name="artist_signatures_test_failed">לא ניתן היה להתחבר ל-API בכתובת זו</string>
     <string name="search_source_addons">תוספים</string>
-    <string name="search_addons_none">אין תוספים מופעלים. אפשר להוסיף אחד בהגדרות <- מקורות.</string>
+    <string name="search_addons_none">אין תוספים מופעלים. אפשר להוסיף אחד בהגדרות / מקורות.</string>
     <string name="app_icon">סמל האפליקציה</string>
-    <string name="app_icon_default">ברירת מחדל</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">הצגת היסטוריית התור</string>
     <string name="show_queue_history_subtitle">מציג עד 25 שירים שהושמעו מעל \"מתנגן עכשיו\" בתור</string>
     <string name="not_enough_this_week">השמיעו עוד כמה שירים השבוע כדי לפתוח את ה-Replay שלכם.</string>
@@ -1410,7 +1410,7 @@
     <string name="wear_os_update">עדכון</string>
     <string name="wear_os_install_title">התקנה בשעון שלך</string>
     <string name="wear_os_step_wifi">חברו את השעון לאותה רשת Wi-Fi של הטלפון הזה.</string>
-    <string name="wear_os_step_developer">הפעילו את אפשרויות המפתחים בשעון. Galaxy Watch: הגדרות <- על השעון <- מידע על התוכנה <- הקישו חמש פעמים על גרסת תוכנה. Pixel Watch: הגדרות <- מערכת <- מידע <- הקישו שבע פעמים על מספר Build.</string>
+    <string name="wear_os_step_developer">הפעילו את אפשרויות המפתחים בשעון. Galaxy Watch: הגדרות / על השעון / מידע על התוכנה / הקישו חמש פעמים על גרסת תוכנה. Pixel Watch: הגדרות / מערכת / מידע / הקישו שבע פעמים על מספר Build.</string>
     <string name="wear_os_step_debugging">באפשרויות המפתחים, הפעילו ניפוי באגים ב-ADB וניפוי באגים אלחוטי.</string>
     <string name="wear_os_step_pair">הקישו על צימוד מכשיר חדש, ואז הזינו את הקוד בן שש הספרות שמוצג בשעון.</string>
     <string name="wear_os_searching">מחפש את השעון שלך ב-Wi-Fi…</string>
@@ -1451,7 +1451,7 @@
     <string name="remove_from_history">הסרה מההיסטוריה</string>
     <string name="remove_from_history_failed">לא ניתן להסיר מההיסטוריה</string>
     <string name="addon_blocked_title">לא ניתן לנגן את השיר הזה</string>
-    <string name="addon_blocked_quality">איכות האודיו ב-%1$s מוגדרת ל-%2$s. שירים מ-%3$s מתנגנים רק ב-Lossless - יש לשנות זאת בהגדרות -> איכות אודיו כדי לנגן את השיר.</string>
+    <string name="addon_blocked_quality">איכות האודיו ב-%1$s מוגדרת ל-%2$s. שירים מ-%3$s מתנגנים רק ב-Lossless - יש לשנות זאת בהגדרות / איכות אודיו כדי לנגן את השיר.</string>
     <string name="addon_blocked_watch">המוזיקה מתנגנת דרך השעון שלך, שמגביל את האודיו מתחת ל-Lossless. שירים מ-%1$s יתנגנו שוב כשהטלפון יחזור לנגן את המוזיקה.</string>
     <string name="download_addon_left_out_title">מוריד בלי %1$s</string>
     <string name="download_addon_not_allowed">%1$s לא מאפשר הורדות, ולכן השירים שלך נשמרים מהמקורות האחרים שלך.</string>
@@ -1941,7 +1941,7 @@
     <string name="drive_sign_in_again_subtitle">הגישה ל-Google Drive הוסרה. יש להתחבר מחדש כדי להמשיך לגבות.</string>
     <string name="drive_sign_in_again">התחברות</string>
     <string name="drive_restore_header">שחזור</string>
-    <string name="drive_backup_footer">הגיבויים נשמרים בתיקיית אפליקציה מוסתרת ב-Google Drive שלך ונספרים בנפח האחסון. סיסמאות והתחברויות אינן נכללות לעולם. למחיקה, יש לפתוח Drive -> הגדרות -> ניהול אפליקציות.</string>
+    <string name="drive_backup_footer">הגיבויים נשמרים בתיקיית אפליקציה מוסתרת ב-Google Drive שלך ונספרים בנפח האחסון. סיסמאות והתחברויות אינן נכללות לעולם. למחיקה, יש לפתוח Drive / הגדרות / ניהול אפליקציות.</string>
     <string name="drive_restore_connect_first">יש לחבר קודם חשבון Google</string>
     <string name="drive_restore_action">שחזור</string>
     <string name="drive_disconnect_confirm_title">לנתק את Google Drive?</string>

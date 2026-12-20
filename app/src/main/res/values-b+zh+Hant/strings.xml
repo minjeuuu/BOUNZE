@@ -1335,12 +1335,12 @@
     <string name="saved_on_this_device">已儲存在這部裝置上</string>
     <string name="direct_source_stream_in_party">在 Open Aux 派對中時關閉</string>
     <string name="search_source_addons">外掛</string>
-    <string name="search_addons_none">尚未啟用任何外掛。請在「設定 -> 來源」中新增。</string>
+    <string name="search_addons_none">尚未啟用任何外掛。請在「設定 / 來源」中新增。</string>
     <string name="direct_source_stream">直接從來源串流</string>
     <string name="spotify_use_spdc_token">使用 sp_dc 權杖</string>
     <string name="korean">韓語</string>
     <string name="app_icon">應用程式圖示</string>
-    <string name="app_icon_default">預設</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="progressive_blur">漸進模糊</string>
     <string name="glass_performance">提升玻璃效能</string>
     <string name="artist_signatures">演出者簽名</string>
@@ -1402,7 +1402,7 @@
     <string name="wear_os_update">更新</string>
     <string name="wear_os_install_title">安裝到你的手錶</string>
     <string name="wear_os_step_wifi">請讓手錶連線到與這支手機相同的 Wi-Fi。</string>
-    <string name="wear_os_step_developer">在手錶上開啟開發人員選項。Galaxy Watch：設定 -> 關於手錶 -> 軟體資訊 -> 連續點按軟體版本五次。Pixel Watch：設定 -> 系統 -> 關於 -> 連續點按版本號碼七次。</string>
+    <string name="wear_os_step_developer">在手錶上開啟開發人員選項。Galaxy Watch：設定 / 關於手錶 / 軟體資訊 / 連續點按軟體版本五次。Pixel Watch：設定 / 系統 / 關於 / 連續點按版本號碼七次。</string>
     <string name="wear_os_step_debugging">在開發人員選項中，開啟 ADB 偵錯和無線偵錯。</string>
     <string name="wear_os_step_pair">點按「配對新裝置」，然後輸入手錶上顯示的六位數代碼。</string>
     <string name="wear_os_searching">正在 Wi-Fi 上尋找你的手錶…</string>
@@ -1458,7 +1458,7 @@
     <string name="bit_perfect_status_waiting">正在等待受支援輸出上的無損曲目</string>
     <string name="bit_perfect_status_unavailable">此曲目無法使用（%1$s）</string>
     <string name="addon_blocked_title">無法播放這首歌</string>
-    <string name="addon_blocked_quality">%1$s 下的音訊質量設為%2$s。來自 %3$s 的歌曲僅以無損播放 -  - 請在 設定 -> 音訊質量 中變更後再播放。</string>
+    <string name="addon_blocked_quality">%1$s 下的音訊質量設為%2$s。來自 %3$s 的歌曲僅以無損播放 -  - 請在 設定 / 音訊質量 中變更後再播放。</string>
     <string name="addon_blocked_watch">音樂正透過你的手錶播放，手錶會將音訊限制在無損以下。手機重新接手播放後，來自 %1$s 的歌曲即可再次播放。</string>
     <string name="download_addon_left_out_title">正在下載（不使用 %1$s）</string>
     <string name="download_addon_not_allowed">%1$s 不允許下載，因此你的歌曲將從其他來源儲存。</string>
@@ -1898,7 +1898,7 @@
     <string name="drive_sign_in_again_subtitle">Google 雲端硬碟的存取權已遭移除。請重新登入以繼續備份。</string>
     <string name="drive_sign_in_again">登入</string>
     <string name="drive_restore_header">還原</string>
-    <string name="drive_backup_footer">備份會存放在你 Google 雲端硬碟中的隱藏應用程式資料夾，並佔用雲端硬碟儲存空間。絕不包含密碼和登入資訊。如要刪除，請開啟雲端硬碟 -> 設定 -> 管理應用程式。</string>
+    <string name="drive_backup_footer">備份會存放在你 Google 雲端硬碟中的隱藏應用程式資料夾，並佔用雲端硬碟儲存空間。絕不包含密碼和登入資訊。如要刪除，請開啟雲端硬碟 / 設定 / 管理應用程式。</string>
     <string name="drive_restore_connect_first">請先連結 Google 帳戶</string>
     <string name="drive_restore_action">還原</string>
     <string name="drive_disconnect_confirm_title">要中斷 Google 雲端硬碟連結嗎？</string>

@@ -1326,9 +1326,9 @@
     <string name="artist_signatures_unconfigured">Yapılandırılmadı - API URL\'sini ayarlamak için dokunun</string>
     <string name="artist_signatures_test_failed">Bu URL\'de API\'ye ulaşılamadı</string>
     <string name="search_source_addons">Eklentiler</string>
-    <string name="search_addons_none">Etkin eklenti yok. Ayarlar -> Kaynaklar bölümünden bir tane ekleyin.</string>
+    <string name="search_addons_none">Etkin eklenti yok. Ayarlar / Kaynaklar bölümünden bir tane ekleyin.</string>
     <string name="app_icon">Uygulama simgesi</string>
-    <string name="app_icon_default">Varsayılan</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Sıra geçmişini göster</string>
     <string name="show_queue_history_subtitle">Sırada “Şimdi çalıyor” öğesinin üstünde daha önce çalınan en fazla 25 şarkıyı gösterir</string>
     <string name="not_enough_this_week">Replay’inizin kilidini açmak için bu hafta birkaç şarkı daha dinleyin.</string>
@@ -1371,7 +1371,7 @@
     <string name="wear_os_update">Güncelle</string>
     <string name="wear_os_install_title">Saatinize yükleyin</string>
     <string name="wear_os_step_wifi">Saatinizi bu telefonla aynı Wi-Fi ağına bağlayın.</string>
-    <string name="wear_os_step_developer">Saatte Geliştirici seçeneklerini açın. Galaxy Watch: Ayarlar -> Saat hakkında -> Yazılım bilgileri -> Yazılım sürümüne beş kez dokunun. Pixel Watch: Ayarlar -> Sistem -> Hakkında -> Derleme numarasına yedi kez dokunun.</string>
+    <string name="wear_os_step_developer">Saatte Geliştirici seçeneklerini açın. Galaxy Watch: Ayarlar / Saat hakkında / Yazılım bilgileri / Yazılım sürümüne beş kez dokunun. Pixel Watch: Ayarlar / Sistem / Hakkında / Derleme numarasına yedi kez dokunun.</string>
     <string name="wear_os_step_debugging">Geliştirici seçeneklerinde ADB hata ayıklamayı ve Kablosuz hata ayıklamayı açın.</string>
     <string name="wear_os_step_pair">Yeni cihaz eşle’ye dokunun, ardından saatin gösterdiği altı haneli kodu girin.</string>
     <string name="wear_os_searching">Saatiniz Wi-Fi üzerinde aranıyor…</string>
@@ -1403,7 +1403,7 @@
     <string name="remove_from_history">Geçmişten kaldır</string>
     <string name="remove_from_history_failed">Geçmişten kaldırılamadı</string>
     <string name="addon_blocked_title">Bu şarkı çalınamıyor</string>
-    <string name="addon_blocked_quality">%1$s üzerindeki ses kalitesi %2$s olarak ayarlı. %3$s şarkıları yalnızca Kayıpsız çalar; bunu çalmak için Ayarlar -> Ses kalitesi bölümünden değiştirin.</string>
+    <string name="addon_blocked_quality">%1$s üzerindeki ses kalitesi %2$s olarak ayarlı. %3$s şarkıları yalnızca Kayıpsız çalar; bunu çalmak için Ayarlar / Ses kalitesi bölümünden değiştirin.</string>
     <string name="addon_blocked_watch">Müzik saatiniz üzerinden çalıyor ve saat sesi Kayıpsız kalitenin altında sınırlıyor. Telefonunuz müziği geri aldığında %1$s şarkıları yeniden çalar.</string>
     <string name="download_addon_left_out_title">%1$s olmadan indiriliyor</string>
     <string name="download_addon_not_allowed">%1$s indirmeye izin vermiyor, bu yüzden şarkılarınız diğer kaynaklarınızdan kaydediliyor.</string>
@@ -1893,7 +1893,7 @@
     <string name="drive_sign_in_again_subtitle">Google Drive erişimi kaldırıldı. Yedeklemeye devam etmek için tekrar oturum açın.</string>
     <string name="drive_sign_in_again">Oturum aç</string>
     <string name="drive_restore_header">Geri yükle</string>
-    <string name="drive_backup_footer">Yedekler Google Drive\'ınızdaki gizli bir uygulama klasöründe tutulur ve Drive depolama alanınızdan düşer. Şifreler ve oturum bilgileri asla dahil edilmez. Silmek için Drive -> Ayarlar -> Uygulamaları yönet\'i açın.</string>
+    <string name="drive_backup_footer">Yedekler Google Drive\'ınızdaki gizli bir uygulama klasöründe tutulur ve Drive depolama alanınızdan düşer. Şifreler ve oturum bilgileri asla dahil edilmez. Silmek için Drive / Ayarlar / Uygulamaları yönet\'i açın.</string>
     <string name="drive_restore_connect_first">Önce bir Google hesabı bağlayın</string>
     <string name="drive_restore_action">Geri yükle</string>
     <string name="drive_disconnect_confirm_title">Google Drive bağlantısı kesilsin mi?</string>

@@ -1327,9 +1327,9 @@
     <string name="spotify_use_spdc_token">使用 sp_dc 令牌</string>
     <string name="spotify_track_unavailable">在 YouTube Music 上找不到该歌曲</string>
     <string name="search_source_addons">插件</string>
-    <string name="search_addons_none">未启用任何插件。请在“设置 -> 音源”中添加。</string>
+    <string name="search_addons_none">未启用任何插件。请在“设置 / 音源”中添加。</string>
     <string name="app_icon">应用图标</string>
-    <string name="app_icon_default">默认</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">显示队列历史</string>
     <string name="show_queue_history_subtitle">在队列中“正在播放”上方显示最多 25 首已播放的歌曲</string>
     <string name="not_enough_this_week">本周再多播放几首歌曲即可解锁你的 Replay。</string>
@@ -1372,7 +1372,7 @@
     <string name="wear_os_update">更新</string>
     <string name="wear_os_install_title">安装到你的手表</string>
     <string name="wear_os_step_wifi">请让手表连接到与这部手机相同的 Wi-Fi。</string>
-    <string name="wear_os_step_developer">在手表上开启开发者选项。Galaxy Watch：设置 -> 关于手表 -> 软件信息 -> 连续点按软件版本五次。Pixel Watch：设置 -> 系统 -> 关于 -> 连续点按版本号七次。</string>
+    <string name="wear_os_step_developer">在手表上开启开发者选项。Galaxy Watch：设置 / 关于手表 / 软件信息 / 连续点按软件版本五次。Pixel Watch：设置 / 系统 / 关于 / 连续点按版本号七次。</string>
     <string name="wear_os_step_debugging">在开发者选项中，开启 ADB 调试和无线调试。</string>
     <string name="wear_os_step_pair">点按“配对新设备”，然后输入手表上显示的六位数代码。</string>
     <string name="wear_os_searching">正在 Wi-Fi 上查找你的手表…</string>
@@ -1419,7 +1419,7 @@
     <string name="remove_from_history">从历史记录中移除</string>
     <string name="remove_from_history_failed">无法从历史记录中移除</string>
     <string name="addon_blocked_title">无法播放这首歌</string>
-    <string name="addon_blocked_quality">%1$s 下的音频质量设为%2$s。来自 %3$s 的歌曲仅以无损播放 -  - 请在 设置 -> 音频质量 中更改后再播放。</string>
+    <string name="addon_blocked_quality">%1$s 下的音频质量设为%2$s。来自 %3$s 的歌曲仅以无损播放 -  - 请在 设置 / 音频质量 中更改后再播放。</string>
     <string name="addon_blocked_watch">音乐正通过你的手表播放，手表会将音频限制在无损以下。手机重新接管播放后，来自 %1$s 的歌曲即可再次播放。</string>
     <string name="download_addon_left_out_title">正在下载（不使用 %1$s）</string>
     <string name="download_addon_not_allowed">%1$s 不允许下载，因此你的歌曲将从其他来源保存。</string>
@@ -1903,7 +1903,7 @@
     <string name="drive_sign_in_again_subtitle">Google 云端硬盘的访问权限已被移除。请重新登录以继续备份。</string>
     <string name="drive_sign_in_again">登录</string>
     <string name="drive_restore_header">恢复</string>
-    <string name="drive_backup_footer">备份保存在你 Google 云端硬盘中的隐藏应用文件夹里，并占用云端硬盘存储空间。绝不包含密码和登录信息。如需删除，请打开云端硬盘 -> 设置 -> 管理应用。</string>
+    <string name="drive_backup_footer">备份保存在你 Google 云端硬盘中的隐藏应用文件夹里，并占用云端硬盘存储空间。绝不包含密码和登录信息。如需删除，请打开云端硬盘 / 设置 / 管理应用。</string>
     <string name="drive_restore_connect_first">请先连接 Google 账号</string>
     <string name="drive_restore_action">恢复</string>
     <string name="drive_disconnect_confirm_title">要断开 Google 云端硬盘吗？</string>

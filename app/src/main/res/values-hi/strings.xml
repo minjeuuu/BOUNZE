@@ -1360,9 +1360,9 @@
     <string name="artist_signatures_unconfigured">कॉन्फ़िगर नहीं है - API URL सेट करने के लिए टैप करें</string>
     <string name="artist_signatures_test_failed">उस URL पर API तक नहीं पहुंचा जा सका</string>
     <string name="search_source_addons">ऐडऑन</string>
-    <string name="search_addons_none">कोई ऐडऑन चालू नहीं है। सेटिंग -> स्रोत में जाकर एक जोड़ें।</string>
+    <string name="search_addons_none">कोई ऐडऑन चालू नहीं है। सेटिंग / स्रोत में जाकर एक जोड़ें।</string>
     <string name="app_icon">ऐप आइकन</string>
-    <string name="app_icon_default">डिफ़ॉल्ट</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">कतार का इतिहास दिखाएँ</string>
     <string name="show_queue_history_subtitle">कतार में “अभी चल रहा है” के ऊपर पहले चले 25 तक गाने दिखाएँ</string>
     <string name="not_enough_this_week">अपना Replay अनलॉक करने के लिए इस हफ़्ते कुछ और गाने सुनें।</string>
@@ -1405,7 +1405,7 @@
     <string name="wear_os_update">अपडेट करें</string>
     <string name="wear_os_install_title">अपनी घड़ी पर इंस्टॉल करें</string>
     <string name="wear_os_step_wifi">घड़ी को इस फ़ोन वाले Wi-Fi से ही कनेक्ट करें।</string>
-    <string name="wear_os_step_developer">घड़ी में डेवलपर विकल्प चालू करें। Galaxy Watch: सेटिंग -> घड़ी के बारे में -> सॉफ़्टवेयर जानकारी -> सॉफ़्टवेयर वर्शन पर पाँच बार टैप करें। Pixel Watch: सेटिंग -> सिस्टम -> के बारे में -> बिल्ड नंबर पर सात बार टैप करें।</string>
+    <string name="wear_os_step_developer">घड़ी में डेवलपर विकल्प चालू करें। Galaxy Watch: सेटिंग / घड़ी के बारे में / सॉफ़्टवेयर जानकारी / सॉफ़्टवेयर वर्शन पर पाँच बार टैप करें। Pixel Watch: सेटिंग / सिस्टम / के बारे में / बिल्ड नंबर पर सात बार टैप करें।</string>
     <string name="wear_os_step_debugging">डेवलपर विकल्प में ADB डीबगिंग और वायरलेस डीबगिंग चालू करें।</string>
     <string name="wear_os_step_pair">नया डिवाइस पेयर करें पर टैप करें, फिर घड़ी पर दिखा छह अंकों का कोड डालें।</string>
     <string name="wear_os_searching">Wi-Fi पर आपकी घड़ी खोजी जा रही है…</string>
@@ -1446,7 +1446,7 @@
     <string name="remove_from_history">इतिहास से हटाएँ</string>
     <string name="remove_from_history_failed">इतिहास से नहीं हटाया जा सका</string>
     <string name="addon_blocked_title">यह गाना नहीं चल सकता</string>
-    <string name="addon_blocked_quality">%1$s पर ऑडियो क्वालिटी %2$s पर सेट है। %3$s के गाने सिर्फ़ लॉसलेस में चलते हैं - इसे चलाने के लिए सेटिंग्स -> ऑडियो क्वालिटी में बदलें।</string>
+    <string name="addon_blocked_quality">%1$s पर ऑडियो क्वालिटी %2$s पर सेट है। %3$s के गाने सिर्फ़ लॉसलेस में चलते हैं - इसे चलाने के लिए सेटिंग्स / ऑडियो क्वालिटी में बदलें।</string>
     <string name="addon_blocked_watch">संगीत आपकी घड़ी से चल रहा है, जो ऑडियो को लॉसलेस से नीचे सीमित करती है। फ़ोन पर संगीत वापस आते ही %1$s के गाने फिर चलेंगे।</string>
     <string name="download_addon_left_out_title">%1$s के बिना डाउनलोड हो रहा है</string>
     <string name="download_addon_not_allowed">%1$s डाउनलोड की अनुमति नहीं देता, इसलिए आपके गाने आपके दूसरे सोर्स से सेव हो रहे हैं।</string>
@@ -1936,7 +1936,7 @@
     <string name="drive_sign_in_again_subtitle">Google Drive की पहुँच हटा दी गई। बैकअप जारी रखने के लिए फिर से साइन इन करें।</string>
     <string name="drive_sign_in_again">साइन इन करें</string>
     <string name="drive_restore_header">बहाल करें</string>
-    <string name="drive_backup_footer">बैकअप आपकी Google Drive के एक छिपे ऐप फ़ोल्डर में रखे जाते हैं और आपके Drive स्टोरेज में गिने जाते हैं। पासवर्ड और साइन-इन कभी शामिल नहीं होते। इसे हटाने के लिए Drive -> सेटिंग्स -> ऐप्स प्रबंधित करें खोलें।</string>
+    <string name="drive_backup_footer">बैकअप आपकी Google Drive के एक छिपे ऐप फ़ोल्डर में रखे जाते हैं और आपके Drive स्टोरेज में गिने जाते हैं। पासवर्ड और साइन-इन कभी शामिल नहीं होते। इसे हटाने के लिए Drive / सेटिंग्स / ऐप्स प्रबंधित करें खोलें।</string>
     <string name="drive_restore_connect_first">पहले कोई Google खाता कनेक्ट करें</string>
     <string name="drive_restore_action">बहाल करें</string>
     <string name="drive_disconnect_confirm_title">Google Drive डिस्कनेक्ट करें?</string>

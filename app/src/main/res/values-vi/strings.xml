@@ -1273,9 +1273,9 @@
     <string name="artist_signatures_unconfigured">Chưa được định cấu hình - nhấn để đặt URL API</string>
     <string name="artist_signatures_test_failed">Không thể kết nối tới API tại URL này</string>
     <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Chưa bật addon nào. Hãy thêm một addon trong Cài đặt -> Nguồn.</string>
+    <string name="search_addons_none">Chưa bật addon nào. Hãy thêm một addon trong Cài đặt / Nguồn.</string>
     <string name="app_icon">Biểu tượng ứng dụng</string>
-    <string name="app_icon_default">Mặc định</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Hiện lịch sử hàng đợi</string>
     <string name="show_queue_history_subtitle">Hiện tối đa 25 bài đã phát phía trên “Đang phát” trong hàng đợi</string>
     <string name="not_enough_this_week">Hãy nghe thêm vài bài trong tuần này để mở khóa Replay của bạn.</string>
@@ -1318,7 +1318,7 @@
     <string name="wear_os_update">Cập nhật</string>
     <string name="wear_os_install_title">Cài đặt trên đồng hồ của bạn</string>
     <string name="wear_os_step_wifi">Kết nối đồng hồ với cùng Wi-Fi với điện thoại này.</string>
-    <string name="wear_os_step_developer">Bật Tùy chọn nhà phát triển trên đồng hồ. Galaxy Watch: Cài đặt -> Giới thiệu về đồng hồ -> Thông tin phần mềm -> chạm năm lần vào Phiên bản phần mềm. Pixel Watch: Cài đặt -> Hệ thống -> Giới thiệu -> chạm bảy lần vào Số bản dựng.</string>
+    <string name="wear_os_step_developer">Bật Tùy chọn nhà phát triển trên đồng hồ. Galaxy Watch: Cài đặt / Giới thiệu về đồng hồ / Thông tin phần mềm / chạm năm lần vào Phiên bản phần mềm. Pixel Watch: Cài đặt / Hệ thống / Giới thiệu / chạm bảy lần vào Số bản dựng.</string>
     <string name="wear_os_step_debugging">Trong Tùy chọn nhà phát triển, bật Gỡ lỗi ADB và Gỡ lỗi không dây.</string>
     <string name="wear_os_step_pair">Chạm Ghép nối thiết bị mới, rồi nhập mã sáu chữ số hiển thị trên đồng hồ.</string>
     <string name="wear_os_searching">Đang tìm đồng hồ của bạn trên Wi-Fi…</string>
@@ -1359,7 +1359,7 @@
     <string name="remove_from_history">Xóa khỏi lịch sử</string>
     <string name="remove_from_history_failed">Không thể xóa khỏi lịch sử</string>
     <string name="addon_blocked_title">Không thể phát bài hát này</string>
-    <string name="addon_blocked_quality">Chất lượng âm thanh khi dùng %1$s đang đặt là %2$s. Bài hát từ %3$s chỉ phát ở Lossless - hãy đổi trong Cài đặt -> Chất lượng âm thanh để phát bài này.</string>
+    <string name="addon_blocked_quality">Chất lượng âm thanh khi dùng %1$s đang đặt là %2$s. Bài hát từ %3$s chỉ phát ở Lossless - hãy đổi trong Cài đặt / Chất lượng âm thanh để phát bài này.</string>
     <string name="addon_blocked_watch">Nhạc đang phát qua đồng hồ của bạn, vốn giới hạn âm thanh dưới Lossless. Bài hát từ %1$s sẽ phát lại khi điện thoại lấy lại quyền phát nhạc.</string>
     <string name="download_addon_left_out_title">Đang tải xuống không dùng %1$s</string>
     <string name="download_addon_not_allowed">%1$s không cho phép tải xuống, nên bài hát của bạn được lưu từ các nguồn khác.</string>
@@ -1843,7 +1843,7 @@
     <string name="drive_sign_in_again_subtitle">Quyền truy cập Google Drive đã bị gỡ. Hãy đăng nhập lại để tiếp tục sao lưu.</string>
     <string name="drive_sign_in_again">Đăng nhập</string>
     <string name="drive_restore_header">Khôi phục</string>
-    <string name="drive_backup_footer">Bản sao lưu được lưu trong thư mục ứng dụng ẩn trên Google Drive của bạn và tính vào dung lượng Drive. Mật khẩu và thông tin đăng nhập không bao giờ được đưa vào. Để xóa, mở Drive -> Cài đặt -> Quản lý ứng dụng.</string>
+    <string name="drive_backup_footer">Bản sao lưu được lưu trong thư mục ứng dụng ẩn trên Google Drive của bạn và tính vào dung lượng Drive. Mật khẩu và thông tin đăng nhập không bao giờ được đưa vào. Để xóa, mở Drive / Cài đặt / Quản lý ứng dụng.</string>
     <string name="drive_restore_connect_first">Hãy kết nối tài khoản Google trước</string>
     <string name="drive_restore_action">Khôi phục</string>
     <string name="drive_disconnect_confirm_title">Ngắt kết nối Google Drive?</string>

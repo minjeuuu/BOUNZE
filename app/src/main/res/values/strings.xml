@@ -31,9 +31,9 @@
     <string name="local_music">Local Music</string>
     <string name="search_source_youtube" translatable="false">YouTube</string>
     <string name="search_source_addons">Addons</string>
-    <string name="search_addons_none">No addons are enabled. Add one in Settings -> Sources.</string>
+    <string name="search_addons_none">No addons are enabled. Add one in Settings / Sources.</string>
     <string name="addon_blocked_title">Can\'t play this song</string>
-    <string name="addon_blocked_quality">Audio quality on %1$s is set to %2$s. Songs from %3$s only play at Lossless - change it in Settings -> Audio quality to play this one.</string>
+    <string name="addon_blocked_quality">Audio quality on %1$s is set to %2$s. Songs from %3$s only play at Lossless - change it in Settings / Audio quality to play this one.</string>
     <string name="addon_blocked_watch">Music is playing through your watch, which limits audio below Lossless. Songs from %1$s play again once your phone takes the music back.</string>
     <string name="download_addon_left_out_title">Downloading without %1$s</string>
     <string name="download_addon_not_allowed">%1$s doesn\'t allow downloads, so your songs are being saved from your other sources instead.</string>
@@ -1385,7 +1385,7 @@
     <string name="wear_os_update">Update</string>
     <string name="wear_os_install_title">Install on your watch</string>
     <string name="wear_os_step_wifi">Connect your watch to the same Wi-Fi as this phone.</string>
-    <string name="wear_os_step_developer">Turn on Developer options on the watch. Galaxy Watch: Settings -> About watch -> Software information -> tap Software version five times. Pixel Watch: Settings -> System -> About -> tap Build number seven times.</string>
+    <string name="wear_os_step_developer">Turn on Developer options on the watch. Galaxy Watch: Settings / About watch / Software information / tap Software version five times. Pixel Watch: Settings / System / About / tap Build number seven times.</string>
     <string name="wear_os_step_debugging">In Developer options, turn on ADB debugging and Wireless debugging.</string>
     <string name="wear_os_step_pair">Tap Pair new device, then enter the six-digit code the watch shows.</string>
     <string name="wear_os_searching">Looking for your watch on Wi-Fi…</string>
@@ -1814,7 +1814,7 @@
     <string name="drive_sign_in_again_subtitle">Google Drive access was removed. Sign in again to keep backing up.</string>
     <string name="drive_sign_in_again">Sign in</string>
     <string name="drive_restore_header">Restore</string>
-    <string name="drive_backup_footer">Backups are kept in a hidden app folder in your Google Drive and count toward your Drive storage. Passwords and sign-ins are never included. To delete it, open Drive -> Settings -> Manage apps.</string>
+    <string name="drive_backup_footer">Backups are kept in a hidden app folder in your Google Drive and count toward your Drive storage. Passwords and sign-ins are never included. To delete it, open Drive / Settings / Manage apps.</string>
     <string name="drive_restore_connect_first">Connect a Google account first</string>
     <string name="drive_restore_action">Restore</string>
     <string name="drive_disconnect_confirm_title">Disconnect Google Drive?</string>

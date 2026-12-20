@@ -1408,9 +1408,9 @@
     <string name="artist_signatures_unconfigured">Nieskonfigurowano - dotknij, aby ustawić adres URL interfejsu API</string>
     <string name="artist_signatures_test_failed">Nie można połączyć się z API pod tym adresem URL</string>
     <string name="search_source_addons">Dodatki</string>
-    <string name="search_addons_none">Brak włączonych dodatków. Dodaj jeden w Ustawienia -> Źródła.</string>
+    <string name="search_addons_none">Brak włączonych dodatków. Dodaj jeden w Ustawienia / Źródła.</string>
     <string name="app_icon">Ikona aplikacji</string>
-    <string name="app_icon_default">Domyślna</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Pokaż historię kolejki</string>
     <string name="show_queue_history_subtitle">Pokazuje do 25 wcześniej odtworzonych utworów nad pozycją „Teraz odtwarzane” w kolejce</string>
     <string name="not_enough_this_week">Posłuchaj w tym tygodniu jeszcze kilku utworów, aby odblokować swój Replay.</string>
@@ -1453,7 +1453,7 @@
     <string name="wear_os_update">Zaktualizuj</string>
     <string name="wear_os_install_title">Zainstaluj na zegarku</string>
     <string name="wear_os_step_wifi">Połącz zegarek z tą samą siecią Wi-Fi co telefon.</string>
-    <string name="wear_os_step_developer">Włącz opcje programisty na zegarku. Galaxy Watch: Ustawienia -> Informacje o zegarku -> Informacje o oprogramowaniu -> pięć razy stuknij Wersja oprogramowania. Pixel Watch: Ustawienia -> System -> Informacje -> siedem razy stuknij Numer kompilacji.</string>
+    <string name="wear_os_step_developer">Włącz opcje programisty na zegarku. Galaxy Watch: Ustawienia / Informacje o zegarku / Informacje o oprogramowaniu / pięć razy stuknij Wersja oprogramowania. Pixel Watch: Ustawienia / System / Informacje / siedem razy stuknij Numer kompilacji.</string>
     <string name="wear_os_step_debugging">W opcjach programisty włącz debugowanie ADB i debugowanie bezprzewodowe.</string>
     <string name="wear_os_step_pair">Stuknij Sparuj nowe urządzenie i wpisz sześciocyfrowy kod widoczny na zegarku.</string>
     <string name="wear_os_searching">Szukanie zegarka w sieci Wi-Fi…</string>
@@ -1494,7 +1494,7 @@
     <string name="remove_from_history">Usuń z historii</string>
     <string name="remove_from_history_failed">Nie udało się usunąć z historii</string>
     <string name="addon_blocked_title">Nie można odtworzyć tego utworu</string>
-    <string name="addon_blocked_quality">Jakość audio przez %1$s jest ustawiona na %2$s. Utwory z %3$s grają tylko w jakości Lossless - zmień to w Ustawienia -> Jakość audio, aby odtworzyć ten utwór.</string>
+    <string name="addon_blocked_quality">Jakość audio przez %1$s jest ustawiona na %2$s. Utwory z %3$s grają tylko w jakości Lossless - zmień to w Ustawienia / Jakość audio, aby odtworzyć ten utwór.</string>
     <string name="addon_blocked_watch">Muzyka gra przez zegarek, który ogranicza dźwięk poniżej Lossless. Utwory z %1$s zagrają ponownie, gdy telefon przejmie muzykę.</string>
     <string name="download_addon_left_out_title">Pobieranie bez %1$s</string>
     <string name="download_addon_not_allowed">%1$s nie pozwala na pobieranie, więc utwory są zapisywane z innych źródeł.</string>
@@ -1994,7 +1994,7 @@
     <string name="drive_sign_in_again_subtitle">Dostęp do Dysku Google został cofnięty. Zaloguj się ponownie, aby dalej tworzyć kopie.</string>
     <string name="drive_sign_in_again">Zaloguj się</string>
     <string name="drive_restore_header">Przywracanie</string>
-    <string name="drive_backup_footer">Kopie są przechowywane w ukrytym folderze aplikacji na Twoim Dysku Google i wliczają się do miejsca na Dysku. Hasła i logowania nigdy nie są dołączane. Aby ją usunąć, otwórz Dysk -> Ustawienia -> Zarządzaj aplikacjami.</string>
+    <string name="drive_backup_footer">Kopie są przechowywane w ukrytym folderze aplikacji na Twoim Dysku Google i wliczają się do miejsca na Dysku. Hasła i logowania nigdy nie są dołączane. Aby ją usunąć, otwórz Dysk / Ustawienia / Zarządzaj aplikacjami.</string>
     <string name="drive_restore_connect_first">Najpierw połącz konto Google</string>
     <string name="drive_restore_action">Przywróć</string>
     <string name="drive_disconnect_confirm_title">Odłączyć Dysk Google?</string>

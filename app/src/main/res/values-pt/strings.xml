@@ -1365,9 +1365,9 @@
     <string name="artist_signatures_unconfigured">Não configurado - toque para definir a URL da API</string>
     <string name="artist_signatures_test_failed">Não foi possível alcançar a API nesse URL</string>
     <string name="search_source_addons">Addons</string>
-    <string name="search_addons_none">Nenhum addon ativado. Adicione um em Configurações -> Fontes.</string>
+    <string name="search_addons_none">Nenhum addon ativado. Adicione um em Configurações / Fontes.</string>
     <string name="app_icon">Ícone do app</string>
-    <string name="app_icon_default">Padrão</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Mostrar histórico da fila</string>
     <string name="show_queue_history_subtitle">Mostra até 25 músicas já tocadas acima de «Tocando agora» na fila</string>
     <string name="not_enough_this_week">Ouça mais algumas músicas esta semana para desbloquear seu Replay.</string>
@@ -1410,7 +1410,7 @@
     <string name="wear_os_update">Atualizar</string>
     <string name="wear_os_install_title">Instalar no seu relógio</string>
     <string name="wear_os_step_wifi">Conecte o relógio à mesma rede Wi-Fi deste telefone.</string>
-    <string name="wear_os_step_developer">Ative as Opções do desenvolvedor no relógio. Galaxy Watch: Configurações -> Sobre o relógio -> Informações do software -> toque cinco vezes em Versão do software. Pixel Watch: Configurações -> Sistema -> Sobre -> toque sete vezes em Número da versão.</string>
+    <string name="wear_os_step_developer">Ative as Opções do desenvolvedor no relógio. Galaxy Watch: Configurações / Sobre o relógio / Informações do software / toque cinco vezes em Versão do software. Pixel Watch: Configurações / Sistema / Sobre / toque sete vezes em Número da versão.</string>
     <string name="wear_os_step_debugging">Nas Opções do desenvolvedor, ative a depuração ADB e a depuração sem fio.</string>
     <string name="wear_os_step_pair">Toque em Parear novo dispositivo e digite o código de seis dígitos exibido no relógio.</string>
     <string name="wear_os_searching">Procurando seu relógio no Wi-Fi…</string>
@@ -1451,7 +1451,7 @@
     <string name="remove_from_history">Remover do histórico</string>
     <string name="remove_from_history_failed">Não foi possível remover do histórico</string>
     <string name="addon_blocked_title">Não é possível tocar esta música</string>
-    <string name="addon_blocked_quality">A qualidade de áudio em %1$s está definida como %2$s. As músicas de %3$s só tocam em Sem perdas - altere em Configurações -> Qualidade de áudio para tocar esta.</string>
+    <string name="addon_blocked_quality">A qualidade de áudio em %1$s está definida como %2$s. As músicas de %3$s só tocam em Sem perdas - altere em Configurações / Qualidade de áudio para tocar esta.</string>
     <string name="addon_blocked_watch">A música está tocando pelo seu relógio, que limita o áudio abaixo de Sem perdas. As músicas de %1$s voltam a tocar quando o celular retomar a música.</string>
     <string name="download_addon_left_out_title">Baixando sem %1$s</string>
     <string name="download_addon_not_allowed">%1$s não permite downloads, então suas músicas estão sendo salvas das suas outras fontes.</string>
@@ -1941,7 +1941,7 @@
     <string name="drive_sign_in_again_subtitle">O acesso ao Google Drive foi removido. Entre novamente para continuar fazendo backup.</string>
     <string name="drive_sign_in_again">Entrar</string>
     <string name="drive_restore_header">Restaurar</string>
-    <string name="drive_backup_footer">Os backups ficam em uma pasta oculta do app no seu Google Drive e contam para o seu armazenamento. Senhas e logins nunca são incluídos. Para excluí-lo, abra Drive -> Configurações -> Gerenciar apps.</string>
+    <string name="drive_backup_footer">Os backups ficam em uma pasta oculta do app no seu Google Drive e contam para o seu armazenamento. Senhas e logins nunca são incluídos. Para excluí-lo, abra Drive / Configurações / Gerenciar apps.</string>
     <string name="drive_restore_connect_first">Conecte uma conta do Google primeiro</string>
     <string name="drive_restore_action">Restaurar</string>
     <string name="drive_disconnect_confirm_title">Desconectar o Google Drive?</string>

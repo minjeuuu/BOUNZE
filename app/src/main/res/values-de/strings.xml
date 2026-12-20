@@ -1360,9 +1360,9 @@
     <string name="artist_signatures_unconfigured">Nicht konfiguriert - tippen, um die API-URL festzulegen</string>
     <string name="artist_signatures_test_failed">Die API war unter dieser URL nicht erreichbar</string>
     <string name="search_source_addons">Addons</string>
-    <string name="search_addons_none">Es sind keine Addons aktiviert. Füge eines unter Einstellungen -> Quellen hinzu.</string>
+    <string name="search_addons_none">Es sind keine Addons aktiviert. Füge eines unter Einstellungen / Quellen hinzu.</string>
     <string name="app_icon">App-Symbol</string>
-    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Wiedergabeverlauf anzeigen</string>
     <string name="show_queue_history_subtitle">Bis zu 25 zuletzt gespielte Songs über „Aktuelle Wiedergabe“ in der Warteschlange anzeigen</string>
     <string name="not_enough_this_week">Höre diese Woche noch ein paar Songs mehr, um dein Replay freizuschalten.</string>
@@ -1405,7 +1405,7 @@
     <string name="wear_os_update">Aktualisieren</string>
     <string name="wear_os_install_title">Auf deiner Uhr installieren</string>
     <string name="wear_os_step_wifi">Verbinde deine Uhr mit demselben WLAN wie dieses Smartphone.</string>
-    <string name="wear_os_step_developer">Aktiviere die Entwickleroptionen auf der Uhr. Galaxy Watch: Einstellungen -> Über die Uhr -> Softwareinformationen -> fünfmal auf Softwareversion tippen. Pixel Watch: Einstellungen -> System -> Über -> siebenmal auf Build-Nummer tippen.</string>
+    <string name="wear_os_step_developer">Aktiviere die Entwickleroptionen auf der Uhr. Galaxy Watch: Einstellungen / Über die Uhr / Softwareinformationen / fünfmal auf Softwareversion tippen. Pixel Watch: Einstellungen / System / Über / siebenmal auf Build-Nummer tippen.</string>
     <string name="wear_os_step_debugging">Aktiviere in den Entwickleroptionen ADB-Debugging und Debugging über WLAN.</string>
     <string name="wear_os_step_pair">Tippe auf „Neues Gerät koppeln“ und gib den sechsstelligen Code ein, den die Uhr anzeigt.</string>
     <string name="wear_os_searching">Suche nach deiner Uhr im WLAN…</string>
@@ -1446,7 +1446,7 @@
     <string name="remove_from_history">Aus dem Verlauf entfernen</string>
     <string name="remove_from_history_failed">Konnte nicht aus dem Verlauf entfernt werden</string>
     <string name="addon_blocked_title">Dieser Song kann nicht abgespielt werden</string>
-    <string name="addon_blocked_quality">Die Audioqualität über %1$s ist auf %2$s eingestellt. Songs von %3$s werden nur in Verlustfrei abgespielt - ändere das unter Einstellungen -> Audioqualität, um diesen abzuspielen.</string>
+    <string name="addon_blocked_quality">Die Audioqualität über %1$s ist auf %2$s eingestellt. Songs von %3$s werden nur in Verlustfrei abgespielt - ändere das unter Einstellungen / Audioqualität, um diesen abzuspielen.</string>
     <string name="addon_blocked_watch">Die Musik läuft über deine Uhr, die den Ton unter Verlustfrei begrenzt. Songs von %1$s spielen wieder, sobald dein Telefon die Musik zurückholt.</string>
     <string name="download_addon_left_out_title">Download ohne %1$s</string>
     <string name="download_addon_not_allowed">%1$s erlaubt keine Downloads, deshalb werden deine Songs aus deinen anderen Quellen gespeichert.</string>
@@ -1936,7 +1936,7 @@
     <string name="drive_sign_in_again_subtitle">Der Zugriff auf Google Drive wurde entfernt. Melde dich erneut an, um weiter zu sichern.</string>
     <string name="drive_sign_in_again">Anmelden</string>
     <string name="drive_restore_header">Wiederherstellen</string>
-    <string name="drive_backup_footer">Sicherungen liegen in einem versteckten App-Ordner in deinem Google Drive und zählen zu deinem Drive-Speicher. Passwörter und Anmeldungen sind nie enthalten. Zum Löschen öffne Drive -> Einstellungen -> Apps verwalten.</string>
+    <string name="drive_backup_footer">Sicherungen liegen in einem versteckten App-Ordner in deinem Google Drive und zählen zu deinem Drive-Speicher. Passwörter und Anmeldungen sind nie enthalten. Zum Löschen öffne Drive / Einstellungen / Apps verwalten.</string>
     <string name="drive_restore_connect_first">Verbinde zuerst ein Google-Konto</string>
     <string name="drive_restore_action">Wiederherstellen</string>
     <string name="drive_disconnect_confirm_title">Google Drive trennen?</string>

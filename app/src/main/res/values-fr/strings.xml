@@ -1361,9 +1361,9 @@
     <string name="artist_signatures_unconfigured">Non configuré - touchez pour définir l\'URL de l\'API</string>
     <string name="artist_signatures_test_failed">Impossible de joindre l\'API à cette URL</string>
     <string name="search_source_addons">Addons</string>
-    <string name="search_addons_none">Aucun addon n\'est activé. Ajoutez-en un dans Réglages -> Sources.</string>
+    <string name="search_addons_none">Aucun addon n\'est activé. Ajoutez-en un dans Réglages / Sources.</string>
     <string name="app_icon">Icône de l\'app</string>
-    <string name="app_icon_default">Par défaut</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Afficher l\'historique de la file</string>
     <string name="show_queue_history_subtitle">Affiche jusqu\'à 25 titres déjà écoutés au-dessus de « En cours de lecture » dans la file</string>
     <string name="not_enough_this_week">Écoutez encore quelques titres cette semaine pour débloquer votre Replay.</string>
@@ -1406,7 +1406,7 @@
     <string name="wear_os_update">Mettre à jour</string>
     <string name="wear_os_install_title">Installer sur votre montre</string>
     <string name="wear_os_step_wifi">Connectez votre montre au même Wi-Fi que ce téléphone.</string>
-    <string name="wear_os_step_developer">Activez les options pour les développeurs sur la montre. Galaxy Watch : Réglages -> À propos de la montre -> Informations sur le logiciel -> appuyez cinq fois sur Version du logiciel. Pixel Watch : Réglages -> Système -> À propos -> appuyez sept fois sur Numéro de build.</string>
+    <string name="wear_os_step_developer">Activez les options pour les développeurs sur la montre. Galaxy Watch : Réglages / À propos de la montre / Informations sur le logiciel / appuyez cinq fois sur Version du logiciel. Pixel Watch : Réglages / Système / À propos / appuyez sept fois sur Numéro de build.</string>
     <string name="wear_os_step_debugging">Dans les options pour les développeurs, activez le débogage ADB et le débogage sans fil.</string>
     <string name="wear_os_step_pair">Appuyez sur Associer un nouvel appareil, puis saisissez le code à six chiffres affiché par la montre.</string>
     <string name="wear_os_searching">Recherche de votre montre sur le Wi-Fi…</string>
@@ -1447,7 +1447,7 @@
     <string name="remove_from_history">Retirer de l\'historique</string>
     <string name="remove_from_history_failed">Impossible de retirer de l\'historique</string>
     <string name="addon_blocked_title">Impossible de lire ce titre</string>
-    <string name="addon_blocked_quality">La qualité audio en %1$s est réglée sur %2$s. Les titres de %3$s ne sont lus qu\'en Sans perte : modifiez-la dans Paramètres -> Qualité audio pour lire celui-ci.</string>
+    <string name="addon_blocked_quality">La qualité audio en %1$s est réglée sur %2$s. Les titres de %3$s ne sont lus qu\'en Sans perte : modifiez-la dans Paramètres / Qualité audio pour lire celui-ci.</string>
     <string name="addon_blocked_watch">La musique passe par votre montre, qui limite l\'audio en dessous de Sans perte. Les titres de %1$s seront de nouveau lus quand votre téléphone reprendra la musique.</string>
     <string name="download_addon_left_out_title">Téléchargement sans %1$s</string>
     <string name="download_addon_not_allowed">%1$s n\'autorise pas les téléchargements : vos titres sont donc enregistrés depuis vos autres sources.</string>
@@ -1937,7 +1937,7 @@
     <string name="drive_sign_in_again_subtitle">L\'accès à Google Drive a été retiré. Reconnectez-vous pour continuer à sauvegarder.</string>
     <string name="drive_sign_in_again">Se connecter</string>
     <string name="drive_restore_header">Restaurer</string>
-    <string name="drive_backup_footer">Les sauvegardes sont conservées dans un dossier d\'application masqué de votre Google Drive et comptent dans votre stockage. Les mots de passe et connexions ne sont jamais inclus. Pour la supprimer, ouvrez Drive -> Paramètres -> Gérer les applications.</string>
+    <string name="drive_backup_footer">Les sauvegardes sont conservées dans un dossier d\'application masqué de votre Google Drive et comptent dans votre stockage. Les mots de passe et connexions ne sont jamais inclus. Pour la supprimer, ouvrez Drive / Paramètres / Gérer les applications.</string>
     <string name="drive_restore_connect_first">Connectez d\'abord un compte Google</string>
     <string name="drive_restore_action">Restaurer</string>
     <string name="drive_disconnect_confirm_title">Déconnecter Google Drive ?</string>

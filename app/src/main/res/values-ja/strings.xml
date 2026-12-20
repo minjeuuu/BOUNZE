@@ -580,8 +580,8 @@
     <string name="all_audio_folders">すべてのオーディオフォルダ</string>
     <string name="local_music_folder">ローカルミュージックフォルダ</string>
     <string name="sort_music">音楽を並べ替え</string>
-    <string name="sort_title_ascending">アルファベット順（A->Z）</string>
-    <string name="sort_title_descending">アルファベット順（Z->A）</string>
+    <string name="sort_title_ascending">アルファベット順（A/Z）</string>
+    <string name="sort_title_descending">アルファベット順（Z/A）</string>
     <string name="sort_date_added">追加日（新しい順）</string>
     <string name="sort_date_modified">更新日（新しい順）</string>
     <string name="use_all_audio_folders">すべてのオーディオフォルダを使用</string>
@@ -1334,9 +1334,9 @@
     <string name="artist_signatures_unconfigured">未設定 - APIのURLを設定するにはタップしてください</string>
     <string name="artist_signatures_test_failed">そのURLでAPIに到達できませんでした</string>
     <string name="search_source_addons">アドオン</string>
-    <string name="search_addons_none">有効なアドオンがありません。設定 -> ソースで追加してください。</string>
+    <string name="search_addons_none">有効なアドオンがありません。設定 / ソースで追加してください。</string>
     <string name="app_icon">アプリアイコン</string>
-    <string name="app_icon_default">デフォルト</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">キューの履歴を表示</string>
     <string name="show_queue_history_subtitle">キューの「再生中」の上に、再生済みの曲を最大25曲表示します</string>
     <string name="not_enough_this_week">今週もう少し曲を再生するとReplayが解放されます。</string>
@@ -1379,7 +1379,7 @@
     <string name="wear_os_update">アップデート</string>
     <string name="wear_os_install_title">ウォッチにインストール</string>
     <string name="wear_os_step_wifi">ウォッチをこのスマートフォンと同じ Wi-Fi に接続してください。</string>
-    <string name="wear_os_step_developer">ウォッチで開発者向けオプションをオンにします。Galaxy Watch：設定 -> ウォッチ情報 -> ソフトウェア情報 -> ソフトウェアバージョンを5回タップ。Pixel Watch：設定 -> システム -> 情報 -> ビルド番号を7回タップ。</string>
+    <string name="wear_os_step_developer">ウォッチで開発者向けオプションをオンにします。Galaxy Watch：設定 / ウォッチ情報 / ソフトウェア情報 / ソフトウェアバージョンを5回タップ。Pixel Watch：設定 / システム / 情報 / ビルド番号を7回タップ。</string>
     <string name="wear_os_step_debugging">開発者向けオプションで、ADBデバッグとワイヤレスデバッグをオンにします。</string>
     <string name="wear_os_step_pair">「新しいデバイスとペア設定」をタップし、ウォッチに表示される6桁のコードを入力します。</string>
     <string name="wear_os_searching">Wi-Fi でウォッチを検索中…</string>
@@ -1420,7 +1420,7 @@
     <string name="remove_from_history">履歴から削除</string>
     <string name="remove_from_history_failed">履歴から削除できませんでした</string>
     <string name="addon_blocked_title">この曲は再生できません</string>
-    <string name="addon_blocked_quality">%1$sの音質は%2$sに設定されています。%3$sの曲はロスレスでのみ再生されます。この曲を再生するには、設定 -> 音質で変更してください。</string>
+    <string name="addon_blocked_quality">%1$sの音質は%2$sに設定されています。%3$sの曲はロスレスでのみ再生されます。この曲を再生するには、設定 / 音質で変更してください。</string>
     <string name="addon_blocked_watch">音楽はウォッチ経由で再生中で、音質がロスレス未満に制限されています。スマートフォンに再生が戻ると、%1$sの曲を再び再生できます。</string>
     <string name="download_addon_left_out_title">%1$sを使わずにダウンロード中</string>
     <string name="download_addon_not_allowed">%1$sはダウンロードを許可していないため、曲は他のソースから保存されます。</string>
@@ -1904,7 +1904,7 @@
     <string name="drive_sign_in_again_subtitle">Google ドライブへのアクセスが削除されました。バックアップを続けるには再度ログインしてください。</string>
     <string name="drive_sign_in_again">ログイン</string>
     <string name="drive_restore_header">復元</string>
-    <string name="drive_backup_footer">バックアップは Google ドライブ内の非表示のアプリフォルダに保存され、ドライブの容量を使用します。パスワードやログイン情報は含まれません。削除するには、ドライブ -> 設定 -> アプリの管理 を開きます。</string>
+    <string name="drive_backup_footer">バックアップは Google ドライブ内の非表示のアプリフォルダに保存され、ドライブの容量を使用します。パスワードやログイン情報は含まれません。削除するには、ドライブ / 設定 / アプリの管理 を開きます。</string>
     <string name="drive_restore_connect_first">先に Google アカウントを接続してください</string>
     <string name="drive_restore_action">復元</string>
     <string name="drive_disconnect_confirm_title">Google ドライブの接続を解除しますか？</string>

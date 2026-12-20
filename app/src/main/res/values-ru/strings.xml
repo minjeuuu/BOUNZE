@@ -1400,9 +1400,9 @@
     <string name="artist_signatures_unconfigured">Не настроено - нажмите, чтобы задать URL API</string>
     <string name="artist_signatures_test_failed">Не удалось связаться с API по этому URL</string>
     <string name="search_source_addons">Аддоны</string>
-    <string name="search_addons_none">Нет включённых аддонов. Добавьте аддон в Настройки -> Источники.</string>
+    <string name="search_addons_none">Нет включённых аддонов. Добавьте аддон в Настройки / Источники.</string>
     <string name="app_icon">Значок приложения</string>
-    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Показывать историю очереди</string>
     <string name="show_queue_history_subtitle">Показывать в очереди до 25 ранее прослушанных треков над текущим</string>
     <string name="not_enough_this_week">Послушайте на этой неделе ещё несколько треков, чтобы открыть свой Replay.</string>
@@ -1445,7 +1445,7 @@
     <string name="wear_os_update">Обновить</string>
     <string name="wear_os_install_title">Установка на часы</string>
     <string name="wear_os_step_wifi">Подключите часы к той же сети Wi-Fi, что и этот телефон.</string>
-    <string name="wear_os_step_developer">Включите режим разработчика на часах. Galaxy Watch: Настройки -> О часах -> Информация о ПО -> пять раз коснитесь Версия ПО. Pixel Watch: Настройки -> Система -> О часах -> семь раз коснитесь Номер сборки.</string>
+    <string name="wear_os_step_developer">Включите режим разработчика на часах. Galaxy Watch: Настройки / О часах / Информация о ПО / пять раз коснитесь Версия ПО. Pixel Watch: Настройки / Система / О часах / семь раз коснитесь Номер сборки.</string>
     <string name="wear_os_step_debugging">В параметрах разработчика включите отладку по ADB и отладку по Wi-Fi.</string>
     <string name="wear_os_step_pair">Нажмите «Подключить новое устройство» и введите шестизначный код, показанный на часах.</string>
     <string name="wear_os_searching">Поиск часов в сети Wi-Fi…</string>
@@ -1486,7 +1486,7 @@
     <string name="remove_from_history">Удалить из истории</string>
     <string name="remove_from_history_failed">Не удалось удалить из истории</string>
     <string name="addon_blocked_title">Не удаётся воспроизвести этот трек</string>
-    <string name="addon_blocked_quality">Качество звука через %1$s установлено на «%2$s». Треки из %3$s воспроизводятся только без потерь - измените это в Настройки -> Качество звука, чтобы воспроизвести этот трек.</string>
+    <string name="addon_blocked_quality">Качество звука через %1$s установлено на «%2$s». Треки из %3$s воспроизводятся только без потерь - измените это в Настройки / Качество звука, чтобы воспроизвести этот трек.</string>
     <string name="addon_blocked_watch">Музыка играет через часы, которые ограничивают звук ниже качества без потерь. Треки из %1$s снова заиграют, когда телефон вернёт себе воспроизведение.</string>
     <string name="download_addon_left_out_title">Загрузка без %1$s</string>
     <string name="download_addon_not_allowed">%1$s не разрешает загрузки, поэтому треки сохраняются из других ваших источников.</string>
@@ -1988,7 +1988,7 @@
     <string name="drive_sign_in_again_subtitle">Доступ к Google Диску отозван. Войдите снова, чтобы продолжить резервное копирование.</string>
     <string name="drive_sign_in_again">Войти</string>
     <string name="drive_restore_header">Восстановление</string>
-    <string name="drive_backup_footer">Копии хранятся в скрытой папке приложения в вашем Google Диске и занимают место в хранилище. Пароли и данные входа никогда не включаются. Чтобы удалить копию, откройте Диск -> Настройки -> Управление приложениями.</string>
+    <string name="drive_backup_footer">Копии хранятся в скрытой папке приложения в вашем Google Диске и занимают место в хранилище. Пароли и данные входа никогда не включаются. Чтобы удалить копию, откройте Диск / Настройки / Управление приложениями.</string>
     <string name="drive_restore_connect_first">Сначала подключите аккаунт Google</string>
     <string name="drive_restore_action">Восстановить</string>
     <string name="drive_disconnect_confirm_title">Отключить Google Диск?</string>

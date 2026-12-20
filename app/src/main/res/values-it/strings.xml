@@ -1299,9 +1299,9 @@
     <string name="artist_signatures_unconfigured">Non configurato - tocca per impostare l\'URL dell\'API</string>
     <string name="artist_signatures_test_failed">Impossibile raggiungere l\'API a questo URL</string>
     <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Nessun addon attivo. Aggiungine uno in Impostazioni -> Fonti.</string>
+    <string name="search_addons_none">Nessun addon attivo. Aggiungine uno in Impostazioni / Fonti.</string>
     <string name="app_icon">Icona dell’app</string>
-    <string name="app_icon_default">Predefinita</string>
+    <string name="app_icon_default">Acid Lime Cube</string>
     <string name="show_queue_history">Mostra cronologia della coda</string>
     <string name="show_queue_history_subtitle">Mostra fino a 25 brani riprodotti sopra «In riproduzione» nella coda</string>
     <string name="not_enough_this_week">Ascolta ancora qualche brano questa settimana per sbloccare il tuo Replay.</string>
@@ -1344,7 +1344,7 @@
     <string name="wear_os_update">Aggiorna</string>
     <string name="wear_os_install_title">Installa sul tuo orologio</string>
     <string name="wear_os_step_wifi">Collega l’orologio alla stessa rete Wi-Fi di questo telefono.</string>
-    <string name="wear_os_step_developer">Attiva le Opzioni sviluppatore sull’orologio. Galaxy Watch: Impostazioni -> Informazioni sull’orologio -> Informazioni software -> tocca cinque volte Versione software. Pixel Watch: Impostazioni -> Sistema -> Informazioni -> tocca sette volte Numero build.</string>
+    <string name="wear_os_step_developer">Attiva le Opzioni sviluppatore sull’orologio. Galaxy Watch: Impostazioni / Informazioni sull’orologio / Informazioni software / tocca cinque volte Versione software. Pixel Watch: Impostazioni / Sistema / Informazioni / tocca sette volte Numero build.</string>
     <string name="wear_os_step_debugging">In Opzioni sviluppatore attiva Debug ADB e Debug wireless.</string>
     <string name="wear_os_step_pair">Tocca Associa nuovo dispositivo, poi inserisci il codice a sei cifre mostrato dall’orologio.</string>
     <string name="wear_os_searching">Ricerca del tuo orologio sul Wi-Fi…</string>
@@ -1385,7 +1385,7 @@
     <string name="remove_from_history">Rimuovi dalla cronologia</string>
     <string name="remove_from_history_failed">Impossibile rimuovere dalla cronologia</string>
     <string name="addon_blocked_title">Impossibile riprodurre questo brano</string>
-    <string name="addon_blocked_quality">La qualità audio su %1$s è impostata su %2$s. I brani di %3$s si riproducono solo in Lossless: cambiala in Impostazioni -> Qualità audio per riprodurre questo.</string>
+    <string name="addon_blocked_quality">La qualità audio su %1$s è impostata su %2$s. I brani di %3$s si riproducono solo in Lossless: cambiala in Impostazioni / Qualità audio per riprodurre questo.</string>
     <string name="addon_blocked_watch">La musica viene riprodotta dall\'orologio, che limita l\'audio sotto Lossless. I brani di %1$s torneranno a suonare quando il telefono riprenderà la musica.</string>
     <string name="download_addon_left_out_title">Download senza %1$s</string>
     <string name="download_addon_not_allowed">%1$s non consente i download, quindi i tuoi brani vengono salvati dalle altre fonti.</string>
@@ -1875,7 +1875,7 @@
     <string name="drive_sign_in_again_subtitle">L\'accesso a Google Drive è stato rimosso. Accedi di nuovo per continuare i backup.</string>
     <string name="drive_sign_in_again">Accedi</string>
     <string name="drive_restore_header">Ripristina</string>
-    <string name="drive_backup_footer">I backup sono conservati in una cartella dell\'app nascosta nel tuo Google Drive e occupano spazio di archiviazione. Password e accessi non sono mai inclusi. Per eliminarlo, apri Drive -> Impostazioni -> Gestisci app.</string>
+    <string name="drive_backup_footer">I backup sono conservati in una cartella dell\'app nascosta nel tuo Google Drive e occupano spazio di archiviazione. Password e accessi non sono mai inclusi. Per eliminarlo, apri Drive / Impostazioni / Gestisci app.</string>
     <string name="drive_restore_connect_first">Collega prima un account Google</string>
     <string name="drive_restore_action">Ripristina</string>
     <string name="drive_disconnect_confirm_title">Scollegare Google Drive?</string>
