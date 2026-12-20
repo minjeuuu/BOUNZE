@@ -127,7 +127,7 @@ fun BounzeInAppFeedbackDialog(
                 ) {
                     Column {
                         Text("IN-APP FEEDBACK", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text("DIRECT TO MATTHEW CORPUZ | BOUNZE! v${BuildConfig.VERSION_NAME}", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("MADE BY MATTHEW CORPUZ | BOUNZE! v${BuildConfig.VERSION_NAME}", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         contentAlignment = Alignment.Center,

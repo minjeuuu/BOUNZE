@@ -5584,6 +5584,25 @@ object LyricsTranslator {
                 }
             }
         }
+        // Offline 0ms Android ICU transliteration safety net for Cyrillic, Greek, Arabic, Thai, Hangul, Kana, Han
+        if (BounzeIcuRomanizer.available && BounzeIcuRomanizer.wanted(uniqueLines)) {
+            val stillMissing = uniqueLines.indices.filter { idx ->
+                val src = uniqueLines[idx]
+                val cur = romUnique.getOrNull(idx).orEmpty().trim()
+                com.example.orng.online.BounzeTrackLanguageResolver.needsRomanization(src) &&
+                    (cur.isBlank() || com.example.orng.online.BounzeTrackLanguageResolver.needsRomanization(cur))
+            }
+            if (stillMissing.isNotEmpty()) {
+                val icuResults = runCatching { BounzeIcuRomanizer.lines(uniqueLines) }.getOrDefault(emptyList())
+                stillMissing.forEach { origIdx ->
+                    val icu = icuResults.getOrNull(origIdx).orEmpty().trim()
+                    if (icu.isNotBlank() && !icu.equals(uniqueLines[origIdx], ignoreCase = true)) {
+                        while (romUnique.size <= origIdx) romUnique.add("")
+                        romUnique[origIdx] = icu
+                    }
+                }
+            }
+        }
         val romMap = uniqueLines.indices.associate { i -> uniqueLines[i] to romUnique.getOrNull(i).orEmpty().trim() }
 
         val formatted = buildString {

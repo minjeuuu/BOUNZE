@@ -267,25 +267,40 @@ object BounzeArchivalDiscographyEngine {
                 if (isContest || wantsUnreleased || isChinese) searchWaybackDelistedStorefronts(clean)
                 else emptyList()
             }
+            val regionalGeoDef = async {
+                runCatching {
+                    BounzeChineseDeletedGeolockedMusicResolver.searchAcrossGlobalAndArchivalSources(clean, limitPerSource = 5)
+                }.getOrDefault(emptyList())
+            }
 
             val mbAlbums = mbDef.await()
             val (neAlbums, neTracks) = netEaseDef.await()
             val itAlbums = regionalItunesDef.await()
             val (wikiAlbums, wikiTracks) = wikiDef.await()
             val wbAlbums = waybackDef.await()
+            val geoTracks = regionalGeoDef.await().map { m ->
+                YtMusicItem(
+                    videoId = m.id,
+                    title = m.title,
+                    artist = m.artist,
+                    album = m.album,
+                    durationText = if (m.durationSec > 0L) "%d:%02d".format(m.durationSec / 60, m.durationSec % 60) else "",
+                    thumbnailUrl = m.coverUrl
+                )
+            }
 
             val curatedRes = BounzeExpandedArchivesAndBroadcastCatalog.searchCuratedArchives(query)
             val seenAlb = mutableSetOf<String>()
             val mergedAlbums = (curatedRes.albums + neAlbums + itAlbums + mbAlbums + wikiAlbums + wbAlbums).filter { alb ->
                 val key = "${normalize(alb.title)}|${normalize(alb.artist).take(16)}"
                 alb.title.isNotBlank() && seenAlb.add(key)
-            }.take(32)
+            }.take(36)
 
             val seenTrk = mutableSetOf<String>()
-            val mergedTracks = (curatedRes.tracks + wikiTracks + neTracks).filter { tr ->
+            val mergedTracks = (curatedRes.tracks + geoTracks + wikiTracks + neTracks).filter { tr ->
                 val key = "${normalize(tr.title)}|${normalize(tr.artist).take(16)}"
                 tr.title.isNotBlank() && seenTrk.add(key)
-            }.take(36)
+            }.take(48)
 
             ArchivalSearchResult(albums = mergedAlbums, tracks = mergedTracks)
         }

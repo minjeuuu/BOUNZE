@@ -1576,6 +1576,18 @@ object BounzeRichMetadataAndArtEngine {
         val normAlb = normalizeArtistKey(queryTitle)
         var resolved = ""
 
+        // 0. Live Apple Music Editorial Motion Cover (HLS square/tall animated art!)
+        val appleMotion = runCatching {
+            BounzeAppleEditorialCatalog.album(name = queryTitle, artist = cleanArtist)?.motionUrl
+                ?: trackTitle.takeIf { it.isNotBlank() }?.let { t ->
+                    BounzeAppleEditorialCatalog.song(name = t, artist = cleanArtist)?.motionUrl
+                }
+        }.getOrNull()
+        if (!appleMotion.isNullOrBlank() && appleMotion.startsWith("http")) {
+            trackMotionCanvasCache[key] = appleMotion
+            return@withContext appleMotion
+        }
+
         for (cc in listOf("us", "jp", "kr", "gb")) {
             val term = enc("$cleanArtist $queryTitle")
             val json = httpGetJson("https://itunes.apple.com/search?term=$term&country=$cc&entity=album&limit=5", 2400)

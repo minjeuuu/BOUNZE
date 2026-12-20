@@ -187,6 +187,61 @@ object BounzeUtilityToolboxEngine {
         Result.success(targetFile)
     }
 
+    /** Downloads max-resolution 3000px album art or YouTube maxresdefault thumbnail (`dl-thumb`). */
+    suspend fun downloadMaxResThumbnail(
+        context: Context,
+        queryOrUrl: String,
+        onProgress: (String) -> Unit,
+    ): Result<File> = withContext(Dispatchers.IO) {
+        val raw = queryOrUrl.trim()
+        if (raw.isBlank()) return@withContext Result.failure(IllegalArgumentException("Enter track query or YouTube URL"))
+        onProgress("Locating maximum-resolution master image...")
+        val imageUrl = when {
+            raw.contains("youtu.be/") || raw.contains("youtube.com/watch") -> {
+                val vid = Regex("""(?:v=|youtu\.be/)([A-Za-z0-9_-]{11})""").find(raw)?.groupValues?.getOrNull(1)
+                if (vid != null) "https://i.ytimg.com/vi/$vid/maxresdefault.jpg" else raw
+            }
+            raw.startsWith("http://") || raw.startsWith("https://") -> {
+                BounzeUltimateMusicAndLyricsProvidersHub.rewriteCdnToMaxResolution(raw)
+            }
+            else -> {
+                val enc = URLEncoder.encode(raw, "UTF-8")
+                val json = BounzeUltimateMusicAndLyricsProvidersHub.cachedHttpGet(
+                    "https://itunes.apple.com/search?term=$enc&entity=song&limit=1",
+                )
+                val art100 = json?.let {
+                    runCatching {
+                        org.json.JSONObject(it).optJSONArray("results")?.optJSONObject(0)?.optString("artworkUrl100")
+                    }.getOrNull()
+                }
+                if (!art100.isNullOrBlank()) {
+                    BounzeUltimateMusicAndLyricsProvidersHub.rewriteCdnToMaxResolution(art100)
+                } else {
+                    return@withContext Result.failure(IllegalStateException("No cover thumbnail found for $raw"))
+                }
+            }
+        }
+        onProgress("Saving high-res PNG/JPG...")
+        val outDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "BOUNZE_THUMBS").apply { mkdirs() }
+        val safe = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(50).ifBlank { "thumb" }
+        val outFile = File(outDir, "${safe}_${System.currentTimeMillis()}.jpg")
+        runCatching {
+            val conn = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 15000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", BounzeUltimateMusicAndLyricsProvidersHub.BOUNZE_USER_AGENT)
+            }
+            try {
+                if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+                conn.inputStream.use { inp -> FileOutputStream(outFile).use { fos -> inp.copyTo(fos) } }
+            } finally {
+                conn.disconnect()
+            }
+            outFile
+        }
+    }
+
     /** Generates a deterministic high-contrast 25x25 Neo-Brutalist QR matrix bitmap and opens share sheet. */
     fun exportQrBitmapPng(context: Context, payload: String, inkColor: Color, bgColor: Color): Boolean = runCatching {
         val matrix = buildSimpleQrMatrix(payload)
@@ -281,6 +336,7 @@ fun BounzeTpowUtilitySuiteDialog(
     var shortenInput by remember { mutableStateOf(initialUrl) }
     var shortenedResult by remember { mutableStateOf("") }
     var shortenBusy by remember { mutableStateOf(false) }
+    var showPowerCenterModal by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -497,8 +553,60 @@ fun BounzeTpowUtilitySuiteDialog(
                         }
                     }
                 }
+
+                // Quick DL-THUMB + Power Command Center Launcher Footer
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF7CD4FF))
+                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                            .clickable(enabled = !dlBusy) {
+                                val target = flacTitle.ifBlank { videoUrl }.ifBlank { shortenInput }
+                                dlBusy = true
+                                scope.launch {
+                                    val res = BounzeUtilityToolboxEngine.downloadMaxResThumbnail(context, target) { dlStatus = it }
+                                    dlBusy = false
+                                    res.fold(
+                                        onSuccess = { f ->
+                                            dlStatus = "Saved 3000px / MaxRes cover: ${f.name}"
+                                            onShowToast(dlStatus)
+                                        },
+                                        onFailure = { e ->
+                                            dlStatus = e.message ?: "Thumbnail download failed"
+                                            onShowToast(dlStatus)
+                                        },
+                                    )
+                                }
+                            }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        Text("DL-THUMB (MAXRES)", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF8CFF9B))
+                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                            .clickable { showPowerCenterModal = true }
+                            .padding(vertical = 9.dp),
+                    ) {
+                        Text("POWER COMMAND CENTER", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                    }
+                }
             }
         }
+    }
+
+    if (showPowerCenterModal) {
+        BounzePowerCommandCenterDialog(
+            onDismiss = { showPowerCenterModal = false },
+            onShowToast = onShowToast,
+        )
     }
 }
 

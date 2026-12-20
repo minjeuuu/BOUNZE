@@ -1464,6 +1464,35 @@ private fun IpodClassicSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
+    var photorealStudioMode by remember { mutableStateOf(true) }
+    if (photorealStudioMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            com.example.orng.ui.studio.BounzePhotorealIpodClassicStage(
+                track = track,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                onPrev = onPrev,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onSeekMs = onSeekMs,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xD8111319))
+                    .border(1.4.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp))
+                    .clickable { photorealStudioMode = false }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        return
+    }
     var menuMode by remember { mutableStateOf("NOW_PLAYING") }
     var wheelIndex by remember { mutableIntStateOf(0) }
     var shellIdx by remember(tokens.palette.isDark) { mutableIntStateOf(if (tokens.palette.isDark) 1 else 0) }
@@ -2470,6 +2499,35 @@ private fun CassetteDeckSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
+    var photorealStudioMode by remember { mutableStateOf(true) }
+    if (photorealStudioMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            com.example.orng.ui.studio.BounzePhotorealCassetteStage(
+                track = track,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                leftVu = envelope.bass.coerceIn(0.08f, 1f),
+                rightVu = envelope.mid.coerceIn(0.08f, 1f),
+                reducedMotion = reducedMotion,
+                onTogglePlay = onTogglePlay,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xD8111319))
+                    .border(1.4.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp))
+                    .clickable { photorealStudioMode = false }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        return
+    }
     var shellIdx by remember { mutableIntStateOf(0) }
     val safeDur = durationMs.coerceAtLeast(1L)
     val frac = (positionMs.toFloat() / safeDur).coerceIn(0f, 1f)
@@ -2788,6 +2846,33 @@ private fun CdDiscmanSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
+    var photorealStudioMode by remember { mutableStateOf(true) }
+    if (photorealStudioMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            com.example.orng.ui.studio.BounzePhotorealCdDiscmanStage(
+                track = track,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                reducedMotion = reducedMotion,
+                onTogglePlay = onTogglePlay,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xD8111319))
+                    .border(1.4.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp))
+                    .clickable { photorealStudioMode = false }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        return
+    }
     var lidOpen by remember { mutableStateOf(false) }
     var espEnabled by remember { mutableStateOf(true) }
     val activeDeg = rememberPersistentSpinAngle(
@@ -2998,6 +3083,33 @@ private fun MiniDiscSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
+    var photorealStudioMode by remember { mutableStateOf(true) }
+    if (photorealStudioMode) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            com.example.orng.ui.studio.BounzePhotorealMiniDiscStage(
+                track = track,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                reducedMotion = false,
+                onTogglePlay = onTogglePlay,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xD8111319))
+                    .border(1.4.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp))
+                    .clickable { photorealStudioMode = false }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        return
+    }
     var shutterOpen by remember { mutableStateOf(true) }
     val activeDeg = rememberPersistentSpinAngle(
         isSpinning = isPlaying,

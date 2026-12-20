@@ -789,6 +789,14 @@ fun DspAndToolsScreen(
                                                 contentColor = Color(0xFF111114)
                                             )
                                         }
+                                        val outgoingMix = playback.currentTrack ?: tracks.firstOrNull()
+                                        val incomingMix = tracks.firstOrNull { it.id != outgoingMix?.id } ?: tracks.getOrNull(1)
+                                        if (outgoingMix != null && incomingMix != null) {
+                                            com.example.orng.audio.BounzeCrossmixTimelineCard(
+                                                outgoing = outgoingMix,
+                                                incoming = incomingMix
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -799,13 +807,29 @@ fun DspAndToolsScreen(
                                     modifier = Modifier.coachAnchor("coach_dsp_karaoke")
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.SurroundSound, contentDescription = null, tint = tokens.palette.accent)
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(
-                                                "Spatial, Karaoke & Reverb",
-                                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                                                color = tokens.palette.ink
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Rounded.SurroundSound, contentDescription = null, tint = tokens.palette.accent)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    "Spatial, Karaoke & Reverb",
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                                    color = tokens.palette.ink
+                                                )
+                                            }
+                                            com.example.orng.ui.studio.BounzeRedesignedSmartMascot(
+                                                isPlaying = playback.isPlaying,
+                                                bpm = (playback.currentTrack?.bpm ?: 120).coerceIn(60, 200),
+                                                bassEnergy = telemetry.bassEnergy,
+                                                genre = playback.currentTrack?.genre.orEmpty(),
+                                                title = playback.currentTrack?.title.orEmpty(),
+                                                karaokeActive = settings.karaokeStrength > 0.12f,
+                                                darkBackdrop = tokens.palette.isDark,
+                                                size = 44.dp
                                             )
                                         }
                                         DspSliderRow("Karaoke Vocal Cancel", "${(settings.karaokeStrength * 100).toInt()}%", settings.karaokeStrength, 0f..1f) { v ->

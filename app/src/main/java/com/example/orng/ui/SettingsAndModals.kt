@@ -2543,6 +2543,19 @@ private fun LookAndFeelSettingsPage(
             }
         }
 
+        com.example.orng.ui.studio.BounzeCustomIconForgeCard(
+            activeIconId = selectedIconId,
+            onApplyIconId = { targetId ->
+                val applied = BounzeAppIconManager.applyAppIcon(context, targetId)
+                selectedIconId = BounzeAppIconManager.getSelectedIconId(context)
+                iconStatusText = if (applied) {
+                    "Forged & applied icon $targetId! Check your Home Screen."
+                } else {
+                    "Selected icon colorway $targetId."
+                }
+            }
+        )
+
         Box(modifier = Modifier.fillMaxWidth().height(1.5.dp).background(tokens.palette.ink.copy(alpha = 0.14f)))
 
         Row(
@@ -3895,6 +3908,8 @@ private fun AboutAndDiagnosticsSettingsPage(
     var showMediaToolbox by remember { mutableStateOf(false) }
     var showAudioPassTicket by remember { mutableStateOf(false) }
     var showBedsideMode by remember { mutableStateOf(false) }
+    var showPowerCenter by remember { mutableStateOf(false) }
+    var showMultiPlatformSync by remember { mutableStateOf(false) }
     val overlayState by com.example.orng.system.BounzeFloatingOverlayEngine.state.collectAsState()
 
     fun openExternalUrl(url: String) {
@@ -4168,6 +4183,18 @@ private fun AboutAndDiagnosticsSettingsPage(
                 onClick = { showMediaToolbox = true }
             )
             NeoBrutalOptionPill(
+                label = "POWER COMMAND CENTER (NET / SSL / AES / STATS)",
+                selected = false,
+                selectedColor = Color(0xFF8CFF9B),
+                onClick = { showPowerCenter = true }
+            )
+            NeoBrutalOptionPill(
+                label = "16-PLATFORM LIVE ACCOUNT & LIBRARY SYNC",
+                selected = false,
+                selectedColor = Color(0xFFCCFF00),
+                onClick = { showMultiPlatformSync = true }
+            )
+            NeoBrutalOptionPill(
                 label = "BOUNZE! CONCERT TICKET PASS",
                 selected = false,
                 selectedColor = Color(0xFFFFD84D),
@@ -4192,6 +4219,18 @@ private fun AboutAndDiagnosticsSettingsPage(
     if (showMediaToolbox) {
         com.example.orng.ui.studio.BounzeTpowUtilitySuiteDialog(
             onDismiss = { showMediaToolbox = false },
+            onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showPowerCenter) {
+        com.example.orng.ui.studio.BounzePowerCommandCenterDialog(
+            onDismiss = { showPowerCenter = false },
+            onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showMultiPlatformSync) {
+        com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
+            onDismiss = { showMultiPlatformSync = false },
             onShowToast = { msg -> diagnosticStatus = msg }
         )
     }

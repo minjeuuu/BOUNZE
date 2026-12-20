@@ -95,12 +95,22 @@ object BounzeArtistLogoAndDossierEngine {
         var backdropUrl: String? = null
         var bannerUrl: String? = null
 
-        val appleResult = resolveAppleMusicArtistBrandAssets(cleanName)
-        if (appleResult.first != null) {
+        // 0. Live Apple Music Catalog API (official transparent white wordmark + wide editorial portrait!)
+        val liveAppleArtist = runCatching { BounzeAppleEditorialCatalog.artist(cleanName) }.getOrNull()
+        if (!liveAppleArtist?.logoUrl.isNullOrBlank()) {
+            logoUrl = liveAppleArtist?.logoUrl
+            logoSource = "Apple Music"
+        }
+        if (!liveAppleArtist?.heroUrl.isNullOrBlank()) {
+            backdropUrl = liveAppleArtist?.heroUrl
+        }
+
+        val appleResult = if (logoUrl == null || backdropUrl == null) resolveAppleMusicArtistBrandAssets(cleanName) else (null to null)
+        if (logoUrl == null && appleResult.first != null) {
             logoUrl = appleResult.first
             logoSource = "Apple Music"
         }
-        if (appleResult.second != null) {
+        if (backdropUrl == null && appleResult.second != null) {
             backdropUrl = appleResult.second
         }
 

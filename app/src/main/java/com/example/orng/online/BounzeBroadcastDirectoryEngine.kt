@@ -520,7 +520,17 @@ object BounzeBroadcastDirectoryEngine {
                     fallbackCountry = ccUpper,
                     providerName = "Xumo FAST"
                 )
-                baseFast + buddyChewFast
+                val superDirFeeds = BounzeGlobalBroadcastSuperDirectory.tvDirectoryFeeds
+                    .filter { it.regionOrCategory.equals(ccUpper, ignoreCase = true) || it.regionOrCategory == "MUSIC" }
+                    .take(3)
+                    .flatMap { feed ->
+                        parseM3uPlaylist(
+                            url = feed.playlistUrl,
+                            fallbackCountry = ccUpper,
+                            providerName = feed.title
+                        )
+                    }
+                baseFast + buddyChewFast + superDirFeeds
             }
 
             val combined = (iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
@@ -538,7 +548,7 @@ object BounzeBroadcastDirectoryEngine {
 
     suspend fun fetchEpgGuideSample(countryCode: String): Map<String, String> = withContext(Dispatchers.IO) {
         val cc = countryCode.uppercase(Locale.US).ifBlank { "US" }
-        val url = "https://epgshare01.online/epgshare01/epg_ripper_${cc}1.xml.gz"
+        val url = BounzeGlobalBroadcastSuperDirectory.epgShare01UrlForCountry(cc)
         runCatching {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 3500
@@ -657,7 +667,49 @@ object BounzeBroadcastDirectoryEngine {
             val rpJob = async { if (cc == "US" || cc == "ALL") fetchRadioParadiseDirectory() else emptyList() }
             val rfJob = async { if (cc == "FR" || cc == "ALL") fetchRadioFranceDirectory() else emptyList() }
             val icecastJob = async { if (cc == "ALL" || cc == "US") fetchIcecastDirectory(36) else emptyList() }
-            (rbJob.await() + rgJob.await() + somaJob.await() + rpJob.await() + rfJob.await() + icecastJob.await())
+            val ntsJob = async {
+                if (cc == "GB" || cc == "UK" || cc == "ALL") {
+                    BounzeGlobalBroadcastSuperDirectory.fetchNtsLiveChannels().map { entry ->
+                        GlobalRadioStation(
+                            id = entry.id,
+                            name = if (entry.nowPlayingHint.isNotBlank()) "${entry.name} (${entry.nowPlayingHint})" else entry.name,
+                            countryCode = "GB",
+                            countryName = "United Kingdom",
+                            city = "London",
+                            streamUrl = entry.streamUrl,
+                            genre = entry.genre,
+                            codec = entry.codec,
+                            bitrateKbps = entry.bitrateKbps,
+                            faviconUrl = entry.artworkUrl,
+                            provider = entry.sourceDirectory,
+                            latitude = 51.5074,
+                            longitude = -0.1278
+                        )
+                    }
+                } else emptyList()
+            }
+            val flacRadioJob = async {
+                if (cc == "ALL" || cc == "US" || cc == "GB" || cc == "DE" || cc == "FR") {
+                    BounzeGlobalBroadcastSuperDirectory.fetchLosslessFlacRadioStations(24).map { entry ->
+                        GlobalRadioStation(
+                            id = entry.id,
+                            name = "${entry.name} [FLAC]",
+                            countryCode = entry.countryCode.ifBlank { cc },
+                            countryName = entry.countryCode.ifBlank { cc },
+                            city = "",
+                            streamUrl = entry.streamUrl,
+                            genre = entry.genre.ifBlank { "Lossless" },
+                            codec = entry.codec,
+                            bitrateKbps = entry.bitrateKbps,
+                            faviconUrl = entry.artworkUrl,
+                            provider = entry.sourceDirectory,
+                            latitude = 0.0,
+                            longitude = 0.0
+                        )
+                    }
+                } else emptyList()
+            }
+            (rbJob.await() + rgJob.await() + somaJob.await() + rpJob.await() + rfJob.await() + icecastJob.await() + ntsJob.await() + flacRadioJob.await())
                 .filter { it.streamUrl.startsWith("http://", true) || it.streamUrl.startsWith("https://", true) }
                 .distinctBy { it.streamUrl.trim() }
                 .sortedBy { it.name.lowercase(Locale.US) }

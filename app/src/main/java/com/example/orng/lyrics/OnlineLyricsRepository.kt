@@ -1529,6 +1529,36 @@ object OnlineLyricsRepository {
     }
 
     private fun parseTtmlToLrc(ttml: String): String {
+        // Primary W3C/Apple TTML syllable + background vocal + duet parser
+        val rich = runCatching { BounzeTtmlSyllableParser.parse(ttml) }.getOrNull()
+        if (rich != null && rich.lines.isNotEmpty()) {
+            val formatted = buildString {
+                rich.lines.forEach { line ->
+                    val startMs = (line.startTimeMs ?: 0L).coerceAtLeast(0L)
+                    val ts = LrcParser.formatTimestamp(startMs)
+                    if (line.words.isNotEmpty() && !line.isEstimatedWords) {
+                        append("[$ts]")
+                        line.words.forEach { w ->
+                            if (w.text.isNotEmpty()) {
+                                append("<${LrcParser.formatTimestamp(w.startMs.coerceAtLeast(0L))}>${w.text}")
+                            }
+                        }
+                        append('\n')
+                    } else if (line.text.isNotBlank()) {
+                        append("[$ts]${line.text}\n")
+                    }
+                    line.backgroundLines.forEach { bg ->
+                        val bgStart = (bg.startTimeMs ?: startMs).coerceAtLeast(0L)
+                        val bgTs = LrcParser.formatTimestamp(bgStart)
+                        if (bg.text.isNotBlank()) {
+                            append("[$bgTs](${bg.text.trim().removePrefix("(").removeSuffix(")")})\n")
+                        }
+                    }
+                }
+            }.trim()
+            if (formatted.isNotBlank()) return formatted
+        }
+
         val pRegex = Regex("<p[^>]*begin=\"([^\"]+)\"[^>]*>(.*?)</p>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val spanRegex = Regex("<span[^>]*begin=\"([^\"]+)\"[^>]*>(.*?)</span>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val tagStrip = Regex("<[^>]+>")

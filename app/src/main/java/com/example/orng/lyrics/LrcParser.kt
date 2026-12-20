@@ -103,9 +103,48 @@ object LrcParser {
      * synchronized translation alignment, duplicate-timestamp merging, and instrumental gap mapping.
      */
     fun parse(raw: String, translationRaw: String = ""): ParsedLyrics {
-        val cleanedRaw = normalizeRawInput(raw)
-        if (cleanedRaw.isBlank()) {
+        val normalizedRaw = normalizeRawInput(raw)
+        if (normalizedRaw.isBlank()) {
             return ParsedLyrics(emptyList(), isSynced = false, isEnhanced = false)
+        }
+
+        // Auto-detect TTML XML lyrics documents
+        if (normalizedRaw.contains("<p", ignoreCase = true) && normalizedRaw.contains("begin=", ignoreCase = true)) {
+            val ttml = runCatching { BounzeTtmlSyllableParser.parse(normalizedRaw) }.getOrNull()
+            if (ttml != null && ttml.lines.isNotEmpty()) {
+                val mappedLines = ttml.lines.mapNotNull { u ->
+                    val ts = (u.startTimeMs ?: return@mapNotNull null).coerceAtLeast(0L)
+                    val mappedWords = u.words.map { w ->
+                        LyricWord(timestampMs = w.startMs.coerceAtLeast(0L), text = w.text, endTimestampMs = w.endMs)
+                    }
+                    LyricLine(
+                        timestampMs = ts,
+                        text = u.text,
+                        words = mappedWords,
+                        translation = u.translation.orEmpty(),
+                        endTimestampMs = u.endTimeMs ?: -1L
+                    )
+                }
+                if (mappedLines.isNotEmpty()) {
+                    return ParsedLyrics(
+                        lines = mappedLines,
+                        isSynced = true,
+                        isEnhanced = ttml.wordSynced || mappedLines.any { it.hasWordTimings },
+                        metadata = LrcMetadata(sourceFormat = "TTML")
+                    )
+                }
+            }
+        }
+
+        // Auto-convert ASS/SSA karaoke, NetEase YRC, KuGou KRC, and QQ Music QRC into canonical Enhanced LRC
+        val cleanedRaw = if (
+            normalizedRaw.contains("Dialogue:", ignoreCase = true) ||
+            normalizedRaw.contains("LyricContent=", ignoreCase = true) ||
+            Regex("^\\[\\d+,\\d+]", RegexOption.MULTILINE).containsMatchIn(normalizedRaw)
+        ) {
+            runCatching { BounzeLocalLyricsFormatDecoder.convert(normalizedRaw) }.getOrDefault(normalizedRaw)
+        } else {
+            normalizedRaw
         }
 
         // Auto-detect SRT / WebVTT subtitle format
