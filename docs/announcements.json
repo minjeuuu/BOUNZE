@@ -6,14 +6,14 @@
       "badge": "RELEASE v1.3.0",
       "date": "2026-12-20",
       "title": "BOUNZE! v1.3.0 is live",
-      "body": "Includes 83 Neo-Editorial Brutalist themes, 28 bundled fonts, 34 Now Playing stage styles, 32 audio visualizers, 42 Home widgets, 12 playable music arcade games, 84 animated Bounzy mascots, 22 synced lyrics sources with Tri-Line syllable sync across 824 languages, 45 Studio EQ presets with rotary knobs, Standalone Global Equalizer, procedural Ambient Soundscapes, 247-country 3D Broadcast Globe for Live TV and Radio, 26-platform account hub, USB DAC bit-perfect audio, BOUNZE! TV, and BOUNZE! Watch.",
+      "body": "Includes the full Neo-Editorial Brutalist interface, Auto-Mashup Studio, BOUNZE! Sound Lab, Bounze! Circle Pop and Bounze! MeloBeat arcade games, Tri-Line synced lyrics, 3D World Broadcast Globe, Audiophile DSP and USB DAC support, Open Aux, Ricochet P2P, Bounceback, and customizable Home widgets.",
       "url": "https://github.com/minjeuuu/BOUNZE/releases/latest"
     },
     {
       "id": "direct_updates",
       "badge": "UPDATES",
       "date": "2026-12-20",
-      "title": "Built-in update checker on GitHub Releases",
+      "title": "Direct signed releases on GitHub",
       "body": "Download signed universal APKs directly from GitHub Releases or check for new versions anytime inside Settings -> About & Updates.",
       "url": "https://minjeuuu.github.io/BOUNZE/"
     },
