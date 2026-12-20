@@ -123,7 +123,9 @@ data class StudioTapeSong(
     val id: String,
     val title: String,
     val artist: String,
-)
+) {
+    val swipeIdentity: String get() = id
+}
 
 enum class StudioDeckMode {
     DEFAULT,
