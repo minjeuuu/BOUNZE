@@ -103,7 +103,7 @@ object BounzeExtraLyricsProviders {
         val synced = obj["syncedLyrics"]?.jsonPrimitive?.contentOrNull
             ?: obj["lrc"]?.jsonPrimitive?.contentOrNull
         if (!synced.isNullOrBlank()) {
-            val parsed = parseLrc(synced)
+            val parsed = LrcLib.parseLrc(synced)
             if (parsed.isNotEmpty()) return parsed
         }
         return null
