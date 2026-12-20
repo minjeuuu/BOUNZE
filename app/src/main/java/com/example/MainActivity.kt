@@ -505,6 +505,7 @@ class MainActivity : ComponentActivity() {
         BounzeMasterIntegration.initialize(applicationContext)
         runCatching { com.example.orng.online.BounzeAppleEditorialCatalog.attach(applicationContext) }
         runCatching { com.example.orng.auth.BounzeMultiPlatformSyncEngine.loadSavedAccounts(applicationContext) }
+        runCatching { com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.startMonitoring(applicationContext) }
         // Persist uncaught runtime stack traces locally & track crash-loop safe mode (2 crashes within 10s)
         val bootNowMs = System.currentTimeMillis()
         val safePrefs = getSharedPreferences("bounze_safe_mode", MODE_PRIVATE)

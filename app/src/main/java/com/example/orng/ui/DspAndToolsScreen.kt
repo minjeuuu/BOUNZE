@@ -797,6 +797,40 @@ fun DspAndToolsScreen(
                                                 contentColor = Color(0xFF111114)
                                             )
                                         }
+                                        val dacRoute by com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.activeRoute.collectAsState()
+                                        val fidelityReport = remember(dacRoute, playback.currentTrack?.id, settings.eqEnabled, settings.karaokeStrength, settings.replayGainMode) {
+                                            com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.evaluateSignalFidelity(
+                                                sourceCodec = playback.currentTrack?.codec ?: "FLAC",
+                                                sourceSampleRateHz = playback.currentTrack?.sampleRateHz ?: 48_000,
+                                                sourceBitDepth = playback.currentTrack?.bitDepth ?: 24,
+                                                sourceBitrateKbps = playback.currentTrack?.bitrateKbps ?: 1411,
+                                                eqActive = settings.eqEnabled,
+                                                karaokeActive = settings.karaokeStrength > 0.1f,
+                                                replayGainActive = settings.replayGainMode != "OFF",
+                                                route = dacRoute
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("${fidelityReport.gradeLabel} | ${dacRoute.routeKind.label}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                                Text(fidelityReport.resamplingStatus, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            OrngPillBadge(
+                                                text = "${fidelityReport.score0To100}/100",
+                                                useMono = true,
+                                                bgColor = Color(0xFF7CD4FF),
+                                                contentColor = Color(0xFF111114)
+                                            )
+                                        }
                                         val outgoingMix = playback.currentTrack ?: tracks.firstOrNull()
                                         val incomingMix = tracks.firstOrNull { it.id != outgoingMix?.id } ?: tracks.getOrNull(1)
                                         if (outgoingMix != null && incomingMix != null) {

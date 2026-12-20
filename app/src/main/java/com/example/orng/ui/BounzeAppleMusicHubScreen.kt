@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Link
@@ -252,6 +253,10 @@ fun BounzeAppleMusicHubScreen(
     var showExploreDrillDown by remember { mutableStateOf(false) }
     var showRadioDrillDown by remember { mutableStateOf(false) }
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var showHubMultiPlatformSync by remember { mutableStateOf(false) }
+    var hubInlineSearchQuery by remember { mutableStateOf("") }
+    var hubInlineSearchResults by remember { mutableStateOf<List<YtMusicItem>>(emptyList()) }
+    var hubInlineSearching by remember { mutableStateOf(false) }
     var loadingMoodLabel by remember { mutableStateOf<String?>(null) }
 
     val replay26Snapshot = remember(localRecentTracks, connectedServices.playlists, connectedServices.likedTracks, personalAlgoFeed.listenAgainTracks) {
@@ -418,11 +423,28 @@ fun BounzeAppleMusicHubScreen(
                 contentPadding = PaddingValues(top = statusTop + 2.dp, bottom = navBarBottom + 156.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                // 1. BOUNZE-THEMED EDITORIAL HEADER
+                // 1. FLAGSHIP BOUNZE EDITORIAL HUB HEADER (Time-of-Day Greeting + Artwork Glow + Instant Search)
                 item(key = "hub_header") {
+                    val hourNow = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+                    val timeGreeting = remember(hourNow) {
+                        when (hourNow) {
+                            in 5..11 -> "GOOD MORNING"
+                            in 12..17 -> "GOOD AFTERNOON"
+                            in 18..22 -> "GOOD EVENING"
+                            else -> "LATE NIGHT STUDIO"
+                        }
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        HubBounzeLime.copy(alpha = if (tokens.palette.isDark) 0.14f else 0.22f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
                         Row(
@@ -468,6 +490,15 @@ fun BounzeAppleMusicHubScreen(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
+                                        text = if (accountLabel.isNotBlank()) "$timeGreeting, ${accountLabel.substringBefore(" ").uppercase(Locale.US)}" else timeGreeting,
+                                        color = if (tokens.palette.isDark) HubBounzeLime else tokens.palette.inkMuted,
+                                        fontFamily = tokens.monoFont,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 1.sp,
+                                        maxLines = 1
+                                    )
+                                    Text(
                                         text = when (activeSection) {
                                             HubSectionTab.HOME -> "Music Hub"
                                             HubSectionTab.EXPLORE -> "Discover"
@@ -478,18 +509,6 @@ fun BounzeAppleMusicHubScreen(
                                         fontSize = 29.sp,
                                         fontWeight = FontWeight.Black,
                                         letterSpacing = (-0.8).sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = if (connectedServices.playlists.isNotEmpty() || connectedServiceCount > 0)
-                                            "$connectedServiceCount CONNECTED | ${connectedServices.playlists.size} SYNCED PLAYLISTS"
-                                        else
-                                            "HI-RES STREAMING & MULTI-PLATFORM HUB",
-                                        color = tokens.palette.inkMuted,
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -606,30 +625,197 @@ fun BounzeAppleMusicHubScreen(
 
                 when (activeSection) {
                     HubSectionTab.HOME -> {
-                        // 1. BRIGHT REPLAY '26 TRIGGER PILL
+                        // 1. BOUNZEBACK '26 + 16-PLATFORM LIVE SYNC ACTION ROW
                         item(key = "home_replay26_pill") {
                             Spacer(Modifier.height(6.dp))
-                            Box(modifier = Modifier.padding(horizontal = 20.dp).padding(end = 3.dp, bottom = 3.dp)) {
-                                Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(HubBounzeLime)
-                                        .border(2.2.dp, Color(0xFF111114), CircleShape)
-                                        .clickable { showReplay26Dialog = true }
-                                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                            ) {
+                                Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(HubBounzeLime)
+                                            .border(2.2.dp, Color(0xFF111114), CircleShape)
+                                            .clickable { showReplay26Dialog = true }
+                                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            text = "BOUNZEBACK '${replay26Snapshot.year % 100}",
+                                            color = HubBounzeInkDark,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Black,
+                                            letterSpacing = 0.6.sp
+                                        )
+                                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Bounzeback", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(HubBounzeSky)
+                                            .border(2.2.dp, Color(0xFF111114), CircleShape)
+                                            .clickable { showHubMultiPlatformSync = true }
+                                            .padding(horizontal = 13.dp, vertical = 9.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = HubBounzeInkDark, modifier = Modifier.size(16.dp))
+                                        Text(
+                                            text = "16 PLATFORMS",
+                                            color = HubBounzeInkDark,
+                                            fontFamily = tokens.monoFont,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // 1B. JUMP BACK IN 2x3 QUICK-PLAY COMPACT COVER BENTO GRID
+                        val jumpBackPool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks)
+                            .distinctBy { "${it.artist}|${it.title}" }
+                            .take(6)
+                        if (jumpBackPool.size >= 4) {
+                            item(key = "home_jump_back_in_grid") {
+                                Spacer(Modifier.height(14.dp))
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                                 ) {
-                                    Text(
-                                        text = "REPLAY '${replay26Snapshot.year % 100}",
-                                        color = HubBounzeInkDark,
-                                        fontFamily = tokens.displayFont,
-                                        fontSize = 14.5.sp,
-                                        fontWeight = FontWeight.Black,
-                                        letterSpacing = 0.6.sp
-                                    )
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Replay", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
+                                    jumpBackPool.chunked(2).forEach { rowPair ->
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            rowPair.forEach { item ->
+                                                Box(modifier = Modifier.weight(1f).padding(end = 2.dp, bottom = 2.dp)) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .matchParentSize()
+                                                            .offset(x = 2.dp, y = 2.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(tokens.shadowColor)
+                                                    )
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(tokens.palette.surface)
+                                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                                            .clickable {
+                                                                (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(item, jumpBackPool) ?: onPlayAudio(item))
+                                                            }
+                                                            .padding(end = 8.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(50.dp)
+                                                                .background(tokens.palette.surface2)
+                                                        ) {
+                                                            val art = YouTubeCatalogService.upgradeArtworkUrl(item.thumbnailUrl, 300)
+                                                            if (art.startsWith("http")) {
+                                                                AsyncImage(
+                                                                    model = art,
+                                                                    contentDescription = item.title,
+                                                                    contentScale = ContentScale.Crop,
+                                                                    modifier = Modifier.fillMaxSize()
+                                                                )
+                                                            }
+                                                        }
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(
+                                                                text = item.title,
+                                                                color = tokens.palette.ink,
+                                                                fontFamily = tokens.displayFont,
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.Black,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                            Text(
+                                                                text = item.artist,
+                                                                color = tokens.palette.inkMuted,
+                                                                fontSize = 10.sp,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (rowPair.size < 2) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 1C. FEATURED ARTISTS SPOTLIGHT SHELF (Direct Tap into Apple-Wordmark Artist Profile)
+                        if (exploreArtists.isNotEmpty()) {
+                            item(key = "home_artists_spotlight") {
+                                Spacer(Modifier.height(16.dp))
+                                HubSectionTitle("Artists spotlight")
+                                Spacer(Modifier.height(8.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    items(exploreArtists.take(12), key = { "home_art_${it.browseId}_${it.name}" }) { art ->
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            modifier = Modifier.width(84.dp).clickable { openArtistPage(art) }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(76.dp)
+                                                    .clip(CircleShape)
+                                                    .background(tokens.palette.surface2)
+                                                    .border(2.2.dp, HubBounzeLime, CircleShape)
+                                            ) {
+                                                val img = YouTubeCatalogService.upgradeArtworkUrl(art.thumbnailUrl, 360)
+                                                if (img.startsWith("http")) {
+                                                    AsyncImage(
+                                                        model = img,
+                                                        contentDescription = art.name,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier.fillMaxSize()
+                                                    )
+                                                } else {
+                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                        Text(
+                                                            text = art.name.take(2).uppercase(Locale.US),
+                                                            color = tokens.palette.ink,
+                                                            fontFamily = tokens.displayFont,
+                                                            fontWeight = FontWeight.Black,
+                                                            fontSize = 18.sp
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Text(
+                                                text = art.name,
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.displayFont,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Black,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1413,12 +1599,18 @@ fun BounzeAppleMusicHubScreen(
 
             // CONNECT SERVICES SHEET (NATIVE BOUNZE THEME)
             if (showReplay26Dialog) {
-        BounzeReplay26StoryDialog(
-            snapshot = replay26Snapshot,
-            onShowToast = onShowToast,
-            onDismiss = { showReplay26Dialog = false }
-        )
-    }
+                BounzeReplay26StoryDialog(
+                    snapshot = replay26Snapshot,
+                    onShowToast = onShowToast,
+                    onDismiss = { showReplay26Dialog = false }
+                )
+            }
+            if (showHubMultiPlatformSync) {
+                com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
+                    onDismiss = { showHubMultiPlatformSync = false },
+                    onShowToast = onShowToast
+                )
+            }
 
     if (showSwitchAccountDialog) {
         BounzeSwitchAccountDialog(

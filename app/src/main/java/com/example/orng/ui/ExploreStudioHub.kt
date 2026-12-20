@@ -755,6 +755,57 @@ fun ExploreStudioHub(
                         }
                     }
 
+                    // 1B. Dynamic Neo-Editorial Brutalist Featured Studio Carousel
+                    item {
+                        val heroSlides = remember(tracks.size, playback.currentTrack?.id) {
+                            listOf(
+                                com.example.orng.ui.studio.BounzeHeroCarouselSlide(
+                                    id = "hero_hub",
+                                    eyebrow = "STREAMING & ARCHIVES",
+                                    title = "Music & Video Hub",
+                                    subtitle = "Official studio audio, MVs & complete global discographies",
+                                    artworkUrl = playback.currentTrack?.artUri.orEmpty(),
+                                    accentHex = 0xFFCCFF00
+                                ),
+                                com.example.orng.ui.studio.BounzeHeroCarouselSlide(
+                                    id = "hero_packs",
+                                    eyebrow = "40 OFFLINE 48KHZ PACKS",
+                                    title = "Offline Studio Lab",
+                                    subtitle = "Focus soundscapes, Reverb IRs, DAC Sweeps & DLNA",
+                                    artworkUrl = "",
+                                    accentHex = 0xFF8CFF9B
+                                ),
+                                com.example.orng.ui.studio.BounzeHeroCarouselSlide(
+                                    id = "hero_globe",
+                                    eyebrow = "3D BROADCAST GLOBE",
+                                    title = "World Radio & Live TV",
+                                    subtitle = "Worldwide FM, FLAC radio & FAST channels with EPG",
+                                    artworkUrl = "",
+                                    accentHex = 0xFFFF9F68
+                                ),
+                                com.example.orng.ui.studio.BounzeHeroCarouselSlide(
+                                    id = "hero_sync",
+                                    eyebrow = "16 LIVE PLATFORMS",
+                                    title = "Multi-Platform Sync",
+                                    subtitle = "Spotify, YouTube Music, Apple, Tidal, Qobuz, Last.fm & more",
+                                    artworkUrl = "",
+                                    accentHex = 0xFF7CD4FF
+                                )
+                            )
+                        }
+                        com.example.orng.ui.studio.BounzeEditorialHeroCarousel(
+                            slides = heroSlides,
+                            onSelectSlide = { slide ->
+                                when (slide.id) {
+                                    "hero_hub" -> activeDestination = ExploreDestination.YOUTUBE_MUSIC
+                                    "hero_packs" -> showOfflineStudioPacks = true
+                                    "hero_globe" -> activeDestination = ExploreDestination.RADIO
+                                    "hero_sync" -> showMultiPlatformSync = true
+                                }
+                            }
+                        )
+                    }
+
                     // 2. Unified Account & Quick Studio Actions Strip
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
