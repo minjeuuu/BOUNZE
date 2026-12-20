@@ -1,5 +1,12 @@
 package com.music.bitchord.data.bounze
 
+data class YtArtistItem(
+    val browseId: String,
+    val name: String,
+    val subscribersText: String = "",
+    val thumbnailUrl: String = "",
+)
+
 data class YtAlbumItem(
     val browseId: String,
     val playlistId: String = "",

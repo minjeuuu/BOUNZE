@@ -270,6 +270,7 @@ fun SettingsScreen(
     onOpenRicochet: () -> Unit = {},
     onOpenBounzeStudio: () -> Unit = {},
     onOpenWidgetStudio: () -> Unit = {},
+    onOpenArcade: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = rememberSettingsPrefs()
@@ -533,8 +534,16 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.Apps,
                         title = "Widget Studio",
-                        subtitle = "Customize and pin Neo-Brutalist home screen widgets",
+                        subtitle = "42 Neo-Brutalist home widgets with live preview & 1-tap pin",
                         onClick = onOpenWidgetStudio,
+                    )
+                }
+                row("BOUNZE! Arcade", "arcade", "games", "tetris", "block blast", "2048", "snake") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = "BOUNZE! Arcade",
+                        subtitle = "7 playable Neo-Brutalist rhythm and puzzle mini-games",
+                        onClick = onOpenArcade,
                     )
                 }
             }

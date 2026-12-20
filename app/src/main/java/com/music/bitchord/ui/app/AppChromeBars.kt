@@ -284,6 +284,7 @@ private fun resolveTopBarTitle(
     AppRoute.RicochetP2P -> "Ricochet P2P"
     AppRoute.BounzeStudio -> "BOUNZE! Studio"
     AppRoute.WidgetStudio -> "Widget Studio"
+    AppRoute.ArcadeHub -> "BOUNZE! Arcade"
     null -> when {
         detail != null && detailActiveShelf != null -> detailActiveShelf.title
         detail != null -> detail.title

@@ -224,6 +224,126 @@ fun buildBounzeTokens(
             secondary = Color(0xFF38BDF8),
             border = Color(0xFF2F3340),
         )
+        BounzePalette.CREAM_RISO -> HexTuple(
+            canvas = if (isDark) Color(0xFF171410) else Color(0xFFFDF8EC),
+            card = if (isDark) Color(0xFF231F19) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF312B22) else Color(0xFFFFF1C9),
+            accent = Color(0xFFFF6B35),
+            secondary = Color(0xFF2563EB),
+            border = if (isDark) Color(0xFF5A4E3E) else Color(0xFF14110D),
+        )
+        BounzePalette.SUNSET_CORAL -> HexTuple(
+            canvas = if (isDark) Color(0xFF181014) else Color(0xFFFFF5F2),
+            card = if (isDark) Color(0xFF25181E) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF35222A) else Color(0xFFFFE0D6),
+            accent = Color(0xFFFF5E7E),
+            secondary = Color(0xFFFFB703),
+            border = if (isDark) Color(0xFF663B4B) else Color(0xFF1C1014),
+        )
+        BounzePalette.LAVENDER_ZINE -> HexTuple(
+            canvas = if (isDark) Color(0xFF12101C) else Color(0xFFF6F2FF),
+            card = if (isDark) Color(0xFF1D192B) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF2B2440) else Color(0xFFE9DEFF),
+            accent = Color(0xFFC7A8FF),
+            secondary = Color(0xFFCCFF00),
+            border = if (isDark) Color(0xFF54487A) else Color(0xFF161124),
+        )
+        BounzePalette.MINT_ARCADE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0B1512),
+            card = Color(0xFF13241F),
+            elevated = Color(0xFF1C352E),
+            accent = Color(0xFF34F5C5),
+            secondary = Color(0xFFFF4D9E),
+            border = Color(0xFF2F6355),
+        )
+        BounzePalette.TANGERINE_VINYL -> HexTuple(
+            canvas = if (isDark) Color(0xFF17110B) else Color(0xFFFFF7EE),
+            card = if (isDark) Color(0xFF241B12) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF342619) else Color(0xFFFFE4C4),
+            accent = Color(0xFFFF8811),
+            secondary = Color(0xFF00B4D8),
+            border = if (isDark) Color(0xFF63462B) else Color(0xFF1A120A),
+        )
+        BounzePalette.TOKYO_NEON -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0E0B18),
+            card = Color(0xFF19142B),
+            elevated = Color(0xFF261E40),
+            accent = Color(0xFFFF2A85),
+            secondary = Color(0xFF00F0FF),
+            border = Color(0xFF53367A),
+        )
+        BounzePalette.NORDIC_SLATE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF12161E),
+            card = Color(0xFF1B212D),
+            elevated = Color(0xFF252D3D),
+            accent = Color(0xFF88C0D0),
+            secondary = Color(0xFFEBCB8B),
+            border = Color(0xFF434C5E),
+        )
+        BounzePalette.ESPRESSO_KRAFT -> HexTuple(
+            canvas = if (isDark) Color(0xFF16120F) else Color(0xFFF3ECE2),
+            card = if (isDark) Color(0xFF221C18) else Color(0xFFFFFCF7),
+            elevated = if (isDark) Color(0xFF302721) else Color(0xFFE5D7C3),
+            accent = Color(0xFFD4A373),
+            secondary = Color(0xFFCCFF00),
+            border = if (isDark) Color(0xFF59493C) else Color(0xFF1C1611),
+        )
+        BounzePalette.BUBBLEGUM_POP -> HexTuple(
+            canvas = if (isDark) Color(0xFF1A0F18) else Color(0xFFFFF0FA),
+            card = if (isDark) Color(0xFF291726) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF3A2136) else Color(0xFFFFD6F2),
+            accent = Color(0xFFFF66C4),
+            secondary = Color(0xFF7CD4FF),
+            border = if (isDark) Color(0xFF6E3B63) else Color(0xFF1D0E1B),
+        )
+        BounzePalette.ELECTRIC_INDIGO -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0D0E21),
+            card = Color(0xFF161838),
+            elevated = Color(0xFF212454),
+            accent = Color(0xFF7B61FF),
+            secondary = Color(0xFFCCFF00),
+            border = Color(0xFF424899),
+        )
+        BounzePalette.EMERALD_PRESS -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0A1410),
+            card = Color(0xFF12241C),
+            elevated = Color(0xFF1B362A),
+            accent = Color(0xFF22C55E),
+            secondary = Color(0xFFFFD84D),
+            border = Color(0xFF2D664B),
+        )
+        BounzePalette.CRIMSON_TAPE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF140A0C),
+            card = Color(0xFF231115),
+            elevated = Color(0xFF33181E),
+            accent = Color(0xFFFF2E4C),
+            secondary = Color(0xFFFFD166),
+            border = Color(0xFF6B2A36),
+        )
+        BounzePalette.PEACH_PAPER -> HexTuple(
+            canvas = if (isDark) Color(0xFF1A1310) else Color(0xFFFFF4EC),
+            card = if (isDark) Color(0xFF261C18) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF362721) else Color(0xFFFFDFC8),
+            accent = Color(0xFFFF9B71),
+            secondary = Color(0xFF7B61FF),
+            border = if (isDark) Color(0xFF61473B) else Color(0xFF1D130E),
+        )
+        BounzePalette.SOLAR_YELLOW -> HexTuple(
+            canvas = if (isDark) Color(0xFF161409) else Color(0xFFFFFCEB),
+            card = if (isDark) Color(0xFF24200E) else Color(0xFFFFFFFF),
+            elevated = if (isDark) Color(0xFF332D14) else Color(0xFFFFF3B0),
+            accent = Color(0xFFFFD800),
+            secondary = Color(0xFFFF3358),
+            border = if (isDark) Color(0xFF665A24) else Color(0xFF171508),
+        )
+        BounzePalette.MIDNIGHT_VELVET -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0D0B14),
+            card = Color(0xFF181424),
+            elevated = Color(0xFF241E36),
+            accent = Color(0xFFE0A3FF),
+            secondary = Color(0xFF38BDF8),
+            border = Color(0xFF4C3E70),
+        )
     }
 
     val safeInk = BounzeContrastGuard.ensureReadable(

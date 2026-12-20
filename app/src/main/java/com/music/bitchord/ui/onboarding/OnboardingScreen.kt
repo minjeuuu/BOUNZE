@@ -164,7 +164,7 @@ fun OnboardingScreen(
     val activeLayout by AppSettings.nowPlayingLayout.collectAsStateWithLifecycle()
     val triLineEnabled by AppSettings.triLineLyricsEnabled.collectAsStateWithLifecycle()
     val karaokeEnabled by AppSettings.karaokeVocalRemoval.collectAsStateWithLifecycle()
-    val audioQuality by AppSettings.audioQuality.collectAsStateWithLifecycle()
+    val audioQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
 
     BackHandler(enabled = step > 0) {
         step = (step - 1).coerceAtLeast(0)
@@ -815,7 +815,10 @@ fun OnboardingScreen(
                                         val bg = if (selected) activeAccent else tokens.cardElevated
                                         val fg = BounzeContrastGuard.ensureReadable(if (selected) Color(0xFF111114) else tokens.ink, bg)
                                         BounzeBrutalCard(
-                                            onClick = { AppSettings.setAudioQuality(q) },
+                                            onClick = {
+                                                AppSettings.setAudioQualityWifi(q)
+                                                AppSettings.setAudioQualityCellular(q)
+                                            },
                                             background = bg,
                                             borderColor = if (selected) Color(0xFF111114) else tokens.border,
                                             shadowOffset = 3.dp,
@@ -899,7 +902,7 @@ fun OnboardingScreen(
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 BounzeMascotCanvas(
-                                    mood = BounzyMood.HEADPHONE_VIBE,
+                                    mood = BounzyMood.LISTENING_VIBE,
                                     accentColor = activeAccent,
                                     secondaryColor = tokens.accentSecondary,
                                     forceLightRim = tokens.isDark,
@@ -942,7 +945,7 @@ fun OnboardingScreen(
                                         )
                                         Spacer(Modifier.width(10.dp))
                                         Text(
-                                            text = stringResource(R.string.welcome_sign_in_google),
+                                            text = "Sign in with Google",
                                             color = Color(0xFF111114),
                                             fontWeight = FontWeight.Black,
                                             fontSize = 15.sp,
@@ -962,7 +965,7 @@ fun OnboardingScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
-                                            text = stringResource(R.string.welcome_skip_for_now),
+                                            text = "Skip for now",
                                             color = tokens.ink,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,

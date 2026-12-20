@@ -462,6 +462,9 @@ private fun AppRoutePage(
             isPlaying = player.isPlaying,
             contentPadding = listPadding,
         )
+        pageRoute == AppRoute.ArcadeHub -> com.music.bitchord.ui.bounze.BounzeArcadeHubScreen(
+            contentPadding = listPadding,
+        )
         isSettingsOrIntegrationRoute(pageRoute) -> {
             val selectedChannelName by viewModel.selectedChannelName.collectAsStateWithLifecycle()
             SettingsAndIntegrationRoute(
@@ -983,6 +986,7 @@ private fun HomeTabContent(
                 onOpenRicochet = { navigator.push(AppRoute.RicochetP2P) },
                 onOpenAux = { navigator.push(AppRoute.ListenTogether) },
                 onOpenWidgets = { navigator.push(AppRoute.WidgetStudio) },
+                onOpenArcade = { navigator.push(AppRoute.ArcadeHub) },
                 onOpenReplay = { navigator.push(AppRoute.Replay) },
                 onOpenEqualizer = { navigator.push(AppRoute.Equalizer) },
             )
@@ -1420,6 +1424,7 @@ internal fun SettingsAndIntegrationRoute(
                 onOpenRicochet = { navigator.push(AppRoute.RicochetP2P) },
                 onOpenBounzeStudio = { navigator.push(AppRoute.BounzeStudio) },
                 onOpenWidgetStudio = { navigator.push(AppRoute.WidgetStudio) },
+                onOpenArcade = { navigator.push(AppRoute.ArcadeHub) },
                 contentPadding = contentPadding,
             )
             else -> Unit

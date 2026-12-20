@@ -167,6 +167,21 @@ enum class BounzePalette(val label: String, val isDarkDefault: Boolean) {
     STUDIO_COBALT("Studio Cobalt", true),
     TRUE_DARK("True Dark Brutal", true),
     AMOLED_INK("AMOLED Pitch Black", true),
+    CREAM_RISO("Cream Risograph", false),
+    SUNSET_CORAL("Sunset Coral", false),
+    LAVENDER_ZINE("Lavender Zine", false),
+    MINT_ARCADE("Mint Arcade", true),
+    TANGERINE_VINYL("Tangerine Vinyl", false),
+    TOKYO_NEON("Tokyo Neon", true),
+    NORDIC_SLATE("Nordic Slate", true),
+    ESPRESSO_KRAFT("Espresso Kraft", false),
+    BUBBLEGUM_POP("Bubblegum Pop", false),
+    ELECTRIC_INDIGO("Electric Indigo", true),
+    EMERALD_PRESS("Emerald Press", true),
+    CRIMSON_TAPE("Crimson Tape", true),
+    PEACH_PAPER("Peach Paper", false),
+    SOLAR_YELLOW("Solar Yellow", false),
+    MIDNIGHT_VELVET("Midnight Velvet", true),
 }
 
 /** Whether ReChord holds the screen awake beyond Android's normal display timeout. */

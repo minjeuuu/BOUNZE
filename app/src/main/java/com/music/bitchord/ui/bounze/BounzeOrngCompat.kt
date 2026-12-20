@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -35,6 +38,8 @@ data class OrngThemePalette(
     val accent2: Color,
     val bg: Color = surface,
     val card: Color = surface2,
+    val borderColor: Color = if (isDark) Color(0xFF3E4452) else Color(0xFF111114),
+    val cardHighlight: Color = accent,
 )
 
 @Immutable
@@ -60,6 +65,7 @@ data class BounzeTrackContext(
     val genre: String = "",
     val moodTags: String = "",
     val bpm: Int = 118,
+    val isFavorite: Boolean = false,
 )
 
 @Immutable
@@ -68,6 +74,7 @@ data class BounzeAudioTelemetry(
     val bassEnergy: Float = 0.50f,
     val midEnergy: Float = 0.52f,
     val trebleEnergy: Float = 0.45f,
+    val beatPulse: Float = 0.48f,
 )
 
 @Immutable
@@ -95,6 +102,45 @@ fun Modifier.bouncyClick(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ): Modifier = this.clickable(enabled = enabled, onClick = onClick)
+
+@Composable
+fun OrngCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = LocalOrngTokens.current.palette.surface2,
+    borderColor: Color = Color(0xFF111114),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(containerColor)
+            .border(2.5.dp, borderColor, shape),
+        content = content,
+    )
+}
+
+@Composable
+fun BrutalMechanicalButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = LocalOrngTokens.current.palette.accent,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(containerColor)
+            .border(2.dp, Color(0xFF111114), shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
 
 fun com.music.bitchord.data.model.Song.toBounzeTrackContext(): BounzeTrackContext = BounzeTrackContext(
     id = videoId,

@@ -1758,18 +1758,19 @@ object BounzeLyricsSuperAggregator {
         romanizationLrc: String = "",
         attribution: String = ""
     ): UnifiedSyncedLyrics? {
-        val parsed = LrcParser.parse(lrcText)
-        if (parsed.lines.isEmpty()) return null
-        val unified = parsed.lines.mapIndexed { idx, line ->
-            val nextStart = parsed.lines.getOrNull(idx + 1)?.timestampMs ?: (line.timestampMs + 3600L)
+        val parsedLines = com.music.bitchord.data.lyrics.LrcLib.parseLrc(lrcText)
+        if (parsedLines.isEmpty()) return null
+        val unified = parsedLines.mapIndexed { idx, line ->
+            val nextStart = parsedLines.getOrNull(idx + 1)?.timeMs ?: (line.timeMs + 3600L)
             UnifiedLyricLine(
-                startMs = line.timestampMs,
-                endMs = nextStart.coerceAtLeast(line.timestampMs + 400L),
+                startMs = line.timeMs,
+                endMs = nextStart.coerceAtLeast(line.timeMs + 400L),
                 text = line.text
             )
         }
+        val isSynced = parsedLines.any { it.timeMs > 0L }
         val precision = when {
-            !parsed.isSynced -> LyricsSyncPrecision.PLAIN
+            !isSynced -> LyricsSyncPrecision.PLAIN
             isWord -> LyricsSyncPrecision.WORD
             else -> LyricsSyncPrecision.LINE
         }

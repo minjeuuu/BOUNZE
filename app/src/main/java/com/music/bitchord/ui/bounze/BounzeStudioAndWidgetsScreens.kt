@@ -503,7 +503,7 @@ fun BounzeStudioScreen(
                                         )
                                     } else {
                                         BounzeMascotCanvas(
-                                            mood = BounzyMood.HEADPHONE_VIBE,
+                                            mood = BounzyMood.LISTENING_VIBE,
                                             accentColor = tokens.accent,
                                             secondaryColor = tokens.accentSecondary,
                                             modifier = Modifier.size(92.dp),
@@ -712,8 +712,45 @@ fun BounzeWidgetStudioScreen(
         "Neo-Brutal Deck" to "Crisp 2dp borders, live cover art & transport",
         "Spinning Vinyl" to "1:1 circular picture-disc LP on your home screen",
         "Cassette Deck" to "Dual-reel analog cassette with track stamp",
-        "Bounzy Companion" to "Winking Bounzy mascot synced with live playback",
-        "Editorial Lyric Poster" to "Bold high-contrast typography card",
+        "Bounzy Companion" to "Animated Bounzy mascot synced with live playback",
+        "Editorial Lyric Poster" to "Bold high-contrast Tri-Line typography card",
+        "Oversized Picture LP" to "Edge-to-edge pressed record disc widget",
+        "CD Jewel Case" to "Clear polycarbonate disc spine & tray card",
+        "Clear Walkman" to "Translucent portable cassette window widget",
+        "Click-Wheel Classic" to "Retro metallic wheel & LCD display deck",
+        "Boombox Stereo" to "Twin-woofer boombox speaker strip",
+        "MiniDisc Caddy" to "90s metallic shutter disc mini-player",
+        "Swiss Print Grid" to "Asymmetric Swiss typographic music tile",
+        "Halftone Risograph" to "Print-dot halftone album poster widget",
+        "Acid Lime Slab" to "High-contrast lime ink bar with big controls",
+        "Cream Paper Card" to "Warm editorial off-white card with hard shadow",
+        "AMOLED Pitch Pill" to "Zero-glow pure black OLED transport pill",
+        "Twin Analog VU" to "Dual warm backlit studio decibel needles",
+        "Live Spectrum Bars" to "Real-time equalizer bars under cover art",
+        "CRT Oscilloscope" to "Phosphor green Lissajous audio wave widget",
+        "Dot Matrix OLED" to "Retro amber/green pixel scrolling ticker",
+        "DJ Bounzy Decks" to "Bounzy on twin spinning turntables",
+        "Crown Bounzy Recap" to "Daily listening minutes & streak badge",
+        "Chill Bounzy Lounge" to "Headphone-vibing mascot compact square",
+        "Tri-Line Lyrics Card" to "Original + Romanization + Translation tile",
+        "Karaoke Booth Tile" to "Quick vocal-focus toggle & sing-along card",
+        "3D Globe Tuner" to "1-tap World Radio & Live TV launcher tile",
+        "World Radio Dial" to "Analog FM frequency strip for global stations",
+        "3D Record Spine" to "Physical vinyl shelf spine quick-play strip",
+        "Photocard Sleeve" to "Collector photocard frame with corner glint",
+        "Instant Polaroid" to "Classic film print border with track stamp",
+        "Hi-Fi VHS Slipcase" to "Retro video-tape spine album card",
+        "Handheld Cartridge" to "Arcade audio pak cartridge mini-widget",
+        "Studio Mastering Rack" to "19-inch rack faceplate with sample-rate badge",
+        "Fidelity Score Gauge" to "Live 100-point Audio Signal Path widget",
+        "USB DAC Status Deck" to "Bit-perfect hardware sample-rate indicator",
+        "Bounceback Weekly" to "Top song & minutes listening card",
+        "Open Aux Room Card" to "Live synchronized party room quick-join tile",
+        "Ricochet P2P Beam" to "1-tap offline track & album beaming tile",
+        "Kinetic Type Banner" to "Giant scrolling artist & track typography",
+        "Neon Jukebox Arch" to "Cathedral arch jukebox glowing title strip",
+        "Liner Notes Spread" to "Two-column open album booklet widget",
+        "Iconic B-Note Mini" to "Ultra-compact B-note play/pause launcher",
     )
 
     fun pinWidgetToHome() {
@@ -784,8 +821,8 @@ fun BounzeWidgetStudioScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Left visual slot adapts to selected widget style
-                    when (selectedStyle) {
+                    // Left visual slot adapts across all 42 widget styles
+                    when (selectedStyle % 4) {
                         1 -> Box(
                             modifier = Modifier
                                 .size(78.dp)
@@ -804,12 +841,16 @@ fun BounzeWidgetStudioScreen(
                             }
                             Box(Modifier.size(16.dp).clip(CircleShape).background(tokens.accent).border(2.dp, Color.Black, CircleShape))
                         }
-                        3 -> BounzeMascotCanvas(
-                            mood = BounzyMood.HAPPY_BOUNCE,
-                            accentColor = tokens.accent,
-                            secondaryColor = tokens.accentSecondary,
-                            modifier = Modifier.size(76.dp),
-                        )
+                        3 -> {
+                            val moods = remember { BounzyMood.entries }
+                            BounzeMascotCanvas(
+                                mood = moods[selectedStyle % moods.size],
+                                accentColor = tokens.accent,
+                                secondaryColor = tokens.accentSecondary,
+                                forceLightRim = tokens.isDark,
+                                modifier = Modifier.size(76.dp),
+                            )
+                        }
                         else -> Box(
                             modifier = Modifier
                                 .size(78.dp)

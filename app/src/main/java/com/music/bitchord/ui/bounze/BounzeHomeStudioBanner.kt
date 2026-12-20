@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Wifi
@@ -74,6 +75,7 @@ fun BounzeHomeStudioBanner(
     onOpenRicochet: () -> Unit,
     onOpenAux: () -> Unit,
     onOpenWidgets: () -> Unit,
+    onOpenArcade: () -> Unit = {},
     onOpenReplay: () -> Unit,
     onOpenEqualizer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -99,7 +101,8 @@ fun BounzeHomeStudioBanner(
         HomeQuickTile("Bounceback", "Listening recap", Icons.Rounded.AutoAwesome, Color(0xFFFFD84D), onOpenReplay),
         HomeQuickTile("Ricochet", "Offline P2P", Icons.Rounded.Wifi, Color(0xFF8CFF9B), onOpenRicochet),
         HomeQuickTile("Open Aux", "Listen live", Icons.Rounded.Groups, Color(0xFFC7B8FF), onOpenAux),
-        HomeQuickTile("Widgets", "Home decks", Icons.Rounded.Widgets, Color(0xFFFFB58A), onOpenWidgets),
+        HomeQuickTile("Arcade", "7 mini-games", Icons.Rounded.SportsEsports, Color(0xFFFF9DE2), onOpenArcade),
+        HomeQuickTile("Widgets", "42 home decks", Icons.Rounded.Widgets, Color(0xFFFFB58A), onOpenWidgets),
         HomeQuickTile("Audio Lab", "EQ & DAC", Icons.Rounded.Equalizer, Color(0xFF38BDF8), onOpenEqualizer),
     )
 
@@ -166,7 +169,7 @@ fun BounzeHomeStudioBanner(
                 }
                 Spacer(Modifier.width(10.dp))
                 BounzeMascotCanvas(
-                    mood = if (isPlaying) BounzyMood.HEADPHONE_VIBE else BounzyMood.HAPPY_BOUNCE,
+                    mood = if (isPlaying) BounzyMood.LISTENING_VIBE else BounzyMood.HAPPY_BOUNCE,
                     accentColor = tokens.accent,
                     secondaryColor = tokens.accentSecondary,
                     forceLightRim = tokens.isDark,

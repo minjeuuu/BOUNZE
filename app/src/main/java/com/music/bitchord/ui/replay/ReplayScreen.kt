@@ -703,7 +703,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BounzeMascotCanvas(
-            mood = BounzyMood.HEADPHONE_VIBE,
+            mood = BounzyMood.LISTENING_VIBE,
             accentColor = tokens.accent,
             secondaryColor = tokens.accentSecondary,
             forceLightRim = tokens.isDark,
