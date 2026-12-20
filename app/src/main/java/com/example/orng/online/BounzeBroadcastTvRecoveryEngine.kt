@@ -128,17 +128,19 @@ object BounzeBroadcastTvRecoveryEngine {
                     setRequestProperty("User-Agent", ua)
                     if (customReferer.isNotBlank()) setRequestProperty("Referer", customReferer)
                 }
-                val code = try {
-                    conn.responseCode
-                } finally {
+                var code = -1
+                var loc: String? = null
+                try {
+                    code = conn.responseCode
                     contentType = conn.contentType.orEmpty().lowercase(Locale.US)
-                    val loc = conn.getHeaderField("Location")
+                    loc = conn.getHeaderField("Location")
+                } finally {
                     conn.disconnect()
-                    if (code in 300..399 && !loc.isNullOrBlank()) {
-                        current = URL(URL(current), loc).toString()
-                        hops++
-                        continue
-                    }
+                }
+                if (code in 300..399 && !loc.isNullOrBlank()) {
+                    current = URL(URL(current), loc).toString()
+                    hops++
+                    continue
                 }
                 break
             }

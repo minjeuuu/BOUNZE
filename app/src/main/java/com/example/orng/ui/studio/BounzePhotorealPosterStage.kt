@@ -88,6 +88,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val renderEffectBlurSupported: Boolean
+    get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+
+private val LYRIC_EASING = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+private fun posterPlatformTextStyle(): androidx.compose.ui.text.PlatformTextStyle =
+    androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+
 /**
  * Tight poster display typography with vertical glyph padding trimmed so stacked
  * rows sit close together like a concert poster.
@@ -343,7 +351,6 @@ fun PosterExpressiveTitle(
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(fitted.value.dp * TITLE_SPACING),
-                itemVerticalAlignment = Alignment.Bottom,
             ) {
                 words.forEachIndexed { index, word ->
                     Text(
@@ -390,7 +397,7 @@ private const val POSTER_BLUR_SHOWN_PX = 0.5f
 
 internal enum class PosterLineSide { LEFT, CENTER, RIGHT }
 
-internal data class PosterLineEntry(
+data class PosterLineEntry(
     val line: StudioLyricLine,
     val subText: String? = null,
     val subAlpha: Float = 0.56f,

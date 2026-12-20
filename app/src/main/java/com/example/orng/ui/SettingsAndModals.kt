@@ -3894,6 +3894,7 @@ private fun AboutAndDiagnosticsSettingsPage(
     var feedbackBugMode by remember { mutableStateOf(false) }
     var showMediaToolbox by remember { mutableStateOf(false) }
     var showAudioPassTicket by remember { mutableStateOf(false) }
+    var showBedsideMode by remember { mutableStateOf(false) }
     val overlayState by com.example.orng.system.BounzeFloatingOverlayEngine.state.collectAsState()
 
     fun openExternalUrl(url: String) {
@@ -4172,6 +4173,12 @@ private fun AboutAndDiagnosticsSettingsPage(
                 selectedColor = Color(0xFFFFD84D),
                 onClick = { showAudioPassTicket = true }
             )
+            NeoBrutalOptionPill(
+                label = "BEDSIDE NIGHTSTAND CLOCK",
+                selected = false,
+                selectedColor = Color(0xFFC7B8FF),
+                onClick = { showBedsideMode = true }
+            )
         }
     }
 
@@ -4193,6 +4200,16 @@ private fun AboutAndDiagnosticsSettingsPage(
             track = null,
             onDismiss = { showAudioPassTicket = false },
             onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showBedsideMode) {
+        com.example.orng.ui.studio.BounzeBedsideNightstandDialog(
+            track = null,
+            isPlaying = false,
+            onPrev = {},
+            onTogglePlay = {},
+            onNext = {},
+            onDismiss = { showBedsideMode = false }
         )
     }
 

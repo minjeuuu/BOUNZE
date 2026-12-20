@@ -444,6 +444,7 @@ object BounzeUltimateMusicAndLyricsProvidersHub {
         val tier1Candidates = coroutineScope {
             listOf(
                 async { fetchFromLrcRed(q) },
+                async { fetchFromLyricaSyllable(q) },
                 async { fetchFromBetterLyrics(q) },
                 async { fetchFromBetterLyricsPortato(q) },
                 async { fetchFromLyricsPlus(q) },
@@ -491,6 +492,17 @@ object BounzeUltimateMusicAndLyricsProvidersHub {
             return UnifiedLyricsPayload(body, "TTML", UnifiedSyncGranularity.SYLLABLE, "lrc.red", "https://lrc.red")
         }
         return null
+    }
+
+    private fun fetchFromLyricaSyllable(q: NormalizedTrackQuery): UnifiedLyricsPayload? {
+        val url = buildString {
+            append("https://lyrica.vercel.app/api/lyrics?track=").append(encode(q.cleanTitle))
+            append("&artist=").append(encode(q.primaryArtist))
+            if (q.durationSec > 0) append("&duration=").append(q.durationSec)
+            append("&sync=syllable")
+        }
+        val body = cachedHttpGet(url) ?: return null
+        return parseJsonTtmlOrLrc(body, "Lyrica Syllable", "https://lyrica.vercel.app")
     }
 
     private fun fetchFromBetterLyrics(q: NormalizedTrackQuery): UnifiedLyricsPayload? {

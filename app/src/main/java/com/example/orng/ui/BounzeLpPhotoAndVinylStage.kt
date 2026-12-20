@@ -900,9 +900,10 @@ fun BounzeCurvedArcCoverStage(
         ) {
             PosterExpressiveTitle(
                 text = titleText,
-                fontSize = 23.sp,
+                baseSize = 23.sp,
+                fontFamily = FontFamily.SansSerif,
                 color = fgPrimary,
-                maxLines = 2,
+                reduceMotion = false,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (artistText.isNotBlank()) {

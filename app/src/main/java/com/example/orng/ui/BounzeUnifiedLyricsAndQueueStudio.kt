@@ -487,6 +487,12 @@ fun BounzeStudioFullLyricsScreen(
     val view = LocalView.current
     val listState = rememberLazyListState()
     var showToolsTray by remember { mutableStateOf(false) }
+    var terminalLyricsMode by remember { mutableStateOf(false) }
+    val chorusStartsMs = remember(triLineBundle.items) {
+        com.example.orng.ui.studio.BounzeChorusJumpDetector.detectChorusStartsMs(
+            triLineBundle.items.map { com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(it.timeMs, it.original) }
+        )
+    }
 
     val providerName = remember(lyricsFetchStatus.message, settings.preferredLyricsProviderId) {
         resolveCleanLyricsProviderName(lyricsFetchStatus.message, settings.preferredLyricsProviderId)
@@ -642,12 +648,55 @@ fun BounzeStudioFullLyricsScreen(
                         }
                     }
                 }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (chorusStartsMs.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFCCFF00))
+                                .border(1.4.dp, Color(0xFF111114), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    com.example.orng.ui.studio.BounzeChorusJumpDetector.nextChorusMs(chorusStartsMs, playback.positionMs)?.let(onSeekLyricLine)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("JUMP TO CHORUS (${chorusStartsMs.size})", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (terminalLyricsMode) Color(0xFF39FF88) else bc.surface2)
+                            .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
+                            .clickable { terminalLyricsMode = !terminalLyricsMode }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (terminalLyricsMode) "TERMINAL VIEW: ON" else "TERMINAL LYRICS", color = if (terminalLyricsMode) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                }
             }
         }
 
         // Main Giant Kinetic Scrollable Lyrics Viewport
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (triLineBundle.items.isEmpty()) {
+            if (terminalLyricsMode && triLineBundle.items.isNotEmpty()) {
+                com.example.orng.ui.studio.BounzeTerminalLyricsView(
+                    lines = triLineBundle.items.map { com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(it.timeMs, it.original) },
+                    activeIndex = activeLyricIdx,
+                    trackTitle = track?.title.orEmpty(),
+                    trackArtist = track?.artist.orEmpty(),
+                    onSeekMs = onSeekLyricLine,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            } else if (triLineBundle.items.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
