@@ -115,7 +115,7 @@ fun ZinePosterStage(
                 .border(dynamicBorderWidth, dynamicBorderColor, RoundedCornerShape(16.dp))
                 .clickable { onTapOpenLyrics() }
         ) {
-            // Risograph Halftone Dot Overlay on poster paper
+            // Risograph Halftone Dot Overlay + Print-Shop CMYK Registration Crop Marks & Zine Spine Staples
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val dotStep = 14.dp.toPx()
                 var y = 8.dp.toPx()
@@ -132,6 +132,24 @@ fun ZinePosterStage(
                     }
                     y += dotStep
                     row++
+                }
+                // Authentic print-shop corner registration crop marks
+                val cropLen = 10.dp.toPx()
+                val cropOff = 6.dp.toPx()
+                val cropColor = Color(0xFF111111).copy(alpha = 0.28f)
+                drawLine(cropColor, Offset(cropOff, cropOff), Offset(cropOff + cropLen, cropOff), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(cropOff, cropOff), Offset(cropOff, cropOff + cropLen), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(size.width - cropOff, cropOff), Offset(size.width - cropOff - cropLen, cropOff), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(size.width - cropOff, cropOff), Offset(size.width - cropOff, cropOff + cropLen), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(cropOff, size.height - cropOff), Offset(cropOff + cropLen, size.height - cropOff), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(cropOff, size.height - cropOff), Offset(cropOff, size.height - cropOff - cropLen), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(size.width - cropOff, size.height - cropOff), Offset(size.width - cropOff - cropLen, size.height - cropOff), strokeWidth = 1.4f)
+                drawLine(cropColor, Offset(size.width - cropOff, size.height - cropOff), Offset(size.width - cropOff, size.height - cropOff - cropLen), strokeWidth = 1.4f)
+                // Twin brushed-steel saddle-stitch zine staples along left spine
+                val stapleX = 5.dp.toPx()
+                listOf(size.height * 0.28f, size.height * 0.72f).forEach { sy ->
+                    drawLine(Color(0xFF1E293B), Offset(stapleX, sy - 8.dp.toPx()), Offset(stapleX, sy + 8.dp.toPx()), strokeWidth = 3.0f, cap = StrokeCap.Round)
+                    drawLine(Color(0xFFE2E8F0), Offset(stapleX - 0.6f, sy - 7.dp.toPx()), Offset(stapleX - 0.6f, sy + 7.dp.toPx()), strokeWidth = 1.2f, cap = StrokeCap.Round)
                 }
             }
 

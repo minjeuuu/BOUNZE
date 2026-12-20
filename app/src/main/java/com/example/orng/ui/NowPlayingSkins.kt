@@ -1513,17 +1513,39 @@ private fun IpodClassicSkin(
                     .background(bezelInk, RoundedCornerShape(30.dp))
             )
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(30.dp))
                     .background(Brush.verticalGradient(listOf(shell.top, shell.mid, shell.bot)))
                     .border(2.8.dp, bezelInk, RoundedCornerShape(30.dp))
+            ) {
+                // Anodized brushed aluminum chassis sheen & edge chamfer specular highlight
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            0.0f to Color.White.copy(alpha = 0.22f),
+                            0.28f to Color.Transparent,
+                            0.65f to Color.White.copy(alpha = 0.08f),
+                            1.0f to Color.Black.copy(alpha = 0.16f)
+                        )
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.28f),
+                        topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
+                        size = Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()),
+                        cornerRadius = CornerRadius(27.dp.toPx(), 27.dp.toPx()),
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
                     .padding(horizontal = 15.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(screenHeight)
@@ -1971,6 +1993,7 @@ private fun IpodClassicSkin(
                             }
                     )
                 }
+            }
             }
         }
     }
@@ -3170,12 +3193,23 @@ private fun MiniDiscSkin(
                                 radius = r,
                                 center = c
                             )
+                            // Concentric magneto-optical pit tracks
+                            for (ring in 1..14) {
+                                val frac = 0.30f + (ring / 14f) * 0.68f
+                                drawCircle(
+                                    color = if (ring % 3 == 0) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f),
+                                    radius = r * frac,
+                                    center = c,
+                                    style = Stroke(1.0f)
+                                )
+                            }
                         }
                         drawCircle(Color(0xFF0B0E14), r * 0.25f, c)
-                        drawCircle(Color(0xFFE2E8F0), r * 0.25f, c, style = Stroke(2f))
+                        drawCircle(Color(0xFFE2E8F0), r * 0.25f, c, style = Stroke(2.2f))
+                        drawCircle(Color(0xFF94A3B8), r * 0.14f, c)
                     }
 
-                    // Sliding Brushed Stainless-Steel Shutter Plate
+                    // Sliding Brushed Stainless-Steel Shutter Plate with tactile grip ribs & latch notch
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3188,6 +3222,17 @@ private fun MiniDiscSkin(
                             )
                             .border(1.6.dp, Color(0xFF1E293B))
                     ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            // Machined metallic grip grooves near bottom lip of sliding shutter
+                            val lipY = size.height - 14.dp.toPx()
+                            if (lipY > 12.dp.toPx()) {
+                                for (g in 0..2) {
+                                    val gy = lipY + g * 3.5.dp.toPx()
+                                    drawLine(Color(0x661E293B), Offset(size.width * 0.20f, gy), Offset(size.width * 0.80f, gy), strokeWidth = 1.4f)
+                                    drawLine(Color(0x88FFFFFF), Offset(size.width * 0.20f, gy + 1.2f), Offset(size.width * 0.80f, gy + 1.2f), strokeWidth = 1.0f)
+                                }
+                            }
+                        }
                         Text(
                             text = if (shutterOpen) "SHUTTER OPEN" else "MD LOCK",
                             color = Color(0xFF111114),
@@ -3322,10 +3367,29 @@ private fun BookSpreadSkin(
 
                     Box(
                         modifier = Modifier
-                            .width(4.dp)
+                            .width(8.dp)
                             .fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Color(0x44111111), Color(0x11111111), Color(0x44111111))))
-                    )
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0x55111111),
+                                        Color(0x22111111),
+                                        Color(0x70111111),
+                                        Color(0x22111111),
+                                        Color(0x55111111)
+                                    )
+                                )
+                            )
+                    ) {
+                        // Woven crimson silk bookmark ribbon descending along the center spine
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .width(3.2.dp)
+                                .fillMaxHeight(0.86f)
+                                .background(Color(0xFFE11D48))
+                        )
+                    }
 
                     Column(
                         modifier = Modifier
@@ -3400,10 +3464,29 @@ private fun BookSpreadSkin(
 
                     Box(
                         modifier = Modifier
-                            .width(4.dp)
+                            .width(8.dp)
                             .fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Color(0x44111111), Color(0x11111111), Color(0x44111111))))
-                    )
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0x55111111),
+                                        Color(0x22111111),
+                                        Color(0x70111111),
+                                        Color(0x22111111),
+                                        Color(0x55111111)
+                                    )
+                                )
+                            )
+                    ) {
+                        // Woven crimson silk bookmark ribbon descending along the center spine
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .width(3.2.dp)
+                                .fillMaxHeight(0.86f)
+                                .background(Color(0xFFE11D48))
+                        )
+                    }
 
                     Column(
                         modifier = Modifier
