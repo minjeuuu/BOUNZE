@@ -326,7 +326,7 @@ internal fun AlternateNowPlaying(
     )
 }
 
-private class AlternateNowPlayingArgs(
+internal class AlternateNowPlayingArgs(
     val layout: NowPlayingLayout,
     val song: Song,
     val previousSong: Song?,

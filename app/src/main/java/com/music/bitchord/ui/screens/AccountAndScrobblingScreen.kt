@@ -197,6 +197,8 @@ fun AccountAndScrobblingScreen(
             }
         }
 
+        com.music.bitchord.ui.bounze.BounzeMultiPlatformAuthSection()
+
         Spacer(Modifier.height(24.dp))
     }
 }
