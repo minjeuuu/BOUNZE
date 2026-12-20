@@ -441,7 +441,7 @@ private fun AppRoutePage(
         pageRoute == AppRoute.Shelves3D -> {
             val libraryState by viewModel.library.collectAsStateWithLifecycle()
             val shelfItems = remember(libraryState) {
-                (libraryState as? UiState.Success)?.data?.flatMap { it.items }.orEmpty()
+                (libraryState as? UiState.Success)?.data?.shelves?.flatMap { it.items }.orEmpty()
             }
             com.music.bitchord.ui.bounze.BounzeShelves3DScreen(
                 items = shelfItems,

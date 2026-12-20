@@ -1467,8 +1467,16 @@ object AudioCache {
                         .joinToString(" ")
                     if (q.isNotBlank()) {
                         runCatching {
-                            com.music.bitchord.data.YtMusicRepository.search(q).getOrNull()
-                                ?.songs?.firstOrNull()?.videoId
+                            com.music.bitchord.data.YtMusicRepository.search(
+                                q,
+                                com.music.bitchord.data.model.SearchFilter.SONGS,
+                            ).getOrNull()?.firstNotNullOfOrNull { res ->
+                                when (res) {
+                                    is com.music.bitchord.data.model.SearchResult.TopTrack -> res.song.videoId
+                                    is com.music.bitchord.data.model.SearchResult.Track -> res.song.videoId
+                                    else -> null
+                                }
+                            }
                         }.getOrNull()
                     } else null
                 } else {
