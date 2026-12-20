@@ -179,8 +179,8 @@ internal fun BounzeStageNowPlaying(
                     contentAlignment = Alignment.Center,
                 ) {
                     when (pane) {
-                        PlayerPane.Lyrics -> lyricsPane()
-                        PlayerPane.Queue -> queuePane()
+                        PlayerPane.Lyrics -> lyricsPane(true)
+                        PlayerPane.Queue -> queuePane(true)
                         PlayerPane.Main -> Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -234,8 +234,8 @@ internal fun BounzeStageNowPlaying(
                     contentAlignment = Alignment.Center,
                 ) {
                     when (pane) {
-                        PlayerPane.Lyrics -> lyricsPane()
-                        PlayerPane.Queue -> queuePane()
+                        PlayerPane.Lyrics -> lyricsPane(true)
+                        PlayerPane.Queue -> queuePane(true)
                         PlayerPane.Main -> BounzeStageVisualDeck(
                             layout = layout,
                             coverModel = coverModel,
@@ -414,7 +414,7 @@ private fun BounzeStageTrackAndControls(
 
         if (!preview) {
             volume?.invoke()
-            actions()
+            actions(compact)
         }
     }
 }

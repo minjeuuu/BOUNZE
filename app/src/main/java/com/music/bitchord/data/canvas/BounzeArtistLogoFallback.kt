@@ -50,7 +50,8 @@ object BounzeArtistLogoFallback {
         val clean = artistName.trim()
         if (clean.length < 2) return@withContext null
 
-        val candidateUrl = searchAudioDbLogo(clean)
+        val candidateUrl = searchFanartClearLogo(clean)
+            ?: searchAudioDbLogo(clean)
             ?: searchWikimediaLogo(clean)
             ?: searchFandomKpopLogo(clean)
             ?: return@withContext null
@@ -67,6 +68,34 @@ object BounzeArtistLogoFallback {
             "fandom_logo", "wikia_logo", "wiki-wordmark", "site-wordmark",
             "university", "college",
         ).any { low.contains(it) }
+    }
+
+    private fun searchFanartClearLogo(artistName: String): String? {
+        val mbBody = httpGet(
+            "https://musicbrainz.org/ws/2/artist/?query=artist:%22${enc(artistName)}%22&fmt=json&limit=3",
+        ) ?: return null
+        val artists = runCatching { JSONObject(mbBody).optJSONArray("artists") }.getOrNull() ?: return null
+        val targetNorm = norm(artistName)
+        var mbid: String? = null
+        for (i in 0 until artists.length()) {
+            val a = artists.optJSONObject(i) ?: continue
+            val name = a.optString("name")
+            val score = a.optInt("score", 0)
+            if (norm(name) == targetNorm || score >= 95) {
+                mbid = a.optString("id").takeIf { it.length >= 32 }
+                if (mbid != null) break
+            }
+        }
+        val id = mbid ?: return null
+        // Query Fanart.tv v3.2 music endpoint for HD transparent ClearLOGO
+        val fanartBody = httpGet("https://webservice.fanart.tv/v3.2/music/$id") ?: return null
+        val root = runCatching { JSONObject(fanartBody) }.getOrNull() ?: return null
+        val hdLogos = root.optJSONArray("hdmusiclogo") ?: root.optJSONArray("musiclogo") ?: return null
+        for (i in 0 until hdLogos.length()) {
+            val url = hdLogos.optJSONObject(i)?.optString("url")?.takeIf { it.startsWith("http") }
+            if (url != null) return url
+        }
+        return null
     }
 
     private fun searchAudioDbLogo(artistName: String): String? {
