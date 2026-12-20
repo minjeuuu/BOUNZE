@@ -836,7 +836,7 @@ private fun BounzeStageVisualDeck(
                                 .align(Alignment.TopEnd)
                                 .padding(top = 0.dp, end = 0.dp)
                                 .size(46.dp)
-                                .rotate(spin * 0.4f)
+                                .rotate(spinDeg * 0.4f)
                                 .clip(CircleShape)
                                 .background(Color(0xFFCCFF00))
                                 .border(2.5.dp, Color(0xFF111114), CircleShape),
