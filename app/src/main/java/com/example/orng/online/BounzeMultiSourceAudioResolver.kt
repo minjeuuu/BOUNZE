@@ -308,12 +308,19 @@ object BounzeMultiSourceAudioResolver {
                 if (now < entry.expiresAtMs) return@withContext entry.stream
             }
 
+            val nativeAliases = BounzeExpandedArchivesAndBroadcastCatalog.nativeQueryAliasesFor(query.artist, query.title)
+            val effectiveQuery = if (nativeAliases.isNotEmpty() && !containsCjkOrAsianScript(query.title)) {
+                query.copy(title = nativeAliases.first())
+            } else {
+                query
+            }
+
             val hiResHit = runCatching {
                 BounzeHiResLosslessResolver.resolveHighestQualityAudio(
-                    title = query.title,
-                    artist = query.artist,
-                    albumTitle = query.albumTitle,
-                    expectedDurationSec = query.expectedDurationSec,
+                    title = effectiveQuery.title,
+                    artist = effectiveQuery.artist,
+                    albumTitle = effectiveQuery.albumTitle,
+                    expectedDurationSec = effectiveQuery.expectedDurationSec,
                     timeoutMs = 3_600L
                 )
             }.getOrNull()
@@ -322,19 +329,20 @@ object BounzeMultiSourceAudioResolver {
                 return@withContext hiResHit
             }
 
-            val combined = "${query.artist} ${query.title} ${query.albumTitle.orEmpty()}".lowercase(Locale.ROOT)
+            val combined = "${effectiveQuery.artist} ${effectiveQuery.title} ${effectiveQuery.albumTitle.orEmpty()}".lowercase(Locale.ROOT)
             val isAsianCatalog = containsCjkOrAsianScript(combined) ||
-                asianPriorityKeywords.any { it in combined }
+                asianPriorityKeywords.any { it in combined } ||
+                nativeAliases.isNotEmpty()
             val isArchivalContest = "jesc" in combined ||
                 "eurovision" in combined ||
                 "tu primo grande amore" in combined
 
             val resolvers: List<Pair<String, () -> ResolvedAudioStream?>> = when {
                 isAsianCatalog -> listOf(
-                    "Bilibili" to { resolveFromBilibili(query) },
-                    "KuGou" to { resolveFromKuGou(query) },
-                    "KuWo" to { resolveFromKuWo(query) },
-                    "NetEase" to { resolveFromNetEase(query) },
+                    "Bilibili" to { resolveFromBilibili(effectiveQuery) },
+                    "KuGou" to { resolveFromKuGou(effectiveQuery) },
+                    "KuWo" to { resolveFromKuWo(effectiveQuery) },
+                    "NetEase" to { resolveFromNetEase(effectiveQuery) },
                     "Piped" to { resolveFromPiped(query) },
                     "Invidious" to { resolveFromInvidious(query) },
                     "Archive" to { resolveFromInternetArchive(query) },
@@ -344,19 +352,19 @@ object BounzeMultiSourceAudioResolver {
                     "Piped" to { resolveFromPiped(query) },
                     "Invidious" to { resolveFromInvidious(query) },
                     "Archive" to { resolveFromInternetArchive(query) },
-                    "Bilibili" to { resolveFromBilibili(query) },
-                    "NetEase" to { resolveFromNetEase(query) },
-                    "KuGou" to { resolveFromKuGou(query) },
+                    "Bilibili" to { resolveFromBilibili(effectiveQuery) },
+                    "NetEase" to { resolveFromNetEase(effectiveQuery) },
+                    "KuGou" to { resolveFromKuGou(effectiveQuery) },
                     "Audius" to { resolveFromAudius(query) }
                 )
                 else -> listOf(
                     "Piped" to { resolveFromPiped(query) },
                     "Invidious" to { resolveFromInvidious(query) },
                     "Audius" to { resolveFromAudius(query) },
-                    "Bilibili" to { resolveFromBilibili(query) },
-                    "NetEase" to { resolveFromNetEase(query) },
-                    "KuGou" to { resolveFromKuGou(query) },
-                    "KuWo" to { resolveFromKuWo(query) },
+                    "Bilibili" to { resolveFromBilibili(effectiveQuery) },
+                    "NetEase" to { resolveFromNetEase(effectiveQuery) },
+                    "KuGou" to { resolveFromKuGou(effectiveQuery) },
+                    "KuWo" to { resolveFromKuWo(effectiveQuery) },
                     "Archive" to { resolveFromInternetArchive(query) }
                 )
             }

@@ -2829,289 +2829,95 @@ fun ReelToReelBrutalStage(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
-    var highSpeedIps by remember { mutableStateOf(true) }
-    var angle by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(isPlaying, highSpeedIps) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        com.example.orng.ui.studio.BounzeHardwareStageSettings.ensureLoaded(context)
+    }
+    var showReelCustomizer by remember { mutableStateOf(false) }
+    var elapsedFrac by remember(track.id) { mutableFloatStateOf(0.24f) }
+    LaunchedEffect(isPlaying, track.id) {
         var lastNs = 0L
         while (isPlaying) {
             withFrameNanos { nowNs ->
                 if (lastNs != 0L) {
                     val dt = (nowNs - lastNs) / 1_000_000_000f
-                    val degPerSec = if (highSpeedIps) 44f else 22f
-                    angle = (angle + dt * degPerSec) % 360f
+                    val durSec = (track.durationMs / 1000f).coerceAtLeast(180f)
+                    elapsedFrac = (elapsedFrac + dt / durSec) % 1f
                 }
                 lastNs = nowNs
             }
         }
     }
 
-    val bassPulse = if (isPlaying) telemetry.bassEnergy.coerceIn(0f, 1f) else 0f
+    val tapePalette = remember(track.artSeedColorHex) {
+        com.example.ui.theme.AlbumArtPastelExtractor.hexToColor(track.artSeedColorHex, Color(0xFF33668D))
+    }
+    val tapeSong = remember(track.id, track.title, track.artist) {
+        com.example.orng.ui.studio.StudioTapeSong(track.id, track.title, track.artist)
+    }
 
-    // FULLSCREEN DIAGONAL EDGE-BLEEDING DUAL-REEL OPEN-SPOOL TAPE DECK (inspired by 1000018383.jpg!)
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .clickable { highSpeedIps = !highSpeedIps }
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        tapePalette.copy(alpha = 0.34f),
+                        Color(0xFF141620),
+                        Color(0xFF0A0B0F)
+                    )
+                )
+            )
     ) {
-        val wDp = maxWidth
-        val hDp = maxHeight
-        val reelDiam = (minOf(wDp, hDp) * 0.88f).coerceIn(240.dp, 340.dp)
-
-        // LAYER 1: Precision Tape Transport Head Block, Glowing Green LED, Machined Steel Tension Rollers & Taut Magnetic Ribbon!
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val unit = (size.minDimension / 360f).coerceIn(0.85f, 1.45f)
-
-            val r1Center = Offset(w * 0.08f, h * 0.30f) // lower-left guide roller
-            val r2Center = Offset(w * 0.27f, h * 0.24f) // mid tension roller
-            val headPos = Offset(w * 0.31f, h * 0.14f)  // magnetic tape head block
-            val ledPos = Offset(w * 0.33f, h * 0.055f)  // pilot green LED
-
-            // Taut glossy brown ferric magnetic oxide tape ribbon running from lower-left reel -> rollers -> head -> top-right reel
-            val tapePath = Path().apply {
-                moveTo(0f, h * 0.39f)
-                lineTo(r1Center.x - 4f * unit, r1Center.y - 6f * unit)
-                lineTo(r2Center.x + 3f * unit, r2Center.y + 8f * unit)
-                lineTo(headPos.x + 12f * unit, headPos.y)
-                lineTo(w * 0.39f, 0f)
-            }
-            drawPath(tapePath, Color(0x66000000), style = Stroke(width = 7.5f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(tapePath, Color(0xFF4A2B18), style = Stroke(width = 4.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(tapePath, Color(0xFFA6704B), style = Stroke(width = 1.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
-
-            // Glowing Studio Pilot Green LED (pulses softly with audio energy!)
-            val ledGlow = if (isPlaying) 0.42f + bassPulse * 0.38f else 0.16f
-            drawCircle(Color(0xFF22C55E).copy(alpha = ledGlow), 12f * unit, ledPos)
-            drawCircle(Color(0xFF14161D), 6.2f * unit, ledPos)
-            drawCircle(if (isPlaying) Color(0xFF4ADE80) else Color(0xFF475569), 4.0f * unit, ledPos)
-
-            // Brushed-Aluminum Magnetic Read/Write Head Assembly + Copper Laminated Core + Mounting Screws
-            val headTilt = 14f
-            rotate(headTilt, pivot = headPos) {
-                // Cast shadow
-                drawRoundRect(
-                    color = Color(0x66000000),
-                    topLeft = Offset(headPos.x - 20f * unit + 3f, headPos.y - 16f * unit + 4f),
-                    size = Size(38f * unit, 32f * unit),
-                    cornerRadius = CornerRadius(4f * unit, 4f * unit)
-                )
-                // Left brushed aluminum mounting bracket
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF64748B))),
-                    topLeft = Offset(headPos.x - 20f * unit, headPos.y - 14f * unit),
-                    size = Size(16f * unit, 28f * unit),
-                    cornerRadius = CornerRadius(3f * unit, 3f * unit)
-                )
-                drawCircle(Color(0xFF1E293B), 2.4f * unit, Offset(headPos.x - 12f * unit, headPos.y - 8f * unit))
-                drawCircle(Color(0xFF1E293B), 2.4f * unit, Offset(headPos.x - 12f * unit, headPos.y + 8f * unit))
-
-                // Right laminated copper-gold magnetic head housing
-                drawRoundRect(
-                    brush = Brush.horizontalGradient(listOf(Color(0xFF333845), Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF1E222D))),
-                    topLeft = Offset(headPos.x - 2f * unit, headPos.y - 16f * unit),
-                    size = Size(19f * unit, 32f * unit),
-                    cornerRadius = CornerRadius(4f * unit, 4f * unit)
-                )
-                // Copper gap slits
-                drawLine(Color(0xFF11131A), Offset(headPos.x + 8f * unit, headPos.y - 13f * unit), Offset(headPos.x + 8f * unit, headPos.y + 13f * unit), strokeWidth = 1.6f * unit)
-                drawRoundRect(
-                    color = Color(0xFFCBD5E1),
-                    topLeft = Offset(headPos.x - 2f * unit, headPos.y - 16f * unit),
-                    size = Size(19f * unit, 32f * unit),
-                    cornerRadius = CornerRadius(4f * unit, 4f * unit),
-                    style = Stroke(1.4f * unit)
-                )
-            }
-
-            // Dual Machined Stainless Steel Tension Guide Rollers
-            listOf(r1Center, r2Center).forEach { rc ->
-                drawCircle(Color(0x66000000), 12f * unit, rc + Offset(2.5f, 3.5f))
-                drawCircle(
-                    brush = Brush.sweepGradient(listOf(Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFFFFFFFF), Color(0xFF475569), Color(0xFFF8FAFC)), center = rc),
-                    radius = 11f * unit,
-                    center = rc
-                )
-                drawCircle(Color(0xFF181B22), 5.2f * unit, rc)
-                drawCircle(Color(0xFFCBD5E1), 2.0f * unit, rc)
-            }
-        }
-
-        // Helper for Giant Realistic 3-Spoke Translucent-Metallic Open Reel with Album Art Center Window & Chrome Spindle Lock
-        @Composable
-        fun GiantOpenTapeReel(
-            reelAngleDeg: Float,
-            tapePackFill: Float,
-            modifier: Modifier
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = modifier
-                    .requiredSize(reelDiam)
-                    .aspectRatio(1f)
-            ) {
-                // Cast shadow directly beneath giant reel
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset(x = 6.dp, y = 9.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x8A040508))
-                )
-
-                // Spinning Reel Body
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationZ = reelAngleDeg }
-                        .clip(CircleShape)
-                ) {
-                    // 1. Dark recessed spool backing + layered amber-bronze magnetic oxide tape pancake!
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val c = Offset(size.width / 2f, size.height / 2f)
-                        val r = size.minDimension * 0.5f
-                        drawCircle(Color(0xFF14161D), r, c)
-
-                        // Concentric layered brown/amber magnetic tape windings
-                        val packR = r * tapePackFill.coerceIn(0.62f, 0.90f)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                0.35f to Color(0xFF2B1A10),
-                                0.65f to Color(0xFF6B4429),
-                                0.88f to Color(0xFF9C6944),
-                                1.00f to Color(0xFF3A2315),
-                                center = c,
-                                radius = packR
-                            ),
-                            radius = packR,
-                            center = c
-                        )
-                        val windingCount = 26
-                        for (wIdx in 1..windingCount) {
-                            val wr = r * 0.44f + (packR - r * 0.44f) * (wIdx / windingCount.toFloat())
-                            drawCircle(
-                                color = if (wIdx % 2 == 0) Color(0x45D9A066) else Color(0x551A0F08),
-                                radius = wr,
-                                center = c,
-                                style = Stroke(width = 1.4f)
-                            )
-                        }
-                    }
-
-                    // 2. Center Circular Album Art Hub Window (just like 1000018383.jpg!)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize(0.50f)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1A1D26))
-                            .border(2.2.dp, Color(0x88E2E8F0), CircleShape)
-                    ) {
-                        if (!track.artUri.isNullOrBlank()) {
-                            AsyncImage(
-                                model = track.artUri,
-                                contentDescription = track.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        // Subtle translucent acrylic glass reflection over hub artwork
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Black.copy(alpha = 0.28f))
-                                    )
-                                )
-                        )
-                    }
-
-                    // 3. Smoked-Translucent / Brushed-Aluminum 3-Spoke NAB Flange + Machined 3-Slot Chrome Spindle Lock!
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val c = Offset(size.width / 2f, size.height / 2f)
-                        val r = size.minDimension * 0.5f
-
-                        // Outer machined aluminum rim bevel
-                        drawCircle(
-                            brush = Brush.sweepGradient(
-                                listOf(Color(0xCCF8FAFC), Color(0x8864748B), Color(0xDDFFFFFF), Color(0x88475569), Color(0xCCF8FAFC)),
-                                center = c
-                            ),
-                            radius = r * 0.965f,
-                            center = c,
-                            style = Stroke(width = r * 0.068f)
-                        )
-                        drawCircle(Color(0xFF0A0C12), r * 0.996f, c, style = Stroke(width = 2.6f))
-
-                        // 3 bold translucent frosted metallic spokes spanning from hub to outer rim
-                        for (k in 0..2) {
-                            rotate(k * 120f + 18f, pivot = c) {
-                                val spoke = Path().apply {
-                                    moveTo(c.x - r * 0.14f, c.y - r * 0.45f)
-                                    lineTo(c.x + r * 0.14f, c.y - r * 0.45f)
-                                    lineTo(c.x + r * 0.25f, c.y - r * 0.94f)
-                                    lineTo(c.x - r * 0.25f, c.y - r * 0.94f)
-                                    close()
-                                }
-                                drawPath(
-                                    spoke,
-                                    brush = Brush.verticalGradient(
-                                        listOf(Color(0xB8E2E8F0), Color(0x8294A3B8), Color(0xAA475569)),
-                                        startY = c.y - r * 0.94f,
-                                        endY = c.y - r * 0.45f
-                                    )
-                                )
-                                drawPath(spoke, Color(0x99FFFFFF), style = Stroke(width = 1.6f))
-                            }
-                        }
-
-                        // Machined 3-Slot Chrome Center NAB Spindle Lock
-                        drawCircle(Color(0x70000000), r * 0.135f, c + Offset(2f, 3f))
-                        drawCircle(
-                            brush = Brush.sweepGradient(
-                                listOf(Color(0xFFFFFFFF), Color(0xFF64748B), Color(0xFFE2E8F0), Color(0xFF334155), Color(0xFFFFFFFF)),
-                                center = c
-                            ),
-                            radius = r * 0.122f,
-                            center = c
-                        )
-                        drawCircle(Color(0xFF14161E), r * 0.122f, c, style = Stroke(2.2f))
-                        for (k in 0..2) {
-                            val rad = (k * 120.0 + 30.0) * PI / 180.0
-                            drawLine(
-                                Color(0xFF0E1016),
-                                Offset(c.x + (r * 0.045f * cos(rad)).toFloat(), c.y + (r * 0.045f * sin(rad)).toFloat()),
-                                Offset(c.x + (r * 0.115f * cos(rad)).toFloat(), c.y + (r * 0.115f * sin(rad)).toFloat()),
-                                strokeWidth = 4.2f,
-                                cap = StrokeCap.Round
-                            )
-                        }
-                        drawCircle(Color(0xFF0D0F14), r * 0.042f, c)
-                        drawCircle(Color(0xFFF8FAFC), r * 0.018f, c)
-                    }
-                }
-            }
-        }
-
-        // Upper-Right Giant Bleeding Reel (Take-Up Reel)
-        GiantOpenTapeReel(
-            reelAngleDeg = -angle * 1.06f + 25f,
-            tapePackFill = 0.80f,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = reelDiam * 0.24f, y = -(reelDiam * 0.18f))
+        com.example.orng.ui.studio.TapeDeck(
+            song = tapeSong,
+            artwork = track.artUri?.takeIf { it.isNotBlank() },
+            trackKey = track.id,
+            palette = tapePalette,
+            spin = isPlaying,
+            shown = { elapsedFrac },
+            seeking = { false },
+            modifier = Modifier.fillMaxSize(),
+            labelPlacement = null,
+            coastOnPause = true,
+            coverAlpha = { 1f },
+            mountTopInset = 0,
+            maxDiscBottom = null,
+            landscape = false,
+            dropElevation = { 0f },
+            wholeTape = true,
+            current = true,
         )
 
-        // Lower-Left Giant Bleeding Reel (Supply Reel)
-        GiantOpenTapeReel(
-            reelAngleDeg = -angle,
-            tapePackFill = 0.88f,
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .offset(x = -(reelDiam * 0.26f), y = -(reelDiam * 0.04f))
-        )
+                .padding(14.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (showReelCustomizer) Color(0xFFFFD84D) else Color(0xE611131B))
+                .border(1.8.dp, if (showReelCustomizer) Color(0xFF111114) else Color(0xFFFFD84D), RoundedCornerShape(10.dp))
+                .clickable { showReelCustomizer = !showReelCustomizer }
+                .padding(horizontal = 11.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = if (showReelCustomizer) "HIDE REELS" else "REEL FINISH",
+                color = if (showReelCustomizer) Color(0xFF111114) else Color(0xFFFFD84D),
+                fontFamily = tokens.monoFont,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
+        }
+
+        if (showReelCustomizer) {
+            com.example.orng.ui.studio.BounzeTapeDeckCustomizerStrip(
+                context = context,
+                paletteColor = tapePalette,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 52.dp)
+            )
+        }
     }
 }
 

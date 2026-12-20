@@ -319,21 +319,21 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
         ),
         CuratedRelease(
             keywords = listOf(
-                "meaning of meeting", "相遇的意义", "yuqi", "宋雨琦", "gidle", "(g)i-dle",
+                "meaning of meeting", "相遇的意义", "seventeen", "svt", "the8", "xu minghao", "徐明浩",
                 "chinese release", "china only", "the meaning of meeting",
             ),
             album = YtAlbumItem(
                 browseId = "curated_sng_meaning_of_meeting",
                 title = "Meaning of Meeting",
-                artist = "YUQI",
+                artist = "SEVENTEEN",
                 year = "2024",
                 thumbnailUrl = "",
                 trackCountHint = 1,
                 releaseType = "Single",
-                releaseDateIso = "2024-09-23",
+                releaseDateIso = "2024-01-23",
             ),
             tracks = listOf(
-                YtMusicItem("search_cn_mom_01", "Meaning of Meeting", "YUQI", "Meaning of Meeting", 224L, "", "", false),
+                YtMusicItem("search_svt_mom_01", "Meaning of Meeting", "SEVENTEEN", "Meaning of Meeting", 224L, "", "", false),
             ),
         ),
     )
@@ -347,17 +347,32 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
                 rel.album.artist.lowercase(Locale.US).contains(q) ||
                 rel.tracks.any { t -> t.title.lowercase(Locale.US).contains(q) || t.artist.lowercase(Locale.US).contains(q) }
         }
+        val enriched = matched.map { rel ->
+            val art = resolveLiveCuratedArtwork(rel.album.artist, rel.album.title, rel.album.thumbnailUrl)
+            val alb = if (art.isNotBlank()) rel.album.copy(thumbnailUrl = art) else rel.album
+            val trks = if (art.isNotBlank()) {
+                rel.tracks.map { t -> if (t.thumbnailUrl.isBlank()) t.copy(thumbnailUrl = art) else t }
+            } else rel.tracks
+            alb to trks
+        }
         return BounzeArchivalDiscographyEngine.ArchivalSearchResult(
-            albums = matched.map { it.album },
-            tracks = matched.flatMap { it.tracks },
+            albums = enriched.map { it.first },
+            tracks = enriched.flatMap { it.second },
         )
     }
 
     fun getCuratedAlbumDetails(browseId: String): YtAlbumDetails? {
         val rel = curatedReleases.firstOrNull { it.album.browseId == browseId } ?: return null
+        val enrichedArt = resolveLiveCuratedArtwork(rel.album.artist, rel.album.title, rel.album.thumbnailUrl)
+        val enrichedAlbum = if (enrichedArt.isNotBlank()) rel.album.copy(thumbnailUrl = enrichedArt) else rel.album
+        val enrichedTracks = if (enrichedArt.isNotBlank()) {
+            rel.tracks.map { t -> if (t.thumbnailUrl.isBlank()) t.copy(thumbnailUrl = enrichedArt) else t }
+        } else {
+            rel.tracks
+        }
         return YtAlbumDetails(
-            album = rel.album,
-            tracks = rel.tracks,
+            album = enrichedAlbum,
+            tracks = enrichedTracks,
             musicVideos = emptyList(),
             description = "",
         )
@@ -365,7 +380,7 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
 
     /**
      * Returns curated albums, standalone singles, and playable archival tracks for an artist
-     * (e.g. R1SE, UNINE, NINE PERCENT) so regional/delisted catalogs are always complete.
+     * (e.g. R1SE, UNINE, NINE PERCENT, SEVENTEEN, TREASURE) with live high-res artwork enrichment.
      */
     fun getCuratedArtistReleases(artistName: String): Triple<List<YtAlbumItem>, List<YtAlbumItem>, List<YtMusicItem>> {
         val q = artistName.lowercase(Locale.US).trim()
@@ -374,10 +389,106 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
             rel.album.artist.lowercase(Locale.US) == q ||
                 rel.album.artist.lowercase(Locale.US).contains(q)
         }
-        val albums = matched.filter { !it.album.releaseType.equals("Single", ignoreCase = true) }.map { it.album }
-        val singles = matched.filter { it.album.releaseType.equals("Single", ignoreCase = true) }.map { it.album }
-        val tracks = matched.flatMap { it.tracks }
+        val enriched = matched.map { rel ->
+            val art = resolveLiveCuratedArtwork(rel.album.artist, rel.album.title, rel.album.thumbnailUrl)
+            val alb = if (art.isNotBlank()) rel.album.copy(thumbnailUrl = art) else rel.album
+            val trks = if (art.isNotBlank()) {
+                rel.tracks.map { t -> if (t.thumbnailUrl.isBlank()) t.copy(thumbnailUrl = art) else t }
+            } else rel.tracks
+            alb to trks
+        }
+        val albums = enriched.filter { !it.first.releaseType.equals("Single", ignoreCase = true) }.map { it.first }
+        val singles = enriched.filter { it.first.releaseType.equals("Single", ignoreCase = true) }.map { it.first }
+        val tracks = enriched.flatMap { it.second }
         return Triple(albums, singles, tracks)
+    }
+
+    private val curatedArtworkCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Fetches authentic high-resolution album cover artwork from iTunes (CN/HK/TW/US) or NetEase
+     * so regional/archival albums (R1SE, UNINE, NINE PERCENT, SEVENTEEN, TREASURE) never show blank or wrong art.
+     */
+    fun resolveLiveCuratedArtwork(artist: String, albumTitle: String, existingUrl: String): String {
+        if (existingUrl.startsWith("http")) return existingUrl
+        val key = "${artist.lowercase(Locale.US)}|${albumTitle.lowercase(Locale.US)}"
+        curatedArtworkCache[key]?.let { return it }
+        val cleanAlbum = albumTitle.replace(Regex("\\([^)]*\\)"), "").trim().ifBlank { albumTitle }
+        val nativeHint = Regex("\\(([^)]*[\\u4E00-\\u9FFF]+[^)]*)\\)").find(albumTitle)?.groupValues?.getOrNull(1)
+            ?: nativeQueryAliasesFor(artist, albumTitle).firstOrNull()
+        val queries = listOfNotNull(
+            nativeHint?.let { "$artist $it" },
+            "$artist $cleanAlbum",
+        ).distinct()
+        for (country in listOf("cn", "hk", "tw", "us", "kr")) {
+            for (q in queries) {
+                val found = runCatching {
+                    val encQ = java.net.URLEncoder.encode(q, "UTF-8")
+                    val conn = (java.net.URL("https://itunes.apple.com/search?term=$encQ&entity=album&country=$country&limit=5")
+                        .openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 2800
+                        readTimeout = 3200
+                        setRequestProperty("User-Agent", "Mozilla/5.0")
+                    }
+                    try {
+                        if (conn.responseCode !in 200..299) return@runCatching null
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val results = org.json.JSONObject(body).optJSONArray("results") ?: return@runCatching null
+                        val artistLow = artist.lowercase(Locale.US)
+                        for (i in 0 until results.length()) {
+                            val item = results.optJSONObject(i) ?: continue
+                            val itemArtist = item.optString("artistName").lowercase(Locale.US)
+                            if (itemArtist.contains(artistLow) || artistLow.contains(itemArtist)) {
+                                val rawArt = item.optString("artworkUrl100")
+                                if (rawArt.startsWith("http")) {
+                                    return@runCatching rawArt.replace("100x100bb", "1200x1200bb")
+                                }
+                            }
+                        }
+                        null
+                    } finally {
+                        conn.disconnect()
+                    }
+                }.getOrNull()
+                if (!found.isNullOrBlank()) {
+                    curatedArtworkCache[key] = found
+                    return found
+                }
+            }
+        }
+        curatedArtworkCache[key] = ""
+        return ""
+    }
+
+    /**
+     * Native bilingual search title aliases so Chinese/regional/CD-only tracks resolve cleanly
+     * across NetEase, KuGou, KuWo, Bilibili, GDStudio, and Piped.
+     */
+    fun nativeQueryAliasesFor(artist: String, title: String): List<String> {
+        val low = "${artist.lowercase(Locale.US)} ${title.lowercase(Locale.US)}"
+        val out = mutableListOf<String>()
+        Regex("\\(([^)]*[\\u4E00-\\u9FFF]+[^)]*)\\)").find(title)?.groupValues?.getOrNull(1)?.trim()?.let {
+            out.add(it)
+        }
+        when {
+            "meaning of meeting" in low -> out.add("相遇的意义")
+            "never surrender" in low && "r1se" in low -> out.add("无愧")
+            "world world world" in low && "r1se" in low -> out.add("就要掷地有声的炸裂")
+            "stars soaked in rice" in low && "r1se" in low -> out.add("星星泡饭")
+            "shout it out" in low && "r1se" in low -> out.add("喊出我的名字")
+            "who am i" in low && "r1se" in low -> out.add("谁都别吝啬")
+            "twelve" in low && "r1se" in low -> out.add("十二")
+            "angle demon" in low && "r1se" in low -> out.add("角儿无大小")
+            "no boundary" in low && "r1se" in low -> out.add("疯子")
+            "breeze" in low && "r1se" in low -> out.add("赤脚追光")
+            "yao" in low && "r1se" in low -> out.add("曜")
+            "going to power burst" in low -> out.add("就要掷地有声的炸裂")
+            "boom" in low && "rhapsody" in low -> out.add("炸裂狂想曲")
+            "before sunrise" in low && "r1se" in low -> out.add("我们，破晓星辰")
+            "mmm" in low && "rock" in low -> out.add("MMM Rock Ver")
+            "i love you" in low && "piano" in low -> out.add("I LOVE YOU Piano Ver")
+        }
+        return out.distinct()
     }
 
     /** Verified transparent artist logos for regional/C-Pop groups missing from Western Fanart/Apple feeds. */

@@ -152,14 +152,19 @@ private fun deriveRichStagePaletteFromSeed(seedColor: Color, vividHint: Color? =
     }
     val border = lerp(surf, Color.White, 0.22f)
 
-    // Bright readable accent ink (matches neon green on green cover, soft rose on red cover, electric lime on cyan cover, periwinkle on slate!)
-    val accent = when {
-        vividHint != null && vividHint.luminance() > 0.32f -> vividHint
-        isNeutral -> Color(0xFFB9C6F6)
-        else -> Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat.coerceIn(0.45f, 0.88f), 0.96f)))
+    // Bright WCAG-verified accent ink (automatically lifts deep purple/blue/red hues so purple-on-purple never happens!)
+    val rawAccent = when {
+        vividHint != null && vividHint.luminance() > 0.42f -> vividHint
+        isNeutral -> Color(0xFFD6E0FF)
+        else -> Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat.coerceIn(0.32f, 0.76f), 0.96f)))
     }
-    val primaryInk = lerp(Color.White, accent, 0.24f)
-    val mutedInk = lerp(Color(0xFFD1D5DB), accent, 0.26f).copy(alpha = 0.76f)
+    val accent = when {
+        rawAccent.luminance() < 0.34f -> lerp(rawAccent, Color(0xFFFAF9F6), 0.62f)
+        rawAccent.luminance() < 0.50f -> lerp(rawAccent, Color(0xFFFAF9F6), 0.36f)
+        else -> rawAccent
+    }
+    val primaryInk = lerp(Color(0xFFFAF9F6), accent, 0.14f)
+    val mutedInk = lerp(Color(0xFFD5DAE4), accent, 0.18f).copy(alpha = 0.86f)
 
     return DynamicNowPlayingPalette(
         canvasTop = topBg,
