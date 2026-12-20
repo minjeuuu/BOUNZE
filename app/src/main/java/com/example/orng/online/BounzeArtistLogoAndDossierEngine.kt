@@ -645,7 +645,7 @@ object BounzeArtistLogoAndDossierEngine {
 
     private fun resolveWikimediaCommonsFileUrl(filename: String): String? {
         val title = if (filename.startsWith("File:", ignoreCase = true)) filename else "File:$filename"
-        val body = httpGet("https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json")
+        val body = httpGet("https://commons.wikimedia.org/w/api.php?action=query&titles=${enc(title)}&prop=imageinfo&iiprop=url&iiurlwidth=2048&format=json")
             ?: return null
         return runCatching {
             val pages = JSONObject(body).optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching null

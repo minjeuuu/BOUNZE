@@ -105,7 +105,7 @@ private val BounzePink = Color(0xFFFF9DE2)
 private val BounzeInkDark = Color(0xFF111114)
 
 
-private object BounzeTransparentLogoProcessor {
+object BounzeTransparentLogoProcessor {
 
     private val bmpCache = ConcurrentHashMap<String, ImageBitmap>()
     private val rejectedCache = ConcurrentHashMap<String, Boolean>()
@@ -162,7 +162,7 @@ private object BounzeTransparentLogoProcessor {
         // Reject tiny/blurry low-res logos immediately so artist headers always stay razor-sharp
         if (sw < 220 || sh < 44) return null
 
-        val maxDim = 1200
+        val maxDim = 1600
         val working = if (sw > maxDim || sh > maxDim) {
             val scale = maxDim.toFloat() / max(sw, sh).toFloat()
             Bitmap.createScaledBitmap(
@@ -180,13 +180,25 @@ private object BounzeTransparentLogoProcessor {
         val px = IntArray(w * h)
         working.getPixels(px, 0, w, 0, 0, w, h)
 
-        // Check whether the asset is GENUINELY transparent (zero hacky background removal!)
+        // Check whether the asset is naturally transparent OR has a clean uniform solid backdrop (white/black/flat)
         var borderTotal = 0
         var borderTransparent = 0
+        var borderOpaque = 0
+        var bgR = 0L; var bgG = 0L; var bgB = 0L
+        val borderColors = ArrayList<Int>(200)
         fun sampleBorder(x: Int, y: Int) {
             borderTotal++
-            val a = (px[y * w + x] ushr 24) and 0xFF
-            if (a < 28) borderTransparent++
+            val p = px[y * w + x]
+            val a = (p ushr 24) and 0xFF
+            if (a < 28) {
+                borderTransparent++
+            } else {
+                borderOpaque++
+                borderColors.add(p)
+                bgR += (p shr 16) and 0xFF
+                bgG += (p shr 8) and 0xFF
+                bgB += p and 0xFF
+            }
         }
         val stepX = (w / 48).coerceAtLeast(1)
         val stepY = (h / 48).coerceAtLeast(1)
@@ -203,10 +215,78 @@ private object BounzeTransparentLogoProcessor {
             sy += stepY
         }
 
-        // If the border is NOT naturally transparent, reject it cleanly (no ugly DIY cutout halo!)
-        if (borderTotal == 0 || (borderTransparent.toFloat() / borderTotal.toFloat()) < 0.68f) {
-            working.recycle()
-            return null
+        val isNaturallyTransparent = borderTotal > 0 && (borderTransparent.toFloat() / borderTotal.toFloat()) >= 0.68f
+        if (!isNaturallyTransparent) {
+            // Only remove background when 88%+ of border pixels are a uniform flat color (e.g. solid white or black).
+            // Never run crude cutouts on photographic banners or gradients!
+            if (borderOpaque < 24) {
+                working.recycle()
+                return null
+            }
+            val meanR = (bgR / borderOpaque).toInt()
+            val meanG = (bgG / borderOpaque).toInt()
+            val meanB = (bgB / borderOpaque).toInt()
+            var uniformCount = 0
+            for (bp in borderColors) {
+                val dr = kotlin.math.abs(((bp shr 16) and 0xFF) - meanR)
+                val dg = kotlin.math.abs(((bp shr 8) and 0xFF) - meanG)
+                val db = kotlin.math.abs((bp and 0xFF) - meanB)
+                if (dr + dg + db <= 42) uniformCount++
+            }
+            if (uniformCount.toFloat() / borderOpaque.toFloat() < 0.88f) {
+                working.recycle()
+                return null
+            }
+
+            // 4-edge BFS flood-fill background removal with smooth anti-aliased edge feathering
+            val visited = BooleanArray(w * h)
+            val queue = IntArray(w * h)
+            var qHead = 0
+            var qTail = 0
+            fun distToBg(p: Int): Int {
+                val r = (p shr 16) and 0xFF
+                val g = (p shr 8) and 0xFF
+                val b = p and 0xFF
+                return kotlin.math.abs(r - meanR) + kotlin.math.abs(g - meanG) + kotlin.math.abs(b - meanB)
+            }
+            fun enqueueIfBg(x: Int, y: Int) {
+                val idx = y * w + x
+                if (visited[idx]) return
+                val p = px[idx]
+                val a = (p ushr 24) and 0xFF
+                if (a < 28 || distToBg(p) <= 72) {
+                    visited[idx] = true
+                    queue[qTail++] = idx
+                }
+            }
+            for (x in 0 until w) {
+                enqueueIfBg(x, 0)
+                enqueueIfBg(x, h - 1)
+            }
+            for (y in 0 until h) {
+                enqueueIfBg(0, y)
+                enqueueIfBg(w - 1, y)
+            }
+            while (qHead < qTail) {
+                val cur = queue[qHead++]
+                val cx = cur % w
+                val cy = cur / w
+                val p = px[cur]
+                val d = distToBg(p)
+                if (d <= 44) {
+                    px[cur] = 0x00000000
+                    if (cx > 0) enqueueIfBg(cx - 1, cy)
+                    if (cx + 1 < w) enqueueIfBg(cx + 1, cy)
+                    if (cy > 0) enqueueIfBg(cx, cy - 1)
+                    if (cy + 1 < h) enqueueIfBg(cx, cy + 1)
+                } else {
+                    val featherAlpha = (((d - 44).toFloat() / 28f).coerceIn(0f, 1f) * 255f).toInt()
+                    val origA = (p ushr 24) and 0xFF
+                    val newA = minOf(origA, featherAlpha)
+                    px[cur] = (newA shl 24) or (p and 0x00FFFFFF)
+                }
+            }
+            working.setPixels(px, 0, w, 0, 0, w, h)
         }
 
         // Compute tight bounding box + average ink luminance so dark transparent logos auto-invert to pure white
@@ -270,10 +350,12 @@ private object BounzeTransparentLogoProcessor {
 private fun ensureUncroppedLogoUrl(raw: String): String {
     val clean = raw.trim().replace("http://", "https://")
     if (clean.isBlank()) return ""
-    return if (clean.contains("mzstatic.com", ignoreCase = true)) {
-        clean.replace(Regex("/\\d+x\\d+[^/]*$"), "/1200x1200bb.png")
-    } else {
-        clean
+    return when {
+        clean.contains("mzstatic.com", ignoreCase = true) ->
+            clean.replace(Regex("/\\d+x\\d+[^/]*$"), "/2400x2400bb.png")
+        clean.contains("wikia.nocookie.net", ignoreCase = true) ->
+            clean.replace(Regex("/scale-to-width-down/\\d+"), "")
+        else -> clean
     }
 }
 
@@ -727,11 +809,13 @@ fun BounzePerfectedArtistProfileScreen(
     }
 
     val resolvedArtist = details?.artist ?: currentArtist
-    val officialBrandingLogo by produceState<String?>(initialValue = null, key1 = resolvedArtist.name) {
+    val artistBranding by produceState<ArtistBrandingAssets?>(initialValue = null, key1 = resolvedArtist.name) {
         value = runCatching {
-            BounzeArtistLogoAndDossierEngine.resolveArtistBranding(resolvedArtist.name).officialLogoUrl
+            BounzeArtistLogoAndDossierEngine.resolveArtistBranding(resolvedArtist.name)
         }.getOrNull()
     }
+    val officialBrandingLogo = artistBranding?.officialLogoUrl
+    val authenticSignatureUrl = artistBranding?.authenticSignatureUrl
 
     val avatarUrl = remember(resolvedArtist.thumbnailUrl) {
         YouTubeCatalogService.upgradeArtworkUrl(resolvedArtist.thumbnailUrl, 1080, portraitFocus = true)
@@ -913,6 +997,26 @@ fun BounzePerfectedArtistProfileScreen(
                                 artistName = resolvedArtist.name,
                                 isTablet = isTablet
                             )
+
+                            if (!authenticSignatureUrl.isNullOrBlank()) {
+                                val processedSig by produceState<ImageBitmap?>(initialValue = null, key1 = authenticSignatureUrl) {
+                                    value = BounzeTransparentLogoProcessor.loadTransparentWordmark(
+                                        rawUrl = ensureUncroppedLogoUrl(authenticSignatureUrl),
+                                        forceWhiteInk = true
+                                    )
+                                }
+                                processedSig?.let { sigBmp ->
+                                    Image(
+                                        bitmap = sigBmp,
+                                        contentDescription = "${resolvedArtist.name} signature",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .width(128.dp)
+                                            .height(32.dp)
+                                            .padding(bottom = 6.dp)
+                                    )
+                                }
+                            }
 
                             val metaPills = buildList {
                                 if (allSongs.isNotEmpty()) add("${allSongs.size} SONGS")

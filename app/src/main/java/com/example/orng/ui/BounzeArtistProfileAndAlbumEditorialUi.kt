@@ -2,6 +2,7 @@ package com.example.orng.ui
 
 import coil.compose.AsyncImage
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,8 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -364,14 +367,26 @@ fun BounzeEditorialArtistProfileScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp, vertical = 14.dp)
                     ) {
-                        if (!state.officialLogoUrl.isNullOrBlank()) {
-                            ProfileArtImage(
-                                model = state.officialLogoUrl,
-                                fallback = Color.Transparent,
+                        val processedLogo by produceState<ImageBitmap?>(
+                            initialValue = null,
+                            key1 = state.officialLogoUrl
+                        ) {
+                            val raw = state.officialLogoUrl.orEmpty()
+                            value = if (raw.isNotBlank()) {
+                                com.example.orng.online.BounzeTransparentLogoProcessor.loadTransparentWordmark(
+                                    rawUrl = raw,
+                                    forceWhiteInk = false
+                                )
+                            } else null
+                        }
+                        if (processedLogo != null) {
+                            Image(
+                                bitmap = processedLogo!!,
+                                contentDescription = state.artistName,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
-                                    .fillMaxWidth(0.76f)
-                                    .height(74.dp)
+                                    .fillMaxWidth(0.78f)
+                                    .height(78.dp)
                             )
                         } else {
                             Text(
@@ -386,16 +401,26 @@ fun BounzeEditorialArtistProfileScreen(
                         }
 
                         if (!state.authenticSignatureUrl.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            ProfileArtImage(
-                                model = state.authenticSignatureUrl,
-                                fallback = Color.Transparent,
-                                contentScale = ContentScale.Fit,
-                                colorFilter = ColorFilter.tint(fgPrimary.copy(alpha = 0.85f)),
-                                modifier = Modifier
-                                    .width(124.dp)
-                                    .height(34.dp)
-                            )
+                            val processedSig by produceState<ImageBitmap?>(
+                                initialValue = null,
+                                key1 = state.authenticSignatureUrl
+                            ) {
+                                value = com.example.orng.online.BounzeTransparentLogoProcessor.loadTransparentWordmark(
+                                    rawUrl = state.authenticSignatureUrl,
+                                    forceWhiteInk = true
+                                )
+                            }
+                            if (processedSig != null) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Image(
+                                    bitmap = processedSig!!,
+                                    contentDescription = "${state.artistName} signature",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .width(128.dp)
+                                        .height(34.dp)
+                                )
+                            }
                         }
                     }
                 }

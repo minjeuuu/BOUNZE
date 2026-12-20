@@ -337,7 +337,7 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("Ghost / Incognito Mode", "Pause play history, scrobbling & stats logging", "LISTS", "Lists", Color(0xFFFFC98B), "ghost incognito private history stats scrobble pause"),
     DirectSettingIndexEntry("Family Safe Mode", "Filter explicit titles and lyrics safely", "LISTS", "Lists", Color(0xFFFFC98B), "family safe clean explicit filter"),
     DirectSettingIndexEntry("Smart Shuffle & Interruption Rewind", "Anti-repeat, album shuffle & auto-rewind on resume", "LISTS", "Lists", Color(0xFFFFC98B), "smart shuffle random anti repeat least played album rewind interruption"),
-    DirectSettingIndexEntry("About & Updates", "minjeuuu, GitHub release check & Ko-fi", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "about update github release kofi minjeuuu version"),
+    DirectSettingIndexEntry("About & Updates", "Matthew Corpuz, GitHub release check & Ko-fi", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "about update github release kofi matthew corpuz minjeuuu version"),
     DirectSettingIndexEntry("Licenses, Diagnostics & Permissions", "Open-source licenses, reports & Android permissions", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "licenses open source report diagnostic acra permissions feedback help"),
     DirectSettingIndexEntry("Audio Output Engine", "AAudio, Hi-Res Direct, OpenSL, AudioTrack", "AUDIO", "Audio", Color(0xFFFF785A), "aaudio opensl audiotrack hi-res output"),
     DirectSettingIndexEntry("Target Sample Rate", "Native or upsampled 44.1 - 192 kHz", "AUDIO", "Audio", Color(0xFFFF785A), "sample rate 44.1 48 96 192 khz"),
@@ -1160,7 +1160,7 @@ fun SettingsFullScreen(
             SettingsCategorySpec(
                 "ABOUT", "About & Updates", "Creator, updates, licenses", "9 items",
                 Icons.Rounded.Info, Color(0xFF7CD4FF),
-                "about updates github kofi minjeuuu licenses open source report diagnostic permissions help feedback"
+                "about updates github kofi matthew corpuz minjeuuu licenses open source report diagnostic permissions help feedback"
             )
         )
     }
@@ -3941,7 +3941,7 @@ private fun AboutAndDiagnosticsSettingsPage(
                     color = tokens.palette.ink
                 )
                 Text(
-                    text = "Developed by minjeuuu",
+                    text = "Developed by Matthew Corpuz",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.palette.ink
                 )
