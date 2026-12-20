@@ -294,11 +294,22 @@ fun buildRealReplay26Snapshot(
         peakHour == 12 -> "12 PM"
         else -> "${peakHour - 12} PM"
     }
-    val (personaTitle, personaSub) = when (peakHour) {
-        in 5..11 -> "Early Bird" to "Your mornings always started with a fresh soundtrack."
-        in 12..17 -> "Midday Momentum" to "Music fueled your afternoons from start to finish."
-        in 18..22 -> "Around the Clock" to "Morning, noon or night, something was playing."
-        else -> "Midnight Listener" to "Late-night sessions brought out your deepest favorites."
+    val diversityRatio = allSongs.map { it.artist.lowercase(Locale.US) }.distinct().size.toFloat() / allSongs.size.coerceAtLeast(1).toFloat()
+    val topSongRatio = (topSongs.firstOrNull()?.plays ?: 0).toFloat() / totalPlays.coerceAtLeast(1).toFloat()
+    val albumCount = allSongs.map { it.album.ifBlank { it.title }.lowercase(Locale.US) }.distinct().size
+    val (personaTitle, personaSub) = when {
+        topSongRatio >= 0.22f && peakHour in 0..4 -> "The Midnight Obsessive" to "Late-night loops of your favorite anthems defined the year."
+        topSongRatio >= 0.18f -> "The Repeat Ritualist" to "When a song hits your soul, you spin it until every lyric sticks."
+        diversityRatio >= 0.72f && allSongs.size >= 25 -> "The Sonic Nomad" to "Always chasing new voices, scenes, and global discoveries."
+        albumCount >= 18 && totalHours >= 24 -> "The Album Purist" to "You live inside full records from Track 1 to the closing outro."
+        totalHours >= 80 -> "The Studio Headliner" to "Nonstop high-fidelity sessions carried you through every chapter."
+        peakHour in 5..8 -> "The Dawn Catalyst" to "Crisp sunrise playlists kicked off your mornings before anyone else."
+        peakHour in 9..11 -> "The Morning Architect" to "Focused morning rhythms kept your momentum sharp and steady."
+        peakHour in 12..15 -> "The Midday Momentum" to "High-energy grooves powered your afternoons start to finish."
+        peakHour in 16..18 -> "The Golden Hour Curator" to "Sunset commutes and twilight hooks were your peak frequency."
+        peakHour in 19..21 -> "The Prime-Time Selector" to "Evening listening sessions turned every night into a live set."
+        peakHour in 22..23 -> "The Vinyl Night-Owl" to "After-hours listening brought out your deepest, most emotional cuts."
+        else -> "The Deep-Cut Archivist" to "Rare finds, B-sides, and hidden gems shaped your personal vault."
     }
 
     val mosaicArts = (topSongs.map { it.artworkUrl } + topAlbums.map { it.artworkUrl } + connected.likedTracks.map { it.thumbnailUrl })
@@ -400,7 +411,49 @@ fun BounzeReplay26StoryDialog(
                     }
                 }
         ) {
-            // Top Story Progress Bars + Header (Replay 26 | BOUNZE! | Mute | Close)
+            // Kinetic Neo-Editorial Brutalist Animated Backdrop (rotating vinyl rings + halftone burst)
+            val kineticInf = rememberInfiniteTransition(label = "bounceback_bg_kinetic")
+            val bgOrbit by kineticInf.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing)),
+                label = "bounceback_orbit"
+            )
+            val bgPulse by kineticInf.animateFloat(
+                initialValue = 0.88f,
+                targetValue = 1.12f,
+                animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "bounceback_pulse"
+            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.44f
+                val maxR = size.maxDimension * 0.56f
+                // Subtle drifting concentric vinyl groove rings
+                for (rIdx in 1..6) {
+                    val rr = maxR * (0.20f + rIdx * 0.13f) * bgPulse
+                    drawCircle(
+                        color = accent.copy(alpha = 0.08f),
+                        radius = rr,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = if (rIdx % 2 == 0) 2.2f else 1.2f)
+                    )
+                }
+                // Rotating editorial sunbeams
+                val rayCount = 12
+                for (i in 0 until rayCount) {
+                    val a = (bgOrbit + i * (360f / rayCount)) * (PI / 180.0)
+                    val end = Offset(cx + (maxR * cos(a)).toFloat(), cy + (maxR * sin(a)).toFloat())
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.045f),
+                        start = Offset(cx, cy),
+                        end = end,
+                        strokeWidth = 2.5f
+                    )
+                }
+            }
+
+            // Top Story Progress Bars + Header (Bounceback | BOUNZE! | Mute | Close)
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
@@ -427,7 +480,7 @@ fun BounzeReplay26StoryDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Replay ${snapshot.year % 100}",
+                        text = "Bounceback '${snapshot.year % 100}",
                         color = Color.White,
                         fontFamily = tokens.displayFont,
                         fontSize = 14.sp,

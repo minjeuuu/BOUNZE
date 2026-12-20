@@ -385,7 +385,9 @@ fun NeoBrutalArtStudioStage(
             "Brutalist Tower", "Print Proof 2x2",
             "Comic Halftone Pop", "Brutalist Blueprint", "Neo-Memphis Totem",
             "Risograph Sunburst", "Kinetic Tape Grid", "Brutal Glitch Checker",
-            "Acid B-Monogram", "Brutal Turntable", "Risograph Tape Tower", "Swiss Sonic Wave"
+            "Acid B-Monogram", "Brutal Turntable", "Risograph Tape Tower", "Swiss Sonic Wave",
+            "Analog VU Matrix", "Tokyo Metro Kinetic", "Brutal Cassette Tower", "Pop-Art Comic Burst",
+            "Cyber Oscilloscope Grid", "Vinyl Strobe Totem", "Bauhaus Sound Sculpture", "Acid Risograph Poster"
         )
     }
     var showGridPicker by remember { mutableStateOf(false) }
@@ -1880,7 +1882,7 @@ fun NeoBrutalArtStudioStage(
                                 }
                             }
                             // 40. SWISS SONIC WAVE | Layered editorial frequency ribbons + bold stereo horizon
-                            else -> {
+                            39 -> {
                                 val layers = 5
                                 val cols = listOf(spotA, spotB, spotC, spotD, spotE)
                                 for (l in 0 until layers) {
@@ -1895,6 +1897,196 @@ fun NeoBrutalArtStudioStage(
                                     drawPath(path, ink, style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                                     drawPath(path, cols[l], style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                                 }
+                            }
+                            // 41. ANALOG VU MATRIX | 4-quadrant glowing tungsten VU console grid
+                            40 -> {
+                                val levels = listOf(sLeft, sRight, bass, treble)
+                                val fills = listOf(spotA, spotB, spotC, spotE)
+                                val cellW = w * 0.42f
+                                val cellH = h * 0.36f
+                                for (q in 0 until 4) {
+                                    val colIdx = q % 2
+                                    val rowIdx = q / 2
+                                    val left = w * (0.06f + colIdx * 0.46f)
+                                    val top = h * (0.11f + rowIdx * 0.42f)
+                                    drawHardShadowRect(Offset(left, top), Size(cellW, cellH), Color(0xFFFAF3DC), ink, 3.5f, 5f)
+                                    // Warm tungsten scale arc & redline zone
+                                    val pivot = Offset(left + cellW * 0.5f, top + cellH * 0.86f)
+                                    val arcR = minOf(cellW, cellH) * 0.62f
+                                    drawArc(ink, 210f, 95f, false, Offset(pivot.x - arcR, pivot.y - arcR), Size(arcR * 2f, arcR * 2f), style = Stroke(4f))
+                                    drawArc(Color(0xFFFF3355), 305f, 25f, false, Offset(pivot.x - arcR, pivot.y - arcR), Size(arcR * 2f, arcR * 2f), style = Stroke(5.5f))
+                                    // Swinging live needle
+                                    val angDeg = 212f + levels[q].coerceIn(0f, 1f) * 116f
+                                    val angRad = angDeg * (PI / 180.0)
+                                    val tip = Offset(pivot.x + (arcR * 0.96f * cos(angRad)).toFloat(), pivot.y + (arcR * 0.96f * sin(angRad)).toFloat())
+                                    drawLine(ink, pivot, tip, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                                    drawCircle(fills[q], 9f, pivot)
+                                    drawCircle(ink, 9f, pivot, style = Stroke(2.5f))
+                                }
+                            }
+                            // 42. TOKYO METRO KINETIC | Intersecting transit lines with beat-pulsing interchange rings
+                            41 -> {
+                                val lineCols = listOf(spotA, spotB, spotC, spotE)
+                                for (l in 0 until 4) {
+                                    val y1 = h * (0.18f + l * 0.20f)
+                                    val y2 = h * (0.82f - l * 0.16f)
+                                    val p = Path().apply {
+                                        moveTo(w * 0.06f, y1)
+                                        lineTo(w * 0.36f, y1)
+                                        lineTo(w * 0.58f, y2)
+                                        lineTo(w * 0.94f, y2)
+                                    }
+                                    drawPath(p, ink, style = Stroke(14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                    drawPath(p, lineCols[l], style = Stroke(7.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                    val stX = w * (0.18f + ((phase * 0.18f + l * 0.25f) % 0.68f))
+                                    val stY = if (stX < w * 0.36f) y1 else if (stX > w * 0.58f) y2 else y1 + (y2 - y1) * ((stX - w * 0.36f) / (w * 0.22f))
+                                    val ringR = 10f + beat * 9f
+                                    drawCircle(Color.White, ringR, Offset(stX, stY))
+                                    drawCircle(ink, ringR, Offset(stX, stY), style = Stroke(3.8f))
+                                    drawCircle(lineCols[l], ringR * 0.42f, Offset(stX, stY))
+                                }
+                            }
+                            // 43. BRUTAL CASSETTE TOWER | 3-tier stacked analog cassette blocks spinning live
+                            42 -> {
+                                val fills = listOf(spotA, spotB, spotE)
+                                for (tier in 0 until 3) {
+                                    val bw = w * (0.80f - tier * 0.08f)
+                                    val bh = h * 0.22f
+                                    val lx = (w - bw) * 0.5f + sin(phase + tier) * bass * 8f
+                                    val ty = h * (0.12f + tier * 0.27f)
+                                    drawHardShadowRect(Offset(lx, ty), Size(bw, bh), fills[tier], ink, 3.8f, 6f)
+                                    val winW = bw * 0.64f
+                                    val winH = bh * 0.46f
+                                    val wx = lx + (bw - winW) * 0.5f
+                                    val wy = ty + (bh - winH) * 0.5f
+                                    drawRect(ink, Offset(wx, wy), Size(winW, winH))
+                                    listOf(wx + winW * 0.24f, wx + winW * 0.76f).forEach { rx ->
+                                        val rc = Offset(rx, wy + winH * 0.5f)
+                                        val rr = winH * 0.34f
+                                        drawCircle(Color.White, rr, rc)
+                                        for (sp in 0 until 4) {
+                                            val a = (spinDeg * (if (tier % 2 == 0) 1f else -1f) + sp * 90f) * (PI / 180.0)
+                                            drawLine(ink, rc, Offset(rc.x + (rr * 0.85f * cos(a)).toFloat(), rc.y + (rr * 0.85f * sin(a)).toFloat()), strokeWidth = 2.6f)
+                                        }
+                                    }
+                                }
+                            }
+                            // 44. POP-ART COMIC BURST | Halftone starburst + beat-punching impact polygon
+                            43 -> {
+                                val cx = w * 0.5f
+                                val cy = h * 0.5f
+                                val rays = 16
+                                val maxR = max(w, h) * 0.75f
+                                for (i in 0 until rays) {
+                                    val a0 = (i * (360f / rays) + spinDeg * 0.15f)
+                                    drawArc(
+                                        color = if (i % 2 == 0) spotA else spotB,
+                                        startAngle = a0,
+                                        sweepAngle = 360f / rays,
+                                        useCenter = true,
+                                        topLeft = Offset(cx - maxR, cy - maxR),
+                                        size = Size(maxR * 2f, maxR * 2f)
+                                    )
+                                }
+                                val spikes = 12
+                                val outerR = minOf(w, h) * (0.34f + beat * 0.09f)
+                                val innerR = outerR * 0.58f
+                                val burstPath = Path()
+                                for (k in 0 until spikes * 2) {
+                                    val r = if (k % 2 == 0) outerR else innerR
+                                    val a = (k * (180.0 / spikes) - spinDeg * 0.25) * (PI / 180.0)
+                                    val pt = Offset(cx + (r * cos(a)).toFloat(), cy + (r * sin(a)).toFloat())
+                                    if (k == 0) burstPath.moveTo(pt.x, pt.y) else burstPath.lineTo(pt.x, pt.y)
+                                }
+                                burstPath.close()
+                                drawPath(burstPath, spotE)
+                                drawPath(burstPath, ink, style = Stroke(5.5f, join = StrokeJoin.Miter))
+                            }
+                            // 45. CYBER OSCILLOSCOPE GRID | Multi-layer phosphor wave stack inside technical grid
+                            44 -> {
+                                drawRect(Color(0xFF0A1216), Offset.Zero, Size(w, h))
+                                for (gx in 1..7) {
+                                    val xp = w * (gx / 8f)
+                                    drawLine(spotA.copy(alpha = 0.18f), Offset(xp, 0f), Offset(xp, h), 1.4f)
+                                }
+                                for (gy in 1..7) {
+                                    val yp = h * (gy / 8f)
+                                    drawLine(spotA.copy(alpha = 0.18f), Offset(0f, yp), Offset(w, yp), 1.4f)
+                                }
+                                listOf(spotA to 0.35f, spotE to 0.50f, spotB to 0.65f).forEachIndexed { idx, (col, fracY) ->
+                                    val wave = Path()
+                                    for (i in 0..36) {
+                                        val x = (i / 36f) * w
+                                        val b = bins[(i + idx * 5) % bins.size]
+                                        val y = h * fracY + sin(phase * 2.2f + i * 0.42f + idx * 1.4f) * (14f + b * 48f)
+                                        if (i == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
+                                    }
+                                    drawPath(wave, col.copy(alpha = 0.26f), style = Stroke(14f, cap = StrokeCap.Round))
+                                    drawPath(wave, col, style = Stroke(4.5f, cap = StrokeCap.Round))
+                                    drawPath(wave, Color.White.copy(alpha = 0.7f), style = Stroke(1.6f, cap = StrokeCap.Round))
+                                }
+                            }
+                            // 46. VINYL STROBE TOTEM | Triple overlapping spinning 180g vinyl records
+                            45 -> {
+                                val centers = listOf(
+                                    Offset(w * 0.30f, h * 0.32f),
+                                    Offset(w * 0.70f, h * 0.50f),
+                                    Offset(w * 0.36f, h * 0.72f)
+                                )
+                                val labelCols = listOf(spotA, spotB, spotE)
+                                val discR = minOf(w, h) * 0.24f
+                                centers.forEachIndexed { idx, c ->
+                                    drawCircle(ink, discR + 4f, c + Offset(5f, 5f))
+                                    drawCircle(Color(0xFF111218), discR, c)
+                                    for (g in 1..6) {
+                                        drawCircle(Color.White.copy(alpha = 0.16f), discR * (0.46f + g * 0.08f), c, style = Stroke(1.3f))
+                                    }
+                                    val rad = (spinDeg * (if (idx % 2 == 0) 1f else -1.2f)) * (PI / 180.0)
+                                    drawLine(Color.White.copy(alpha = 0.35f), c, Offset(c.x + (discR * cos(rad)).toFloat(), c.y + (discR * sin(rad)).toFloat()), 6f)
+                                    drawCircle(labelCols[idx], discR * (0.38f + beat * 0.04f), c)
+                                    drawCircle(ink, discR * 0.38f, c, style = Stroke(3f))
+                                    drawCircle(Color.White, discR * 0.09f, c)
+                                }
+                            }
+                            // 47. BAUHAUS SOUND SCULPTURE | Kinetic rotating geometric mobile with hard shadows
+                            46 -> {
+                                val cx = w * 0.5f
+                                val cy = h * 0.5f
+                                val baseR = minOf(w, h) * 0.32f
+                                drawLine(ink, Offset(cx, h * 0.08f), Offset(cx, h * 0.92f), 5f)
+                                drawLine(ink, Offset(w * 0.12f, cy), Offset(w * 0.88f, cy), 5f)
+                                val orbit = (spinDeg * 0.45f) * (PI / 180.0)
+                                val p1 = Offset(cx + (baseR * cos(orbit)).toFloat(), cy + (baseR * sin(orbit)).toFloat())
+                                val p2 = Offset(cx - (baseR * cos(orbit)).toFloat(), cy - (baseR * sin(orbit)).toFloat())
+                                drawCircle(ink, 36f + beat * 14f, p1 + Offset(6f, 6f))
+                                drawCircle(spotA, 36f + beat * 14f, p1)
+                                drawCircle(ink, 36f + beat * 14f, p1, style = Stroke(4f))
+                                drawHardShadowRect(Offset(p2.x - 32f, p2.y - 32f), Size(64f + mid * 18f, 64f + mid * 18f), spotB, ink, 4f, 6f)
+                                drawCircle(spotE, 24f + treble * 16f, Offset(cx, cy))
+                                drawCircle(ink, 24f + treble * 16f, Offset(cx, cy), style = Stroke(4f))
+                            }
+                            // 48. ACID RISOGRAPH POSTER | Layered duotone concert poster with kinetic diagonal stripes
+                            else -> {
+                                val bands = 7
+                                val bandCols = listOf(spotA, spotB, spotE, spotC, spotD)
+                                for (b in 0 until bands) {
+                                    val yTop = h * (0.08f + b * 0.125f)
+                                    val amp = bins[(b * 3) % bins.size]
+                                    val barW = w * (0.36f + amp * 0.52f)
+                                    val barX = if (b % 2 == 0) w * 0.06f else w * 0.94f - barW
+                                    drawHardShadowRect(
+                                        Offset(barX, yTop),
+                                        Size(barW, h * 0.085f),
+                                        bandCols[b % bandCols.size],
+                                        ink,
+                                        3.8f,
+                                        5.5f
+                                    )
+                                }
+                                drawCircle(ink, 38f + beat * 18f, Offset(w * 0.5f, h * 0.5f) + Offset(5f, 5f))
+                                drawCircle(Color(0xFFFAF8F0), 38f + beat * 18f, Offset(w * 0.5f, h * 0.5f))
+                                drawCircle(ink, 38f + beat * 18f, Offset(w * 0.5f, h * 0.5f), style = Stroke(4.5f))
+                                drawCircle(spotA, 16f + bass * 10f, Offset(w * 0.5f, h * 0.5f))
                             }
                         }
 
