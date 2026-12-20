@@ -2,485 +2,801 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Network & Streaming -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Tells Wi-Fi from mobile data, so the matching quality ceiling applies. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-
-    <!-- Local Audio, Artwork & Export Storage -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29" />
-
-    <!-- Foreground Media Playback & Lockscreen / Notification Controls -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Saving a track to Music outlives the screen it was asked from. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- DSP Audio Engine, Acoustic Song Detector (Mic) & Hardware Routing -->
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Touch feedback. The system's own haptics switch is honoured on top of
+         this, so granting it doesn't override a user who turned buzzing off. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Bit-perfect output: setting Android 14's preferred mixer attributes
+         for a USB DAC. A normal permission, granted at install. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <!--
+      Asked for only when the output picker is first opened, and only on API 31+
+      where it exists. Without it a paired headset is listed by the audio
+      framework under a generic name rather than its own, which turns a list of
+      places to send the music into a list of things called "Bluetooth".
+      Everything else in the app works without it.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!--
+      BLUETOOTH_CONNECT's predecessor, granted at install: what reads a paired
+      device's class below API 31, so the player can draw a speaker for a
+      speaker. See AudioRouting.formOf.
+    -->
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-
     <uses-feature
-        android:name="android.hardware.microphone"
+        android:name="android.hardware.bluetooth"
         android:required="false" />
 
-    <!-- Allow direct Instagram Story, Wear OS / Galaxy Watch, and Media Output Switcher intent resolution on Android 11+ -->
+    <!--
+      In-app updates: handing a downloaded APK to the system installer. The
+      per-app "install unknown apps" switch is still the user's to flip; this
+      only lets the request reach the installer.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Reading local audio files across the device -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!--
+      Only for API 28 and below. From 29 the app writes to the shared Music
+      folder through MediaStore, which grants access to the rows it created and
+      needs no permission at all — and this one stops being grantable there.
+    -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <!-- Optional All-Files access for direct tag editing & file deletion (Batch 2); never requested on first launch. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_PHONE_STATE"
+        tools:node="remove" />
+
+    <!-- Android 11+ package visibility for SAF folder & playlist document pickers. -->
     <queries>
-        <package android:name="com.instagram.android" />
-        <package android:name="com.samsung.android.app.watchmanager" />
-        <package android:name="com.samsung.android.geargplugin" />
-        <package android:name="com.samsung.android.waterplugin" />
-        <package android:name="com.samsung.android.heartplugin" />
-        <package android:name="com.samsung.android.modenaplugin" />
         <intent>
-            <action android:name="com.instagram.share.ADD_TO_STORY" />
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         </intent>
         <intent>
-            <action android:name="com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG" />
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
         </intent>
     </queries>
 
     <application
+        android:name=".BitChordApplication"
         android:allowBackup="true"
+        android:appCategory="audio"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
-        android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"
+        android:localeConfig="@xml/locales_config"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BOUNZE"
-        android:usesCleartextTraffic="true"
-        tools:targetApi="35">
+        android:theme="@style/Theme.BitChord"
+        tools:targetApi="34">
 
-        <!-- Primary Host Activity (PiP, Orientation, OAuth Callbacks & External Audio Intents) -->
+        <!--
+          Lets a release build be sampled with simpleperf or Perfetto from adb,
+          so jank is measured on the build users get rather than on a debug
+          build that is slow for its own reasons. No runtime cost.
+        -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+
+        <!--
+          One UI 7+ only routes an app's ongoing notification to Live
+          Notifications / the Now Bar if the app opts in here. Ignored by every
+          other OEM. Samsung additionally gates the non-media Live Notification
+          extras behind a per-package allowlist; the media card does not need it.
+        -->
+        <meta-data
+            android:name="com.samsung.android.support.ongoing_activity"
+            android:value="true" />
+
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <!-- Android Auto support -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <!--
+          No android:screenOrientation here, deliberately: the app follows the
+          system's own auto-rotate setting on every device, phones included.
+
+          [android:configChanges] is the other half of that: without it, a
+          rotation the system now allows is still a full Activity restart,
+          which throws away every bit of in-memory Compose state along with
+          it — the sheet showing Now Playing, whether the lyrics or queue
+          panel was open, mid-scrub position, all of it — before any of this
+          screen's own responsive layout logic ever gets a chance to run.
+          Declaring these configurations here is what turns a rotation back
+          into an ordinary recomposition: the same Activity keeps running,
+          the same state survives, and the width- and height-aware branches
+          in NowPlayingScreen.kt decide the new layout.
+
+          uiMode is deliberately *not* in the list: a day/night change should
+          still recreate the Activity so the theme is rebuilt from resources.
+        -->
         <activity
-            android:name="com.example.MainActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|uiMode"
+            android:name=".playback.audio.bitperfect.usb.UsbAttachActivity"
+            android:enabled="false"
             android:exported="true"
-            android:label="@string/app_name"
-            android:launchMode="singleTask"
-            android:resizeableActivity="true"
-            android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.BOUNZE"
-            android:windowSoftInputMode="adjustResize">
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_device_filter" />
+        </activity>
 
-            <!-- Open external audio files directly in BOUNZE! -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Theme.BitChord">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <!--
+                  What makes the system call this a music app. "Play music" from
+                  the assistant, Android Auto's media list and the OEM pickers
+                  that put up "Complete action using" all ask for
+                  MAIN/APP_MUSIC by name and list whoever answers — a launcher
+                  entry alone is not enough, which is why BitChord was missing
+                  from that dialog while every other player on the device was in
+                  it.
+                -->
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+
+            <!--
+              The pre-Lollipop spelling of the same request. Deprecated, and
+              still what some OEM shortcuts and headset "open music" buttons
+              fire, so it costs one filter to be reachable from them too.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.MUSIC_PLAYER" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+
+            <!--
+              "Play <something>" said out loud, and the search a media app is
+              handed when the assistant has words but no app in mind. An empty
+              query means "play music" with nothing said about what, which is
+              resumed rather than searched — see [MusicLink].
+            -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <!--
+              YouTube Music links: a song, an album, a playlist or an artist,
+              tapped anywhere on the device.
+
+              Not autoVerify. Verification is a claim to *own* these domains,
+              which BitChord doesn't — and on Android 12+ an app that has
+              verified them (the YouTube Music app itself) takes the link
+              without a dialog either way. Declaring the filter is what puts
+              BitChord in the "Open with" list once the user turns YT Music's
+              "Open supported links" off; the SEND filter below is the path
+              that always works, because sharing asks rather than routing.
+
+              One host, not a family of them. Every entry here becomes a line
+              the user has to tick under "Supported web addresses", so a
+              plausible-looking host that never appears in a real link (a `www.`
+              form of this one, say) is a line to tick by mistake instead of the
+              one that matters.
+
+              Schemes and paths still multiply out: every scheme × every path
+              prefix listed here is one accepted shape.
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:mimeType="audio/*" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="music.youtube.com" />
+                <data android:pathPrefix="/watch" />
+                <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/browse" />
+                <data android:pathPrefix="/channel" />
+                <data android:pathPrefix="/search" />
+                <data android:pathPrefix="/podcast" />
+                <data android:pathPrefix="/@" />
+            </intent-filter>
+            <!--
+              youtu.be short links, which are a bare video id and nothing else.
+              Kept in their own filter because the path there *is* the id, so it
+              can't share the path prefixes above.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="youtu.be" />
             </intent-filter>
 
-            <!-- Open shared YouTube / YouTube Music links directly in BOUNZE! -->
+            <!-- Public Listen Together invites. autoVerify makes a tap open
+                 ReChord directly once the domain publishes its assetlinks
+                 association for the production signing certificate. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="bitchord.kushagrasingh.in"
+                    android:pathPattern="/invite/......" />
+            </intent-filter>
+
+            <!-- Custom scheme for Listen Together invites on custom server deployments. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bounze" android:host="party" />
+                <data android:scheme="rechord" android:host="party" />
+                <data android:scheme="bitchord" android:host="party" />
+            </intent-filter>
+
+            <!--
+              Share → ReChord, from YT Music's own share sheet or from
+              anywhere a link can be sent. The text is whatever the sending app
+              wrote around the URL, so the URL is picked out of it rather than
+              parsed whole.
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
-            <!-- Primary OAuth Sign-In Deep Link Callback (matches bounze://auth/callback) -->
+            <!--
+              "Open with" for an audio file: a file manager, a downloads list, a
+              tapped attachment. Typed rather than matched on extension, which
+              is what every sender actually fills in — and the two Ogg/FLAC
+              spellings are there because some file managers still type those
+              files as applications. Answered by MusicLink.LocalFile.
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="bounze"
-                    android:host="auth"
-                    android:pathPrefix="/callback" />
-            </intent-filter>
-
-            <!-- Bounze Deep Links (Open Aux, Ricochet, Bounceback, Track, Album, Playlist & legacy compatibility) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="bounze" android:host="openaux" />
-                <data android:scheme="bounze" android:host="ricochet" />
-                <data android:scheme="bounze" android:host="bounceback" />
-                <data android:scheme="bounze" android:host="party" />
-                <data android:scheme="bounze" android:host="jam" />
-                <data android:scheme="bounze" android:host="beam" />
-                <data android:scheme="bounze" android:host="track" />
-                <data android:scheme="bounze" android:host="album" />
-                <data android:scheme="bounze" android:host="playlist" />
-                <data android:scheme="bounze" android:host="pulse" />
-                <data android:scheme="bounze" android:host="open" />
-            </intent-filter>
-
-            <!-- Import shared .bounzepack (Track + Synced LRC Bundle) directly in BOUNZE! -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="file" />
                 <data android:scheme="content" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
-
-            <!-- Legacy & Alternate OAuth Deep Link Callbacks -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="bounze"
-                    android:host="login-callback" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="dev.minjeuuu.bounze"
-                    android:host="login-callback" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="com.anmnso.bounze"
-                    android:host="login-callback" />
+                <data android:scheme="file" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/x-ogg" />
+                <data android:mimeType="application/x-flac" />
             </intent-filter>
         </activity>
 
-        <!-- =============================================================== -->
-        <!-- 16 CUSTOM SWITCHABLE LAUNCHER ICONS                             -->
-        <!-- =============================================================== -->
-
+        <!--
+          The launcher entries live on aliases, not on MainActivity, so the user can
+          swap the home-screen icon by enabling one alias and disabling the others
+          (see AppIcon). Exactly one is enabled at a time; Default is the shipped one.
+        -->
         <activity-alias
-            android:name="com.example.MainActivityDefault"
+            android:name=".LauncherDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_acid_wink"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_acid_wink"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityPinkPop"
+            android:name=".LauncherMonochrome"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_pink_pop"
+            android:icon="@mipmap/ic_monochrome"
+            android:roundIcon="@mipmap/ic_monochrome"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_pink_pop"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityCyanWave"
+            android:name=".LauncherGlassLight"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_cyan_wave"
+            android:icon="@mipmap/ic_liquid_glass"
+            android:roundIcon="@mipmap/ic_liquid_glass"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_cyan_wave"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityObsidian"
+            android:name=".LauncherGlassDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_obsidian"
+            android:icon="@mipmap/ic_liquid_glass_dark"
+            android:roundIcon="@mipmap/ic_liquid_glass_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_obsidian"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityPosterGold"
+            android:name=".LauncherGlassClear"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_poster_gold"
+            android:icon="@mipmap/ic_liquid_glass_clear"
+            android:roundIcon="@mipmap/ic_liquid_glass_clear"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_poster_gold"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityMatcha"
+            android:name=".LauncherGlassClearDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_matcha"
+            android:icon="@mipmap/ic_liquid_glass_clear_dark"
+            android:roundIcon="@mipmap/ic_liquid_glass_clear_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_matcha"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityLavender"
+            android:name=".LauncherSamsungGlass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_lavender"
+            android:icon="@mipmap/ic_samsung_glass"
+            android:roundIcon="@mipmap/ic_samsung_glass"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_lavender"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityCoral"
+            android:name=".LauncherSamsungGlassDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_coral"
+            android:icon="@mipmap/ic_samsung_glass_dark"
+            android:roundIcon="@mipmap/ic_samsung_glass_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_coral"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityVinyl"
+            android:name=".LauncherSamsungGlassClear"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_vinyl"
+            android:icon="@mipmap/ic_samsung_glass_clear"
+            android:roundIcon="@mipmap/ic_samsung_glass_clear"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_vinyl"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityCyber"
+            android:name=".LauncherSamsungGlassClearDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_cyber"
+            android:icon="@mipmap/ic_samsung_glass_clear_dark"
+            android:roundIcon="@mipmap/ic_samsung_glass_clear_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_cyber"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityChrome"
+            android:name=".LauncherPixelGlass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_chrome"
+            android:icon="@mipmap/ic_pixel_glass"
+            android:roundIcon="@mipmap/ic_pixel_glass"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_chrome"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityCherry"
+            android:name=".LauncherPixelGlassDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_cherry"
+            android:icon="@mipmap/ic_pixel_glass_dark"
+            android:roundIcon="@mipmap/ic_pixel_glass_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_cherry"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityStudio"
+            android:name=".LauncherPixelGlassClear"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_studio"
+            android:icon="@mipmap/ic_pixel_glass_clear"
+            android:roundIcon="@mipmap/ic_pixel_glass_clear"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_studio"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityRadio"
+            android:name=".LauncherPixelGlassClearDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_radio"
+            android:icon="@mipmap/ic_pixel_glass_clear_dark"
+            android:roundIcon="@mipmap/ic_pixel_glass_clear_dark"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_radio"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityVolt"
+            android:name=".LauncherNeonSilver"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_volt"
+            android:icon="@mipmap/ic_neon_silver"
+            android:roundIcon="@mipmap/ic_neon_silver"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_volt"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
-            android:name="com.example.MainActivityNote"
+            android:name=".LauncherNeonCyan"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_note"
+            android:icon="@mipmap/ic_neon_cyan"
+            android:roundIcon="@mipmap/ic_neon_cyan"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_note"
-            android:targetActivity="com.example.MainActivity">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-                    <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity-alias>
 
-        <!-- =============================================================== -->
-        <!-- MEDIA3 FOREGROUND PLAYBACK & DSP SERVICE                        -->
-        <!-- =============================================================== -->
+        <activity-alias
+            android:name=".LauncherNeonViolet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_neon_violet"
+            android:roundIcon="@mipmap/ic_neon_violet"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSamsungNeonSilver"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_samsung_neon_silver"
+            android:roundIcon="@mipmap/ic_samsung_neon_silver"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSamsungNeonCyan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_samsung_neon_cyan"
+            android:roundIcon="@mipmap/ic_samsung_neon_cyan"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSamsungNeonViolet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_samsung_neon_violet"
+            android:roundIcon="@mipmap/ic_samsung_neon_violet"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPixelNeonSilver"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pixel_neon_silver"
+            android:roundIcon="@mipmap/ic_pixel_neon_silver"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPixelNeonCyan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pixel_neon_cyan"
+            android:roundIcon="@mipmap/ic_pixel_neon_cyan"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPixelNeonViolet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pixel_neon_violet"
+            android:roundIcon="@mipmap/ic_pixel_neon_violet"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
-            android:name="com.example.orng.audio.OrngPlaybackService"
+            android:name=".playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
-                <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </service>
 
-        <!-- Android Quick Settings Tile: One-Tap Song Detector Radar -->
+        <!--
+          Commands from the BitChord watch app (wearos/). Exported because Play
+          services binds it; only messages from the same package and signing key
+          on a paired watch are ever delivered, and only under this path.
+        -->
         <service
-            android:name="com.example.orng.system.BounzeSongDetectorTileService"
+            android:name=".wear.WearCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/bitchord/command"
+                    android:scheme="wear" />
+            </intent-filter>
+            <!-- The watch's player reading a track through the phone. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/bitchord/stream"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          Downloads. Not exported: it is started by the app and by its own
+          cancel action, and nothing outside has any business queueing work.
+        -->
+        <service
+            android:name=".download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- WorkManager promotes the recovery worker before it starts the
+             download service. Android 14+ requires the type to be declared on
+             the library's service as well. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+        <!-- The tap on a "new songs in this playlist" notification. See PlaylistSync. -->
+        <receiver
+            android:name=".download.PlaylistSyncApproval"
+            android:exported="false" />
+
+        <!--
+          WorkManager comes up on first use instead of at every launch, since the
+          one thing using it is a setting that is off by default.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!--
+          Home-screen widgets. Two providers so the picker lists a 2×2 and a 4×2,
+          both of which are the same widget resized — see MediaWidget.
+
+          Not exported, which is correct for a widget provider despite the
+          launcher being the one that talks to it: the system delivers
+          APPWIDGET_UPDATE to providers regardless, and the button PendingIntents
+          are sent with this app's own identity. Exporting them would only make
+          the update broadcast reachable by anything on the device.
+        -->
+        <receiver
+            android:name=".widget.MediaWidgetSquare"
+            android:exported="false"
+            android:label="@string/widget_square_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_square" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MediaWidgetWide"
+            android:exported="false"
+            android:label="@string/widget_wide_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_wide" />
+        </receiver>
+
+        <!-- The 4×1 capsule. Its own provider and layout; see MediaWidgetPill. -->
+        <receiver
+            android:name=".widget.MediaWidgetPill"
+            android:exported="false"
+            android:label="@string/widget_pill_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_pill" />
+        </receiver>
+
+        <!-- Quick Settings tile: play or pause the last queue. See PlaybackTile. -->
+        <service
+            android:name=".widget.PlaybackTile"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_foreground"
-            android:label="Detect Song"
+            android:icon="@drawable/ic_notification_logo"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
 
-        <!-- Android 11+ System Device Controls: Song Detector, Playback, Karaoke & Visualizer -->
-        <service
-            android:name="com.example.orng.system.BounzeDeviceControlsService"
-            android:exported="true"
-            android:label="BOUNZE! Controls"
-            android:permission="android.permission.BIND_CONTROLS">
-            <intent-filter>
-                <action android:name="android.service.controls.ControlsProviderService" />
-            </intent-filter>
-        </service>
+        <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
+        <receiver
+            android:name=".widget.MediaWidgetActions"
+            android:exported="false" />
 
-        <!-- FileProvider for Cover Art, WAV Exports, Lyric Cards & Backups -->
+        <!--
+          Hands the Replay poster to whichever app the user picks to send it
+          with. The authority is derived from the applicationId rather than
+          written out, because the dev and prod flavours are two packages that
+          can be installed side by side — a fixed authority would make the
+          second install fail outright with INSTALL_FAILED_CONFLICTING_PROVIDER.
+
+          Not exported, and grantUriPermissions is the whole mechanism: the
+          receiving app gets a read grant that arrives with the intent, covers
+          one file (see @xml/file_paths) and expires with it.
+
+          Also serves the downloaded update APK to the system installer
+          without it needing broad storage access — its own cache-only scope,
+          nothing else shared through it.
+        -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -491,451 +807,10 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Home screen Glance widget providers (36 total) -->
-
-        <receiver
-            android:name="com.example.orng.widgets.NowPlayingWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Cream Pill Deck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_now_playing_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.StudioDeckProWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Studio Deck Pro">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_studio_deck_pro_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.IpodClassicWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Click-Wheel Tall">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_ipod_classic_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.IpodMediumWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Click-Wheel Wide">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_ipod_medium_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.VinylRecordWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Turntable Vinyl">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_vinyl_record_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.CompactVinylWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Square Vinyl Mini">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_compact_vinyl_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.CassetteTapeWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Cassette J-Card">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_cassette_tape_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.SpectrumBarsWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Live Spectrum Dock">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_spectrum_bars_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.Y2kWindowWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Y2K Pop-Up Window">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_y2k_window_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.TechTelemetryWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Sector Tech HUD">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_tech_telemetry_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.CandyBentoWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Acid Lime Bento">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_candy_bento_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.LyricsWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Live Synced Lyrics">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_lyrics_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.LyricPosterWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Zine Lyric Poster">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_lyric_poster_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.CompanionTimerWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Study Focus Timer">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_companion_timer_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.MiniBookshelfWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Album Bookshelf">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_bookshelf_info" />
-        </receiver>
-
-    
-        <receiver
-            android:name="com.example.orng.widgets.CdJewelCaseWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! CD Jewel Discman">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_cd_jewel_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.WalkmanDeckWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Retro Walkman TPS">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_walkman_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.FrostedPillWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Frosted Glass Pill">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_frosted_pill_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.KaraokeStageWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Karaoke Lyric Stage">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_karaoke_stage_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.SwissPosterWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Swiss Poster Deck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_swiss_poster_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.BauhausGridWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Bauhaus Kinetic Grid">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_bauhaus_grid_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.RisoPrintWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Riso Halftone Zine">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_riso_print_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.MiniDiscDeckWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Hi-Res MiniDisc">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_minidisc_deck_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.HandheldDmgWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Handheld 8-Bit LCD">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_handheld_dmg_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.ReelToReelWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Reel-to-Reel Tape">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_reel_to_reel_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.Boombox80sWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! 80s Boombox">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_boombox_80s_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.RetroFmRadioWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Retro FM Radio">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_retro_fm_radio_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.VuConsoleWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Analog VU Console">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_vu_console_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.MpcDrumPadWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! MPC Drum Pad">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_mpc_drum_pad_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.DualDjDeckWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Dual DJ Deck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_dual_dj_deck_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.CrtMonitorWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! CRT Phosphor Scope">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_crt_monitor_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.NeonJukeboxWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Neon Jukebox">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_neon_jukebox_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.PolaroidCardWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Polaroid Snapshot">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_polaroid_card_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.PhotocardHoloWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Holo Photocard">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_photocard_holo_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.Coverflow3dWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Vinyl Coverflow 3D">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_coverflow_3d_info" />
-        </receiver>
-
-        <receiver
-            android:name="com.example.orng.widgets.BounzyMascotWidgetReceiver"
-            android:exported="true"
-            android:label="BOUNZE! Bounzy Mascot Deck">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_bounzy_mascot_info" />
-        </receiver>
-
-        <!-- Standalone Global Equalizer Session Receiver (Poweramp Equalizer Mode) -->
-        <receiver
-            android:name="com.example.orng.audio.BounzeAudioEffectSessionReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.media.action.OPEN_AUDIO_EFFECT_CONTROL_SESSION" />
-                <action android:name="android.media.action.CLOSE_AUDIO_EFFECT_CONTROL_SESSION" />
-            </intent-filter>
-        </receiver>
-
+        <!-- Where the Cast framework asks how this app wants to cast. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.music.bitchord.playback.cast.CastOptionsProvider" />
     </application>
 
 </manifest>

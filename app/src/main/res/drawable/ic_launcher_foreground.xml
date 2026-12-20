@@ -4,86 +4,45 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Headphone Arch -->
+    <!-- Hard offset brutalist shadow -->
     <path
-        android:pathData="M29,52 C29,31 40,23 54,23 C68,23 79,31 79,52"
-        android:strokeWidth="5.2"
-        android:strokeColor="#0A0A0E"
-        android:strokeLineCap="round" />
+        android:fillColor="#55000000"
+        android:pathData="M57.5,26 L86.5,41.5 L86.5,74.5 L57.5,90 L28.5,74.5 L28.5,41.5 Z" />
+    <!-- Top face: Acid Lime -->
     <path
-        android:pathData="M31.5,50 C31.5,33 41,26 54,26 C67,26 76.5,33 76.5,50"
-        android:strokeWidth="2.1"
-        android:strokeColor="#FF8AD4"
-        android:strokeLineCap="round" />
-
-    <!-- Left & Right Stick Legs (Signature Bounzy Mascot) -->
-    <path
-        android:pathData="M43,78 L43,85.5 C43,87.5 46,87.5 46,85.5 L46,78"
+        android:fillColor="#C6FF00"
+        android:strokeColor="#0E0E12"
         android:strokeWidth="3.2"
-        android:strokeColor="#0A0A0E"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineJoin="round"
+        android:pathData="M54,22 L83,37.5 L54,53 L25,37.5 Z" />
+    <!-- Left face: Electric Violet -->
     <path
-        android:pathData="M62,78 L62,85.5 C62,87.5 65,87.5 65,85.5 L65,78"
+        android:fillColor="#7B61FF"
+        android:strokeColor="#0E0E12"
         android:strokeWidth="3.2"
-        android:strokeColor="#0A0A0E"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-
-    <!-- Left Pink Headphone Ear Cup -->
-    <path
-        android:fillColor="#FF7CC8"
-        android:strokeColor="#0A0A0E"
-        android:strokeWidth="3.0"
-        android:pathData="M24,44 C21.5,44 20,46 20,49 L20,61 C20,64 21.5,66 24,66 L29,66 L29,44 Z" />
-
-    <!-- Right Pink Headphone Ear Cup -->
-    <path
-        android:fillColor="#FF7CC8"
-        android:strokeColor="#0A0A0E"
-        android:strokeWidth="3.0"
-        android:pathData="M84,44 C86.5,44 88,46 88,49 L88,61 C88,64 86.5,66 84,66 L79,66 L79,44 Z" />
-
-    <!-- Hard Offset Neo-Brutal Body Shadow -->
-    <path
-        android:fillColor="#0A0A0E"
-        android:pathData="M37,33 L75,33 C80.5,33 84,36.5 84,42 L84,71 C84,76.5 80.5,80 75,80 L37,80 C31.5,80 28,76.5 28,71 L28,42 C28,36.5 31.5,33 37,33 Z" />
-
-    <!-- Main Rounded-Square Acid Lime Mascot Body -->
-    <path
-        android:fillColor="#C8FF2E"
-        android:strokeColor="#0A0A0E"
-        android:strokeWidth="3.4"
-        android:pathData="M36,31 L72,31 C77.5,31 81,34.5 81,40 L81,69 C81,74.5 77.5,78 72,78 L36,78 C30.5,78 27,74.5 27,69 L27,40 C27,34.5 30.5,31 36,31 Z" />
-
-    <!-- Rosy Oval Blush Cheeks -->
-    <path
-        android:fillColor="#FF6BAE"
-        android:pathData="M33,59.5 A4.2,2.4 0 1,0 41.4,59.5 A4.2,2.4 0 1,0 33,59.5 Z" />
-    <path
-        android:fillColor="#FF6BAE"
-        android:pathData="M66.6,59.5 A4.2,2.4 0 1,0 75,59.5 A4.2,2.4 0 1,0 66.6,59.5 Z" />
-
-    <!-- Left Glossy Black Eye + White Sparkle -->
-    <path
-        android:fillColor="#0A0A0E"
-        android:pathData="M38.5,51.5 A4.5,5.5 0 1,0 47.5,51.5 A4.5,5.5 0 1,0 38.5,51.5 Z" />
+        android:strokeLineJoin="round"
+        android:pathData="M25,37.5 L54,53 L54,86 L25,70.5 Z" />
+    <!-- Right face: Crisp White -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M40.5,49.5 A1.6,1.6 0 1,0 43.7,49.5 A1.6,1.6 0 1,0 40.5,49.5 Z" />
-
-    <!-- Right Playful Bounzy Wink -->
+        android:strokeColor="#0E0E12"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M54,53 L83,37.5 L83,70.5 L54,86 Z" />
+    <!-- Left face studio groove detail -->
     <path
-        android:pathData="M59,51.5 Q63.5,46.5 68,51.5"
-        android:strokeWidth="3.4"
-        android:strokeColor="#0A0A0E"
-        android:strokeLineCap="round" />
-
-    <!-- Signature Cute U-Smile -->
+        android:strokeColor="#0E0E12"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M33,53 L46,60 M33,60 L43,65.5" />
+    <!-- Right face bold B-note glyph -->
     <path
-        android:pathData="M47,59 Q54,67.5 61,59"
-        android:strokeWidth="3.3"
-        android:strokeColor="#0A0A0E"
-        android:strokeLineCap="round" />
+        android:strokeColor="#0E0E12"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M63,54 L63,74 M63,54.5 L70.5,50.8 C75.2,48.5 75.5,56.5 70.2,59.5 L63,63.2 M63,63.2 L71.2,59.0 C76.4,56.5 76.6,65.8 70.8,69.0 L63,73.2" />
+    <path
+        android:fillColor="#0E0E12"
+        android:pathData="M58.5,73.5 a3.6,2.8 0 1,0 7.2,0 a3.6,2.8 0 1,0 -7.2,0 z" />
 </vector>
