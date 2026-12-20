@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -54,9 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.orng.data.TrackEntity
+import com.example.orng.ui.BounzeFullBleedDialog
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -229,14 +230,16 @@ fun BounzeBedsideNightstandDialog(
     val secStr = remember(nowMs / 1000L) { SimpleDateFormat("ss", Locale.US).format(Date(nowMs)) }
     val dateStr = remember(nowMs / 60_000L) { SimpleDateFormat("EEE, MMM dd", Locale.US).format(Date(nowMs)).uppercase(Locale.US) }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        lightStatusBarIcons = false,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF000000))
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(22.dp),
         ) {
             // Top bar: Bedside badge + Color switcher + Close

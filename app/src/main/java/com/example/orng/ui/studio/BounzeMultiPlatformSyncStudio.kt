@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -47,9 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.orng.auth.BounzeMultiPlatformSyncEngine
+import com.example.orng.auth.BounzeSpotifyEdgeToEdgeLoginDialog
+import com.example.orng.ui.BounzeFullBleedDialog
+import com.example.orng.ui.BrutalModalTopHeader
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.launch
 
@@ -76,6 +80,19 @@ fun BounzeMultiPlatformSyncDialog(
     var serverInput by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var statusBanner by remember { mutableStateOf("Select any of the 16 platforms below to link and sync.") }
+    var showSpotifyWebLogin by remember { mutableStateOf(false) }
+
+    if (showSpotifyWebLogin) {
+        BounzeSpotifyEdgeToEdgeLoginDialog(
+            onSpDcCaptured = { spDc ->
+                showSpotifyWebLogin = false
+                tokenInput = spDc
+                statusBanner = "Captured Spotify session! Tap VERIFY & LIVE SYNC."
+                onShowToast("Spotify web session captured")
+            },
+            onDismiss = { showSpotifyWebLogin = false },
+        )
+    }
 
     LaunchedEffect(Unit) {
         BounzeMultiPlatformSyncEngine.loadSavedAccounts(context)
@@ -88,53 +105,31 @@ fun BounzeMultiPlatformSyncDialog(
         serverInput = existing?.serverUrl.orEmpty()
     }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        compactCardMaxWidth = 600.dp,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xC8090A0F))
-                .clickable(onClick = onDismiss)
-                .padding(14.dp),
+                .background(tokens.palette.surface)
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
+            BrutalModalTopHeader(
+                title = "MULTI-PLATFORM SYNC HUB",
+                subtitle = "${accounts.size} OF 16 PLATFORMS CONNECTED LIVE",
+                headerBg = Color(0xFF7CD4FF),
+                onClose = onDismiss,
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.6.dp, Color(0xFF7CD4FF), RoundedCornerShape(22.dp))
-                    .clickable(enabled = false, onClick = {})
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = Color(0xFF7CD4FF), modifier = Modifier.size(22.dp))
-                        Column {
-                            Text("MULTI-PLATFORM SYNC HUB", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                            Text("${accounts.size} OF 16 PLATFORMS CONNECTED LIVE", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(tokens.palette.surface2)
-                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
-                            .clickable(onClick = onDismiss),
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
 
                 // Horizontal 16-platform picker strip
                 Row(
@@ -258,6 +253,23 @@ fun BounzeMultiPlatformSyncDialog(
                             placeholder = "https://music.yourdomain.com",
                             onValueChange = { serverInput = it },
                         )
+                    }
+
+                    if (selectedPlatform == BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF1DB954))
+                                .border(2.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                                .clickable { showSpotifyWebLogin = true }
+                                .padding(vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(16.dp))
+                            Text("1-TAP IN-APP SPOTIFY WEB LOGIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                        }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

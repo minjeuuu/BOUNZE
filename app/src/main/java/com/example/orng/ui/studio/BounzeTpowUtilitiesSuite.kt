@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -61,12 +63,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.example.orng.online.AudioResolutionQuery
 import com.example.orng.online.BounzeMultiSourceAudioResolver
 import com.example.orng.online.BounzeUltimateMusicAndLyricsProvidersHub
+import com.example.orng.ui.BounzeFullBleedDialog
+import com.example.orng.ui.BrutalModalTopHeader
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -338,50 +340,31 @@ fun BounzeTpowUtilitySuiteDialog(
     var shortenBusy by remember { mutableStateOf(false) }
     var showPowerCenterModal by remember { mutableStateOf(false) }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        compactCardMaxWidth = 600.dp,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xC8090A0F))
-                .clickable(onClick = onDismiss)
-                .padding(14.dp),
+                .background(tokens.palette.surface)
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
+            BrutalModalTopHeader(
+                title = "BOUNZE! MEDIA TOOLBOX",
+                subtitle = "DL-FLAC | DL-4K | DL-THUMB | QR | SHORTEN",
+                headerBg = Color(0xFF7CD4FF),
+                onClose = onDismiss,
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(22.dp))
-                    .clickable(enabled = false, onClick = {})
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column {
-                        Text("BOUNZE! MEDIA TOOLBOX", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text("DL-FLAC | DL-4K | QR STUDIO | LINK SHORTENER", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(tokens.palette.surface2)
-                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
-                            .clickable(onClick = onDismiss),
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
 
                 // Tool Switcher Row
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {

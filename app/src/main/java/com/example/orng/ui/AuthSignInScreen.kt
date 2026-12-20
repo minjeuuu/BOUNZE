@@ -250,7 +250,15 @@ fun AuthSignInDialog(
     }
 
     var showUnifiedGoogleYtAuth by remember { mutableStateOf(false) }
+    var showMultiPlatformSyncHub by remember { mutableStateOf(false) }
     var unifiedGoogleLoginHint by remember { mutableStateOf("") }
+
+    if (showMultiPlatformSyncHub) {
+        com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
+            onDismiss = { showMultiPlatformSyncHub = false },
+            onShowToast = onShowToast
+        )
+    }
 
     if (showUnifiedGoogleYtAuth) {
         val oauthUrl = remember(context, unifiedGoogleLoginHint) {
@@ -651,51 +659,46 @@ fun AuthSignInDialog(
                                 }
                             }
 
-                            // 1. Unified Google + YouTube Music single sign-in button (links both in 1 step!)
+                            // 1. Native Android Google Sign-In (zero WebView 403!) + 16-Platform Live Sync Hub
                             BrutalMechanicalButton(
                                 onClick = {
                                     if (isBusy) return@BrutalMechanicalButton
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                     statusMessage = null
                                     isError = false
-                                    if (cloudConfigured) {
-                                        unifiedGoogleLoginHint = ""
-                                        showUnifiedGoogleYtAuth = true
-                                    } else {
-                                        isBusy = true
-                                        GoogleAuthManager.onGoogleSignInClicked(
-                                            context = context,
-                                            credentialManager = credentialManager,
-                                            onAuthSuccess = { snap ->
+                                    isBusy = true
+                                    GoogleAuthManager.onGoogleSignInClicked(
+                                        context = context,
+                                        credentialManager = credentialManager,
+                                        onAuthSuccess = { snap ->
+                                            isBusy = false
+                                            onAccountChanged(snap)
+                                            onShowToast("Welcome to BOUNZE!, ${snap.displayName}!")
+                                            onDismiss()
+                                        },
+                                        onAuthError = { err ->
+                                            isBusy = false
+                                            isError = !err.contains("browser", ignoreCase = true)
+                                            statusMessage = err
+                                        },
+                                        onAuthCancelled = {
+                                            isBusy = false
+                                            isError = false
+                                            statusMessage = "Sign-in cancelled"
+                                        },
+                                        scope = scope,
+                                        onRequestNativeAccountPicker = {
+                                            runCatching {
+                                                nativeGooglePickerLauncher.launch(
+                                                    GoogleAuthManager.buildNativeGoogleAccountPickerIntent()
+                                                )
+                                            }.onFailure { err ->
                                                 isBusy = false
-                                                onAccountChanged(snap)
-                                                onShowToast("Welcome to BOUNZE!, ${snap.displayName}!")
-                                                onDismiss()
-                                            },
-                                            onAuthError = { err ->
-                                                isBusy = false
-                                                isError = !err.contains("browser", ignoreCase = true)
-                                                statusMessage = err
-                                            },
-                                            onAuthCancelled = {
-                                                isBusy = false
-                                                isError = false
-                                                statusMessage = "Sign-in cancelled"
-                                            },
-                                            scope = scope,
-                                            onRequestNativeAccountPicker = {
-                                                runCatching {
-                                                    nativeGooglePickerLauncher.launch(
-                                                        GoogleAuthManager.buildNativeGoogleAccountPickerIntent()
-                                                    )
-                                                }.onFailure { err ->
-                                                    isBusy = false
-                                                    isError = true
-                                                    statusMessage = err.localizedMessage ?: "No Google accounts found on this device"
-                                                }
+                                                isError = true
+                                                statusMessage = err.localizedMessage ?: "No Google accounts found on this device"
                                             }
-                                        )
-                                    }
+                                        }
+                                    )
                                 },
                                 containerColor = Color(0xFFCCFF00),
                                 modifier = Modifier.fillMaxWidth().height(54.dp).testTag("auth_google_btn")
@@ -714,12 +717,51 @@ fun AuthSignInDialog(
                                         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
                                     }
                                     Text(
-                                        text = "CONTINUE WITH GOOGLE & YT MUSIC",
+                                        text = "CONTINUE WITH GOOGLE",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontFamily = tokens.displayFont,
                                             fontWeight = FontWeight.Black
                                         ),
                                         color = Color(0xFF111111)
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                BrutalMechanicalButton(
+                                    onClick = {
+                                        unifiedGoogleLoginHint = email.trim()
+                                        showUnifiedGoogleYtAuth = true
+                                    },
+                                    containerColor = Color(0xFFFFD84D),
+                                    modifier = Modifier.weight(1f).height(44.dp)
+                                ) {
+                                    Text(
+                                        text = "YT MUSIC SYNC",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = Color(0xFF111111),
+                                        maxLines = 1
+                                    )
+                                }
+                                BrutalMechanicalButton(
+                                    onClick = { showMultiPlatformSyncHub = true },
+                                    containerColor = Color(0xFF7CD4FF),
+                                    modifier = Modifier.weight(1f).height(44.dp)
+                                ) {
+                                    Text(
+                                        text = "16 PLATFORMS",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        color = Color(0xFF111114),
+                                        maxLines = 1
                                     )
                                 }
                             }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -49,9 +51,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
+import com.example.orng.ui.BounzeFullBleedDialog
+import com.example.orng.ui.BrutalModalTopHeader
 import com.example.ui.theme.LocalOrngTokens
 import java.io.File
 import java.net.URLEncoder
@@ -97,50 +99,31 @@ fun BounzeInAppFeedbackDialog(
         }
     }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        compactCardMaxWidth = 600.dp,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xC8090A0F))
-                .clickable(onClick = onDismiss)
-                .padding(14.dp),
+                .background(tokens.palette.surface)
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
+            BrutalModalTopHeader(
+                title = "IN-APP FEEDBACK",
+                subtitle = "MADE BY MATTHEW CORPUZ | BOUNZE! v${BuildConfig.VERSION_NAME}",
+                headerBg = Color(0xFFCCFF00),
+                onClose = onDismiss,
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.6.dp, tokens.palette.borderColor, RoundedCornerShape(22.dp))
-                    .clickable(enabled = false, onClick = {})
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column {
-                        Text("IN-APP FEEDBACK", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text("MADE BY MATTHEW CORPUZ | BOUNZE! v${BuildConfig.VERSION_NAME}", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(tokens.palette.surface2)
-                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
-                            .clickable(onClick = onDismiss),
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
 
                 // Mode Switch: Questions & Ideas vs Report a Problem
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

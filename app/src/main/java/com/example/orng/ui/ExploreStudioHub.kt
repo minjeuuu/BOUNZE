@@ -331,6 +331,10 @@ fun ExploreStudioHub(
     var showCollectorAboutDialog by remember { mutableStateOf(false) }
     var showStreamingPlatformsDialog by remember { mutableStateOf(false) }
     var streamingDialogTab by remember { mutableStateOf(0) }
+    var showOfflineStudioPacks by remember { mutableStateOf(false) }
+    var showPowerCommandCenter by remember { mutableStateOf(false) }
+    var showMediaToolbox by remember { mutableStateOf(false) }
+    var showMultiPlatformSync by remember { mutableStateOf(false) }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
@@ -619,75 +623,133 @@ fun ExploreStudioHub(
                     ),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // 1. Clean Editorial Top Header (Zero Clutter, Zero Collision)
+                    // 1. Flagship Neo-Editorial Explore Header + Live Smart Mascot + Instant Search Bar
                     item {
                         val headerBtnSize = if (exploreIsTablet) 42.dp else 38.dp
-                        Row(
-                            modifier = Modifier.fillMaxWidth().coachAnchor("coach_explore_header"),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f).padding(end = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "Explore",
-                                    style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 30.sp,
-                                        letterSpacing = (-0.6).sp
-                                    ),
-                                    color = tokens.palette.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${tracks.size} LOCAL | ${lyrics.size} SYNCED LRC | ${playback.queue.size} IN QUEUE",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.5.sp,
-                                        letterSpacing = 0.6.sp
-                                    ),
-                                    color = tokens.palette.inkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().coachAnchor("coach_explore_header"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                NeoBrutalCircleButton(
-                                    onClick = onToggleDarkMode,
-                                    bgColor = if (isDarkTheme) Color(0xFFFFD84D) else Color(0xFF18181D),
-                                    size = headerBtnSize,
-                                    modifier = Modifier.testTag("menu_dark_mode_btn")
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                        contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
-                                        tint = if (isDarkTheme) Color(0xFF111111) else Color(0xFFCCFF00),
-                                        modifier = Modifier.size(18.dp)
+                                    com.example.orng.ui.studio.BounzeRedesignedSmartMascot(
+                                        isPlaying = playback.isPlaying,
+                                        bpm = (playback.currentTrack?.bpm ?: 120).coerceIn(60, 200),
+                                        bassEnergy = telemetry.bassEnergy,
+                                        genre = playback.currentTrack?.genre.orEmpty(),
+                                        title = playback.currentTrack?.title.orEmpty(),
+                                        karaokeActive = settings.karaokeStrength > 0.12f,
+                                        darkBackdrop = tokens.palette.isDark,
+                                        size = 46.dp
                                     )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Explore",
+                                            style = MaterialTheme.typography.headlineLarge.copy(
+                                                fontFamily = tokens.displayFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 30.sp,
+                                                letterSpacing = (-0.6).sp
+                                            ),
+                                            color = tokens.palette.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${tracks.size} LOCAL | ${lyrics.size} LRC | 40 STUDIO PACKS",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 9.sp,
+                                                letterSpacing = 0.5.sp
+                                            ),
+                                            color = tokens.palette.inkMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
-                                NeoBrutalCircleButton(
-                                    onClick = onOpenQuickJump,
-                                    bgColor = cardSurface,
-                                    size = headerBtnSize,
-                                    modifier = Modifier.coachAnchor("coach_explore_quickjump")
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Rounded.TravelExplore, contentDescription = "Quick Jump", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
+                                    NeoBrutalCircleButton(
+                                        onClick = onToggleDarkMode,
+                                        bgColor = if (isDarkTheme) Color(0xFFFFD84D) else Color(0xFF18181D),
+                                        size = headerBtnSize,
+                                        modifier = Modifier.testTag("menu_dark_mode_btn")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                            contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                                            tint = if (isDarkTheme) Color(0xFF111111) else Color(0xFFCCFF00),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    NeoBrutalCircleButton(
+                                        onClick = onOpenSettings,
+                                        bgColor = tokens.palette.accent,
+                                        size = headerBtnSize,
+                                        modifier = Modifier.coachAnchor("coach_explore_settings")
+                                    ) {
+                                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.palette.onAccent, modifier = Modifier.size(18.dp))
+                                    }
                                 }
-                                NeoBrutalCircleButton(
-                                    onClick = onOpenSettings,
-                                    bgColor = tokens.palette.accent,
-                                    size = headerBtnSize,
-                                    modifier = Modifier.coachAnchor("coach_explore_settings")
+                            }
+
+                            // Instant Unified Search & Quick Jump Pill Bar (hard offset shadow)
+                            Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(x = 3.dp, y = 3.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(tokens.shadowColor)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .coachAnchor("coach_explore_quickjump")
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cardSurface)
+                                        .border(2.2.dp, subtleBorder, RoundedCornerShape(14.dp))
+                                        .clickable { activeDestination = ExploreDestination.YOUTUBE_MUSIC }
+                                        .padding(horizontal = 13.dp, vertical = 11.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.palette.onAccent, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Search, contentDescription = "Search", tint = tokens.palette.ink, modifier = Modifier.size(19.dp))
+                                    Text(
+                                        text = "Search songs, albums, artists, archives, TV & radio...",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = tokens.palette.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFFCCFF00))
+                                            .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                            .clickable(onClick = onOpenQuickJump)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "JUMP",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = tokens.monoFont,
+                                                fontWeight = FontWeight.Black,
+                                                fontSize = 8.5.sp
+                                            ),
+                                            color = Color(0xFF111111)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1201,6 +1263,99 @@ fun ExploreStudioHub(
                                 }
                             }
 
+                            // Flagship Offline Studio Packs + Power Command Center + Media Toolbox Deck
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(modifier = Modifier.weight(1f).padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(tokens.shadowColor)
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(cardSurface)
+                                            .border(2.2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                            .bouncyClick { showOfflineStudioPacks = true }
+                                            .padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(RoundedCornerShape(11.dp))
+                                                    .background(Color(0xFF8CFF9B))
+                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(Icons.Rounded.Spa, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                            }
+                                            Text(
+                                                text = "40 PACKS",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                                color = if (tokens.palette.isDark) Color(0xFF8CFF9B) else tokens.palette.inkMuted
+                                            )
+                                        }
+                                        Text("Offline Studio Lab", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("48kHz soundscapes, Reverb IRs, DAC lab & DLNA", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp), color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                Box(modifier = Modifier.weight(1f).padding(end = 3.dp, bottom = 3.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .offset(x = 3.dp, y = 3.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(tokens.shadowColor)
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(cardSurface)
+                                            .border(2.2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                            .bouncyClick { showMediaToolbox = true }
+                                            .padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(RoundedCornerShape(11.dp))
+                                                    .background(Color(0xFF7CD4FF))
+                                                    .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(Icons.Rounded.Terminal, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                            }
+                                            Text(
+                                                text = "TOOLBOX",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                                color = if (tokens.palette.isDark) Color(0xFF7CD4FF) else tokens.palette.inkMuted
+                                            )
+                                        }
+                                        Text("Media & Power Lab", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("DL-FLAC, DL-4K, QR, Net/SSL, AES & Timers", style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp), color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+
                             // Sleek Creative Export Lab Action Row
                             Row(
                                 modifier = Modifier
@@ -1373,6 +1528,8 @@ fun ExploreStudioHub(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                NeoBrutalOptionPill(label = "16-Platform Sync", selected = false, onClick = { showMultiPlatformSync = true })
+                                NeoBrutalOptionPill(label = "Power Command Center", selected = false, onClick = { showPowerCommandCenter = true })
                                 NeoBrutalOptionPill(label = "Stats Archive", selected = false, onClick = { showPulseArchiveDialog = true })
                                 NeoBrutalOptionPill(label = "Social & Scrobble", selected = false, onClick = { showSocialScrobbleDialog = true })
                                 NeoBrutalOptionPill(label = "Vault & About", selected = false, onClick = { showCollectorAboutDialog = true })
@@ -1435,6 +1592,34 @@ fun ExploreStudioHub(
             activeSkinId = settings.activeSkinId,
             onShowToast = onShowToast,
             onDismiss = { showCollectorAboutDialog = false }
+        )
+    }
+
+    if (showOfflineStudioPacks) {
+        com.example.orng.ui.studio.BounzeOfflineStudioPacksDialog(
+            onDismiss = { showOfflineStudioPacks = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showPowerCommandCenter) {
+        com.example.orng.ui.studio.BounzePowerCommandCenterDialog(
+            onDismiss = { showPowerCommandCenter = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showMediaToolbox) {
+        com.example.orng.ui.studio.BounzeTpowUtilitySuiteDialog(
+            onDismiss = { showMediaToolbox = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showMultiPlatformSync) {
+        com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
+            onDismiss = { showMultiPlatformSync = false },
+            onShowToast = onShowToast
         )
     }
 }

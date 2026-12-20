@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -47,8 +49,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.example.orng.ui.BounzeFullBleedDialog
+import com.example.orng.ui.BrutalModalTopHeader
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -545,53 +547,31 @@ fun BounzePowerCommandCenterDialog(
         onShowToast("Copied output to clipboard")
     }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        compactCardMaxWidth = 600.dp,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xC8090A0F))
-                .clickable(onClick = onDismiss)
-                .padding(14.dp),
+                .background(tokens.palette.surface)
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
+            BrutalModalTopHeader(
+                title = "POWER COMMAND CENTER",
+                subtitle = "NET | SSL | DNS | AES | JWT | CSV | STATS | TIMERS",
+                headerBg = Color(0xFFCCFF00),
+                onClose = onDismiss,
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(tokens.palette.surface)
-                    .border(2.6.dp, Color(0xFFCCFF00), RoundedCornerShape(22.dp))
-                    .clickable(enabled = false, onClick = {})
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Terminal, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(22.dp))
-                        Column {
-                            Text("POWER COMMAND CENTER", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                            Text("NETINFO | SSL | DNS | JWT | HASH | CONVERT | ENCODE", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(tokens.palette.surface2)
-                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
-                            .clickable(onClick = onDismiss),
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
 
                 // Category tabs
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {

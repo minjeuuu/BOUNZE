@@ -286,7 +286,12 @@ private fun quantizeMeshColors(bitmap: Bitmap): List<Color> {
     val h = bitmap.height
     if (w <= 0 || h <= 0) return BounzeMeshFallbackColors
     val pixels = IntArray(w * h)
-    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    val safeBmp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+        runCatching { bitmap.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return emptyList()
+    } else {
+        bitmap
+    }
+    runCatching { safeBmp.getPixels(pixels, 0, w, 0, 0, w, h) }.onFailure { return emptyList() }
 
     // 5-bit per channel quantization (32x32x32 buckets)
     class Bucket {

@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,10 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.orng.online.BounzeUltimateMusicAndLyricsProvidersHub
+import com.example.orng.ui.BounzeFullBleedDialog
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -126,9 +127,17 @@ object BounzeUniversalLogoMattingEngine {
         val w = source.width
         val h = source.height
         if (w < 8 || h < 8) return source
+        // Hardware bitmaps crash on getPixels() on Android 8+: always convert to software ARGB_8888 first
+        val safeSrc = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && source.config == Bitmap.Config.HARDWARE) {
+            runCatching { source.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return source
+        } else if (source.config != Bitmap.Config.ARGB_8888) {
+            runCatching { source.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return source
+        } else {
+            source
+        }
 
         val pixels = IntArray(w * h)
-        source.getPixels(pixels, 0, w, 0, 0, w, h)
+        runCatching { safeSrc.getPixels(pixels, 0, w, 0, 0, w, h) }.onFailure { return source }
 
         // Check if image already has substantial genuine alpha transparency
         var transparentCount = 0
@@ -332,15 +341,17 @@ fun BounzeExpandableAboutArtistDialog(
     val tokens = LocalOrngTokens.current
     var bioExpanded by remember { mutableStateOf(false) }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        lightStatusBarIcons = false,
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xCC090A0F))
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .clickable(onClick = onDismiss)
                 .padding(14.dp),
         ) {

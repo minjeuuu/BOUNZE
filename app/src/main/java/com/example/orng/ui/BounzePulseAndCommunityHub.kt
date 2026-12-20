@@ -955,7 +955,7 @@ fun BounzeSocialAndScrobbleDialog(
         }
         }
         if (showDiscordLoginWebView) {
-            InAppDiscordAuthDialog(
+            com.example.orng.auth.BounzeDiscordEdgeToEdgeLoginDialog(
                 onTokenCaptured = { rawToken ->
                     showDiscordLoginWebView = false
                     val tok = rawToken.trim().trim('"')

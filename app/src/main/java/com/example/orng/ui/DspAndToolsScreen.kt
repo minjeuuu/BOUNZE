@@ -180,6 +180,14 @@ fun DspAndToolsScreen(
     var activeSection by remember { mutableStateOf("EQ") }
     var showSaveEqDialog by remember { mutableStateOf(false) }
     var showPresetManager by remember { mutableStateOf(false) }
+    var showOfflineStudioLab by remember { mutableStateOf(false) }
+
+    if (showOfflineStudioLab) {
+        com.example.orng.ui.studio.BounzeOfflineStudioPacksDialog(
+            onDismiss = { showOfflineStudioLab = false },
+            onShowToast = onShowToast
+        )
+    }
 
     var abSlotActive by remember { mutableStateOf("A") }
     var slotABands by remember { mutableStateOf<Pair<Float, List<Float>>?>(null) }
@@ -840,6 +848,13 @@ fun DspAndToolsScreen(
                                             pitchSemitones = settings.pitchShiftSemitones,
                                             onStrengthChange = { v -> onUpdateSettings { it.copy(karaokeStrength = v) } },
                                             onPitchChange = { st -> onUpdateSettings { it.copy(pitchShiftSemitones = st) } }
+                                        )
+                                        NeoBrutalOptionPill(
+                                            label = "OFFLINE 48 KHZ SOUNDSCAPES, REVERB IR & DAC CALIBRATION LAB",
+                                            selected = true,
+                                            selectedColor = Color(0xFFCCFF00),
+                                            onClick = { showOfflineStudioLab = true },
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),

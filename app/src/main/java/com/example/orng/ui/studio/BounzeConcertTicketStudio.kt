@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -68,9 +70,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import com.example.orng.ui.BounzeFullBleedDialog
 import com.example.orng.data.TrackEntity
 import com.example.ui.theme.LocalOrngTokens
 import java.io.File
@@ -175,15 +176,17 @@ fun BounzeConcertTicketStudioDialog(
         else "${track.codec.ifBlank { "PCM" }.uppercase(Locale.US)} | ${track.bitDepth}-BIT | ${(track.sampleRateHz / 1000f)} KHZ | ${track.bpm} BPM"
     }
 
-    Dialog(
+    BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        lightStatusBarIcons = false,
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xC8090A0F))
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .clickable(onClick = onDismiss)
                 .padding(14.dp),
         ) {
