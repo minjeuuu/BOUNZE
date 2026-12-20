@@ -307,12 +307,13 @@ object BounzeTtmlSyllableParser {
             val language = el.getAttributeNS(XML_NS, "lang")
                 .ifBlank { el.getAttribute("xml:lang") }
                 .ifBlank { el.getAttribute("lang") }
-                .ifBlank { continue }
+            if (language.isBlank()) continue
             val texts = translations.getOrPut(language) { mutableMapOf() }
             val textNodes = el.getElementsByTagNameNS("*", "text")
             for (j in 0 until textNodes.length) {
                 val textEl = textNodes.item(j) as? Element ?: continue
-                val key = textEl.getAttribute("for").ifBlank { continue }
+                val key = textEl.getAttribute("for")
+                if (key.isBlank()) continue
                 val value = textEl.textContent?.trim().orEmpty()
                 if (value.isNotEmpty()) texts[key] = value
             }

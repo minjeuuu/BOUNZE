@@ -140,7 +140,7 @@ internal object BounzeLocalLyricsFormatDecoder {
             if ((open == "[") != (close == "]") || (offset == 0L && CanonicalStamp.matches(body))) return@replace match.value
             // a positive offset shows the lyrics sooner
             val ms = maxOf(0L, minutes.toLong() * 60_000 + seconds.toLong() * 1000 + fraction(frac) - offset)
-            if (open == "[") LyricsFileReader.lrcTime(ms) else "<${LyricsFileReader.wordTime(ms)}>"
+            if (open == "[") "[${LrcParser.formatTimestamp(ms)}]" else "<${LrcParser.formatTimestamp(ms)}>"
         }
     }
 
@@ -157,11 +157,11 @@ internal object BounzeLocalLyricsFormatDecoder {
             }
         }
         if (words.isEmpty()) return null
-        return LyricsFileReader.lrcTime(lineMs) + words.joinToString("") { "<${LyricsFileReader.wordTime(it.startMs)}>${it.text}" }
+        return "[${LrcParser.formatTimestamp(lineMs)}]" + words.joinToString("") { "<${LrcParser.formatTimestamp(it.startMs)}>${it.text}" }
     }
 
     private fun plainLine(ms: Long, text: String): String? =
-        text.trim().takeIf { it.isNotEmpty() }?.let { LyricsFileReader.lrcTime(ms) + it }
+        text.trim().takeIf { it.isNotEmpty() }?.let { "[${LrcParser.formatTimestamp(ms)}]$it" }
 
     // "5" is half a second, "05" is 50 ms, "050" is 50 ms
     private fun fraction(digits: String): Long = digits.padEnd(3, '0').take(3).toLongOrNull() ?: 0L

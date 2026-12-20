@@ -677,13 +677,13 @@ object BounzeBroadcastDirectoryEngine {
                             countryName = "United Kingdom",
                             city = "London",
                             streamUrl = entry.streamUrl,
-                            genre = entry.genre,
-                            codec = entry.codec,
-                            bitrateKbps = entry.bitrateKbps,
                             faviconUrl = entry.artworkUrl,
-                            provider = entry.sourceDirectory,
+                            tags = "${entry.genre}, ${entry.codec}",
+                            bitrateKbps = entry.bitrateKbps,
                             latitude = 51.5074,
-                            longitude = -0.1278
+                            longitude = -0.1278,
+                            sourceProvider = entry.sourceDirectory,
+                            nowPlayingHint = entry.nowPlayingHint
                         )
                     }
                 } else emptyList()
@@ -698,13 +698,13 @@ object BounzeBroadcastDirectoryEngine {
                             countryName = entry.countryCode.ifBlank { cc },
                             city = "",
                             streamUrl = entry.streamUrl,
-                            genre = entry.genre.ifBlank { "Lossless" },
-                            codec = entry.codec,
-                            bitrateKbps = entry.bitrateKbps,
                             faviconUrl = entry.artworkUrl,
-                            provider = entry.sourceDirectory,
+                            tags = "${entry.genre.ifBlank { "Lossless" }}, FLAC",
+                            bitrateKbps = entry.bitrateKbps,
                             latitude = 0.0,
-                            longitude = 0.0
+                            longitude = 0.0,
+                            sourceProvider = entry.sourceDirectory,
+                            nowPlayingHint = entry.nowPlayingHint
                         )
                     }
                 } else emptyList()

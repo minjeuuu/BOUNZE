@@ -284,7 +284,7 @@ object BounzeArchivalDiscographyEngine {
                     title = m.title,
                     artist = m.artist,
                     album = m.album,
-                    durationText = if (m.durationSec > 0L) "%d:%02d".format(m.durationSec / 60, m.durationSec % 60) else "",
+                    durationSec = m.durationSec,
                     thumbnailUrl = m.coverUrl
                 )
             }

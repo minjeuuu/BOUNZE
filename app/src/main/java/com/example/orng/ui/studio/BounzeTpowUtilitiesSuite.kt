@@ -202,7 +202,7 @@ object BounzeUtilityToolboxEngine {
                 if (vid != null) "https://i.ytimg.com/vi/$vid/maxresdefault.jpg" else raw
             }
             raw.startsWith("http://") || raw.startsWith("https://") -> {
-                BounzeUltimateMusicAndLyricsProvidersHub.rewriteCdnToMaxResolution(raw)
+                BounzeUltimateMusicAndLyricsProvidersHub.upgradeArtworkUrlToMaxResolution(raw)
             }
             else -> {
                 val enc = URLEncoder.encode(raw, "UTF-8")
@@ -215,7 +215,7 @@ object BounzeUtilityToolboxEngine {
                     }.getOrNull()
                 }
                 if (!art100.isNullOrBlank()) {
-                    BounzeUltimateMusicAndLyricsProvidersHub.rewriteCdnToMaxResolution(art100)
+                    BounzeUltimateMusicAndLyricsProvidersHub.upgradeArtworkUrlToMaxResolution(art100)
                 } else {
                     return@withContext Result.failure(IllegalStateException("No cover thumbnail found for $raw"))
                 }
