@@ -686,6 +686,33 @@ fun BounzeStudioScreen(
                         )
                     }
                 }
+
+                Spacer(Modifier.height(6.dp))
+
+                val studioCtx = LocalContext.current
+                BounzeBrutalCard(
+                    onClick = {
+                        BounzeCoachMarkStore.resetAll(studioCtx)
+                        Toast.makeText(studioCtx, "Interactive Arrow Guides reset! Return to Home to view.", Toast.LENGTH_SHORT).show()
+                    },
+                    background = tokens.accent,
+                    borderColor = Color(0xFF111114),
+                    shadowOffset = 4.dp,
+                    cornerRadius = 10.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "REPLAY INTERACTIVE ARROW GUIDES",
+                            color = tokens.onAccent,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
             }
         }
     }

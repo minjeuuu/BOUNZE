@@ -1778,7 +1778,7 @@ object BounzeLyricsSuperAggregator {
             providerId = providerId,
             providerName = providerName,
             precision = precision,
-            lines = if (parsed.isSynced) injectLongPauseInterludes(unified) else unified,
+            lines = if (isSynced) injectLongPauseInterludes(unified) else unified,
             rawLrc = lrcText,
             translationLrc = translationLrc,
             romanizationLrc = romanizationLrc,

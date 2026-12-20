@@ -4,12 +4,24 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -20,12 +32,79 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.music.bitchord.ui.theme.BounzeContrastGuard
 import com.music.bitchord.ui.theme.BounzeTokens
 import com.music.bitchord.ui.theme.SFProDisplay
+import kotlin.math.abs
+
+@Immutable
+data class TrackEntity(
+    val id: String,
+    val uriString: String = "",
+    val isDemo: Boolean = false,
+    val title: String,
+    val artist: String,
+    val album: String = "BOUNZE! Studio",
+    val genre: String = "Pop",
+    val year: Int = 2026,
+    val trackNumber: Int = 1,
+    val durationMs: Long = 180_000L,
+    val codec: String = "FLAC",
+    val sampleRateHz: Int = 48_000,
+    val bitDepth: Int = 24,
+    val bitrateKbps: Int = 1411,
+    val channels: Int = 2,
+    val bpm: Int = 118,
+    val rating: Int = 0,
+    val moodTags: String = "Energy,Focus",
+    val artUri: String? = null,
+    val artSeedColorHex: String = "#CCFF00",
+    val artAccentColorHex: String = "#FF4D9E",
+    val linerNotes: String = "",
+    val waveformPeaksJson: String = "[]",
+    val beatOnsetsJson: String = "[]",
+    val replayGainDb: Float = 0f,
+    val playCount: Int = 0,
+    val lastPlayedAt: Long = 0L,
+    val dateAdded: Long = 0L,
+    val isFavorite: Boolean = false,
+    val eqPresetId: String? = null,
+    val folderLabel: String = "Library",
+)
+
+@Immutable
+data class LyricsEntity(
+    val trackId: String,
+    val lrcText: String,
+    val isEnhanced: Boolean = false,
+    val offsetMs: Long = 0L,
+    val translationText: String = "",
+    val source: String = "ONLINE",
+    val trustExactTiming: Boolean = false,
+)
+
+object AlbumArtPastelExtractor {
+    fun hexToColor(hex: String?, fallback: Color = Color(0xFFCCFF00)): Color {
+        if (hex.isNullOrBlank()) return fallback
+        return runCatching {
+            val cleaned = hex.trim().removePrefix("#")
+            val parsed = when (cleaned.length) {
+                6 -> 0xFF000000L or cleaned.toLong(16)
+                8 -> cleaned.toLong(16)
+                else -> return fallback
+            }
+            Color(parsed)
+        }.getOrDefault(fallback)
+    }
+}
 
 @Immutable
 data class OrngThemePalette(
@@ -106,40 +185,209 @@ fun Modifier.bouncyClick(
 @Composable
 fun OrngCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = LocalOrngTokens.current.palette.surface2,
+    containerColor: Color? = null,
     borderColor: Color = Color(0xFF111114),
+    onClick: (() -> Unit)? = null,
+    windowTitle: String? = null,
+    headerAccentColor: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val tokens = LocalOrngTokens.current
+    val resolvedBg = containerColor ?: tokens.palette.surface2
     val shape = RoundedCornerShape(14.dp)
-    Box(
+    val clickMod = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Column(
         modifier = modifier
             .clip(shape)
-            .background(containerColor)
-            .border(2.5.dp, borderColor, shape),
-        content = content,
-    )
+            .background(resolvedBg)
+            .border(2.5.dp, borderColor, shape)
+            .then(clickMod),
+    ) {
+        if (!windowTitle.isNullOrBlank()) {
+            val headerBg = headerAccentColor ?: tokens.palette.accent
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(headerBg)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = windowTitle,
+                    color = BounzeContrastGuard.bestInkFor(headerBg),
+                    fontFamily = tokens.monoFont,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(borderColor),
+            )
+        }
+        Box(content = content)
+    }
 }
 
 @Composable
 fun BrutalMechanicalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = LocalOrngTokens.current.palette.accent,
+    containerColor: Color? = null,
+    borderColor: Color? = null,
+    shadowOffset: Dp = 3.dp,
+    cornerRadius: Dp = 12.dp,
+    borderWidth: Dp = 2.2.dp,
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val tokens = LocalOrngTokens.current
+    val bg = containerColor ?: tokens.palette.accent
+    val stroke = borderColor ?: Color(0xFF111114)
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(modifier = modifier) {
+        if (shadowOffset > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = shadowOffset, y = shadowOffset)
+                    .clip(shape)
+                    .background(tokens.shadowColor),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .background(bg)
+                .border(borderWidth, stroke, shape)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(contentPadding),
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun NeoBrutalOptionPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectedColor: Color? = null,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+) {
+    val tokens = LocalOrngTokens.current
+    val bg = if (selected) (selectedColor ?: tokens.palette.accent) else tokens.palette.surface2
+    val fg = BounzeContrastGuard.bestInkFor(bg)
     val shape = RoundedCornerShape(10.dp)
-    Box(
+    Row(
         modifier = modifier
             .clip(shape)
-            .background(containerColor)
-            .border(2.dp, Color(0xFF111114), shape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center,
-        content = content,
+            .background(bg)
+            .border(2.dp, if (selected) Color(0xFF111114) else tokens.palette.borderColor, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+        }
+        Text(
+            text = label,
+            color = fg,
+            fontFamily = tokens.monoFont,
+            fontWeight = FontWeight.Black,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(5.dp))
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun GenerativeAlbumCover(
+    track: TrackEntity?,
+    size: Dp = 64.dp,
+    cornerRadius: Dp = 14.dp,
+    modifier: Modifier = Modifier,
+    showHiResBadge: Boolean = false,
+    showBorder: Boolean = true,
+) {
+    val tokens = LocalOrngTokens.current
+    val paletteColors = listOf(
+        Color(0xFFCCFF00),
+        Color(0xFFFF9DE2),
+        Color(0xFF7CD4FF),
+        Color(0xFFFFD84D),
+        Color(0xFFC7B8FF),
+        Color(0xFF8CFF9B),
     )
+    val hash = abs((track?.title.orEmpty() + track?.artist.orEmpty()).hashCode())
+    val seedBg = AlbumArtPastelExtractor.hexToColor(
+        track?.artSeedColorHex,
+        paletteColors[hash % paletteColors.size],
+    )
+    val fg = BounzeContrastGuard.bestInkFor(seedBg)
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(seedBg)
+            .then(
+                if (showBorder) Modifier.border(2.dp, Color(0xFF111114), shape) else Modifier,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.MusicNote,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size((size.value * 0.42f).coerceIn(14f, 44f).dp),
+        )
+        if (showHiResBadge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(3.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color(0xFF111114))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    text = "HR",
+                    color = Color(0xFFCCFF00),
+                    fontFamily = tokens.monoFont,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 8.sp,
+                )
+            }
+        }
+    }
 }
 
 fun com.music.bitchord.data.model.Song.toBounzeTrackContext(): BounzeTrackContext = BounzeTrackContext(

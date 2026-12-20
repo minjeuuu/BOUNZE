@@ -465,6 +465,7 @@ fun TvPlayerLayoutDialog(onDismiss: () -> Unit) {
                         )
                     }
                 }
+                else -> Unit
             }
         }
 
@@ -666,6 +667,22 @@ private fun LayoutPreviewCard(
                                 color = Color.White.copy(alpha = if (row == 1) 0.88f else 0.34f),
                                 topLeft = Offset(rx, h * (0.29f + row * 0.17f)),
                                 size = Size(w * (0.32f - row * 0.03f), h * 0.09f),
+                                cornerRadius = CornerRadius(4.dp.toPx()),
+                            )
+                        }
+                    }
+                    else -> {
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.82f),
+                            topLeft = Offset(w * 0.14f, h * 0.22f),
+                            size = Size(w * 0.36f, h * 0.56f),
+                            cornerRadius = CornerRadius(6.dp.toPx()),
+                        )
+                        for (row in 0..2) {
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = if (row == 1) 0.88f else 0.34f),
+                                topLeft = Offset(w * 0.56f, h * (0.28f + row * 0.17f)),
+                                size = Size(w * (0.30f - row * 0.03f), h * 0.09f),
                                 cornerRadius = CornerRadius(4.dp.toPx()),
                             )
                         }

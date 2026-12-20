@@ -390,6 +390,21 @@ fun TvNowPlayingScreen(
                 onSeek = { mediaController?.seekTo(it) },
                 modifier = Modifier.graphicsLayer { alpha = dim },
             )
+            else -> TvNowPlayingStage(
+                song = song,
+                isPlaying = isPlaying,
+                position = position,
+                lyrics = lyricsTranslation.primaryLines,
+                subLines = lyricsTranslation.subLines,
+                subAlpha = lyricsSubAlpha,
+                showLyrics = showLyrics,
+                lyricsLoading = !lyricsChecked && lyrics == null && !lyricsHidden,
+                interactiveLyrics = interactiveLyrics,
+                accent = accent,
+                controlsVisible = controlsVisible,
+                onSeek = { mediaController?.seekTo(it) },
+                modifier = Modifier.graphicsLayer { alpha = dim },
+            )
         }
 
         AnimatedVisibility(

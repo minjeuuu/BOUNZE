@@ -192,6 +192,32 @@ class MainActivity : AppCompatActivity() {
                             .background(windowBackground),
                     ) {
                         var showSplash by rememberSaveable { mutableStateOf(true) }
+                        val onboardingDone by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
+                        val bounzeArrowGuides = remember {
+                            listOf(
+                                com.music.bitchord.ui.bounze.BounzeCoachStep(
+                                    title = "BOUNZE! Studio, Shelves & Arcade",
+                                    description = "Scroll the Quick Studio Dock to jump into 3D Record Shelves, 83 Palettes, 34 Stages, 32 Visualizers, 42 Widgets, and 7 playable Arcade Games.",
+                                    arrowDirection = com.music.bitchord.ui.bounze.CoachArrowDirection.UP_CENTER,
+                                    badge = "STUDIO",
+                                    mascotMood = com.music.bitchord.ui.bounze.BounzyMood.HAPPY_BOUNCE,
+                                ),
+                                com.music.bitchord.ui.bounze.BounzeCoachStep(
+                                    title = "Icon-Only Neo-Brutalist Dock & 3D Globe",
+                                    description = "Tap the globe tab below for 247 countries of Live TV & World Radio, or tap any track to spin 34 tactile Now Playing stages with Tri-Line lyrics.",
+                                    arrowDirection = com.music.bitchord.ui.bounze.CoachArrowDirection.DOWN_CENTER,
+                                    badge = "DOCK",
+                                    mascotMood = com.music.bitchord.ui.bounze.BounzyMood.WINK_GUIDE,
+                                ),
+                                com.music.bitchord.ui.bounze.BounzeCoachStep(
+                                    title = "26 Music Platforms & Bit-Perfect Audio",
+                                    description = "Open your Profile icon at top-right to connect YouTube Music, Spotify, Qobuz, TIDAL, NetEase, QQ Music, Discord, and shape sound with 45 EQ presets & rotary knobs.",
+                                    arrowDirection = com.music.bitchord.ui.bounze.CoachArrowDirection.UP_RIGHT,
+                                    badge = "AUDIO",
+                                    mascotMood = com.music.bitchord.ui.bounze.BounzyMood.LISTENING_VIBE,
+                                ),
+                            )
+                        }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             BitChordApp(
                                 darkTheme = darkTheme,
@@ -200,6 +226,11 @@ class MainActivity : AppCompatActivity() {
                                 appBackdrop = appBackdrop,
                             )
                         }
+                        com.music.bitchord.ui.bounze.BounzeCoachMarkOverlay(
+                            screenId = "bounze_main_tour",
+                            steps = bounzeArrowGuides,
+                            enabled = !showSplash && onboardingDone,
+                        )
                         com.music.bitchord.ui.bounze.BounzeSplashScreen(
                             visible = showSplash,
                             onFinished = { showSplash = false },

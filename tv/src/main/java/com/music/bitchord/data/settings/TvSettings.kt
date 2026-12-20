@@ -107,6 +107,7 @@ fun tvPlayerLayoutSummary(
         tapeDeckReelsLevel -> "Tape deck · Level"
         else -> "Tape deck · Whole"
     }
+    else -> layout.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
 }
 
 val TvSelectableLyricsStyles: List<LyricsStyle> = listOf(

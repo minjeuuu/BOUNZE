@@ -344,33 +344,519 @@ fun buildBounzeTokens(
             secondary = Color(0xFF38BDF8),
             border = Color(0xFF4C3E70),
         )
+        BounzePalette.ORIG_PAPER_GRID -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFAF7F0),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFF1EDE2),
+            accent = Color(0xFF2B3BFF),
+            secondary = Color(0xFFFF6B57),
+            border = Color(0xFF111111),
+        )
+        BounzePalette.ORIG_INDUSTRIAL_CONCRETE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFDCDAD2),
+            card = Color(0xFFF3F1EA),
+            elevated = Color(0xFFC9C6BC),
+            accent = Color(0xFFFF5500),
+            secondary = Color(0xFFFFD600),
+            border = Color(0xFF0E0E10),
+        )
+        BounzePalette.ORIG_ELECTRIC_NEON -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0B0B10),
+            card = Color(0xFF151520),
+            elevated = Color(0xFF212132),
+            accent = Color(0xFFCCFF00),
+            secondary = Color(0xFFFF2E93),
+            border = Color(0xFFCCFF00),
+        )
+        BounzePalette.ORIG_ACID_LIME_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFCCFF00),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFD6B8FF),
+            accent = Color(0xFFFF6B57),
+            secondary = Color(0xFF9E6BFF),
+            border = Color(0xFF111111),
+        )
+        BounzePalette.ORIG_Y2K_POPUP_WINDOW -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF3ECFF),
+            card = Color(0xFFFFFDF0),
+            elevated = Color(0xFFE3D0FF),
+            accent = Color(0xFFFF5BA8),
+            secondary = Color(0xFFC9A7EB),
+            border = Color(0xFF28193D),
+        )
+        BounzePalette.ORIG_SECTOR_TECH_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0C0C0E),
+            card = Color(0xFF17171B),
+            elevated = Color(0xFF232329),
+            accent = Color(0xFFD6FF38),
+            secondary = Color(0xFFFFFFFF),
+            border = Color(0xFFFFFFFF),
+        )
+        BounzePalette.ORIG_BUBBLEGUM_COMIC_ZINE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFF9DE2),
+            card = Color(0xFFFFFBF2),
+            elevated = Color(0xFFFFE55C),
+            accent = Color(0xFF3300FF),
+            secondary = Color(0xFF7AE7DF),
+            border = Color(0xFF141218),
+        )
+        BounzePalette.ORIG_STUDENT_GRID_DESK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFFBF0),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFFF1C7),
+            accent = Color(0xFFFF6447),
+            secondary = Color(0xFFCBB8FF),
+            border = Color(0xFF18161C),
+        )
+        BounzePalette.ORIG_BRUTALISM_FEST -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFE0FF),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFF3DFF9E),
+            accent = Color(0xFF2B2BFF),
+            secondary = Color(0xFFFF1AFF),
+            border = Color(0xFF0A0A0A),
+        )
+        BounzePalette.ORIG_APRICOT_ANALYTICS_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFD289),
+            card = Color(0xFFFFFDF7),
+            elevated = Color(0xFFD2F56F),
+            accent = Color(0xFFFF7559),
+            secondary = Color(0xFFB39CFF),
+            border = Color(0xFF141218),
+        )
+        BounzePalette.ORIG_MOON_DROP_CREAM_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF8EE),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFC9B5FF),
+            accent = Color(0xFFFFD84D),
+            secondary = Color(0xFFFF8EE2),
+            border = Color(0xFF16131E),
+        )
+        BounzePalette.ORIG_NEWSPRINT_ZINE_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF5E9D3),
+            card = Color(0xFFFFF9EC),
+            elevated = Color(0xFFFF85B3),
+            accent = Color(0xFFFF6B1A),
+            secondary = Color(0xFF5FB3A2),
+            border = Color(0xFF141210),
+        )
+        BounzePalette.ORIG_STRUCTURE_COBALT_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFFFFF),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFFE600),
+            accent = Color(0xFF0038FF),
+            secondary = Color(0xFFFFE600),
+            border = Color(0xFF0A0A0A),
+        )
+        BounzePalette.ORIG_DARK_ELEMENTS_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF141414),
+            card = Color(0xFF1E1E22),
+            elevated = Color(0xFF2A2A32),
+            accent = Color(0xFFFF785A),
+            secondary = Color(0xFF7CD4FF),
+            border = Color(0xFFE5E7EB),
+        )
+        BounzePalette.ORIG_LAVENDER_LIME_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFD9C7FF),
+            card = Color(0xFFFFFDF7),
+            elevated = Color(0xFFDCF874),
+            accent = Color(0xFF6B4FE0),
+            secondary = Color(0xFFDCF874),
+            border = Color(0xFF181523),
+        )
+        BounzePalette.ORIG_HAND_DRAWN_BRUTAL_WINDOWS -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF1A1820),
+            card = Color(0xFF282532),
+            elevated = Color(0xFF343042),
+            accent = Color(0xFFFF9482),
+            secondary = Color(0xFFA6F0C6),
+            border = Color(0xFFFFFBF2),
+        )
+        BounzePalette.ORIG_DINER_ALIEN_FRIES -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFC8F947),
+            card = Color(0xFFFFF8EB),
+            elevated = Color(0xFFFFD166),
+            accent = Color(0xFFFF3B5C),
+            secondary = Color(0xFF6B4FE0),
+            border = Color(0xFF121016),
+        )
+        BounzePalette.ORIG_POWERAMP_DARK_PRO -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF0A0B0F),
+            card = Color(0xFF161820),
+            elevated = Color(0xFF212430),
+            accent = Color(0xFF5CF28B),
+            secondary = Color(0xFF4DD0E1),
+            border = Color(0xFFFFFFFF),
+        )
+        BounzePalette.ORIG_APPLE_IOS_LIGHT_FROST -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF4F5F9),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFECEEF5),
+            accent = Color(0xFFFA243C),
+            secondary = Color(0xFFFF6B81),
+            border = Color(0xFF111216),
+        )
+        BounzePalette.ORIG_WORLY_MASCOT_VIOLET -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFAF8FF),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFECE7FF),
+            accent = Color(0xFF6E5BE6),
+            secondary = Color(0xFFBFAFFF),
+            border = Color(0xFF1D1A2B),
+        )
+        BounzePalette.ORIG_EDITORIAL_SOFT_BENTO -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFCFCFE),
+            card = Color(0xFFF4F3F8),
+            elevated = Color(0xFFEBE8F5),
+            accent = Color(0xFF111111),
+            secondary = Color(0xFFC3A6FF),
+            border = Color(0xFF111111),
+        )
+        BounzePalette.ORIG_LILAC_CREAM_NEOBRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFE6B8FF),
+            card = Color(0xFFF6F2DF),
+            elevated = Color(0xFFFFFAEB),
+            accent = Color(0xFF6C47DB),
+            secondary = Color(0xFFDCF874),
+            border = Color(0xFF14121B),
+        )
+        BounzePalette.ORIG_GAME_DMG_LIME -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFD6F76D),
+            card = Color(0xFFFAFBE8),
+            elevated = Color(0xFFB5E34B),
+            accent = Color(0xFF7B2CBF),
+            secondary = Color(0xFFFF66B3),
+            border = Color(0xFF132215),
+        )
+        BounzePalette.ORIG_CANDY_BLOCK_BLAST -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF8BE8FF),
+            card = Color(0xFFFFFCF2),
+            elevated = Color(0xFFFFD166),
+            accent = Color(0xFFFF3E8A),
+            secondary = Color(0xFF3A86FF),
+            border = Color(0xFF14182B),
+        )
+        BounzePalette.ORIG_FAMICOM_POP_CREAM -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF1D0),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFFC857),
+            accent = Color(0xFFE63946),
+            secondary = Color(0xFF2EC4B6),
+            border = Color(0xFF211114),
+        )
+        BounzePalette.ORIG_SNES_BERRY_LAVENDER -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFD6CCFF),
+            card = Color(0xFFF7F4FF),
+            elevated = Color(0xFF9BF6FF),
+            accent = Color(0xFF6A38FF),
+            secondary = Color(0xFFB388FF),
+            border = Color(0xFF1B1530),
+        )
+        BounzePalette.ORIG_CYBER_ARCADE_NEON -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF140E29),
+            card = Color(0xFF211842),
+            elevated = Color(0xFF2E225B),
+            accent = Color(0xFFFF2E93),
+            secondary = Color(0xFF00F5D4),
+            border = Color(0xFF00F5D4),
+        )
+        BounzePalette.ORIG_BURGER_FRIES_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFB5E8),
+            card = Color(0xFFFFFBE6),
+            elevated = Color(0xFFFF9F1C),
+            accent = Color(0xFFFF4D6D),
+            secondary = Color(0xFF4CC9F0),
+            border = Color(0xFF1B1410),
+        )
+        BounzePalette.ORIG_PLUSHIE_BOW_COVERFLOW -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFCF5F2),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFBE9EF),
+            accent = Color(0xFFD96B93),
+            secondary = Color(0xFFF4A7C3),
+            border = Color(0xFF35262B),
+        )
+        BounzePalette.ORIG_VINYL_ESPRESSO_DESK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF2B231D),
+            card = Color(0xFF3A3028),
+            elevated = Color(0xFF493C32),
+            accent = Color(0xFFE8C99B),
+            secondary = Color(0xFFBFA074),
+            border = Color(0xFFE8C99B),
+        )
+        BounzePalette.ORIG_MIDNIGHT_EDITORIAL_LIME -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF141416),
+            card = Color(0xFF202024),
+            elevated = Color(0xFF2B2B32),
+            accent = Color(0xFFCCFF33),
+            secondary = Color(0xFFD2B8FF),
+            border = Color(0xFFCCFF33),
+        )
+        BounzePalette.ORIG_APPLE_LIQUID_GLASS -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF3A102B),
+            card = Color(0xFF561D42),
+            elevated = Color(0xFF6B2854),
+            accent = Color(0xFFFF4D8D),
+            secondary = Color(0xFFFFC2E2),
+            border = Color(0xFFFFFFFF),
+        )
+        BounzePalette.ORIG_LAVENDER_STATIONERY -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF9F6FF),
+            card = Color(0xFFF2ECFE),
+            elevated = Color(0xFFE9E0FB),
+            accent = Color(0xFF8368C7),
+            secondary = Color(0xFFCBB2F6),
+            border = Color(0xFF211A33),
+        )
+        BounzePalette.ORIG_LAVENDER_MILK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF6F2FF),
+            card = Color(0xFFEEE7FC),
+            elevated = Color(0xFFE5DBF9),
+            accent = Color(0xFF8C72CB),
+            secondary = Color(0xFFD0B8F6),
+            border = Color(0xFF8C72CB),
+        )
+        BounzePalette.ORIG_STATIONERY_GRID -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFCFBF7),
+            card = Color(0xFFF7F5EC),
+            elevated = Color(0xFFEFECE0),
+            accent = Color(0xFF8BBCE3),
+            secondary = Color(0xFFB5D69D),
+            border = Color(0xFF1E1E1C),
+        )
+        BounzePalette.ORIG_CLOUD_WHITE_PERIWINKLE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF8FAFF),
+            card = Color(0xFFEEF2FE),
+            elevated = Color(0xFFE2E8FC),
+            accent = Color(0xFF6D7CE0),
+            secondary = Color(0xFFBFC8FB),
+            border = Color(0xFF6D7CE0),
+        )
+        BounzePalette.ORIG_MATCHA_CREAM -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF3F8F1),
+            card = Color(0xFFE7F0E3),
+            elevated = Color(0xFFDBE8D4),
+            accent = Color(0xFF6D9E72),
+            secondary = Color(0xFFBBD9B9),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_SAGE_NOTEBOOK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF6FAF3),
+            card = Color(0xFFECF3E6),
+            elevated = Color(0xFFE0EBDA),
+            accent = Color(0xFF669469),
+            secondary = Color(0xFFC3DFB9),
+            border = Color(0xFF1E281F),
+        )
+        BounzePalette.ORIG_SAKURA_CLOUD -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF4F7),
+            card = Color(0xFFFCE8EE),
+            elevated = Color(0xFFF7DAE3),
+            accent = Color(0xFFD47696),
+            secondary = Color(0xFFF4BACD),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_BLUEBERRY_FROST -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF1F5FF),
+            card = Color(0xFFE4ECFC),
+            elevated = Color(0xFFD6E2FA),
+            accent = Color(0xFF5F83D4),
+            secondary = Color(0xFFB5CAF7),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_BUTTERCREAM_VANILLA -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFFBF0),
+            card = Color(0xFFFAF2DC),
+            elevated = Color(0xFFF3E8C8),
+            accent = Color(0xFFC59B43),
+            secondary = Color(0xFFEDD699),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_MINT_MILK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF0FAF7),
+            card = Color(0xFFE1F4EE),
+            elevated = Color(0xFFD0ECE4),
+            accent = Color(0xFF4CA893),
+            secondary = Color(0xFFA7DFD2),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_PERIWINKLE_MIST -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF2F3FF),
+            card = Color(0xFFE6E8FC),
+            elevated = Color(0xFFD8DCF9),
+            accent = Color(0xFF727BD8),
+            secondary = Color(0xFFC0C5F8),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_COTTON_CANDY_SKY -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF3F8FF),
+            card = Color(0xFFEAF2FE),
+            elevated = Color(0xFFFBEAF3),
+            accent = Color(0xFF6DA6E6),
+            secondary = Color(0xFFF1A9CD),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_ROSE_QUARTZ -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFDF4F5),
+            card = Color(0xFFF6E7EA),
+            elevated = Color(0xFFEDD8DC),
+            accent = Color(0xFFC47989),
+            secondary = Color(0xFFE8BBC5),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_TARO_MILK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF7F2FA),
+            card = Color(0xFFEDE2F5),
+            elevated = Color(0xFFE2D3EE),
+            accent = Color(0xFF9874BD),
+            secondary = Color(0xFFD8BFEE),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_BERRY_YOGURT -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF3F7),
+            card = Color(0xFFFCE5EE),
+            elevated = Color(0xFFF7D5E2),
+            accent = Color(0xFFD66A94),
+            secondary = Color(0xFFF6B5CE),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_MILK_TEA_CREAM -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFBF7F1),
+            card = Color(0xFFF3EBE0),
+            elevated = Color(0xFFE9DDCE),
+            accent = Color(0xFFA78260),
+            secondary = Color(0xFFDDC5AE),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_PASTEL_PEACH -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF5EE),
+            card = Color(0xFFFDEAE0),
+            elevated = Color(0xFFFADCCF),
+            accent = Color(0xFFE4845C),
+            secondary = Color(0xFFF7C0A8),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_APRICOT_CREAM -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF7EF),
+            card = Color(0xFFFCEDE0),
+            elevated = Color(0xFFF8E0CC),
+            accent = Color(0xFFDF924D),
+            secondary = Color(0xFFF4C99F),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_WARM_TANGERINE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF4EC),
+            card = Color(0xFFFEE5D4),
+            elevated = Color(0xFFFCD6BC),
+            accent = Color(0xFFE87338),
+            secondary = Color(0xFFFBB38E),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_LILAC_DUSK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF5F1FA),
+            card = Color(0xFFEBE2F5),
+            elevated = Color(0xFFDFD1EE),
+            accent = Color(0xFF9B6EC6),
+            secondary = Color(0xFFD6B9F0),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_SEAFOAM_LATTE -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFF2F8F6),
+            card = Color(0xFFE5EFEA),
+            elevated = Color(0xFFD7E5DF),
+            accent = Color(0xFF59988C),
+            secondary = Color(0xFFB3D6CE),
+            border = Color(0xFF111114),
+        )
+        BounzePalette.ORIG_MONOCHROME_EDITORIAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFAFAFA),
+            card = Color(0xFFF1F1F1),
+            elevated = Color(0xFFE5E5E5),
+            accent = Color(0xFF262626),
+            secondary = Color(0xFFB8B8B8),
+            border = Color(0xFF161616),
+        )
+        BounzePalette.ORIG_PASTEL_DARK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF171422),
+            card = Color(0xFF211C31),
+            elevated = Color(0xFF2C2540),
+            accent = Color(0xFFC3A8F9),
+            secondary = Color(0xFFF4B6D3),
+            border = Color(0xFFC3A8F9),
+        )
+        BounzePalette.ORIG_MOCHA_LATTE_DARK -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFF1A1514),
+            card = Color(0xFF251E1C),
+            elevated = Color(0xFF322926),
+            accent = Color(0xFFE9BA96),
+            secondary = Color(0xFFB5D69D),
+            border = Color(0xFFE9BA96),
+        )
+        BounzePalette.ORIG_BRODISH_CREAM_POSTER -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFFF2DF),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFFE5C2),
+            accent = Color(0xFFFF5E3A),
+            secondary = Color(0xFFFFA733),
+            border = Color(0xFF131F1A),
+        )
+        BounzePalette.ORIG_BRAIN_ORELY_GRID -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFAF7F0),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFF0EBFF),
+            accent = Color(0xFF5E35FF),
+            secondary = Color(0xFFD9F73B),
+            border = Color(0xFF111111),
+        )
+        BounzePalette.ORIG_SPLIT_PINK_BRUTAL -> HexTuple(
+            canvas = if (amoled) Color(0xFF000000) else Color(0xFFFF85E3),
+            card = Color(0xFFFFFFFF),
+            elevated = Color(0xFFFFF066),
+            accent = Color(0xFF2B2BFF),
+            secondary = Color(0xFFFFF066),
+            border = Color(0xFF0E0E0E),
+        )
     }
 
+    val effectiveIsDark = rawCanvas.luminance() < 0.42f
+    val cardIsDark = rawCard.luminance() < 0.42f
     val safeInk = BounzeContrastGuard.ensureReadable(
-        if (isDark) Color(0xFFF5F5F7) else Color(0xFF0E0E12),
+        if (effectiveIsDark) Color(0xFFF5F5F7) else Color(0xFF0E0E12),
         rawCanvas,
         minRatio = 7.0f,
     )
+    val safeCardInk = BounzeContrastGuard.ensureReadable(
+        safeInk,
+        rawCard,
+        minRatio = 4.5f,
+    )
     val safeMutedInk = BounzeContrastGuard.ensureReadable(
-        if (isDark) Color(0xFFA1A4B2) else Color(0xFF525563),
+        if (cardIsDark) Color(0xFFA9ADBC) else Color(0xFF454856),
         rawCard,
         minRatio = 4.5f,
     )
     val safeOnAccent = BounzeContrastGuard.ensureReadable(Color(0xFF0B0B0E), rawAccent, minRatio = 4.5f)
+    val safeBorder = if (BounzeContrastGuard.contrastRatio(rawBorder, rawCanvas) >= 2.0f) {
+        rawBorder
+    } else if (effectiveIsDark) {
+        Color(0xFF565C6E)
+    } else {
+        Color(0xFF111114)
+    }
     val safeShadow = BounzeContrastGuard.shadowFor(rawCanvas, rawAccent)
 
     return BounzeTokens(
         palette = palette,
-        isDark = isDark,
+        isDark = effectiveIsDark,
         canvas = rawCanvas,
         card = rawCard,
         cardElevated = rawElevated,
         accent = rawAccent,
         accentSecondary = rawSecondary,
-        ink = safeInk,
+        ink = safeCardInk,
         mutedInk = safeMutedInk,
         onAccent = safeOnAccent,
-        border = rawBorder,
+        border = safeBorder,
         shadow = safeShadow,
         neobrutalismEnabled = neobrutalism,
     )

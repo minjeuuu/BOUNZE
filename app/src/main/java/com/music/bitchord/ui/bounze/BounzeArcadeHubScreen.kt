@@ -18,18 +18,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Grid4x4
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.VideogameAsset
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +51,7 @@ import com.music.bitchord.ui.theme.BounzeBrutalCard
 import com.music.bitchord.ui.theme.BounzeContrastGuard
 import com.music.bitchord.ui.theme.LocalBounzeTokens
 import com.music.bitchord.ui.theme.bounzeBrutalSurface
+import kotlinx.coroutines.delay
 
 private data class ArcadeGameEntry(
     val id: String,
@@ -56,9 +63,8 @@ private data class ArcadeGameEntry(
 )
 
 /**
- * Full BOUNZE! Neo-Editorial Brutalist Music Arcade Hub hosting all 7 playable
- * rhythm & puzzle mini-games (Block Blast, Pastel Tetris, Beat Brick Breaker,
- * Simon Beats, Beat 2048, Synth Snake, and Tempo Tapper).
+ * Full BOUNZE! Neo-Editorial Brutalist Music Arcade Hub hosting all 12 playable
+ * rhythm, lyric, memory & puzzle mini-games from original BOUNZE!.
  */
 @Composable
 fun BounzeArcadeHubScreen(
@@ -72,13 +78,60 @@ fun BounzeArcadeHubScreen(
     var totalCoins by remember { mutableIntStateOf(0) }
     var bestScore by remember { mutableIntStateOf(0) }
     var lastGrade by remember { mutableStateOf("READY") }
+    var rhythmLatencyMs by remember { mutableIntStateOf(0) }
+    var rhythmPlaying by remember { mutableStateOf(true) }
+    var rhythmPosMs by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(activeGameId, rhythmPlaying) {
+        if (activeGameId == "rhythm_tap" && rhythmPlaying) {
+            while (true) {
+                delay(16L)
+                rhythmPosMs = (rhythmPosMs + 16L) % 90_000L
+            }
+        }
+    }
+
+    val arcadeTracks = remember {
+        listOf(
+            TrackEntity(id = "arc_1", title = "Neon Overdrive", artist = "BOUNZE! Studio", album = "Acid Press Vol. 1", bpm = 128, durationMs = 192_000L, artSeedColorHex = "#CCFF00"),
+            TrackEntity(id = "arc_2", title = "Midnight Cassette", artist = "Analog Tape Club", album = "Chrome Bias", bpm = 112, durationMs = 204_000L, artSeedColorHex = "#FF9DE2"),
+            TrackEntity(id = "arc_3", title = "Skyline Drift", artist = "Cobalt Signals", album = "Late Frequency", bpm = 124, durationMs = 186_000L, artSeedColorHex = "#7CD4FF"),
+            TrackEntity(id = "arc_4", title = "Golden Vinyl Spin", artist = "Mono Groove", album = "33 RPM Sessions", bpm = 104, durationMs = 215_000L, artSeedColorHex = "#FFD84D"),
+            TrackEntity(id = "arc_5", title = "Lavender Static", artist = "Pastel Circuit", album = "Lo-Fi Signal", bpm = 96, durationMs = 178_000L, artSeedColorHex = "#C7B8FF"),
+            TrackEntity(id = "arc_6", title = "Emerald Bassline", artist = "Subwoofer Press", album = "Deep Cut", bpm = 132, durationMs = 198_000L, artSeedColorHex = "#8CFF9B"),
+            TrackEntity(id = "arc_7", title = "Sunset Amplifier", artist = "Warm Tube Co.", album = "Direct Output", bpm = 118, durationMs = 210_000L, artSeedColorHex = "#FFB58A"),
+            TrackEntity(id = "arc_8", title = "Electric Halftone", artist = "Riso Beats", album = "Ink & Groove", bpm = 126, durationMs = 188_000L, artSeedColorHex = "#FF6B6B"),
+        )
+    }
+
+    val arcadeLyrics = remember {
+        listOf(
+            LyricsEntity(
+                trackId = "arc_1",
+                lrcText = "[00:05.00]Turn the dial up loud tonight\n[00:10.00]Neon rhythm glowing bright\n[00:15.00]Every single beat drops right on time\n[00:20.00]Dancing through the static neon line",
+            ),
+            LyricsEntity(
+                trackId = "arc_2",
+                lrcText = "[00:05.00]Spin the chrome cassette around\n[00:10.00]Warmest analog midnight sound\n[00:15.00]City lights are fading in the rain\n[00:20.00]Press rewind and play the groove again",
+            ),
+            LyricsEntity(
+                trackId = "arc_3",
+                lrcText = "[00:05.00]Chasing echoes across the sky\n[00:10.00]Stereo waves are flying high\n[00:15.00]Feel the bassline shaking every floor\n[00:20.00]Waiting for the chorus to explode once more",
+            ),
+        )
+    }
 
     val games = remember {
         listOf(
-            ArcadeGameEntry("block_blast", "Block Blast", "8x8 Neo-Brutalist combo block puzzle", "PUZZLE", Color(0xFFCCFF00), Icons.Rounded.Grid4x4),
-            ArcadeGameEntry("pastel_tetris", "Pastel Tetris", "Stack, rotate, and clear lines to the beat", "CLASSIC", Color(0xFFFF9DE2), Icons.Rounded.Extension),
+            ArcadeGameEntry("rhythm_tap", "Rhythm Tap 4-Lane", "Four-lane highway note tapper with combos & latency tuner", "RHYTHM", Color(0xFFCCFF00), Icons.Rounded.GraphicEq),
+            ArcadeGameEntry("beat_catcher", "Beat Catcher", "Catch falling neon beat notes across the stage", "ACTION", Color(0xFFFF6B6B), Icons.Rounded.MusicNote),
+            ArcadeGameEntry("lyric_fill", "Lyric Fill-Blank", "Complete missing synced lyric words before the timer runs out", "LYRICS", Color(0xFF7CD4FF), Icons.Rounded.Lyrics),
+            ArcadeGameEntry("guess_track", "Guess The Track", "Fast multi-round track recognition trivia challenge", "TRIVIA", Color(0xFFFFD84D), Icons.Rounded.Quiz),
+            ArcadeGameEntry("album_memory", "Album Memory Flip", "Match neon album cover pairs with streak multipliers", "MEMORY", Color(0xFFFF9DE2), Icons.Rounded.Album),
+            ArcadeGameEntry("block_blast", "Block Blast", "8x8 Neo-Brutalist combo block puzzle", "PUZZLE", Color(0xFF8CFF9B), Icons.Rounded.Grid4x4),
+            ArcadeGameEntry("pastel_tetris", "Pastel Tetris", "Stack, rotate, and clear lines to the beat", "CLASSIC", Color(0xFFC7B8FF), Icons.Rounded.Extension),
             ArcadeGameEntry("brick_breaker", "Beat Brick Breaker", "BPM-reactive paddle & neon brick waves", "ARCADE", Color(0xFF7CD4FF), Icons.Rounded.SportsEsports),
-            ArcadeGameEntry("simon_beats", "Simon Beats", "Musical memory pad sequence challenge", "RHYTHM", Color(0xFFFFD84D), Icons.Rounded.MusicNote),
+            ArcadeGameEntry("simon_beats", "Simon Beats", "Musical memory pad sequence challenge", "MEMORY", Color(0xFFFFD84D), Icons.Rounded.MusicNote),
             ArcadeGameEntry("beat_2048", "Beat 2048", "Merge neon rhythm tiles up to 2048+", "LOGIC", Color(0xFFC7B8FF), Icons.Rounded.VideogameAsset),
             ArcadeGameEntry("synth_snake", "Synth Snake", "Grid-paper arcade snake with speed combos", "RETRO", Color(0xFF8CFF9B), Icons.Rounded.SportsEsports),
             ArcadeGameEntry("tempo_tapper", "Tempo Tapper", "Lock onto exact BPM timing windows", "TIMING", Color(0xFFFFB58A), Icons.Rounded.TouchApp),
@@ -101,6 +154,36 @@ fun BounzeArcadeHubScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             when (activeGameId) {
+                "rhythm_tap" -> RhythmTapGame(
+                    track = arcadeTracks.first(),
+                    positionMs = rhythmPosMs,
+                    isPlaying = rhythmPlaying,
+                    latencyMs = rhythmLatencyMs,
+                    onLatencyChange = { rhythmLatencyMs = it },
+                    onTogglePlay = { rhythmPlaying = !rhythmPlaying },
+                    onSeekStart = { rhythmPosMs = 0L },
+                    onFinish = onGameFinish,
+                    onExit = { activeGameId = null },
+                )
+                "beat_catcher" -> BeatCatcherGame(bpm = 124, onFinish = onGameFinish, onExit = { activeGameId = null })
+                "lyric_fill" -> LyricFillBlankGame(
+                    tracks = arcadeTracks,
+                    lyrics = arcadeLyrics,
+                    onFinish = onGameFinish,
+                    onExit = { activeGameId = null },
+                )
+                "guess_track" -> GuessTheTrackGame(
+                    tracks = arcadeTracks,
+                    onPlaySnippet = { },
+                    onPauseAudio = { },
+                    onFinish = onGameFinish,
+                    onExit = { activeGameId = null },
+                )
+                "album_memory" -> AlbumMemoryMatchGame(
+                    tracks = arcadeTracks,
+                    onFinish = onGameFinish,
+                    onExit = { activeGameId = null },
+                )
                 "block_blast" -> BlockBlastGame(onFinish = onGameFinish, onExit = { activeGameId = null })
                 "pastel_tetris" -> PastelTetrisGame(onFinish = onGameFinish, onExit = { activeGameId = null })
                 "brick_breaker" -> BeatBrickBreakerGame(bpm = 124, onFinish = onGameFinish, onExit = { activeGameId = null })
@@ -156,7 +239,7 @@ fun BounzeArcadeHubScreen(
                         )
                     }
                     Text(
-                        text = "7 Playable Music Games",
+                        text = "12 Playable Music Games",
                         color = tokens.ink,
                         fontFamily = orngTokens.displayFont,
                         fontWeight = FontWeight.Black,

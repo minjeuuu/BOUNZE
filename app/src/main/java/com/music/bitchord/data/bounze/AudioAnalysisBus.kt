@@ -156,9 +156,6 @@ class VideoAudioTelemetryProcessor(
                 rRaw / 32768f
             } else l
             val mono = (l + r) * 0.5f
-            if (feedPcmTap) {
-                AudioPcmTapBus.pushMono(mono, sampleRateHz)
-            }
             val side = (l - r) * 0.5f
             val ym = vB0 * mono + vB2 * mX2 - vA1 * mY1 - vA2 * mY2
             mX2 = mX1; mX1 = mono; mY2 = mY1; mY1 = ym

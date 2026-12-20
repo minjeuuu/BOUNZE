@@ -333,6 +333,8 @@ fun EqualizerScreen(
             )
         }
 
+        com.music.bitchord.ui.bounze.BounzeEqPresetsAndKnobsPanel()
+
         Spacer(Modifier.height(32.dp))
     }
 
