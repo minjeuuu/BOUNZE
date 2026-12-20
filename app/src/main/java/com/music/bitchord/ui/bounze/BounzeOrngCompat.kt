@@ -214,7 +214,7 @@ fun OrngCard(
             ) {
                 Text(
                     text = windowTitle,
-                    color = BounzeContrastGuard.bestInkFor(headerBg),
+                    color = BounzeContrastGuard.ensureReadable(Color(0xFF111114), headerBg),
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp,
@@ -286,7 +286,7 @@ fun NeoBrutalOptionPill(
 ) {
     val tokens = LocalOrngTokens.current
     val bg = if (selected) (selectedColor ?: tokens.palette.accent) else tokens.palette.surface2
-    val fg = BounzeContrastGuard.bestInkFor(bg)
+    val fg = BounzeContrastGuard.ensureReadable(Color(0xFF111114), bg)
     val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
@@ -351,7 +351,7 @@ fun GenerativeAlbumCover(
         track?.artSeedColorHex,
         paletteColors[hash % paletteColors.size],
     )
-    val fg = BounzeContrastGuard.bestInkFor(seedBg)
+    val fg = BounzeContrastGuard.ensureReadable(Color(0xFF111114), seedBg)
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier

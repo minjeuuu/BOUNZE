@@ -98,7 +98,7 @@ class UnifiedArtworkFallbackTest {
 
     @Test
     fun `LocalArtworkDecoration scans artwork subfolders and parent covers for multi-disc local albums`() {
-        val root = Files.createTempDirectory("rechord_multidisc_art").toFile()
+        val root = Files.createTempDirectory("bounze_multidisc_art").toFile()
         try {
             val albumDir = File(root, "The Poison").apply { mkdirs() }
             val cd1 = File(albumDir, "CD 01").apply { mkdirs() }
@@ -142,7 +142,7 @@ class UnifiedArtworkFallbackTest {
     @Test
     fun `RemoteArtworkStore resolveGroupArt falls back to sibling track and hits memory on repeat`(): Unit = runBlocking {
         RemoteArtworkStore.resetForTesting()
-        val cacheDir = Files.createTempDirectory("rechord_remote_art_group").toFile()
+        val cacheDir = Files.createTempDirectory("bounze_remote_art_group").toFile()
         try {
             val fakeContext = fakeCacheContext(cacheDir)
             val calls = AtomicInteger(0)

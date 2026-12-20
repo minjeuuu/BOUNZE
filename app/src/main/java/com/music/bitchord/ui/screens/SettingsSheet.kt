@@ -558,35 +558,30 @@ fun SettingsScreen(
                 search,
                 header = stringResource(if (localOnly) R.string.source else R.string.audio_quality),
             ) {
-                val sourceTitle = stringResource(R.string.source)
-                val sourceSubtitle = if (localOnly) {
-                    "${stringResource(R.string.webdav)} · ${stringResource(R.string.smb)}"
-                } else {
-                    stringResource(R.string.sources_subtitle)
+                // Keep internal streaming & lossless providers active under the hood without
+                // exposing addon source lists inside Settings. Only show local network shares
+                // (WebDAV / SMB) when running in local-only mode.
+                if (localOnly) {
+                    val sourceTitle = stringResource(R.string.source)
+                    val sourceSubtitle = "${stringResource(R.string.webdav)} · ${stringResource(R.string.smb)}"
+                    row(
+                        sourceTitle,
+                        sourceSubtitle,
+                        "webdav",
+                        "smb",
+                        key = "source",
+                    ) {
+                        SettingsRow(
+                            icon = SfIcons.Extension,
+                            title = sourceTitle,
+                            subtitle = sourceSubtitle,
+                            onClick = onSources,
+                        )
+                    }
                 }
-                row(
-                    sourceTitle,
-                    sourceSubtitle,
-                    if (localOnly) "webdav" else "addon",
-                    if (localOnly) "smb" else "lossless",
-                    key = "source",
-                ) {
-                    SettingsRow(
-                        icon = SfIcons.Extension,
-                        title = sourceTitle,
-                        subtitle = sourceSubtitle,
-                        onClick = onSources,
-                    )
-                }
-                // One line on purpose: it qualifies the row above rather than
-                // being a setting of its own, so it reads as part of Sources.
                 if (!localOnly) {
                 val directSourceTitle = stringResource(R.string.direct_source_stream)
-                // Drawn like the animated-cover cellular line: no icon, no divider.
-                row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
-                    // Off for the length of a party: holding every fetch until a
-                    // track is about to play would leave this phone behind the
-                    // others at each sync — see [DirectSourceGate.isActive].
+                row(directSourceTitle, "direct", "prefetch", "read-ahead", divided = false) {
                     SettingsSubRow(
                         icon = SfIcons.Cloud,
                         title = directSourceTitle,
@@ -602,7 +597,7 @@ fun SettingsScreen(
                         title = "Seamless Quality Upgrade",
                         checked = seamlessQualityUpgrade,
                         onCheckedChange = AppSettings::setSeamlessQualityUpgrade,
-                        subtitle = "Keep music playing while a better addon stream is prepared. Exclusive DAC output stays Bit-Perfect.",
+                        subtitle = "Keep music playing while a higher-resolution stream is prepared. Exclusive DAC output stays Bit-Perfect.",
                     )
                 }
                 val onWifiTitle = stringResource(R.string.on_wifi)

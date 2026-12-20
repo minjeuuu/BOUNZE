@@ -1176,9 +1176,9 @@ fun mediaIdIn(uri: Uri): String? = if (uri.authority == "source") {
  * starts. Built off the main thread and handed to the player back on it, which
  * is where Media3 requires the call to be made.
  */
-internal const val EXTRA_ARTIST_RADIO_CURSOR = "rechord.artistRadioCursor"
-internal const val EXTRA_ARTIST_RADIO_NAME = "rechord.artistRadioName"
-internal const val EXTRA_ARTIST_RADIO_ID = "rechord.artistRadioId"
+internal const val EXTRA_ARTIST_RADIO_CURSOR = "bounze.artistRadioCursor"
+internal const val EXTRA_ARTIST_RADIO_NAME = "bounze.artistRadioName"
+internal const val EXTRA_ARTIST_RADIO_ID = "bounze.artistRadioId"
 
 suspend fun MediaController.playSongs(
     songs: List<Song>,

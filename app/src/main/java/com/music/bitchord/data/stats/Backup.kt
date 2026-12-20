@@ -51,7 +51,7 @@ object Backup {
 
     /** A suggested filename, dated so successive exports don't collide. */
     fun suggestedName(): String =
-        "rechord-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
+        "bounze-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.json"
 
@@ -171,7 +171,7 @@ object Backup {
         val at: String,
     )
 
-    private const val APP_TAG = "rechord"
+    private const val APP_TAG = "bounze"
     private const val LOCAL_VIEW_PREFS = com.music.bitchord.data.settings.LocalMusicViewPrefs.PREFS_NAME
 
     /**

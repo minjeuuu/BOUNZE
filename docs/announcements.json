@@ -1,28 +1,28 @@
 {
-  "latestVersion": "1.1.0",
+  "latestVersion": "1.3.0",
   "announcements": [
     {
-      "id": "v1_1_0_launch",
-      "badge": "RELEASE v1.1.0",
-      "date": "2026-12-13",
-      "title": "BOUNZE! v1.1.0 is live",
-      "body": "Includes 38+ synced lyrics sources, early-exit syllable race, 4-Stem Karaoke Mixer, Live Audio Signal Path, ABX Blind Test Lab, Per-Ear Hearing Calibration, On-Demand AI Packs, Edge-to-Edge 3D World Broadcast Globe, Radio DVR, Open Aux Speaker Array, Ricochet P2P transfers, Bounceback stories, Listening Stats, Oversized Picture-Disc Vinyl stage, and Discord Gateway Rich Presence.",
+      "id": "v1_3_0_launch",
+      "badge": "RELEASE v1.3.0",
+      "date": "2026-12-20",
+      "title": "BOUNZE! v1.3.0 is live",
+      "body": "Includes 83 Neo-Editorial Brutalist themes, 28 bundled fonts, 34 Now Playing stage styles, 32 audio visualizers, 42 Home widgets, 12 playable music arcade games, 84 animated Bounzy mascots, 22 synced lyrics sources with Tri-Line syllable sync across 824 languages, 45 Studio EQ presets with rotary knobs, Standalone Global Equalizer, procedural Ambient Soundscapes, 247-country 3D Broadcast Globe for Live TV and Radio, 26-platform account hub, USB DAC bit-perfect audio, BOUNZE! TV, and BOUNZE! Watch.",
       "url": "https://github.com/minjeuuu/BOUNZE/releases/latest"
     },
     {
-      "id": "obtainium_support",
+      "id": "direct_updates",
       "badge": "UPDATES",
-      "date": "2026-12-13",
-      "title": "Automatic updates via GitHub & Obtainium",
-      "body": "Track BOUNZE! releases automatically in Obtainium or check inside Settings -> About & Updates.",
+      "date": "2026-12-20",
+      "title": "Built-in update checker on GitHub Releases",
+      "body": "Download signed universal APKs directly from GitHub Releases or check for new versions anytime inside Settings -> About & Updates.",
       "url": "https://minjeuuu.github.io/BOUNZE/"
     },
     {
       "id": "kofi_support",
       "badge": "SUPPORT",
-      "date": "2026-12-13",
+      "date": "2026-12-20",
       "title": "Support independent development on Ko-fi",
-      "body": "BOUNZE! is ad-free and built independently by Matthew Corpuz. Support ongoing development on Ko-fi.",
+      "body": "BOUNZE! is free and ad-free. Support ongoing development on Ko-fi.",
       "url": "https://ko-fi.com/minjeuuu"
     }
   ]

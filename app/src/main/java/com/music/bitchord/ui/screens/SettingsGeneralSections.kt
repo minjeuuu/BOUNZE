@@ -1294,7 +1294,7 @@ internal fun SettingsDiagnosticsSection(
                         icon = SfIcons.Download,
                         title = exportTitle,
                         onClick = {
-                            runCatching { export.launch("rechord-diagnostics.txt") }
+                            runCatching { export.launch("bounze-diagnostics.txt") }
                                 .onFailure { Toast.makeText(context, reportError, Toast.LENGTH_SHORT).show() }
                         },
                     )

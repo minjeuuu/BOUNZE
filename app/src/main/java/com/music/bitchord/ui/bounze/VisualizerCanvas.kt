@@ -180,6 +180,16 @@ fun VisualizerCanvas(
                 "vinyl_groove_scope" -> drawSpiralGrooveScope(bins, telemetry.waveform, paletteColors, center, minDim * zoomScale, phase, energy)
                 "acid_radar_sweep" -> drawSonicRadarSweep(bins, paletteColors, center, minDim * zoomScale, phase, energy)
                 "poster_glitch_bars" -> drawSwissPosterSlices(bins, peaks, paletteColors, w, h, phase, energy, shockwave)
+                "halftone_pop_matrix" -> drawHalftonePopMatrix(bins, paletteColors, w, h, phase, energy)
+                "vinyl_strobe_disc" -> drawVinylStrobeDisc(bins, paletteColors, center, minDim * zoomScale, phase, energy)
+                "isometric_eq_towers" -> drawIsometricEqTowers(bins, peaks, paletteColors, w, h, energy)
+                "riso_tape_wave" -> drawRisoTapeWave(bins, telemetry.waveform, paletteColors, w, h, phase, energy)
+                "cyber_oscilloscope_grid" -> drawCyberOscilloscopeGrid(telemetry.waveform, bins, paletteColors, w, h, phase, energy)
+                "kinetic_typo_pulse" -> drawBauhausBeatBlocks(bins, paletteColors, w, h, phase, energy, shockwave)
+                "brutal_radar_scope" -> drawSonicRadarSweep(bins, paletteColors.reversed(), center, minDim * zoomScale, phase * 1.35f, energy)
+                "dual_analog_needles" -> drawTwinAnalogVuDeck(telemetry.leftVu, telemetry.rightVu, bins, paletteColors.reversed(), w, h, energy)
+                "bauhaus_beat_blocks" -> drawBauhausBeatBlocks(bins, paletteColors, w, h, phase, energy, shockwave)
+                "acid_lissajous_loop" -> drawAcidLissajousLoop(bins, paletteColors, center, minDim * zoomScale, phase, energy)
                 else -> drawBrutalBars(bins, peaks, paletteColors, w, h, energy, itemCount, config)
             }
         }
@@ -1500,4 +1510,240 @@ private fun DrawScope.drawSwissPosterSlices(
         drawRect(BrutalCream, Offset(pkX, y + 2f), Size(8f, bh - 4f))
         drawRect(BrutalInk, Offset(pkX, y + 2f), Size(8f, bh - 4f), style = Stroke(2f))
     }
+}
+
+// 33. HALFTONE POP MATRIX | Andy Warhol / Riso dot matrix pulsing with FFT bands
+private fun DrawScope.drawHalftonePopMatrix(
+    bins: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    phase: Float,
+    energy: Float,
+) {
+    val cols = 10
+    val rows = 6
+    val cellW = (w * 0.86f) / cols
+    val cellH = (h * 0.78f) / rows
+    val startX = w * 0.07f
+    val startY = h * 0.11f
+    val maxR = min(cellW, cellH) * 0.44f
+    for (r in 0 until rows) {
+        for (c in 0 until cols) {
+            val idx = (c + r * 2) % bins.size
+            val amp = (bins[idx] * (0.65f + energy * 0.55f) + 0.15f * abs(sin(phase + c * 0.4f + r * 0.5f))).coerceIn(0.14f, 1f)
+            val rad = maxR * amp
+            val cx = startX + cellW * (c + 0.5f)
+            val cy = startY + cellH * (r + 0.5f)
+            drawCircle(BrutalInk, rad, Offset(cx + 3f, cy + 3f))
+            drawCircle(colors[(c + r) % colors.size], rad, Offset(cx, cy))
+            drawCircle(BrutalInk, rad, Offset(cx, cy), style = Stroke(2.2f))
+        }
+    }
+}
+
+// 34. VINYL STROBE DISC | Spinning stroboscopic 33 RPM turntable platter
+private fun DrawScope.drawVinylStrobeDisc(
+    bins: List<Float>,
+    colors: List<Color>,
+    center: Offset,
+    minDim: Float,
+    phase: Float,
+    energy: Float,
+) {
+    val outerR = minDim * 0.40f
+    drawCircle(BrutalInk, outerR, center + Offset(7f, 7f))
+    drawCircle(Color(0xFF14161D), outerR, center)
+    drawCircle(BrutalInk, outerR, center, style = Stroke(5f))
+    // Strobe rim ticks rotating smoothly
+    val ticks = 36
+    for (i in 0 until ticks) {
+        val a = phase * 1.4f + i * (2f * PI.toFloat() / ticks)
+        val amp = bins[i % bins.size]
+        val r0 = outerR * (0.80f - amp * 0.08f)
+        val r1 = outerR * 0.94f
+        drawLine(
+            color = if (i % 3 == 0) colors[0] else BrutalCream,
+            start = Offset(center.x + cos(a) * r0, center.y + sin(a) * r0),
+            end = Offset(center.x + cos(a) * r1, center.y + sin(a) * r1),
+            strokeWidth = 3.6f,
+            cap = StrokeCap.Round,
+        )
+    }
+    // Center label pulsing with bass
+    val labelR = outerR * (0.36f + energy * 0.06f)
+    drawCircle(colors[1 % colors.size], labelR, center)
+    drawCircle(BrutalInk, labelR, center, style = Stroke(4f))
+    drawCircle(BrutalCream, 8f, center)
+    drawCircle(BrutalInk, 8f, center, style = Stroke(2.5f))
+}
+
+// 35. ISOMETRIC EQ TOWERS | Crisp extruded 3D neo-brutalist equalizer pillars
+private fun DrawScope.drawIsometricEqTowers(
+    bins: List<Float>,
+    peaks: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    energy: Float,
+) {
+    val count = 12
+    val padX = w * 0.08f
+    val usableW = w - padX * 2f
+    val colW = usableW / count
+    val baseY = h * 0.86f
+    val maxH = h * 0.66f
+    val depth = (colW * 0.28f).coerceIn(6f, 16f)
+    for (i in 0 until count) {
+        val amp = (bins[i % bins.size] * (0.75f + energy * 0.45f)).coerceIn(0.10f, 1f)
+        val barH = maxH * amp
+        val x = padX + i * colW + 4f
+        val bw = (colW - depth - 8f).coerceAtLeast(10f)
+        val topY = baseY - barH
+        val col = colors[i % colors.size]
+        // Side extruded slab
+        val side = Path().apply {
+            moveTo(x + bw, topY)
+            lineTo(x + bw + depth, topY - depth * 0.6f)
+            lineTo(x + bw + depth, baseY - depth * 0.6f)
+            lineTo(x + bw, baseY)
+            close()
+        }
+        drawPath(side, col.copy(alpha = 0.62f))
+        drawPath(side, BrutalInk, style = Stroke(2.4f))
+        // Top roof diamond
+        val roof = Path().apply {
+            moveTo(x, topY)
+            lineTo(x + depth, topY - depth * 0.6f)
+            lineTo(x + bw + depth, topY - depth * 0.6f)
+            lineTo(x + bw, topY)
+            close()
+        }
+        drawPath(roof, BrutalCream)
+        drawPath(roof, BrutalInk, style = Stroke(2.4f))
+        // Front face
+        drawRect(col, Offset(x, topY), Size(bw, barH))
+        drawRect(BrutalInk, Offset(x, topY), Size(bw, barH), style = Stroke(2.8f))
+    }
+}
+
+// 36. RISO TAPE WAVE | Multi-layered silkscreen offset sine ribbons
+private fun DrawScope.drawRisoTapeWave(
+    bins: List<Float>,
+    waveform: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    phase: Float,
+    energy: Float,
+) {
+    val layers = 4
+    val midY = h * 0.5f
+    val steps = 40
+    for (l in 0 until layers) {
+        val path = Path()
+        val yOff = (l - 1.5f) * (h * 0.11f)
+        for (s in 0..steps) {
+            val t = s / steps.toFloat()
+            val x = w * 0.06f + t * w * 0.88f
+            val wf = waveform[s % waveform.size.coerceAtLeast(1)]
+            val b = bins[(s + l * 3) % bins.size]
+            val wave = sin(t * 10f + phase * (1.2f + l * 0.35f)) * (18f + b * 46f * (0.7f + energy)) + wf * 24f
+            val y = (midY + yOff + wave).coerceIn(h * 0.10f, h * 0.90f)
+            if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, BrutalInk, style = Stroke(width = 9f, cap = StrokeCap.Round))
+        drawPath(path, colors[l % colors.size], style = Stroke(width = 5f, cap = StrokeCap.Round))
+    }
+}
+
+// 37. CYBER SCOPE GRID | High-contrast green/lime phosphor oscilloscope inside brutal bezel
+private fun DrawScope.drawCyberOscilloscopeGrid(
+    waveform: List<Float>,
+    bins: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    phase: Float,
+    energy: Float,
+) {
+    val padX = w * 0.08f
+    val padY = h * 0.14f
+    val bw = w - padX * 2f
+    val bh = h - padY * 2f
+    drawRoundRect(BrutalInk, Offset(padX + 6f, padY + 6f), Size(bw, bh), CornerRadius(14f, 14f))
+    drawRoundRect(Color(0xFF0D1318), Offset(padX, padY), Size(bw, bh), CornerRadius(14f, 14f))
+    drawRoundRect(BrutalInk, Offset(padX, padY), Size(bw, bh), CornerRadius(14f, 14f), style = Stroke(4.5f))
+    val path = Path()
+    val pts = 48
+    for (i in 0..pts) {
+        val t = i / pts.toFloat()
+        val x = padX + 14f + t * (bw - 28f)
+        val b = bins[i % bins.size]
+        val wf = waveform[i % waveform.size.coerceAtLeast(1)]
+        val y = padY + bh * 0.5f + (wf * 0.55f + sin(t * 14f + phase * 2.2f) * (0.25f + b * 0.45f)) * (bh * 0.36f * (0.75f + energy * 0.35f))
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    drawPath(path, colors[0].copy(alpha = 0.32f), style = Stroke(12f, cap = StrokeCap.Round))
+    drawPath(path, colors[0], style = Stroke(4.2f, cap = StrokeCap.Round))
+}
+
+// 38. BAUHAUS BEAT BLOCKS | Geometric Mondrian/Bauhaus color blocks scaling on bass hits
+private fun DrawScope.drawBauhausBeatBlocks(
+    bins: List<Float>,
+    colors: List<Color>,
+    w: Float,
+    h: Float,
+    phase: Float,
+    energy: Float,
+    shockwave: Float,
+) {
+    val pad = w * 0.09f
+    val bw = w - pad * 2f
+    val bh = h - pad * 2f
+    val splitX = pad + bw * (0.38f + bins[0] * 0.24f)
+    val splitY = pad + bh * (0.42f + bins[4 % bins.size] * 0.20f)
+    val rects = listOf(
+        Triple(Offset(pad, pad), Size(splitX - pad - 8f, splitY - pad - 8f), colors[0]),
+        Triple(Offset(splitX + 8f, pad), Size(pad + bw - splitX - 8f, splitY - pad - 8f), colors[1 % colors.size]),
+        Triple(Offset(pad, splitY + 8f), Size(splitX - pad - 8f, pad + bh - splitY - 8f), colors[2 % colors.size]),
+        Triple(Offset(splitX + 8f, splitY + 8f), Size(pad + bw - splitX - 8f, pad + bh - splitY - 8f), colors[3 % colors.size]),
+    )
+    rects.forEach { (pos, sz, col) ->
+        if (sz.width > 8f && sz.height > 8f) {
+            drawRoundRect(BrutalInk, pos + Offset(5f, 5f), sz, CornerRadius(10f, 10f))
+            drawRoundRect(col, pos, sz, CornerRadius(10f, 10f))
+            drawRoundRect(BrutalInk, pos, sz, CornerRadius(10f, 10f), style = Stroke(3.6f))
+        }
+    }
+    val pulseR = min(bw, bh) * (0.14f + energy * 0.12f + shockwave * 0.08f)
+    drawCircle(BrutalInk, pulseR, Offset(splitX, splitY) + Offset(4f, 4f))
+    drawCircle(BrutalCream, pulseR, Offset(splitX, splitY))
+    drawCircle(BrutalInk, pulseR, Offset(splitX, splitY), style = Stroke(4f))
+}
+
+// 39. ACID LISSAJOUS LOOP | Stereo harmonic Lissajous figure drawn in bold vector ink
+private fun DrawScope.drawAcidLissajousLoop(
+    bins: List<Float>,
+    colors: List<Color>,
+    center: Offset,
+    minDim: Float,
+    phase: Float,
+    energy: Float,
+) {
+    val rad = minDim * (0.34f + energy * 0.08f)
+    val path = Path()
+    val aFreq = 3f
+    val bFreq = 2f + (bins[2 % bins.size] * 2f).toInt()
+    val steps = 120
+    for (i in 0..steps) {
+        val t = (i / steps.toFloat()) * 2f * PI.toFloat()
+        val x = center.x + sin(aFreq * t + phase) * rad
+        val y = center.y + sin(bFreq * t + phase * 0.7f) * rad
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    drawPath(path, BrutalInk, style = Stroke(11f, cap = StrokeCap.Round))
+    drawPath(path, colors[0], style = Stroke(5.5f, cap = StrokeCap.Round))
+    drawCircle(colors[1 % colors.size], 9f + energy * 6f, center)
+    drawCircle(BrutalInk, 9f + energy * 6f, center, style = Stroke(3f))
 }

@@ -27,10 +27,10 @@ private val FOUNDATION_CREDITS = listOf(
         url = "https://ko-fi.com/minjeuuu",
     ),
     CreditEntry(
-        title = "ReChord & BitChord",
+        title = "BOUNZE! & BitChord",
         license = "GPL-3.0",
-        description = "Upstream playback core by Kushagra Singh (@kushagrasinghx), @dabestakoh, and open-source contributors under GNU GPL-3.0.",
-        url = "https://github.com/dabestakoh/ReChord",
+        description = "Upstream playback core by Kushagra Singh (@kushagrasinghx), @minjeuuu, and open-source contributors under GNU GPL-3.0.",
+        url = "https://github.com/minjeuuu/BOUNZE",
     ),
 )
 
@@ -173,7 +173,7 @@ internal fun CreditsSection() {
         header = "License & source code",
         entries = LICENSE_AND_SOURCE_CREDITS,
         onOpenUrl = safeOpen,
-        footer = "ReChord is free software licensed under GNU GPL-3.0, provided \"as is\" without warranty of any kind. Not affiliated with YouTube, Google, Spotify, Apple, or Qobuz.",
+        footer = "BOUNZE! is free software licensed under GNU GPL-3.0, provided \"as is\" without warranty of any kind. Not affiliated with YouTube, Google, Spotify, Apple, or Qobuz.",
     )
 }
 

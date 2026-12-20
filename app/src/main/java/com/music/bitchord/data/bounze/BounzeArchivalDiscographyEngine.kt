@@ -273,17 +273,18 @@ object BounzeArchivalDiscographyEngine {
             val (wikiAlbums, wikiTracks) = wikiDef.await()
             val wbAlbums = waybackDef.await()
 
+            val curatedRes = BounzeExpandedArchivesAndBroadcastCatalog.searchCuratedArchives(query)
             val seenAlb = mutableSetOf<String>()
-            val mergedAlbums = (neAlbums + itAlbums + mbAlbums + wikiAlbums + wbAlbums).filter { alb ->
+            val mergedAlbums = (curatedRes.albums + neAlbums + itAlbums + mbAlbums + wikiAlbums + wbAlbums).filter { alb ->
                 val key = "${normalize(alb.title)}|${normalize(alb.artist).take(16)}"
                 alb.title.isNotBlank() && seenAlb.add(key)
-            }.take(24)
+            }.take(32)
 
             val seenTrk = mutableSetOf<String>()
-            val mergedTracks = (wikiTracks + neTracks).filter { tr ->
+            val mergedTracks = (curatedRes.tracks + wikiTracks + neTracks).filter { tr ->
                 val key = "${normalize(tr.title)}|${normalize(tr.artist).take(16)}"
                 tr.title.isNotBlank() && seenTrk.add(key)
-            }.take(24)
+            }.take(36)
 
             ArchivalSearchResult(albums = mergedAlbums, tracks = mergedTracks)
         }
@@ -342,7 +343,8 @@ object BounzeArchivalDiscographyEngine {
     }
 
     fun isArchivalBrowseId(browseId: String): Boolean =
-        browseId.startsWith("ne_alb_") ||
+        browseId.startsWith("curated_alb_") ||
+            browseId.startsWith("ne_alb_") ||
             browseId.startsWith("it_alb_") ||
             browseId.startsWith("mb_rg_") ||
             browseId.startsWith("wiki_alb_") ||
@@ -360,6 +362,7 @@ object BounzeArchivalDiscographyEngine {
         }
 
         val resolved: YtAlbumDetails? = when {
+            bid.startsWith("curated_alb_") -> BounzeExpandedArchivesAndBroadcastCatalog.getCuratedAlbumDetails(bid)
             bid.startsWith("ne_alb_") -> fetchNetEaseAlbumTracks(bid.removePrefix("ne_alb_"), album)
             bid.startsWith("it_alb_") -> fetchRegionalItunesAlbumTracks(bid.removePrefix("it_alb_"), album)
             bid.startsWith("mb_rg_") -> fetchMusicBrainzReleaseGroupTracks(bid.removePrefix("mb_rg_"), album)

@@ -103,6 +103,36 @@ internal class PlaybackStreamResolver(
         }
         val videoId = dataSpec.uri.getQueryParameter("v")
             ?: return@Resolver dataSpec
+        // Geolocked / CD-Only / Archival tracks (videoId prefixed with `bounze_`):
+        // Resolve directly through BOUNZE!'s multi-source regional & archival audio
+        // resolver (NetEase CN, QQ Music, KuGou/KuWo, Bilibili, Piped/Invidious,
+        // Deezer, SoundCloud, Internet Archive) so China-only, delisted & CD-only tracks play.
+        if (videoId.startsWith("bounze_")) {
+            val target = SourceResolver.targetIn(dataSpec.uri)
+            val resolved = runBlocking(about) {
+                withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+                    com.music.bitchord.data.bounze.BounzeMultiSourceAudioResolver.resolveBestPlayableAudio(
+                        com.music.bitchord.data.bounze.AudioResolutionQuery(
+                            title = target.title.replace("(CD Only)", "", ignoreCase = true).trim(),
+                            artist = target.artist,
+                            albumTitle = target.album,
+                            expectedDurationSec = (target.durationSec ?: 0).toLong(),
+                            allowCoversOrLive = videoId.startsWith("bounze_cdonly:"),
+                        ),
+                    )
+                }
+            } ?: throw java.io.IOException("No archival or regional audio source matched ${target.title}")
+            NerdStats.recordSource(videoId, resolved.providerName)
+            StreamChoice.remember(
+                videoId,
+                SourceStream(resolved.streamUrl, headers = resolved.headers),
+                substituted = true,
+            )
+            return@Resolver dataSpec.buildUpon()
+                .setUri(Uri.parse(resolved.streamUrl))
+                .setHttpRequestHeaders(resolved.headers)
+                .build()
+        }
         // Direct Source Stream holds every playback open of a track that
         // is neither playing nor next inside the window: read-ahead and
         // ExoPlayer's own early preparation of the next item alike. Not
@@ -262,13 +292,47 @@ internal class PlaybackStreamResolver(
         // something actually outranks YouTube; otherwise this is the
         // plain resolve every build before this one made.
         if (!SourceResolver.canSubstituteForYouTube()) {
-            val streamUrl = try {
+            val ytAttempt = runCatching {
                 runBlocking(about) {
                     withTimeout(RESOLVE_TIMEOUT_MS) { StreamResolver.resolve(videoId) }
                 }
-            } catch (e: TimeoutCancellationException) {
-                throw java.io.IOException("Stream resolution timed out for $videoId", e)
             }
+            if (ytAttempt.isFailure) {
+                // Automatic failover for geo-restricted / China-only / unavailable YouTube tracks
+                val target = SourceResolver.targetIn(dataSpec.uri)
+                val geoFallback = if (target.title.isNotBlank()) {
+                    runBlocking(about) {
+                        withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+                            com.music.bitchord.data.bounze.BounzeMultiSourceAudioResolver.resolveBestPlayableAudio(
+                                com.music.bitchord.data.bounze.AudioResolutionQuery(
+                                    title = target.title,
+                                    artist = target.artist,
+                                    albumTitle = target.album,
+                                    expectedDurationSec = (target.durationSec ?: 0).toLong(),
+                                ),
+                            )
+                        }
+                    }
+                } else null
+                if (geoFallback != null) {
+                    NerdStats.recordSource(videoId, geoFallback.providerName)
+                    StreamChoice.remember(
+                        videoId,
+                        SourceStream(geoFallback.streamUrl, headers = geoFallback.headers),
+                        substituted = true,
+                    )
+                    return@Resolver dataSpec.buildUpon()
+                        .setUri(Uri.parse(geoFallback.streamUrl))
+                        .setHttpRequestHeaders(geoFallback.headers)
+                        .build()
+                }
+                val err = ytAttempt.exceptionOrNull()
+                if (err is TimeoutCancellationException) {
+                    throw java.io.IOException("Stream resolution timed out for $videoId", err)
+                }
+                throw (err as? Exception) ?: java.io.IOException("Stream resolution failed for $videoId")
+            }
+            val streamUrl = ytAttempt.getOrThrow()
             // googlevideo names the client that minted the URL inside the
             // URL itself, and compares it against the request that comes
             // back for the bytes. A mismatch is answered with a throttled

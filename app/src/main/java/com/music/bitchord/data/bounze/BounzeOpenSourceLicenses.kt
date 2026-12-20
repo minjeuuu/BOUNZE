@@ -13,7 +13,6 @@ object BounzeOpenSourceLicenses {
     const val KOFI_SUPPORT_URL = "https://ko-fi.com/minjeuuu"
 
     val entries: List<OpenSourceLicenseEntry> = listOf(
-        OpenSourceLicenseEntry("ReChord", "dabestakoh", "Open-Source Project License", "https://github.com/dabestakoh/ReChord", "Architecture reference for streaming, auto-sync lyrics, audio pipeline, and layouts"),
         OpenSourceLicenseEntry("AndroidX Media3", "Google", "Apache License 2.0", "https://github.com/androidx/media", "Core audio, video, cast, and playback pipeline"),
         OpenSourceLicenseEntry("OkHttp", "Square", "Apache License 2.0", "https://github.com/square/okhttp", "Shared HTTP/2 connection pool and network cache"),
         OpenSourceLicenseEntry("Retrofit", "Square", "Apache License 2.0", "https://github.com/square/retrofit", "Type-safe REST API client"),

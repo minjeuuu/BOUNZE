@@ -285,6 +285,7 @@ private fun resolveTopBarTitle(
     AppRoute.BounzeStudio -> "BOUNZE! Studio"
     AppRoute.WidgetStudio -> "Widget Studio"
     AppRoute.ArcadeHub -> "BOUNZE! Arcade"
+    AppRoute.MashupStudio -> "Auto-Mashup Studio"
     null -> when {
         detail != null && detailActiveShelf != null -> detailActiveShelf.title
         detail != null -> detail.title

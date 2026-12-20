@@ -158,7 +158,7 @@ android {
     packaging {
         jniLibs {
             // CMake and FFmpeg only ship armeabi-v7a, arm64-v8a, and x86_64.
-            // Excluding third-party 32-bit x86 libs keeps ReChordTV free of
+            // Excluding third-party 32-bit x86 libs keeps BounzeTV free of
             // incomplete x86 binaries and ~35 MB smaller for low-storage TV sticks.
             excludes += "lib/x86/**"
         }
@@ -434,10 +434,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.rechord.preview.tv on $serial")
+            logger.lifecycle("verifyDevInstall: compiling dev.minjeuuu.bounze.preview.tv on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.rechord.preview.tv",
+                "-m", "verify", "-f", "dev.minjeuuu.bounze.preview.tv",
             ).inheritIO().start().waitFor()
         }
     }

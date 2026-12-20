@@ -447,10 +447,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.rechord.preview on $serial")
+            logger.lifecycle("verifyDevInstall: compiling dev.minjeuuu.bounze.preview on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.rechord.preview",
+                "-m", "verify", "-f", "dev.minjeuuu.bounze.preview",
             ).inheritIO().start().waitFor()
         }
     }

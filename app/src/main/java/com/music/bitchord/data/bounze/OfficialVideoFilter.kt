@@ -202,7 +202,16 @@ object OfficialVideoFilter {
 
         // Verify title relevance & version compatibility when provided
         if (expectedTitle.isNotBlank()) {
-            if (!TrackVersionGuard.isVersionCompatible(expectedTitle, title, allowLiveForVideo = true)) {
+            val expLow = expectedTitle.lowercase()
+            val candLow = title.lowercase()
+            val remixConflict = ("remix" in candLow && "remix" !in expLow) ||
+                ("sped up" in candLow && "sped up" !in expLow) ||
+                ("slowed" in candLow && "slowed" !in expLow) ||
+                ("nightcore" in candLow && "nightcore" !in expLow) ||
+                ("8d" in candLow && "8d" !in expLow) ||
+                ("instrumental" in candLow && "instrumental" !in expLow) ||
+                ("karaoke" in candLow && "karaoke" !in expLow)
+            if (remixConflict) {
                 score -= 180
             }
             val normTitle = norm(title)

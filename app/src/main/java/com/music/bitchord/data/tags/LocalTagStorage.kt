@@ -80,7 +80,7 @@ internal object LocalTagStorage {
                 message = "Source audio file is not readable",
                 canOfferAllFilesSettings = canOfferAllFiles,
             )
-            val staged = File.createTempFile("rechord-tag-in-", ".${extHint ?: "bin"}", appContext.cacheDir)
+            val staged = File.createTempFile("bounze-tag-in-", ".${extHint ?: "bin"}", appContext.cacheDir)
             val copied = runCatching {
                 appContext.contentResolver.openInputStream(srcUri)?.use { input ->
                     FileOutputStream(staged).use { output -> input.copyTo(output, TagCodecLimits.COPY_BUFFER_BYTES) }
@@ -110,11 +110,11 @@ internal object LocalTagStorage {
 
         // Prefer staging in the target folder for atomic same-FS rename when direct file write is allowed.
         val sameDirTmp = if (canDirectFile && directFile?.parentFile?.canWrite() == true) {
-            File(directFile.parentFile, ".${directFile.name}.rechord.${System.nanoTime()}.tmp")
+            File(directFile.parentFile, ".${directFile.name}.bounze.${System.nanoTime()}.tmp")
         } else {
             null
         }
-        val tmpOut = sameDirTmp ?: File.createTempFile("rechord-tag-out-", ".${extHint ?: "bin"}", appContext.cacheDir)
+        val tmpOut = sameDirTmp ?: File.createTempFile("bounze-tag-out-", ".${extHint ?: "bin"}", appContext.cacheDir)
 
         try {
             val rewritten = runCatching { codec.rewrite(inputFile, tmpOut, tags) }
@@ -140,7 +140,7 @@ internal object LocalTagStorage {
             fun ensureBackup(): File? {
                 backupFile?.takeIf { it.exists() && it.length() == inputLen }?.let { return it }
                 return runCatching {
-                    val bak = File.createTempFile("rechord-tag-bak-", ".${extHint ?: "bin"}", appContext.cacheDir)
+                    val bak = File.createTempFile("bounze-tag-bak-", ".${extHint ?: "bin"}", appContext.cacheDir)
                     FileInputStream(inputFile).use { src ->
                         FileOutputStream(bak).use { dst -> src.copyTo(dst, TagCodecLimits.COPY_BUFFER_BYTES) }
                     }
@@ -469,7 +469,7 @@ internal object LocalTagStorage {
             return target.length() == expectedBytes
         }
         val parent = target.parentFile ?: return false
-        val staged = File(parent, ".${target.name}.rechord.part")
+        val staged = File(parent, ".${target.name}.bounze.part")
         val stagedOk = try {
             copy(tmp, staged)
             true

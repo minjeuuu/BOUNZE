@@ -500,7 +500,10 @@ object BounzeBroadcastDirectoryEngine {
                 } else emptyList()
             }
 
-            val combined = (iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
+            val curatedFast = BounzeExpandedArchivesAndBroadcastCatalog.expandedGlobalTvFeeds.filter {
+                cc == "all" || it.countryCode.equals(ccUpper, ignoreCase = true)
+            }
+            val combined = (curatedFast + iptvOrgJob.await() + freeTvJob.await() + fastJob.await())
                 .filter {
                     val u = it.streamUrl.trim()
                     (u.startsWith("http://", true) || u.startsWith("https://", true) || u.startsWith("rtsp://", true)) &&
@@ -616,7 +619,10 @@ object BounzeBroadcastDirectoryEngine {
             val rgJob = async { fetchRadioGardenByCountry(cc, 24) }
             val somaJob = async { if (cc == "US") fetchSomaFmChannels() else emptyList() }
             val icecastJob = async { if (cc == "ALL" || cc == "US") fetchIcecastDirectory(20) else emptyList() }
-            (rbJob.await() + rgJob.await() + somaJob.await() + icecastJob.await())
+            val curatedRadio = BounzeExpandedArchivesAndBroadcastCatalog.expandedHiResRadioStations.filter {
+                cc == "ALL" || it.countryCode.equals(cc, ignoreCase = true)
+            }
+            (curatedRadio + rbJob.await() + rgJob.await() + somaJob.await() + icecastJob.await())
                 .filter { it.streamUrl.startsWith("http://", true) || it.streamUrl.startsWith("https://", true) }
                 .distinctBy { it.streamUrl.trim() }
                 .sortedBy { it.name.lowercase(Locale.US) }

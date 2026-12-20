@@ -73,8 +73,11 @@ sealed interface AppRoute {
     /** BOUNZE! Widget Studio & Live Previews. */
     data object WidgetStudio : AppRoute
 
-    /** BOUNZE! Music Arcade (7 playable Neo-Brutalist rhythm & puzzle mini-games). */
+    /** BOUNZE! Music Arcade (12 playable Neo-Brutalist rhythm & puzzle mini-games). */
     data object ArcadeHub : AppRoute
+
+    /** BOUNZE! Auto-Mashup Studio (dual-track BPM/key/stem mashup & section editor). */
+    data object MashupStudio : AppRoute
 }
 
 /**

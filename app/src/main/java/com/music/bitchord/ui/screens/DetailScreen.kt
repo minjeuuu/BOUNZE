@@ -927,7 +927,20 @@ fun DetailScreen(
         // pass comes back empty.
         if (disableSpotifyCanvas && canvas?.source == CanvasSource.SPOTIFY) canvas = null
         val lookupCredit = if (isLocalAlbum) primaryArtistForArtworkLookup(credit).ifBlank { credit } else credit
-        canvas = CanvasRepository.canvasForAlbum(page.title, lookupCredit) ?: canvas
+        val directAlbumCanvas = CanvasRepository.canvasForAlbum(page.title, lookupCredit)
+        val trackFallbackCanvas = if (directAlbumCanvas == null) {
+            rawSongs.firstOrNull()?.let { lead -> CanvasRepository.canvasFor(lead) }
+        } else null
+        val editorialMotionCanvas = if (directAlbumCanvas == null && trackFallbackCanvas == null && lookupCredit.isNotBlank()) {
+            runCatching {
+                com.music.bitchord.data.bounze.BounzeRichMetadataAndArtEngine
+                    .fetchAlbumRichExtras(lookupCredit, page.title)
+                    .animatedCoverUrl
+                    .takeIf { it.isNotBlank() }
+                    ?.let { CanvasArtwork(url = it) }
+            }.getOrNull()
+        } else null
+        canvas = directAlbumCanvas ?: trackFallbackCanvas ?: editorialMotionCanvas ?: canvas
     }
     // An artist's clip comes with the same Apple lookup as its photograph.
     val artistVideo = appleArt?.videoUrl

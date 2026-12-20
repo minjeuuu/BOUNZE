@@ -7,7 +7,7 @@ plugins {
 }
 
 /*
- * ReChord for Wear OS: a remote for the phone app, not a second player.
+ * BOUNZE! for Wear OS: a remote for the phone app, not a second player.
  *
  * It holds no library, streams nothing and runs no Palette or blur of its own —
  * the phone sends it what is playing, the cover as a 240px JPEG, and the mesh
@@ -16,8 +16,8 @@ plugins {
  *
  * It has to share the phone app's application id *and* signing key, because the
  * Wearable Data Layer only delivers between apps that match on both. So:
- *   dev  -> com.rechord.preview   pairs only with the phone's dev build
- *   prod -> com.music.rechord pairs only with the phone's prod build
+ *   dev  -> dev.minjeuuu.bounze.preview   pairs only with the phone's dev build
+ *   prod -> dev.minjeuuu.bounze pairs only with the phone's prod build
  * and each build type is signed exactly the way the phone's is (debug key for
  * debug, the release keystore for release), so a watch build pairs with the
  * phone build of the same variant.

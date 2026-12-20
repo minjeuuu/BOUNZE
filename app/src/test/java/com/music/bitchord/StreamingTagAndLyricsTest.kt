@@ -161,7 +161,7 @@ class StreamingTagAndLyricsTest {
             ((v ushr 24) and 0xFF).toByte(),
         )
         val out = ByteArrayOutputStream()
-        val vendor = "ReChord".toByteArray(Charsets.UTF_8)
+        val vendor = "BOUNZE!".toByteArray(Charsets.UTF_8)
         out.write(le32(vendor.size))
         out.write(vendor)
         out.write(le32(entries.size))

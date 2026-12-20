@@ -40,7 +40,7 @@ class FastAudioTagReaderTest {
             vc.write((v ushr 16) and 0xFF)
             vc.write((v ushr 24) and 0xFF)
         }
-        val vendor = "ReChordTest".toByteArray(Charsets.UTF_8)
+        val vendor = "BOUNZE!Test".toByteArray(Charsets.UTF_8)
         writeLe32(vendor.size)
         vc.write(vendor)
         val comments = listOf(
@@ -229,7 +229,7 @@ class FastAudioTagReaderTest {
 
     @Test
     fun readFlacFile_seeksPastLargePictureToReadVorbisComment() {
-        val temp = java.io.File.createTempFile("rechord-seek-flac", ".flac")
+        val temp = java.io.File.createTempFile("bounze-seek-flac", ".flac")
         try {
             val out = ByteArrayOutputStream()
             out.write("fLaC".toByteArray(Charsets.US_ASCII))
@@ -306,7 +306,7 @@ class FastAudioTagReaderTest {
 
     @Test
     fun readMp4File_seeksPastMdatReadsTrailingMoovMvhdAlacAndIlst() {
-        val temp = java.io.File.createTempFile("rechord-seek-alac", ".m4a")
+        val temp = java.io.File.createTempFile("bounze-seek-alac", ".m4a")
         try {
             fun box(type: String, payload: ByteArray): ByteArray {
                 val out = ByteArrayOutputStream()

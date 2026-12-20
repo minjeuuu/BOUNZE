@@ -451,7 +451,7 @@ object LocalTagWriter {
 
     private fun writeArtworkFile(file: File, ext: String, jpeg: NormalizedJpeg?): Boolean {
         if (ext == "m4a" || ext == "mp4") {
-            val tmp = File(file.parentFile ?: return false, ".${file.name}.rechord.tmp")
+            val tmp = File(file.parentFile ?: return false, ".${file.name}.bounze.tmp")
             val cover = jpeg?.let { CoverArtSpec(bytes = it.bytes, mimeType = "image/jpeg", isPng = false) }
             return try {
                 val ok = Mp4StreamingTagCodec.replaceCoverStreaming(file, tmp, cover)
@@ -465,7 +465,7 @@ object LocalTagWriter {
                 false
             }
         }
-        val tmp = File(file.parentFile ?: return false, ".${file.name}.rechord.tmp")
+        val tmp = File(file.parentFile ?: return false, ".${file.name}.bounze.tmp")
         return try {
             val ok = BufferedInputStream(FileInputStream(file), 64 * 1024).use { input ->
                 BufferedOutputStream(FileOutputStream(tmp), 64 * 1024).use { output ->
@@ -493,8 +493,8 @@ object LocalTagWriter {
         ext: String,
         jpeg: NormalizedJpeg?,
     ): Long? {
-        val tmpIn = File.createTempFile("rechord-art-in-", ".$ext", context.cacheDir)
-        val tmpOut = File.createTempFile("rechord-art-out-", ".$ext", context.cacheDir)
+        val tmpIn = File.createTempFile("bounze-art-in-", ".$ext", context.cacheDir)
+        val tmpOut = File.createTempFile("bounze-art-out-", ".$ext", context.cacheDir)
         return try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(tmpIn).use { output -> input.copyTo(output) }
@@ -739,7 +739,7 @@ object LocalTagWriter {
             runCatching { tmp.delete() }
             return false
         }
-        val staged = File(parent, ".${target.name}.rechord.part")
+        val staged = File(parent, ".${target.name}.bounze.part")
         val stagedOk = try {
             copy(tmp, staged)
             true

@@ -1,12 +1,12 @@
 # BOUNZE! Documentation
 
-Welcome to the official guide for **BOUNZE!** (`v1.1.0`), created by Matthew Corpuz.
+Welcome to the official guide for **BOUNZE!** (`v1.3.0`).
 
 ## Table of Contents
 
-1. [Installation and Obtainium](Installation-and-Obtainium.md)
+1. [Installation and Updates](Installation-and-Updates.md)
 2. [Audio Pipeline and USB DAC](Audio-Pipeline-and-USB-DAC.md)
-3. [Karaoke and On-Demand AI Packs](Karaoke-and-AI-Packs.md)
+3. [Karaoke and Studio Tools](Karaoke-and-AI-Packs.md)
 4. [Lyrics and Unreleased Archives](Lyrics-and-Unreleased-Archives.md)
 5. [Live TV, Radio and 3D Globe](Live-TV-Radio-and-3D-Globe.md)
 6. [Open Aux and Ricochet P2P](Open-Aux-and-Ricochet-P2P.md)

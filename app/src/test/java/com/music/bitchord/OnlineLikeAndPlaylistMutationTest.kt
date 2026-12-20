@@ -51,7 +51,7 @@ class OnlineLikeAndPlaylistMutationTest {
 
     @Before
     fun setUp() {
-        tempDir = File(System.getProperty("java.io.tmpdir"), "rechord-phase1-test-${System.nanoTime()}").apply {
+        tempDir = File(System.getProperty("java.io.tmpdir"), "bounze-phase1-test-${System.nanoTime()}").apply {
             mkdirs()
         }
         testContext = object : ContextWrapper(null) {

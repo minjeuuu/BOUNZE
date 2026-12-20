@@ -446,10 +446,10 @@ internal fun shareVideoIntent(context: Context, video: File): Intent? = runCatch
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }.getOrNull()
 
-/** Copies [video] into the device's Movies/ReChord, where a gallery will find it. */
+/** Copies [video] into the device's Movies/BOUNZE!, where a gallery will find it. */
 internal suspend fun saveVideoToGallery(context: Context, video: File, label: String): Boolean =
     withContext(Dispatchers.IO) {
-        val name = "rechord-lyrics-${label.replace(' ', '-').lowercase(Locale.ROOT)}.mp4"
+        val name = "bounze-lyrics-${label.replace(' ', '-').lowercase(Locale.ROOT)}.mp4"
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver

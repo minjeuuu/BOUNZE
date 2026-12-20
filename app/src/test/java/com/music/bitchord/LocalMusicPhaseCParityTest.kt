@@ -438,7 +438,7 @@ class LocalMusicPhaseCParityTest {
             vc.write((v ushr 16) and 0xFF)
             vc.write((v ushr 24) and 0xFF)
         }
-        val vendor = "rechord-test".toByteArray(Charsets.UTF_8)
+        val vendor = "bounze-test".toByteArray(Charsets.UTF_8)
         writeLe32(vendor.size)
         vc.write(vendor)
         writeLe32(comments.size)

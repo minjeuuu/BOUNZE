@@ -1,6 +1,6 @@
-# ReChord TV
+# BOUNZE! TV
 
-Android TV / Google TV build of ReChord: a remote-first Compose-for-TV interface
+Android TV / Google TV build of BOUNZE!: a remote-first Compose-for-TV interface
 (home, library, search, settings, a full-screen now-playing view with synced
 lyrics, display refresh-rate switching, spatial audio, ReplayGain, and profile PINs).
 
@@ -25,4 +25,4 @@ data and playback layers, resources, native code — is built straight from
 
 The module is only included when an Android SDK is available, like `:app`.
 
-> Part of the ReChord docs: see the [Documentation Map](../AGENTS.md#documentation-map).
+> Part of the BOUNZE! docs: see the [Documentation Map](../AGENTS.md#documentation-map).

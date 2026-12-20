@@ -267,7 +267,7 @@ object SpotifySnapshotCache {
         synchronized(memoryLock) { memory.clear() }
     }
 
-    /** Marks snapshots checked before now as eligible for background revalidation after returning to ReChord. */
+    /** Marks snapshots checked before now as eligible for background revalidation after returning to BOUNZE!. */
     fun onAppForegroundReturn() {
         foregroundReturnAtMs = System.currentTimeMillis()
         synchronized(menuLock) { menuCheckedAt = 0L }

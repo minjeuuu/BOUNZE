@@ -31,7 +31,7 @@ class AudioTagCodecsRoundTripTest {
         year = "1975",
     )
 
-    private fun tempDir(): File = Files.createTempDirectory("rechord-tag-codecs").toFile().apply { deleteOnExit() }
+    private fun tempDir(): File = Files.createTempDirectory("bounze-tag-codecs").toFile().apply { deleteOnExit() }
 
     private fun rewriteAndRead(input: File, extHint: String? = null, tags: EditableTags = sampleTags): Pair<File, FastAudioTagReader.FastTags> {
         val output = File(input.parentFile, "out.${input.extension}")

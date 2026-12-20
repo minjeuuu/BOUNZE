@@ -153,7 +153,7 @@ class LocalArtworkEmbedTest {
         assertEquals(null, decoded.customArtworkPath)
         assertFalse(decoded.preferEmbeddedCover)
 
-        val tmpArt = File.createTempFile("rechord-test-art-", ".jpg").apply {
+        val tmpArt = File.createTempFile("bounze-test-art-", ".jpg").apply {
             writeBytes(byteArrayOf(1, 2, 3))
             deleteOnExit()
         }

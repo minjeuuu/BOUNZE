@@ -12,7 +12,7 @@ class DownloadIdentityGuardTest {
     @Test
     fun `rejects issue 80 mismatched downloaded filename against requested song`() {
         val wrongUri =
-            "file:///storage/emulated/0/Android/data/com.rechord.app/files/downloads/Playlists/Liked%20songs/48%20-%20Earl%20Agustin%20-%20A%20Little%20Bit.webm"
+            "file:///storage/emulated/0/Android/data/com.bounze.app/files/downloads/Playlists/Liked%20songs/48%20-%20Earl%20Agustin%20-%20A%20Little%20Bit.webm"
         assertFalse(
             Downloads.savedUriMatchesSong(
                 uriString = wrongUri,
@@ -65,7 +65,7 @@ class DownloadIdentityGuardTest {
         // Opaque URIs and offline HLS packages fail open.
         assertTrue(
             Downloads.savedUriMatchesSong(
-                "file:///data/user/0/com.rechord/files/hls/abc/playlist.m3u8",
+                "file:///data/user/0/com.bounze/files/hls/abc/playlist.m3u8",
                 expectedTitle = "Lifetime (Reimagined)",
             ),
         )
@@ -127,7 +127,7 @@ class DownloadIdentityGuardTest {
     @Test
     fun `existingCopy refuses to alias a corrupted file copy to another videoId`() {
         val corruptedUri =
-            "file:///data/user/0/com.rechord.app/files/downloads/Playlists/Liked%20songs/48%20-%20Earl%20Agustin%20-%20A%20Little%20Bit.webm"
+            "file:///data/user/0/com.bounze.app/files/downloads/Playlists/Liked%20songs/48%20-%20Earl%20Agustin%20-%20A%20Little%20Bit.webm"
         val copies = mapOf(
             "vid_corrupt" to listOf(SavedCopy(corruptedUri, "Playlists/Liked songs")),
             "vid_real" to listOf(SavedCopy(corruptedUri, "Playlists/Liked songs")),
@@ -206,7 +206,7 @@ class DownloadIdentityGuardTest {
 
     @Test
     fun `pruneMismatchedDownloadLinks preserves customTagged and legacy pre-update retitled downloads`() {
-        val fileUri = "file:///data/user/0/com.rechord.app/files/downloads/01%20-%20Ben%26Ben%20-%20Lifetime.webm"
+        val fileUri = "file:///data/user/0/com.bounze.app/files/downloads/01%20-%20Ben%26Ben%20-%20Lifetime.webm"
         val customCopies = mapOf("vid_1" to listOf(SavedCopy(fileUri, "")))
         val customMeta = mapOf(
             "vid_1" to SavedSongMetadata(
@@ -270,7 +270,7 @@ class DownloadIdentityGuardTest {
     @Test
     fun `honors artist in parent folder path for albumartist-album-title download preset`() {
         val crossScriptPresetUri =
-            "file:///storage/emulated/0/Music/ReChord/LiSA/LEO-NiNE/%E7%B4%85%E8%93%AE%E8%8F%AF.flac"
+            "file:///storage/emulated/0/Music/BOUNZE/LiSA/LEO-NiNE/%E7%B4%85%E8%93%AE%E8%8F%AF.flac"
         assertTrue(
             Downloads.savedUriMatchesSong(
                 uriString = crossScriptPresetUri,
@@ -281,7 +281,7 @@ class DownloadIdentityGuardTest {
         )
 
         val legacyRetitledPresetUri =
-            "file:///storage/emulated/0/Music/ReChord/Ben%26Ben/Pebble%20House/Lifetime.webm"
+            "file:///storage/emulated/0/Music/BOUNZE/Ben%26Ben/Pebble%20House/Lifetime.webm"
         val copies = mapOf("vid_preset" to listOf(SavedCopy(legacyRetitledPresetUri, "Ben&Ben/Pebble House")))
         val meta = mapOf(
             "vid_preset" to SavedSongMetadata(

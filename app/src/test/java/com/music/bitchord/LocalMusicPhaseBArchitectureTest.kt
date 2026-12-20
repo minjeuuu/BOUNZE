@@ -212,7 +212,7 @@ class LocalMusicPhaseBArchitectureTest {
 
     @Test
     fun embeddedArtDiskCacheWritesAtomicallyAndEvictsLru() {
-        val dir = Files.createTempDirectory("rechord-embedded-art-test").toFile()
+        val dir = Files.createTempDirectory("bounze-embedded-art-test").toFile()
         try {
             val payload1 = ByteArray(100) { 1 }
             val payload2 = ByteArray(100) { 2 }

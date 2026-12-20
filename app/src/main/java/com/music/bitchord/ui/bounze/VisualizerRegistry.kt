@@ -87,7 +87,17 @@ object VisualizerRegistry {
         VisualizerGeometry("neon_prism_tunnel", "Brutal Prism Tunnel"),
         VisualizerGeometry("vinyl_groove_scope", "Spiral Groove Scope"),
         VisualizerGeometry("acid_radar_sweep", "Sonic Radar Sweep"),
-        VisualizerGeometry("poster_glitch_bars", "Swiss Poster Slices")
+        VisualizerGeometry("poster_glitch_bars", "Swiss Poster Slices"),
+        VisualizerGeometry("halftone_pop_matrix", "Halftone Pop Matrix"),
+        VisualizerGeometry("vinyl_strobe_disc", "Vinyl Strobe Disc"),
+        VisualizerGeometry("isometric_eq_towers", "Isometric EQ Towers"),
+        VisualizerGeometry("riso_tape_wave", "Riso Tape Wave"),
+        VisualizerGeometry("cyber_oscilloscope_grid", "Cyber Scope Grid"),
+        VisualizerGeometry("kinetic_typo_pulse", "Kinetic Typo Pulse"),
+        VisualizerGeometry("brutal_radar_scope", "Brutal Radar Scope"),
+        VisualizerGeometry("dual_analog_needles", "Dual Analog Needles"),
+        VisualizerGeometry("bauhaus_beat_blocks", "Bauhaus Beat Blocks"),
+        VisualizerGeometry("acid_lissajous_loop", "Acid Lissajous Loop")
     )
 
     val motions: List<VisualizerMotion> = listOf(
@@ -130,6 +140,9 @@ object VisualizerRegistry {
         VisualizerPalette("mono_gallery", "Monochrome Ink", listOf(Color(0xFF1F1F1F), Color(0xFF5E5E5E), Color(0xFF9A9A9A), Color(0xFFD4D4D4))),
         VisualizerPalette("chrome_hazard", "Chrome Hazard", listOf(Color(0xFFE5E9F0), Color(0xFFFF4D00), Color(0xFFCCFF00), Color(0xFF2563EB))),
         VisualizerPalette("cobalt_risograph", "Cobalt Risograph", listOf(Color(0xFF1D4ED8), Color(0xFFFF3B8D), Color(0xFFFFE600), Color(0xFF00E5FF))),
+        VisualizerPalette("seoul_neon", "Seoul Neon Night", listOf(Color(0xFFFF4D9E), Color(0xFF00F0FF), Color(0xFFCCFF00), Color(0xFFA78BFA))),
+        VisualizerPalette("vinyl_gold", "Vinyl Gold Press", listOf(Color(0xFFFFD84D), Color(0xFFFF7A30), Color(0xFFFFF8E7), Color(0xFF111114))),
+        VisualizerPalette("swiss_poster", "Swiss International", listOf(Color(0xFFFF2E2E), Color(0xFF111114), Color(0xFFFFF8E7), Color(0xFF2563EB))),
         VisualizerPalette("album_art", "Album Art Reactive", listOf(Color(0xFFCCFF00), Color(0xFFFF4D9E), Color(0xFF7CD4FF), Color(0xFFFFD84D)))
     )
 

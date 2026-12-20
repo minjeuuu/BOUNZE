@@ -227,7 +227,7 @@ class LocalSortingParityTest {
         fun writeLe32(v: Int) {
             bos.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array())
         }
-        val vendor = "ReChord".toByteArray(Charsets.UTF_8)
+        val vendor = "BOUNZE!".toByteArray(Charsets.UTF_8)
         writeLe32(vendor.size)
         bos.write(vendor)
         writeLe32(entries.size)

@@ -424,7 +424,7 @@ class AddonSource(
     }
 
     private companion object {
-        const val TAG = "ReChord"
+        const val TAG = "BOUNZE!"
 
         /** How many search rows to remember. A long queue's worth, several times over. */
         const val MAX_ROWS = 256

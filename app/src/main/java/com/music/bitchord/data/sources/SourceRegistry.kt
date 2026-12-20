@@ -64,7 +64,7 @@ data class SourceConfig(
     val activeQuality: AddonQualityOption?
         get() = qualityOptions.firstOrNull { it.value == pickedQuality } ?: qualityOptions.firstOrNull()
 
-    /** ReChord bypasses `checkValidLossless` so addons work on any output without a wired/USB/LDAC device. */
+    /** BOUNZE! bypasses `checkValidLossless` so addons work on any output without a wired/USB/LDAC device. */
     val awaitsLosslessOutput: Boolean
         get() = false
 

@@ -285,7 +285,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="rechord"
+                    android:scheme="bounze"
                     android:host="party" />
                 <!-- Legacy invitation links still work for existing users. -->
                 <data

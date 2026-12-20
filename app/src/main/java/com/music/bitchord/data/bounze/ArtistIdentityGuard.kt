@@ -90,6 +90,52 @@ object ArtistIdentityGuard {
         return exp.equals(cand, ignoreCase = true)
     }
 
+    /**
+     * Guards against same-name different-artist catalog bleed (homonym artists
+     * across different scripts/regions or unrelated featured credits).
+     */
+    fun matchesArtistSafely(
+        expectedArtist: String,
+        candidateArtist: String,
+        expectedAliases: Set<String> = emptySet(),
+        candidateTitle: String = "",
+    ): Boolean {
+        val expCompact = compactAlphaNum(expectedArtist)
+        val candCompact = compactAlphaNum(candidateArtist)
+        if (expCompact.isEmpty() || candCompact.isEmpty()) return true
+
+        val aliasCompacts = (expectedAliases + expectedArtist)
+            .map { compactAlphaNum(it) }
+            .filter { it.length >= 2 }
+            .toSet()
+
+        // Split multi-artist credits (e.g. "Artist A, Artist B" or "Artist A & Artist B")
+        val credTokens = candidateArtist
+            .split(",", "&", "feat.", "ft.", "featuring", "x", "×", "•", "·", "/")
+            .map { compactAlphaNum(it) }
+            .filter { it.length >= 2 }
+
+        val directMatch = aliasCompacts.any { a ->
+            candCompact == a || credTokens.any { tok -> tok == a || (a.length >= 4 && levenshtein(tok, a) <= 1) }
+        }
+        if (!directMatch) return false
+
+        // Reject cross-script homonym bleed when a Latin-only artist matches an unrelated
+        // non-Latin release that shares zero aliases in that script.
+        val expScripts = (expectedAliases + expectedArtist)
+            .map { detectDominantScript(it) }
+            .toSet()
+        val titleScript = detectDominantScript(candidateTitle)
+        if (titleScript != ScriptFamily.LATIN_OR_OTHER &&
+            ScriptFamily.LATIN_OR_OTHER in expScripts &&
+            titleScript !in expScripts &&
+            expCompact.length <= 5
+        ) {
+            return false
+        }
+        return true
+    }
+
     fun isSelfTitledOrStylizedArtistName(releaseTitle: String?, artistName: String?): Boolean {
         val t = compactAlphaNum(releaseTitle)
         val a = compactAlphaNum(artistName)

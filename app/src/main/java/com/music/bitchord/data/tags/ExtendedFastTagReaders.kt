@@ -12,7 +12,7 @@ import java.util.Locale
 
 /**
  * Seek-backed, zero-truncation file tag readers paired with our streaming tag codecs so
- * every format ReChord writes (WAV, AIFF, DSF, DFF, WavPack, APE, Ogg Vorbis/Opus, WebM/MKA)
+ * every format BOUNZE! writes (WAV, AIFF, DSF, DFF, WavPack, APE, Ogg Vorbis/Opus, WebM/MKA)
  * is read back accurately even after 100+ MB audio chunks or multi-page embedded covers.
  */
 internal object ExtendedFastTagReaders {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -76,6 +77,7 @@ fun BounzeHomeStudioBanner(
     onOpenAux: () -> Unit,
     onOpenWidgets: () -> Unit,
     onOpenArcade: () -> Unit = {},
+    onOpenMashup: () -> Unit = {},
     onOpenReplay: () -> Unit,
     onOpenEqualizer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,7 +103,8 @@ fun BounzeHomeStudioBanner(
         HomeQuickTile("Bounceback", "Listening recap", Icons.Rounded.AutoAwesome, Color(0xFFFFD84D), onOpenReplay),
         HomeQuickTile("Ricochet", "Offline P2P", Icons.Rounded.Wifi, Color(0xFF8CFF9B), onOpenRicochet),
         HomeQuickTile("Open Aux", "Listen live", Icons.Rounded.Groups, Color(0xFFC7B8FF), onOpenAux),
-        HomeQuickTile("Arcade", "7 mini-games", Icons.Rounded.SportsEsports, Color(0xFFFF9DE2), onOpenArcade),
+        HomeQuickTile("Mashup", "Auto dual-mix", Icons.Rounded.BlurOn, Color(0xFFFF6B6B), onOpenMashup),
+        HomeQuickTile("Arcade", "12 mini-games", Icons.Rounded.SportsEsports, Color(0xFFFF9DE2), onOpenArcade),
         HomeQuickTile("Widgets", "42 home decks", Icons.Rounded.Widgets, Color(0xFFFFB58A), onOpenWidgets),
         HomeQuickTile("Audio Lab", "EQ & DAC", Icons.Rounded.Equalizer, Color(0xFF38BDF8), onOpenEqualizer),
     )

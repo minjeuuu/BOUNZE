@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
  * output at exactly the track's format and stop mixing, resampling and
  * applying volume, then plays one [AudioTrack] pinned to that device.
  *
- * Android's media volume is bypassed in this mode, so ReChord's own volume
+ * Android's media volume is bypassed in this mode, so BOUNZE!'s own volume
  * controls loudness (100% is unity bit-perfect); the track is left at unity
  * and `STREAM_MUSIC` is never touched.
  *
@@ -199,7 +199,7 @@ internal class MixerTransport private constructor(
             val outputBits = bits(selected.format.encoding)
             val openedRate = selected.format.sampleRate
             val openedChannels = if (selected.format.channelMask == AudioFormat.CHANNEL_OUT_MONO) 1 else 2
-            Log.i("ReChordUsb", "Android USB request: ${rate}Hz/${sourceBits}-bit, profile ${openedRate}Hz/${outputBits}-bit/${openedChannels}ch")
+            Log.i("BounzeUsb", "Android USB request: ${rate}Hz/${sourceBits}-bit, profile ${openedRate}Hz/${outputBits}-bit/${openedChannels}ch")
             val lease = takeLease(usb.id)
             val free = { freeLease(usb.id, lease) }
             var track: AudioTrack? = null
@@ -243,7 +243,7 @@ internal class MixerTransport private constructor(
                 // Finishes any track replacement the preferred device caused, before
                 // there is audio for it to discard.
                 track.playbackHeadPosition
-                // Never change STREAM_MUSIC volume: ReChord scales samples when below 100%.
+                // Never change STREAM_MUSIC volume: BOUNZE! scales samples when below 100%.
                 track.setVolume(1f)
                 track.setStartThresholdInFrames(1)
                 val transport = MixerTransport(
@@ -275,7 +275,7 @@ internal class MixerTransport private constructor(
                     } finally {
                         try {
                             runCatching { restore() }.onFailure {
-                                Log.w("ReChordUsb", "Android USB mixer restoration failed", it)
+                                Log.w("BounzeUsb", "Android USB mixer restoration failed", it)
                             }
                         } finally {
                             free()

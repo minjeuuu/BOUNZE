@@ -257,7 +257,7 @@
             </intent-filter>
 
             <!-- Public Listen Together invites. autoVerify makes a tap open
-                 ReChord directly once the domain publishes its assetlinks
+                 BOUNZE! directly once the domain publishes its assetlinks
                  association for the production signing certificate. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -275,12 +275,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="bounze" android:host="party" />
-                <data android:scheme="rechord" android:host="party" />
+                <data android:scheme="bounze" android:host="party" />
                 <data android:scheme="bitchord" android:host="party" />
             </intent-filter>
 
             <!--
-              Share → ReChord, from YT Music's own share sheet or from
+              Share → BOUNZE!, from YT Music's own share sheet or from
               anywhere a link can be sent. The text is whatever the sending app
               wrote around the URL, so the URL is picked out of it rather than
               parsed whole.

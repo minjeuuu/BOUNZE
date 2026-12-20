@@ -33,7 +33,7 @@ class TrackActionPolicyTest {
 
     @Test
     fun downloadedYouTubeTrack_syncsWithYouTubeWhenOnlineSignedIn_elseFallsBackOffline() {
-        val downloaded = song("dQw4w9WgXcQ", localUri = "file:///storage/emulated/0/Music/ReChord/dQw4w9WgXcQ.m4a")
+        val downloaded = song("dQw4w9WgXcQ", localUri = "file:///storage/emulated/0/Music/BOUNZE/dQw4w9WgXcQ.m4a")
         assertTrue(downloaded.hasYouTubeIdentity())
         assertEquals(TrackMutationTarget.YOUTUBE, downloaded.resolveMutationTarget(signedIn = true, localOnlyMode = false))
         assertEquals(TrackMutationTarget.OFFLINE, downloaded.resolveMutationTarget(signedIn = false, localOnlyMode = false))

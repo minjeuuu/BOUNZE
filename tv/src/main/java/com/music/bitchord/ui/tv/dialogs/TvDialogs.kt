@@ -1188,7 +1188,7 @@ fun TvScrobbleDialog(onDismiss: () -> Unit) {
 
     TvDialog(
         title = "Scrobbling",
-        message = "Connect these on the ReChord phone app; the TV uses the same accounts.",
+        message = "Connect these on the BOUNZE! phone app; the TV uses the same accounts.",
         onDismissRequest = onDismiss,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1298,7 +1298,7 @@ fun TvReplayGainDialog(onDismiss: () -> Unit) {
 @Composable
 fun TvAboutDialog(onDismiss: () -> Unit) {
     TvDialog(
-        title = "ReChord",
+        title = "BOUNZE!",
         message = "Version ${buildVersionLabel(BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER)}",
         width = 480.dp,
         onDismissRequest = onDismiss,
@@ -1314,7 +1314,7 @@ fun TvAboutDialog(onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TvListRow(title = "BitChord", value = "Kushagra Singh", enabled = false, onClick = {})
                     TvListRow(title = "TV App", value = "Nithyanantha", enabled = false, onClick = {})
-                    TvListRow(title = "ReChord", value = "@dabestakoh", enabled = false, onClick = {})
+                    TvListRow(title = "BOUNZE!", value = "@minjeuuu", enabled = false, onClick = {})
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

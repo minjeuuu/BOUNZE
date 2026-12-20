@@ -7,7 +7,7 @@ import org.junit.Test
 class BackupCompatibilityTest {
 
     @Test
-    fun `rechord backup round-trips new settings and local view prefs`() {
+    fun `bounze backup round-trips new settings and local view prefs`() {
         val original = Backup.BackupFile(
             versionName = "1.20.0",
             exportedAt = "2026-12-12T00:00:00Z",
@@ -28,7 +28,7 @@ class BackupCompatibilityTest {
         val encoded = Backup.encodeBackup(original)
         val decoded = Backup.decodeBackup(encoded)
 
-        assertEquals("rechord", decoded.app)
+        assertEquals("bounze", decoded.app)
         assertEquals(1, decoded.version)
         assertEquals("SMART", decoded.settings["replaygain_mode"]?.decoded())
         assertEquals(2.5f, decoded.settings["replaygain_preamp_db"]?.decoded())
@@ -81,7 +81,7 @@ class BackupCompatibilityTest {
         assertTrue(unrelated.isFailure)
 
         val future = runCatching {
-            Backup.decodeBackup("""{"app": "rechord", "version": 99, "settings": {"a": {"type": "bool", "value": "true"}}}""")
+            Backup.decodeBackup("""{"app": "bounze", "version": 99, "settings": {"a": {"type": "bool", "value": "true"}}}""")
         }
         assertTrue(future.isFailure)
     }

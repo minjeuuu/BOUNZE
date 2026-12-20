@@ -659,7 +659,7 @@ private fun TvAvatarButton(
     }
 }
 
-/** The ReChord mark, for the few places that show the app itself. */
+/** The BOUNZE! mark, for the few places that show the app itself. */
 @Composable
 fun TvAppMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 96.dp) {
     Box(

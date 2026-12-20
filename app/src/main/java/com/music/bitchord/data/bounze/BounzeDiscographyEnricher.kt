@@ -11,7 +11,7 @@ import java.util.Locale
 /**
  * Unified bridge connecting BOUNZE!'s FULL 1,714-line [BounzeArchivalDiscographyEngine],
  * 238-line [ArtistIdentityGuard], and 502-line [BounzeAlbumTracklistCompleter]
- * directly into ReChord's Artist & Album DetailPage pipeline.
+ * directly into BOUNZE!'s Artist & Album DetailPage pipeline.
  *
  * Recovers COMPLETE discographies (albums, EPs, singles, OSTs, regional CN/TW/HK/KR/JP/US,
  * NetEase CN, MusicBrainz, Wiki Archive) for R1SE, UNINE, NINE PERCENT, JESC, Eurovision,
@@ -152,51 +152,141 @@ object BounzeDiscographyEnricher {
         } ?: return@withContext existingSections to existingSongs
 
         fun YtAlbumItem.toShelfItem(): ShelfItem {
-            val sub = listOf(releaseType, year).filter { it.isNotBlank() }.joinToString(" • ")
+            val classified = classifyReleaseKind(title, releaseType, trackCountHint)
+            val sub = listOf(classified, year).filter { it.isNotBlank() }.joinToString(" • ")
+            val encodedId = if (browseId.startsWith("archive_") || browseId.startsWith("curated_alb_") ||
+                browseId.startsWith("ne_alb_") || browseId.startsWith("it_alb_") ||
+                browseId.startsWith("mb_rg_") || browseId.startsWith("wiki_alb_") || browseId.startsWith("wb_alb_")
+            ) {
+                "bounze_archive:$browseId|$title|$artist|${thumbnailUrl.ifBlank { artistArtUrl.orEmpty() }}"
+            } else {
+                browseId
+            }
             return ShelfItem(
                 title = title,
                 subtitle = sub.ifBlank { artist },
                 thumbnailUrl = thumbnailUrl.ifBlank { artistArtUrl },
                 videoId = null,
-                browseId = if (browseId.startsWith("archive_")) "bounze_archive:$browseId|$title|$artist|${thumbnailUrl.ifBlank { artistArtUrl.orEmpty() }}" else browseId,
+                browseId = encodedId,
             )
         }
 
-        val archivalAlbums = bundle.albums.map { it.toShelfItem() }
-        val archivalSingles = bundle.singlesAndEps.map { it.toShelfItem() }
-        val archivalExtra = bundle.archivalAndCompilations.map { it.toShelfItem() }
-
-        val updatedSections = existingSections.map { shelf ->
-            val low = shelf.title.lowercase(Locale.ROOT)
-            when {
-                low.contains("album") && archivalAlbums.isNotEmpty() -> {
-                    val have = shelf.items.map { norm(it.title) }.toMutableSet()
-                    val extras = archivalAlbums.filter { norm(it.title).let { k -> k.length >= 2 && have.add(k) } }
-                    if (extras.isEmpty()) shelf else shelf.copy(items = shelf.items + extras)
-                }
-                (low.contains("single") || low.contains("ep")) && archivalSingles.isNotEmpty() -> {
-                    val have = shelf.items.map { norm(it.title) }.toMutableSet()
-                    val extras = archivalSingles.filter { norm(it.title).let { k -> k.length >= 2 && have.add(k) } }
-                    if (extras.isEmpty()) shelf else shelf.copy(items = shelf.items + extras)
-                }
-                else -> shelf
+        // Strict Same-Name Artist Collision Guard: block releases/songs belonging to a
+        // different artist who happens to share the same display name.
+        val validAliases = (bundle.verifiedAliases + cleanName).map { norm(it) }.filter { it.length >= 2 }.toSet()
+        fun belongsToTargetArtist(candidateArtist: String, candidateTitle: String): Boolean {
+            if (candidateArtist.isBlank()) return true
+            val normCand = norm(candidateArtist)
+            if (normCand.isBlank()) return true
+            if (validAliases.any { a -> normCand == a || normCand.contains(a) || a.contains(normCand) }) {
+                return true
             }
-        }.toMutableList()
-
-        if (archivalAlbums.isNotEmpty() && updatedSections.none { it.title.contains("album", true) }) {
-            updatedSections.add(HomeShelf(title = "Albums", items = archivalAlbums))
+            // Also check ArtistIdentityGuard for homonym collisions (e.g. different script/group)
+            return ArtistIdentityGuard.matchesArtistSafely(
+                expectedArtist = cleanName,
+                candidateArtist = candidateArtist,
+                expectedAliases = bundle.verifiedAliases,
+                candidateTitle = candidateTitle,
+            )
         }
-        if (archivalSingles.isNotEmpty() && updatedSections.none { it.title.contains("single", true) }) {
-            updatedSections.add(HomeShelf(title = "Singles & EPs", items = archivalSingles))
+
+        // Separate ALL releases strictly into Albums (7+ tracks), EPs (4-6 tracks),
+        // Singles (1-3 tracks), and Archival & Compilations by track count & release type.
+        val allRecovered = (bundle.albums + bundle.singlesAndEps)
+            .filter { belongsToTargetArtist(it.artist, it.title) }
+            .distinctBy { norm(it.title) }
+
+        val archivalAlbums = allRecovered
+            .filter { classifyReleaseKind(it.title, it.releaseType, it.trackCountHint) == "Album" }
+            .map { it.toShelfItem() }
+        val archivalEps = allRecovered
+            .filter { classifyReleaseKind(it.title, it.releaseType, it.trackCountHint) == "EP" }
+            .map { it.toShelfItem() }
+        val archivalSingles = allRecovered
+            .filter { classifyReleaseKind(it.title, it.releaseType, it.trackCountHint) == "Single" }
+            .map { it.toShelfItem() }
+        val archivalExtra = bundle.archivalAndCompilations
+            .filter { belongsToTargetArtist(it.artist, it.title) }
+            .map { it.toShelfItem() }
+
+        // Also re-classify existing artist shelves so EPs and Singles are cleanly separated
+        val existingEpsFromMixed = mutableListOf<ShelfItem>()
+        val existingSinglesFromMixed = mutableListOf<ShelfItem>()
+        val existingAlbumsFromMixed = mutableListOf<ShelfItem>()
+
+        val updatedSections = mutableListOf<HomeShelf>()
+        for (shelf in existingSections) {
+            val low = shelf.title.lowercase(Locale.ROOT)
+            val cleanItems = shelf.items.filter { item ->
+                val artistPart = item.subtitle.substringBefore("•").substringBefore("·").trim()
+                if (artistPart.equals("Album", true) || artistPart.equals("EP", true) ||
+                    artistPart.equals("Single", true) || artistPart.all { it.isDigit() }
+                ) {
+                    true
+                } else {
+                    belongsToTargetArtist(artistPart, item.title)
+                }
+            }
+            when {
+                low.contains("single") && low.contains("ep") -> {
+                    for (item in cleanItems) {
+                        val kind = classifyShelfItemKind(item.title, item.subtitle)
+                        when (kind) {
+                            "Album" -> existingAlbumsFromMixed.add(item)
+                            "EP" -> existingEpsFromMixed.add(item)
+                            else -> existingSinglesFromMixed.add(item)
+                        }
+                    }
+                }
+                low.contains("album") -> {
+                    val have = cleanItems.map { norm(it.title) }.toMutableSet()
+                    val extras = (existingAlbumsFromMixed + archivalAlbums).filter {
+                        norm(it.title).let { k -> k.length >= 2 && have.add(k) }
+                    }
+                    updatedSections.add(shelf.copy(title = "Albums", items = cleanItems + extras))
+                }
+                low == "eps" || low == "ep" -> {
+                    val have = cleanItems.map { norm(it.title) }.toMutableSet()
+                    val extras = (existingEpsFromMixed + archivalEps).filter {
+                        norm(it.title).let { k -> k.length >= 2 && have.add(k) }
+                    }
+                    updatedSections.add(shelf.copy(title = "EPs", items = cleanItems + extras))
+                }
+                low.contains("single") -> {
+                    val have = cleanItems.map { norm(it.title) }.toMutableSet()
+                    val extras = (existingSinglesFromMixed + archivalSingles).filter {
+                        norm(it.title).let { k -> k.length >= 2 && have.add(k) }
+                    }
+                    updatedSections.add(shelf.copy(title = "Singles", items = cleanItems + extras))
+                }
+                else -> updatedSections.add(shelf.copy(items = cleanItems))
+            }
+        }
+
+        val combinedAlbums = (existingAlbumsFromMixed + archivalAlbums).distinctBy { norm(it.title) }
+        val combinedEps = (existingEpsFromMixed + archivalEps).distinctBy { norm(it.title) }
+        val combinedSingles = (existingSinglesFromMixed + archivalSingles).distinctBy { norm(it.title) }
+
+        if (combinedAlbums.isNotEmpty() && updatedSections.none { it.title.equals("Albums", true) }) {
+            updatedSections.add(HomeShelf(title = "Albums", items = combinedAlbums))
+        }
+        if (combinedEps.isNotEmpty() && updatedSections.none { it.title.equals("EPs", true) }) {
+            updatedSections.add(HomeShelf(title = "EPs", items = combinedEps))
+        }
+        if (combinedSingles.isNotEmpty() && updatedSections.none { it.title.equals("Singles", true) }) {
+            updatedSections.add(HomeShelf(title = "Singles", items = combinedSingles))
         }
         if (archivalExtra.isNotEmpty()) {
             updatedSections.add(HomeShelf(title = "Archival & Compilations", items = archivalExtra))
         }
 
-        // Merge recovered archival & regional tracks into the artist's playable songs
-        val mergedSongs = existingSongs.toMutableList()
-        val haveSongs = existingSongs.map { norm(it.title) }.toMutableSet()
+        // Guard existing & recovered songs against same-name different-artist collisions
+        val guardedExisting = existingSongs.filter { s -> belongsToTargetArtist(s.artist, s.title) }
+            .ifEmpty { existingSongs }
+        val mergedSongs = guardedExisting.toMutableList()
+        val haveSongs = guardedExisting.map { norm(it.title) }.toMutableSet()
         for (tr in bundle.unreleasedTracks) {
+            if (!belongsToTargetArtist(tr.artist, tr.title)) continue
             val k = norm(tr.title)
             if (k.length >= 2 && haveSongs.add(k)) {
                 mergedSongs.add(
@@ -218,6 +308,39 @@ object BounzeDiscographyEnricher {
         }
 
         updatedSections to mergedSongs
+    }
+
+    /**
+     * Classifies a release accurately by track count & explicit tags:
+     * - Single: 1 to 3 tracks (or explicit Single tag)
+     * - EP: 4 to 6 tracks (or explicit EP / Mini Album tag)
+     * - Album: 7+ tracks (or explicit Album / LP / Live Album tag)
+     */
+    private fun classifyReleaseKind(title: String, releaseType: String, trackCountHint: Int): String {
+        val tLow = title.lowercase(Locale.ROOT)
+        val rLow = releaseType.lowercase(Locale.ROOT)
+        if (trackCountHint >= 7) return "Album"
+        if (trackCountHint in 4..6) return "EP"
+        if (trackCountHint in 1..3) {
+            if (rLow.contains("ep") || tLow.contains(" ep") || tLow.contains("mini album")) return "EP"
+            return "Single"
+        }
+        return when {
+            rLow.contains("ep") || rLow.contains("mini") || tLow.endsWith(" - ep") || tLow.contains("mini album") -> "EP"
+            rLow.contains("single") || tLow.endsWith(" - single") -> "Single"
+            rLow.contains("album") || rLow.contains("lp") || rLow.contains("live") -> "Album"
+            else -> "Single"
+        }
+    }
+
+    private fun classifyShelfItemKind(title: String, subtitle: String): String {
+        val sLow = subtitle.lowercase(Locale.ROOT)
+        val tLow = title.lowercase(Locale.ROOT)
+        return when {
+            sLow.contains("ep") || sLow.contains("mini") || tLow.endsWith(" - ep") || tLow.contains("mini album") -> "EP"
+            sLow.contains("album") || sLow.contains("lp") -> "Album"
+            else -> "Single"
+        }
     }
 
     suspend fun fetchArchivalAlbumTracks(

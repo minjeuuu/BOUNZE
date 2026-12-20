@@ -150,7 +150,7 @@ class LocalMetadataSortTest {
             write(mpeg1Layer3Frames(48_000, mono = false))
         }.toByteArray()
 
-        val tmp = File.createTempFile("rechord-mp3-test", ".mp3")
+        val tmp = File.createTempFile("bounze-mp3-test", ".mp3")
         try {
             tmp.writeBytes(mp3Bytes)
             val tags = FastAudioTagReader.readFile(tmp)
@@ -255,7 +255,7 @@ class LocalMetadataSortTest {
         val ftyp = mp4Box("ftyp", "M4A ".toByteArray(Charsets.ISO_8859_1))
         val mp4Bytes = ftyp + moov
 
-        val tmp = File.createTempFile("rechord-mp4-dfla", ".m4a")
+        val tmp = File.createTempFile("bounze-mp4-dfla", ".m4a")
         try {
             tmp.writeBytes(mp4Bytes)
             val fileTags = FastAudioTagReader.readFile(tmp)
@@ -542,7 +542,7 @@ class LocalMetadataSortTest {
 
     @Test
     fun `SmbTagCache invalidates entries from older FastAudioTagReader schema versions`() {
-        val tmp = File.createTempFile("rechord-smb-cache", ".json")
+        val tmp = File.createTempFile("bounze-smb-cache", ".json")
         try {
             // Legacy cache JSON without schemaVersion (defaults to 0 != SCHEMA_VERSION)
             tmp.writeText("""{"smb:host/share/song.mp3":{"size":1024,"lastModifiedMs":1000,"title":"Old"}}""")

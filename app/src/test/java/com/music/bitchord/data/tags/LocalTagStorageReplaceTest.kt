@@ -13,10 +13,10 @@ class LocalTagStorageReplaceTest {
 
     @Test
     fun failedStagingLeavesTheTrackUntouched() {
-        val dir = Files.createTempDirectory("rechord-tag-storage-stage").toFile()
+        val dir = Files.createTempDirectory("bounze-tag-storage-stage").toFile()
         try {
             val target = File(dir, "song.mp3")
-            val tmp = File(dir, ".song.mp3.rechord.tmp")
+            val tmp = File(dir, ".song.mp3.bounze.tmp")
             val original = byteArrayOf(1, 2, 3, 4)
             target.writeBytes(original)
             tmp.writeBytes(byteArrayOf(9, 9, 9))
@@ -44,10 +44,10 @@ class LocalTagStorageReplaceTest {
 
     @Test
     fun fallbackStagesAndRenamesTheCompleteCopy() {
-        val dir = Files.createTempDirectory("rechord-tag-storage-rename").toFile()
+        val dir = Files.createTempDirectory("bounze-tag-storage-rename").toFile()
         try {
             val target = File(dir, "song.mp3")
-            val tmp = File(dir, ".song.mp3.rechord.tmp")
+            val tmp = File(dir, ".song.mp3.bounze.tmp")
             val original = byteArrayOf(1, 2, 3, 4)
             target.writeBytes(original)
             tmp.writeBytes(byteArrayOf(9, 9, 9))
@@ -83,10 +83,10 @@ class LocalTagStorageReplaceTest {
 
     @Test
     fun refusedStagedRenameWritesTheCompleteCopyThrough() {
-        val dir = Files.createTempDirectory("rechord-tag-storage-through").toFile()
+        val dir = Files.createTempDirectory("bounze-tag-storage-through").toFile()
         try {
             val target = File(dir, "song.mp3")
-            val tmp = File(dir, ".song.mp3.rechord.tmp")
+            val tmp = File(dir, ".song.mp3.bounze.tmp")
             target.writeBytes(byteArrayOf(1, 2, 3, 4))
             tmp.writeBytes(byteArrayOf(9, 9, 9))
 
@@ -109,10 +109,10 @@ class LocalTagStorageReplaceTest {
 
     @Test
     fun interruptedLastResortWriteKeepsStagedCopyAndRestoresTheTrack() {
-        val dir = Files.createTempDirectory("rechord-tag-storage-interrupted").toFile()
+        val dir = Files.createTempDirectory("bounze-tag-storage-interrupted").toFile()
         try {
             val target = File(dir, "song.mp3")
-            val tmp = File(dir, ".song.mp3.rechord.tmp")
+            val tmp = File(dir, ".song.mp3.bounze.tmp")
             val backup = File(dir, "backup.mp3")
             val original = byteArrayOf(1, 2, 3, 4)
             target.writeBytes(original)
@@ -149,5 +149,5 @@ class LocalTagStorageReplaceTest {
         }
     }
 
-    private fun partOf(target: File) = File(target.parentFile, ".${target.name}.rechord.part")
+    private fun partOf(target: File) = File(target.parentFile, ".${target.name}.bounze.part")
 }

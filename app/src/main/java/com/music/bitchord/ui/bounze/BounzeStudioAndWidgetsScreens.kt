@@ -371,7 +371,7 @@ fun BounzeStudioScreen(
             }
         }
 
-        // Redesigned BOUNZE! & ReChord Realistic Stage Styles + Live Visualizer Preview
+        // Redesigned BOUNZE! & BOUNZE! Realistic Stage Styles + Live Visualizer Preview
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -37,7 +37,7 @@ object PeerListening {
 
     private const val DIRECTORY = "listening-peers"
     private const val INDEX = "index.json"
-    private const val TAG = "ReChordPeers"
+    private const val TAG = "BOUNZE!Peers"
     private const val MAX_BUCKET_BYTES = 8L * 1024L * 1024L
     private val DEVICE_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,64}$")
     private val MONTH_REGEX = Regex("^\\d{4}-(0[1-9]|1[0-2])$")

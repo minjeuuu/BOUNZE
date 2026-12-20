@@ -100,7 +100,7 @@ object AppTelemetry {
     }
 
     private const val PREFS_NAME = "bitchord_settings"
-    private const val SALT = "rechord-stats-v1:"
+    private const val SALT = "bounze-stats-v1:"
     internal const val KEY_LAST_PING_MS = "telemetry_last_ping_ms"
     internal const val KEY_FALLBACK_ID = "telemetry_fallback_id"
 }
