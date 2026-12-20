@@ -592,7 +592,7 @@ fun ExploreStudioHub(
                 StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Offline P2P albums, audio & LRC beam", "P2P BEAM", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
             )
             val studioTiles = listOf(
-                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists & Bounceback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
+                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists & Bounzeback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
                 StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & palette studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
                 StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive Glance decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
                 StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Circle Pop, MeloBeat, Lyric Blank & rhythm", "15 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),

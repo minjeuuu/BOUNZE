@@ -412,18 +412,18 @@ fun BounzeReplay26StoryDialog(
                 }
         ) {
             // Kinetic Neo-Editorial Brutalist Animated Backdrop (rotating vinyl rings + halftone burst)
-            val kineticInf = rememberInfiniteTransition(label = "bounceback_bg_kinetic")
+            val kineticInf = rememberInfiniteTransition(label = "bounzeback_bg_kinetic")
             val bgOrbit by kineticInf.animateFloat(
                 initialValue = 0f,
                 targetValue = 360f,
                 animationSpec = infiniteRepeatable(tween(24000, easing = LinearEasing)),
-                label = "bounceback_orbit"
+                label = "bounzeback_orbit"
             )
             val bgPulse by kineticInf.animateFloat(
                 initialValue = 0.88f,
                 targetValue = 1.12f,
                 animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "bounceback_pulse"
+                label = "bounzeback_pulse"
             )
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width * 0.5f
@@ -453,7 +453,7 @@ fun BounzeReplay26StoryDialog(
                 }
             }
 
-            // Top Story Progress Bars + Header (Bounceback | BOUNZE! | Mute | Close)
+            // Top Story Progress Bars + Header (Bounzeback | BOUNZE! | Mute | Close)
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
@@ -480,7 +480,7 @@ fun BounzeReplay26StoryDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Bounceback '${snapshot.year % 100}",
+                        text = "Bounzeback '${snapshot.year % 100}",
                         color = Color.White,
                         fontFamily = tokens.displayFont,
                         fontSize = 14.sp,

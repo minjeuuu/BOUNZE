@@ -27,6 +27,24 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
         // =========================================================================
         CuratedRelease(
             keywords = listOf(
+                "vincenzo cantiello", "tu primo grande amore", "jesc 2014 winner", "italy jesc 2014",
+            ),
+            album = YtAlbumItem(
+                browseId = "curated_sng_vincenzo_tu_primo",
+                title = "Tu primo grande amore",
+                artist = "Vincenzo Cantiello",
+                year = "2014",
+                thumbnailUrl = "",
+                trackCountHint = 1,
+                releaseType = "Single",
+                releaseDateIso = "2014-10-03",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_vincenzo_tpga_01", "Tu primo grande amore", "Vincenzo Cantiello", "Tu primo grande amore", 179L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf(
                 "jesc 2014", "junior eurovision 2014", "junior eurovision song contest 2014",
                 "tu primo grande amore", "vincenzo cantiello", "malta 2014", "together 2014",
             ),
@@ -336,6 +354,303 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
                 YtMusicItem("search_svt_mom_01", "Meaning of Meeting", "SEVENTEEN", "Meaning of Meeting", 224L, "", "", false),
             ),
         ),
+        // =========================================================================
+        // ENHYPEN COMPLETE CD-ONLY & PHYSICAL BONUS TRACKS (ROMANCE : UNTOLD)
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf(
+                "enhypen", "romance untold", "highway 1009", "highway 1109", "xo only if you say yes",
+                "moonstruck", "brought the heat back", "paranormal", "royalty", "hundred broken hearts",
+            ),
+            album = YtAlbumItem(
+                browseId = "curated_alb_enhypen_romance_untold",
+                title = "ROMANCE : UNTOLD",
+                artist = "ENHYPEN",
+                year = "2024",
+                thumbnailUrl = "",
+                trackCountHint = 10,
+                releaseType = "Album",
+                releaseDateIso = "2024-07-12",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_enh_ru_01", "Moonstruck", "ENHYPEN", "ROMANCE : UNTOLD", 179L, "", "", false),
+                YtMusicItem("search_enh_ru_02", "XO (Only If You Say Yes)", "ENHYPEN", "ROMANCE : UNTOLD", 186L, "", "", false),
+                YtMusicItem("search_enh_ru_03", "Your Eyes Only", "ENHYPEN", "ROMANCE : UNTOLD", 141L, "", "", false),
+                YtMusicItem("search_enh_ru_04", "Hundred Broken Hearts", "ENHYPEN", "ROMANCE : UNTOLD", 182L, "", "", false),
+                YtMusicItem("search_enh_ru_05", "Brought The Heat Back", "ENHYPEN", "ROMANCE : UNTOLD", 173L, "", "", false),
+                YtMusicItem("search_enh_ru_06", "Paranormal", "ENHYPEN", "ROMANCE : UNTOLD", 168L, "", "", false),
+                YtMusicItem("search_enh_ru_07", "Royalty", "ENHYPEN", "ROMANCE : UNTOLD", 164L, "", "", false),
+                YtMusicItem("search_enh_ru_08", "Highway 1009", "ENHYPEN", "ROMANCE : UNTOLD", 214L, "", "", false),
+                YtMusicItem("search_enh_ru_09", "XO (Only If You Say Yes) (English Ver.) (feat. JVKE)", "ENHYPEN", "ROMANCE : UNTOLD", 186L, "", "", false),
+                YtMusicItem("search_enh_ru_10", "Highway 1009 (Narr. Ver.)", "ENHYPEN", "ROMANCE : UNTOLD", 229L, "", "", false),
+            ),
+        ),
+        // =========================================================================
+        // NINE PERCENT: MORE THAN FOREVER (COMPLETE 9-TRACK FINAL ALBUM)
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf("nine percent", "more than forever", "限定的记忆", "cai xukun", "chen linong", "fan chengcheng"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_ninepercent_mtf",
+                title = "More Than Forever (限定的记忆)",
+                artist = "NINE PERCENT",
+                year = "2019",
+                thumbnailUrl = "",
+                trackCountHint = 9,
+                releaseType = "Album",
+                releaseDateIso = "2019-09-26",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_np_mtf_01", "Dream (梦)", "NINE PERCENT", "More Than Forever", 226L, "", "", false),
+                YtMusicItem("search_np_mtf_02", "For You (为你绽放)", "NINE PERCENT", "More Than Forever", 218L, "", "", false),
+                YtMusicItem("search_np_mtf_03", "Umbrella", "NINE PERCENT", "More Than Forever", 204L, "", "", false),
+                YtMusicItem("search_np_mtf_04", "I'm Here (我在)", "NINE PERCENT", "More Than Forever", 232L, "", "", false),
+                YtMusicItem("search_np_mtf_05", "Like A Star", "NINE PERCENT", "More Than Forever", 215L, "", "", false),
+                YtMusicItem("search_np_mtf_06", "Hi Buddy (一路同行)", "NINE PERCENT", "More Than Forever", 209L, "", "", false),
+                YtMusicItem("search_np_mtf_07", "Lovelorn (热恋情节)", "NINE PERCENT", "More Than Forever", 198L, "", "", false),
+                YtMusicItem("search_np_mtf_08", "Good Night (晚安)", "NINE PERCENT", "More Than Forever", 221L, "", "", false),
+                YtMusicItem("search_np_mtf_09", "Still In Love (离不开)", "NINE PERCENT", "More Than Forever", 238L, "", "", false),
+            ),
+        ),
+        // =========================================================================
+        // INTO1 COMPLETE DISCOGRAPHY (The Storm Center, Go Further, Into The Clouds, Grown Up)
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf("into1", "the storm center", "风暴眼", "into the fire", "chuang 2021", "liu yu"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_into1_storm",
+                title = "The Storm Center (风暴眼)",
+                artist = "INTO1",
+                year = "2021",
+                thumbnailUrl = "",
+                trackCountHint = 6,
+                releaseType = "EP",
+                releaseDateIso = "2021-07-16",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_into1_sc_01", "INTO1", "INTO1", "The Storm Center", 204L, "", "", false),
+                YtMusicItem("search_into1_sc_02", "INTO THE FIRE", "INTO1", "The Storm Center", 196L, "", "", false),
+                YtMusicItem("search_into1_sc_03", "The Storm Center (风暴眼)", "INTO1", "The Storm Center", 212L, "", "", false),
+                YtMusicItem("search_into1_sc_04", "Wonderland Party (风吹沙成海)", "INTO1", "The Storm Center", 224L, "", "", false),
+                YtMusicItem("search_into1_sc_05", "Chuang To-Gather, Go!", "INTO1", "The Storm Center", 208L, "", "", false),
+                YtMusicItem("search_into1_sc_06", "We Are The Youth", "INTO1", "The Storm Center", 215L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("into1", "go further", "万里", "dian jing", "点睛", "wan li"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_into1_gofurther",
+                title = "Go Further (万里)",
+                artist = "INTO1",
+                year = "2021",
+                thumbnailUrl = "",
+                trackCountHint = 5,
+                releaseType = "EP",
+                releaseDateIso = "2021-12-17",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_into1_gf_01", "Dian Jing (点睛)", "INTO1", "Go Further", 201L, "", "", false),
+                YtMusicItem("search_into1_gf_02", "Wind Blowing (风吹沙成海)", "INTO1", "Go Further", 229L, "", "", false),
+                YtMusicItem("search_into1_gf_03", "Ocean of Dunes (明早老地方，出发)", "INTO1", "Go Further", 217L, "", "", false),
+                YtMusicItem("search_into1_gf_04", "See You (万山海)", "INTO1", "Go Further", 234L, "", "", false),
+                YtMusicItem("search_into1_gf_05", "Go Further (万里)", "INTO1", "Go Further", 212L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("into1", "into the clouds", "冲天志", "born to fly", "天生就要飞"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_into1_clouds",
+                title = "Into The Clouds (冲天志)",
+                artist = "INTO1",
+                year = "2022",
+                thumbnailUrl = "",
+                trackCountHint = 6,
+                releaseType = "EP",
+                releaseDateIso = "2022-07-12",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_into1_ic_01", "Born To Fly (天生就要飞)", "INTO1", "Into The Clouds", 198L, "", "", false),
+                YtMusicItem("search_into1_ic_02", "Dancing On The Moon (跳支夜的舞)", "INTO1", "Into The Clouds", 214L, "", "", false),
+                YtMusicItem("search_into1_ic_03", "Step By Step (一步一诗一梦)", "INTO1", "Into The Clouds", 226L, "", "", false),
+                YtMusicItem("search_into1_ic_04", "Together Somewhere (天上不会掉馅饼)", "INTO1", "Into The Clouds", 193L, "", "", false),
+                YtMusicItem("search_into1_ic_05", "Summer Wind (夏日风)", "INTO1", "Into The Clouds", 221L, "", "", false),
+                YtMusicItem("search_into1_ic_06", "Into The Clouds (冲天志)", "INTO1", "Into The Clouds", 218L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("into1", "grown up", "就这样长大", "everything", "bilibala"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_into1_grownup",
+                title = "Grown Up (就这样长大)",
+                artist = "INTO1",
+                year = "2023",
+                thumbnailUrl = "",
+                trackCountHint = 5,
+                releaseType = "EP",
+                releaseDateIso = "2023-03-08",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_into1_gu_01", "Bilibala Boom", "INTO1", "Grown Up", 196L, "", "", false),
+                YtMusicItem("search_into1_gu_02", "Grown Up (就这样长大)", "INTO1", "Grown Up", 232L, "", "", false),
+                YtMusicItem("search_into1_gu_03", "No Regrets (没有如果)", "INTO1", "Grown Up", 219L, "", "", false),
+                YtMusicItem("search_into1_gu_04", "Everything", "INTO1", "Grown Up", 211L, "", "", false),
+                YtMusicItem("search_into1_gu_05", "I Hate Goodbyes (告别曲)", "INTO1", "Grown Up", 244L, "", "", false),
+            ),
+        ),
+        // =========================================================================
+        // THE9 COMPLETE DISCOGRAPHY (Sphinx X, MatriX, RefleXtion)
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf("the9", "sphinx x", "sphinxx", "dumb dumb bomb", "斯芬克斯", "not me"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_the9_sphinxx",
+                title = "SphinX (斯芬克斯X谜)",
+                artist = "THE9",
+                year = "2020",
+                thumbnailUrl = "",
+                trackCountHint = 2,
+                releaseType = "EP",
+                releaseDateIso = "2020-08-10",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_the9_sx_01", "SphinX (斯芬克斯)", "THE9", "SphinX", 206L, "", "", false),
+                YtMusicItem("search_the9_sx_02", "Not Me", "THE9", "SphinX", 198L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("the9", "matrix", "dumb dumb bomb", "虚实X境", "liu yuxin", "esther yu"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_the9_matrix",
+                title = "MatriX (虚实X境)",
+                artist = "THE9",
+                year = "2020",
+                thumbnailUrl = "",
+                trackCountHint = 10,
+                releaseType = "Album",
+                releaseDateIso = "2020-12-25",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_the9_mx_01", "Dumb Dumb Bomb", "THE9", "MatriX", 203L, "", "", false),
+                YtMusicItem("search_the9_mx_02", "BiuBiu", "THE9", "MatriX", 194L, "", "", false),
+                YtMusicItem("search_the9_mx_03", "Gwalla", "THE9", "MatriX", 188L, "", "", false),
+                YtMusicItem("search_the9_mx_04", "SKIN", "THE9", "MatriX", 202L, "", "", false),
+                YtMusicItem("search_the9_mx_05", "K' (K)", "THE9", "MatriX", 196L, "", "", false),
+                YtMusicItem("search_the9_mx_06", "Comet (彗星)", "THE9", "MatriX", 219L, "", "", false),
+                YtMusicItem("search_the9_mx_07", "Call Me By My Name", "THE9", "MatriX", 205L, "", "", false),
+                YtMusicItem("search_the9_mx_08", "T.A.N.G", "THE9", "MatriX", 191L, "", "", false),
+                YtMusicItem("search_the9_mx_09", "G.O.A.T", "THE9", "MatriX", 197L, "", "", false),
+                YtMusicItem("search_the9_mx_10", "Yes! OK!", "THE9", "MatriX", 224L, "", "", false),
+            ),
+        ),
+        // =========================================================================
+        // BONBON GIRLS 303 & ROCKET GIRLS 101 COMPLETE DISCOGRAPHIES
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf("bonbon girls 303", "硬糖少女303", "bonbon girls", "the law of hard candy", "slay and play"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_bbg303_hardcandy",
+                title = "The Law of Hard Candy (硬糖定律)",
+                artist = "BonBon Girls 303",
+                year = "2020",
+                thumbnailUrl = "",
+                trackCountHint = 5,
+                releaseType = "EP",
+                releaseDateIso = "2020-08-11",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_bbg_hc_01", "BONBON GIRLS", "BonBon Girls 303", "The Law of Hard Candy", 199L, "", "", false),
+                YtMusicItem("search_bbg_hc_02", "We Are Young (你最最最重要)", "BonBon Girls 303", "The Law of Hard Candy", 222L, "", "", false),
+                YtMusicItem("search_bbg_hc_03", "PLMM", "BonBon Girls 303", "The Law of Hard Candy", 204L, "", "", false),
+                YtMusicItem("search_bbg_hc_04", "Ahead of Time (前方超A预警)", "BonBon Girls 303", "The Law of Hard Candy", 195L, "", "", false),
+                YtMusicItem("search_bbg_hc_05", "Eat Sugar (吃糖)", "BonBon Girls 303", "The Law of Hard Candy", 208L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("rocket girls 101", "火箭少女101", "collide", "撞", "calorie", "卡路里", "light"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_rg101_collide",
+                title = "Collide (撞)",
+                artist = "Rocket Girls 101",
+                year = "2018",
+                thumbnailUrl = "",
+                trackCountHint = 4,
+                releaseType = "EP",
+                releaseDateIso = "2018-08-18",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_rg_col_01", "Collide (撞)", "Rocket Girls 101", "Collide", 201L, "", "", false),
+                YtMusicItem("search_rg_col_02", "Light", "Rocket Girls 101", "Collide", 236L, "", "", false),
+                YtMusicItem("search_rg_col_03", "Sailor Moon (月亮警察)", "Rocket Girls 101", "Collide", 194L, "", "", false),
+                YtMusicItem("search_rg_col_04", "Born To Win (生而为赢)", "Rocket Girls 101", "Collide", 209L, "", "", false),
+            ),
+        ),
+        // =========================================================================
+        // JUNIOR EUROVISION SONG CONTEST 2015 (SOFIA) & 2016 (VALLETTA)
+        // =========================================================================
+        CuratedRelease(
+            keywords = listOf("jesc 2015", "junior eurovision 2015", "not my soul", "destiny chukunyere", "sofia 2015"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_jesc_2015",
+                title = "Junior Eurovision Song Contest Sofia 2015",
+                artist = "Various Artists (Official EBU Compilation)",
+                year = "2015",
+                thumbnailUrl = "",
+                trackCountHint = 17,
+                releaseType = "Compilation",
+                releaseDateIso = "2015-11-13",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_jesc2015_01", "Not My Soul", "Destiny Chukunyere", "Junior Eurovision Song Contest Sofia 2015", 180L, "", "", false),
+                YtMusicItem("search_jesc2015_02", "Love", "Mika", "Junior Eurovision Song Contest Sofia 2015", 178L, "", "", false),
+                YtMusicItem("search_jesc2015_03", "Prva ljubezen", "Lina Kuduzovic", "Junior Eurovision Song Contest Sofia 2015", 179L, "", "", false),
+                YtMusicItem("search_jesc2015_04", "Volshebstvo (Magic)", "Ruslan Aslanov", "Junior Eurovision Song Contest Sofia 2015", 176L, "", "", false),
+                YtMusicItem("search_jesc2015_05", "Dambaje", "Mishela Rapo", "Junior Eurovision Song Contest Sofia 2015", 177L, "", "", false),
+                YtMusicItem("search_jesc2015_06", "Mechta (Dream)", "Mikhail Smirnov", "Junior Eurovision Song Contest Sofia 2015", 180L, "", "", false),
+                YtMusicItem("search_jesc2015_07", "Lenina pesma", "Lena Stamenkovic", "Junior Eurovision Song Contest Sofia 2015", 178L, "", "", false),
+                YtMusicItem("search_jesc2015_08", "My Girls", "Bella Paige", "Junior Eurovision Song Contest Sofia 2015", 179L, "", "", false),
+                YtMusicItem("search_jesc2015_09", "Colour of Hope", "Gabriela Yordanova & Ivan Stoyanov", "Junior Eurovision Song Contest Sofia 2015", 180L, "", "", false),
+                YtMusicItem("search_jesc2015_10", "Gabeda", "The Virus", "Junior Eurovision Song Contest Sofia 2015", 175L, "", "", false),
+                YtMusicItem("search_jesc2015_11", "Pochni z sebe", "Anna Trincher", "Junior Eurovision Song Contest Sofia 2015", 178L, "", "", false),
+                YtMusicItem("search_jesc2015_12", "Realta o fantasia", "Aimee Banks", "Junior Eurovision Song Contest Sofia 2015", 177L, "", "", false),
+                YtMusicItem("search_jesc2015_13", "Oluja", "Jana Mirkovic", "Junior Eurovision Song Contest Sofia 2015", 176L, "", "", false),
+                YtMusicItem("search_jesc2015_14", "Mirror", "Kamilla Ismailova", "Junior Eurovision Song Contest Sofia 2015", 179L, "", "", false),
+                YtMusicItem("search_jesc2015_15", "Million Lights", "Shalisa", "Junior Eurovision Song Contest Sofia 2015", 178L, "", "", false),
+                YtMusicItem("search_jesc2015_16", "Viva", "Chiara & Martina Scarpari", "Junior Eurovision Song Contest Sofia 2015", 179L, "", "", false),
+                YtMusicItem("search_jesc2015_17", "Pletenka", "Ivana Petkovska & Magdalena Aleksovska", "Junior Eurovision Song Contest Sofia 2015", 175L, "", "", false),
+            ),
+        ),
+        CuratedRelease(
+            keywords = listOf("jesc 2016", "junior eurovision 2016", "mzeo", "mariam mamadashvili", "valletta 2016"),
+            album = YtAlbumItem(
+                browseId = "curated_alb_jesc_2016",
+                title = "Junior Eurovision Song Contest Valletta 2016",
+                artist = "Various Artists (Official EBU Compilation)",
+                year = "2016",
+                thumbnailUrl = "",
+                trackCountHint = 17,
+                releaseType = "Compilation",
+                releaseDateIso = "2016-11-11",
+            ),
+            tracks = listOf(
+                YtMusicItem("search_jesc2016_01", "Mzeo", "Mariam Mamadashvili", "Junior Eurovision Song Contest Valletta 2016", 179L, "", "", false),
+                YtMusicItem("search_jesc2016_02", "Tarber", "Anahit & Mary", "Junior Eurovision Song Contest Valletta 2016", 177L, "", "", false),
+                YtMusicItem("search_jesc2016_03", "Cara Mamma (Dear Mom)", "Fiamma Boccia", "Junior Eurovision Song Contest Valletta 2016", 180L, "", "", false),
+                YtMusicItem("search_jesc2016_04", "Water of Life", "The Water of Life Project", "Junior Eurovision Song Contest Valletta 2016", 178L, "", "", false),
+                YtMusicItem("search_jesc2016_05", "We Are", "Alexa Curtis", "Junior Eurovision Song Contest Valletta 2016", 179L, "", "", false),
+                YtMusicItem("search_jesc2016_06", "Parachute", "Christina Magrin", "Junior Eurovision Song Contest Valletta 2016", 176L, "", "", false),
+                YtMusicItem("search_jesc2016_07", "Muzyka moikh pobed", "Alexander Minyonok", "Junior Eurovision Song Contest Valletta 2016", 178L, "", "", false),
+                YtMusicItem("search_jesc2016_08", "Kisses and Dancin'", "Kisses", "Junior Eurovision Song Contest Valletta 2016", 175L, "", "", false),
+                YtMusicItem("search_jesc2016_09", "Magical Day", "Lidia Ganeva", "Junior Eurovision Song Contest Valletta 2016", 179L, "", "", false),
+                YtMusicItem("search_jesc2016_10", "Bric A Brac", "Zena Donnelly", "Junior Eurovision Song Contest Valletta 2016", 177L, "", "", false),
+                YtMusicItem("search_jesc2016_11", "Nie zapomnij", "Olivia Wieczorek", "Junior Eurovision Song Contest Valletta 2016", 180L, "", "", false),
+                YtMusicItem("search_jesc2016_12", "Love Will Lead Our Way", "Martija Stanojkovic", "Junior Eurovision Song Contest Valletta 2016", 178L, "", "", false),
+                YtMusicItem("search_jesc2016_13", "Besoj", "Klesta Qehaja", "Junior Eurovision Song Contest Valletta 2016", 176L, "", "", false),
+                YtMusicItem("search_jesc2016_14", "Planet Craves for Love", "Sofia Rol", "Junior Eurovision Song Contest Valletta 2016", 179L, "", "", false),
+                YtMusicItem("search_jesc2016_15", "Follow My Heart", "Shir & Tim", "Junior Eurovision Song Contest Valletta 2016", 177L, "", "", false),
+                YtMusicItem("search_jesc2016_16", "Dance Floor", "George Michaelides", "Junior Eurovision Song Contest Valletta 2016", 178L, "", "", false),
+                YtMusicItem("search_jesc2016_17", "U la la la", "Dunja Jelicic", "Junior Eurovision Song Contest Valletta 2016", 175L, "", "", false),
+            ),
+        ),
     )
 
     fun searchCuratedArchives(query: String): BounzeArchivalDiscographyEngine.ArchivalSearchResult {
@@ -406,8 +721,10 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
     private val curatedArtworkCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /**
-     * Fetches authentic high-resolution album cover artwork from iTunes (CN/HK/TW/US) or NetEase
-     * so regional/archival albums (R1SE, UNINE, NINE PERCENT, SEVENTEEN, TREASURE) never show blank or wrong art.
+     * Fetches authentic high-resolution album OR single cover artwork from iTunes (CN/HK/TW/US/KR/IT)
+     * checking exact `entity=song` FIRST for singles/tracks so standalone singles like R1SE's
+     * "Stars Soaked in Rice" or Vincenzo Cantiello's "Tu primo grande amore" ALWAYS get their
+     * true official single cover art instead of a generic group portrait.
      */
     fun resolveLiveCuratedArtwork(artist: String, albumTitle: String, existingUrl: String): String {
         if (existingUrl.startsWith("http")) return existingUrl
@@ -420,39 +737,46 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
             nativeHint?.let { "$artist $it" },
             "$artist $cleanAlbum",
         ).distinct()
-        for (country in listOf("cn", "hk", "tw", "us", "kr")) {
-            for (q in queries) {
-                val found = runCatching {
-                    val encQ = java.net.URLEncoder.encode(q, "UTF-8")
-                    val conn = (java.net.URL("https://itunes.apple.com/search?term=$encQ&entity=album&country=$country&limit=5")
-                        .openConnection() as java.net.HttpURLConnection).apply {
-                        connectTimeout = 2800
-                        readTimeout = 3200
-                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                    }
-                    try {
-                        if (conn.responseCode !in 200..299) return@runCatching null
-                        val body = conn.inputStream.bufferedReader().use { it.readText() }
-                        val results = org.json.JSONObject(body).optJSONArray("results") ?: return@runCatching null
-                        val artistLow = artist.lowercase(Locale.US)
-                        for (i in 0 until results.length()) {
-                            val item = results.optJSONObject(i) ?: continue
-                            val itemArtist = item.optString("artistName").lowercase(Locale.US)
-                            if (itemArtist.contains(artistLow) || artistLow.contains(itemArtist)) {
-                                val rawArt = item.optString("artworkUrl100")
-                                if (rawArt.startsWith("http")) {
-                                    return@runCatching rawArt.replace("100x100bb", "1200x1200bb")
+        val entities = listOf("song", "album")
+        for (entity in entities) {
+            for (country in listOf("cn", "hk", "tw", "it", "us", "kr")) {
+                for (q in queries) {
+                    val found = runCatching {
+                        val encQ = java.net.URLEncoder.encode(q, "UTF-8")
+                        val conn = (java.net.URL("https://itunes.apple.com/search?term=$encQ&entity=$entity&country=$country&limit=6")
+                            .openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 2800
+                            readTimeout = 3200
+                            setRequestProperty("User-Agent", "Mozilla/5.0")
+                        }
+                        try {
+                            if (conn.responseCode !in 200..299) return@runCatching null
+                            val body = conn.inputStream.bufferedReader().use { it.readText() }
+                            val results = org.json.JSONObject(body).optJSONArray("results") ?: return@runCatching null
+                            val artistLow = artist.lowercase(Locale.US)
+                            val titleLow = cleanAlbum.lowercase(Locale.US)
+                            for (i in 0 until results.length()) {
+                                val item = results.optJSONObject(i) ?: continue
+                                val itemArtist = item.optString("artistName").lowercase(Locale.US)
+                                val itemName = (item.optString("trackName") + " " + item.optString("collectionName")).lowercase(Locale.US)
+                                val artistMatch = itemArtist.contains(artistLow) || artistLow.contains(itemArtist)
+                                val titleMatch = itemName.contains(titleLow) || (nativeHint != null && itemName.contains(nativeHint.lowercase(Locale.US)))
+                                if (artistMatch && titleMatch) {
+                                    val rawArt = item.optString("artworkUrl100")
+                                    if (rawArt.startsWith("http")) {
+                                        return@runCatching rawArt.replace("100x100bb", "1400x1400bb")
+                                    }
                                 }
                             }
+                            null
+                        } finally {
+                            conn.disconnect()
                         }
-                        null
-                    } finally {
-                        conn.disconnect()
+                    }.getOrNull()
+                    if (!found.isNullOrBlank()) {
+                        curatedArtworkCache[key] = found
+                        return found
                     }
-                }.getOrNull()
-                if (!found.isNullOrBlank()) {
-                    curatedArtworkCache[key] = found
-                    return found
                 }
             }
         }
@@ -487,6 +811,16 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
             "before sunrise" in low && "r1se" in low -> out.add("我们，破晓星辰")
             "mmm" in low && "rock" in low -> out.add("MMM Rock Ver")
             "i love you" in low && "piano" in low -> out.add("I LOVE YOU Piano Ver")
+            "highway 1009" in low || "highway 1109" in low -> out.add("ENHYPEN Highway 1009")
+            "the storm center" in low && "into1" in low -> out.add("风暴眼")
+            "go further" in low && "into1" in low -> out.add("万里")
+            "dian jing" in low && "into1" in low -> out.add("点睛")
+            "born to fly" in low && "into1" in low -> out.add("天生就要飞")
+            "grown up" in low && "into1" in low -> out.add("就这样长大")
+            "sphinx" in low && "the9" in low -> out.add("斯芬克斯")
+            "more than forever" in low && "nine percent" in low -> out.add("限定的记忆")
+            "collide" in low && "rocket girls" in low -> out.add("撞")
+            "the law of hard candy" in low && "bonbon" in low -> out.add("硬糖定律")
         }
         return out.distinct()
     }
@@ -496,6 +830,10 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
         "r1se" -> "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/R1SE_logo.svg/1200px-R1SE_logo.svg.png"
         "unine" -> "https://static.wikia.nocookie.net/cpop/images/5/5d/UNINE_logo.png/revision/latest"
         "nine percent" -> "https://static.wikia.nocookie.net/cpop/images/6/64/Nine_Percent_Logo.png/revision/latest"
+        "into1" -> "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/INTO1_logo.svg/1200px-INTO1_logo.svg.png"
+        "the9" -> "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/THE9_logo.svg/1200px-THE9_logo.svg.png"
+        "bonbon girls 303" -> "https://static.wikia.nocookie.net/cpop/images/c/c2/BonBon_Girls_303_Logo.png/revision/latest"
+        "rocket girls 101" -> "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Rocket_Girls_101_logo.svg/1200px-Rocket_Girls_101_logo.svg.png"
         else -> null
     }
 

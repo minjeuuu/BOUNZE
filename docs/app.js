@@ -96,7 +96,7 @@
 
   const REPLAY_PERIODS = {
     weekly: {
-      badge: 'WEEKLY BOUNCEBACK',
+      badge: 'WEEKLY BOUNZEBACK',
       hours: '18.4 HRS',
       plays: '142 PLAYS | 24-BIT LOSSLESS',
       track: 'Starlight Overdrive',
@@ -104,7 +104,7 @@
       bg: '#CCFF00'
     },
     monthly: {
-      badge: 'MONTHLY BOUNCEBACK',
+      badge: 'MONTHLY BOUNZEBACK',
       hours: '74.2 HRS',
       plays: '598 PLAYS | 14 KARAOKE SESSIONS',
       track: 'Velvet Tape Memories',
@@ -112,7 +112,7 @@
       bg: '#FF9DE2'
     },
     quarterly: {
-      badge: 'QUARTERLY BOUNCEBACK',
+      badge: 'QUARTERLY BOUNZEBACK',
       hours: '219.8 HRS',
       plays: '1,820 PLAYS | 48 ARTISTS',
       track: 'Electric Skyline',
@@ -120,7 +120,7 @@
       bg: '#7CD4FF'
     },
     yearly: {
-      badge: 'YEARLY BOUNCEBACK',
+      badge: 'YEARLY BOUNZEBACK',
       hours: '864.5 HRS',
       plays: '7,412 PLAYS | TOP 1% AUDIOPHILE',
       track: 'Midnight Encore (Live)',
@@ -149,7 +149,7 @@
     { id: 'MIDNIGHT_CITY_POP', label: 'City Pop', bg: '#C7B8FF' },
     { id: 'SYNTHWAVE_CRUISE', label: 'Synthwave', bg: '#FF785A' },
     { id: 'LOFI_CAT_NAP', label: 'Lo-Fi Nap', bg: '#B7F0B1' },
-    { id: 'REPLAY_HYPE_REVEAL', label: 'Bounceback', bg: '#CCFF00' }
+    { id: 'REPLAY_HYPE_REVEAL', label: 'Bounzeback', bg: '#CCFF00' }
   ];
 
   const SHELF_BOOKS = [
@@ -1107,7 +1107,7 @@
       'Multi-Source Synced Lyrics with CJK Phonetics & Translation',
       'Edge-to-Edge 3D World Broadcast Globe & Radio DVR',
       'Open Aux Speaker Array & Ricochet P2P Transfers',
-      'Bounceback Stories, Listening Stats & 36 Live Widgets',
+      'Bounzeback Stories, Listening Stats & 36 Live Widgets',
       '16 Redesigned Neo-Brutalist Android App Icons'
     ];
     let pIdx = 0;

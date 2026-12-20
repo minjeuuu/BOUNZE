@@ -1185,7 +1185,7 @@ private fun WalkthroughProfileAndSignInStep(
                 color = Color(0xFF111111)
             )
             Text(
-                text = "Personalize your Home greeting, Bounceback recaps, and Open Aux sessions.",
+                text = "Personalize your Home greeting, Bounzeback recaps, and Open Aux sessions.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF1D1D22)
             )

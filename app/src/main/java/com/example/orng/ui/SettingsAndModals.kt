@@ -1544,7 +1544,7 @@ fun SettingsFullScreen(
                                 )
                             }
 
-                            // Clean Apple Music / ReChord Grouped Neo-Brutalist Settings Sections
+                            // Clean Editorial Grouped Neo-Brutalist Settings Sections
                             val groupedSections = listOf(
                                 "PLAYBACK & SOUND" to listOf("AUDIO", "EQ", "AI_PACKS", "HEADSET", "SLEEP"),
                                 "APPEARANCE & DISPLAY" to listOf("LOOK", "ALBUM_ART", "VISUALIZATION", "BACKGROUND", "LOCK_SCREEN"),
@@ -3561,11 +3561,6 @@ private fun LockScreenSettingsPage(
             checked = settings.lockScreenShowArt
         ) { on -> onUpdateSettings { it.copy(lockScreenShowArt = on) } }
         NeoSettingToggle(
-            title = "Blur Lock Screen Cover",
-            subtitle = "Frosted depth behind lock controls",
-            checked = settings.lockScreenBlurArt
-        ) { on -> onUpdateSettings { it.copy(lockScreenBlurArt = on) } }
-        NeoSettingToggle(
             title = "Wake on Track Change",
             subtitle = "Briefly show new track on lock screen",
             checked = settings.lockScreenWakeOnTrack
@@ -3895,6 +3890,11 @@ private fun AboutAndDiagnosticsSettingsPage(
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var showLicenses by remember { mutableStateOf(false) }
     var diagnosticStatus by remember { mutableStateOf<String?>(null) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
+    var feedbackBugMode by remember { mutableStateOf(false) }
+    var showMediaToolbox by remember { mutableStateOf(false) }
+    var showAudioPassTicket by remember { mutableStateOf(false) }
+    val overlayState by com.example.orng.system.BounzeFloatingOverlayEngine.state.collectAsState()
 
     fun openExternalUrl(url: String) {
         runCatching {
@@ -3914,7 +3914,6 @@ private fun AboutAndDiagnosticsSettingsPage(
         appendLine("ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}")
         appendLine("Indexed Tracks: $trackCount")
         appendLine("App Storage: $storageMb")
-        appendLine("Obtainium Installed: $obtainiumPresent")
         appendLine("Generated: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(java.util.Date())}")
     }
 
@@ -3941,7 +3940,7 @@ private fun AboutAndDiagnosticsSettingsPage(
                     color = tokens.palette.ink
                 )
                 Text(
-                    text = "Developed by Matthew Corpuz",
+                    text = "Made by Matthew Corpuz",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = tokens.palette.ink
                 )
@@ -4125,21 +4124,76 @@ private fun AboutAndDiagnosticsSettingsPage(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             NeoBrutalOptionPill(
-                label = "HELP & FEEDBACK",
-                selected = false,
-                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/discussions") }
+                label = "IN-APP FEEDBACK",
+                selected = true,
+                selectedColor = Color(0xFFCCFF00),
+                onClick = { feedbackBugMode = false; showFeedbackDialog = true }
             )
             NeoBrutalOptionPill(
                 label = "QUESTIONS & IDEAS",
                 selected = false,
-                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/issues") }
+                onClick = { feedbackBugMode = false; showFeedbackDialog = true }
             )
             NeoBrutalOptionPill(
                 label = "REPORT A PROBLEM",
                 selected = false,
-                onClick = { openExternalUrl("https://github.com/minjeuuu/BOUNZE/issues/new") }
+                onClick = { feedbackBugMode = true; showFeedbackDialog = true }
             )
         }
+    }
+
+    SettingsGroupCard("Floating Overlay, Ticket & Media Toolbox", Color(0xFFFF9DE2)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NeoBrutalOptionPill(
+                label = if (overlayState.active) "FLOATING DETECTOR & LYRICS: ON" else "FLOATING DETECTOR & LYRICS",
+                selected = overlayState.active,
+                selectedColor = Color(0xFFCCFF00),
+                onClick = {
+                    if (overlayState.active) {
+                        com.example.orng.system.BounzeFloatingOverlayEngine.hideOverlay()
+                    } else {
+                        com.example.orng.system.BounzeFloatingOverlayEngine.showOverlay(context)
+                    }
+                }
+            )
+            NeoBrutalOptionPill(
+                label = "MEDIA TOOLBOX (DL-FLAC / 4K / QR / SHORTEN)",
+                selected = false,
+                selectedColor = Color(0xFF7CD4FF),
+                onClick = { showMediaToolbox = true }
+            )
+            NeoBrutalOptionPill(
+                label = "BOUNZE! CONCERT TICKET PASS",
+                selected = false,
+                selectedColor = Color(0xFFFFD84D),
+                onClick = { showAudioPassTicket = true }
+            )
+        }
+    }
+
+    if (showFeedbackDialog) {
+        com.example.orng.ui.studio.BounzeInAppFeedbackDialog(
+            initialModeBug = feedbackBugMode,
+            onDismiss = { showFeedbackDialog = false },
+            onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showMediaToolbox) {
+        com.example.orng.ui.studio.BounzeTpowUtilitySuiteDialog(
+            onDismiss = { showMediaToolbox = false },
+            onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showAudioPassTicket) {
+        com.example.orng.ui.studio.BounzeConcertTicketStudioDialog(
+            track = null,
+            onDismiss = { showAudioPassTicket = false },
+            onShowToast = { msg -> diagnosticStatus = msg }
+        )
     }
 
     SettingsGroupCard("Permissions Checklist", Color(0xFF8CFF9B)) {
@@ -4155,6 +4209,7 @@ private fun AboutAndDiagnosticsSettingsPage(
                     add("Media Playback Notifications" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED))
                 }
                 add("Microphone (Song Detector & Karaoke)" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED))
+                add("Floating Song Detector & Lyrics Overlay" to com.example.orng.system.BounzeFloatingOverlayEngine.canDrawOverlays(context))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     add("Bluetooth Codec & AutoEQ Routing" to (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED))
                 }

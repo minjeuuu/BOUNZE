@@ -1,4 +1,6 @@
 package com.example.orng.ui
+import com.example.orng.ui.studio.BounzePhotorealCrtOscilloscopeStage
+import com.example.orng.ui.studio.BounzePhotorealDualVuConsoleStage
 import androidx.compose.foundation.layout.BoxWithConstraints
 import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -3099,6 +3101,7 @@ fun CrtMonitorBrutalStage(
 ) {
     var phosphorIdx by remember { mutableIntStateOf(0) }
     var lissajousMode by remember { mutableStateOf(false) }
+    var labScopeMode by remember { mutableStateOf(true) }
     val phosphorColors = listOf(Color(0xFF4BE3B0) to "GREEN", Color(0xFFFFB84D) to "AMBER", Color(0xFF7CD4FF) to "CYAN", Color(0xFFF1F5F9) to "WHITE")
     val (phosphor, phosphorName) = phosphorColors[phosphorIdx % phosphorColors.size]
 
@@ -3112,7 +3115,31 @@ fun CrtMonitorBrutalStage(
             waveBufR.removeAt(0); waveBufR.add(sR)
         }
     }
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFD9D6CC), modifier = modifier) {
+    BounzeFullscreenExtraStagePlate(containerColor = if (labScopeMode) Color(0xFF141820) else Color(0xFFD9D6CC), modifier = modifier) {
+        if (labScopeMode) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    OrngPillBadge(
+                        text = "LAB CRT SCOPE",
+                        bgColor = Color(0xFFCCFF00),
+                        contentColor = Color(0xFF111114),
+                        useMono = true,
+                        modifier = Modifier.clickable { labScopeMode = false }
+                    )
+                    OrngPillBadge(text = "$bpm BPM", bgColor = Color(0xFF282D3B), contentColor = Color(0xFFE2E8F0), useMono = true)
+                }
+                BounzePhotorealCrtOscilloscopeStage(
+                    track = track,
+                    isPlaying = isPlaying,
+                    leftVu = telemetry.leftVu,
+                    rightVu = telemetry.rightVu,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
         Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OrngPillBadge(
@@ -3120,7 +3147,7 @@ fun CrtMonitorBrutalStage(
                     bgColor = Color(0xFF111111),
                     contentColor = phosphor,
                     useMono = true,
-                    modifier = Modifier.clickable { phosphorIdx = (phosphorIdx + 1) % phosphorColors.size }
+                    modifier = Modifier.clickable { labScopeMode = true }
                 )
                 OrngPillBadge(
                     text = if (lissajousMode) "X-Y VECTOR" else "DUAL TRACE",
@@ -3196,6 +3223,7 @@ fun CrtMonitorBrutalStage(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -3605,21 +3633,38 @@ fun AnalogVuConsoleStage(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
+    var proRackMode by remember { mutableStateOf(true) }
     BounzeFullscreenExtraStagePlate(containerColor = Color(0xFF1E1F26), modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OrngPillBadge(text = "STUDIO MASTER CONSOLE", bgColor = Color(0xFFFFD84D), contentColor = Color(0xFF111111), useMono = true)
+                OrngPillBadge(
+                    text = if (proRackMode) "VU2 MASTERING RACK" else "CLASSIC CONSOLE",
+                    bgColor = Color(0xFFFFD84D),
+                    contentColor = Color(0xFF111111),
+                    useMono = true,
+                    modifier = Modifier.clickable { proRackMode = !proRackMode }
+                )
                 OrngPillBadge(text = "${track.bitDepth}-BIT", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
             }
-            AnalogVuNeedleMeter(
-                leftLevel = if (isPlaying) telemetry.leftVu else 0f,
-                rightLevel = if (isPlaying) telemetry.rightVu else 0f,
-                isClipping = isPlaying && telemetry.isClipping,
-                isPlaying = isPlaying
-            )
+            if (proRackMode) {
+                BounzePhotorealDualVuConsoleStage(
+                    track = track,
+                    isPlaying = isPlaying,
+                    leftVu = telemetry.leftVu,
+                    rightVu = telemetry.rightVu,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                AnalogVuNeedleMeter(
+                    leftLevel = if (isPlaying) telemetry.leftVu else 0f,
+                    rightLevel = if (isPlaying) telemetry.rightVu else 0f,
+                    isClipping = isPlaying && telemetry.isClipping,
+                    isPlaying = isPlaying
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

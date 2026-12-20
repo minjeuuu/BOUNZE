@@ -766,8 +766,9 @@ fun BounzeEditorialArtistProfileScreen(
                 }
             }
 
-            if (!state.editorialBio.isNullOrBlank()) {
+            if (!state.editorialBio.isNullOrBlank() || state.artistName.isNotBlank()) {
                 item(key = "artist_editorial_bio") {
+                    var showAboutModal by remember { mutableStateOf(false) }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -775,11 +776,37 @@ fun BounzeEditorialArtistProfileScreen(
                             .clip(RoundedCornerShape(16.dp))
                             .background(fgPrimary.copy(alpha = 0.08f))
                             .border(2.dp, Color(0xFF111114), RoundedCornerShape(16.dp))
+                            .clickable { showAboutModal = true }
                             .padding(16.dp)
                     ) {
-                        Text("About ${state.artistName}", color = fgPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("About ${state.artistName}", color = fgPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                            Text("EXPAND", color = state.accentColor, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(state.editorialBio, color = fgMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                        Text(
+                            text = state.editorialBio?.takeIf { it.isNotBlank() }
+                                ?: "Tap to open the full editorial biography, portrait, verified wordmark, and artist details for ${state.artistName}.",
+                            color = fgMuted,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (showAboutModal) {
+                        com.example.orng.ui.studio.BounzeExpandableAboutArtistDialog(
+                            artistName = state.artistName,
+                            artistPhotoUrl = state.heroImageModel?.toString().orEmpty(),
+                            signatureUrl = state.authenticSignatureUrl.orEmpty(),
+                            biography = state.editorialBio.orEmpty(),
+                            members = state.relatedUnitsAndMembers.map { it.name },
+                            onDismiss = { showAboutModal = false }
+                        )
                     }
                 }
             }

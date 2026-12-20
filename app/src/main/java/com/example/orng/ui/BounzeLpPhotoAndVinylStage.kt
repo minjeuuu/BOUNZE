@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.requiredSize
 
 import coil.compose.AsyncImage
 import com.example.orng.data.TrackEntity
+import com.example.orng.ui.studio.BounzeArtworkMeshBackdrop
+import com.example.orng.ui.studio.BounzeHardwareStageSettings
+import com.example.orng.ui.studio.BounzeVinylPressingCustomizerStrip
+import com.example.orng.ui.studio.PosterExpressiveTitle
+import com.example.orng.ui.studio.VinylArtwork
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -186,6 +193,118 @@ fun BounzeOversizedVinylDeckStage(
     playbackSpeed: Float = 1f,
     reducedMotion: Boolean = false
 ) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { BounzeHardwareStageSettings.ensureLoaded(context) }
+    val titleText = (track?.title)?.toString().orEmpty().ifBlank { "Now Playing" }
+    val artistText = (track?.artist)?.toString().orEmpty()
+    val coverModel: Any? = track?.artUri
+    val trackKey = track?.id ?: "$titleText|$artistText"
+    val (baseWash, accentRaw) = remember(titleText, artistText) {
+        bounzeSeedPalette("$titleText|$artistText")
+    }
+    var showPressingPicker by remember { mutableStateOf(false) }
+    var useTechnicsStrobeDeck by remember { mutableStateOf(false) }
+
+    // Full-bleed museum-grade 16-pressing Vinyl Artwork + articulated counterweight tonearm + ambient mesh backdrop
+    // Plus full 72-dot Technics Direct-Drive Strobe Platter mode toggleable directly from the customizer strip!
+    Box(modifier = modifier.fillMaxSize()) {
+        BounzeArtworkMeshBackdrop(
+            artworkUrl = track?.artUri,
+            fallbackSeedColor = baseWash,
+            trackKey = trackKey,
+            reducedMotion = reducedMotion,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (useTechnicsStrobeDeck) {
+            BounzeTechnicsDirectDriveDeck(
+                track = track,
+                telemetry = telemetry,
+                isPlaying = isPlaying,
+                progressFraction = progressFraction,
+                onTapOpenLyrics = onTapOpenLyrics,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { showPressingPicker = !showPressingPicker },
+                activeLyricLine = activeLyricLine,
+                playbackSpeed = playbackSpeed,
+                reducedMotion = reducedMotion,
+            )
+        } else {
+            VinylArtwork(
+                artwork = coverModel,
+                isPlaying = isPlaying && !reducedMotion,
+                shown = { progressFraction.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { showPressingPicker = !showPressingPicker },
+                trackKey = trackKey,
+                palette = accentRaw,
+                showArm = true,
+                landscape = false,
+                wholeDisc = false,
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showPressingPicker,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(false to "STUDIO WAX (16 PRESSINGS)", true to "DIRECT-DRIVE STROBE").forEach { (isTech, label) ->
+                        val active = useTechnicsStrobeDeck == isTech
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) Color(0xFFCCFF00) else Color(0xEB151822))
+                                .border(2.dp, if (active) Color(0xFF111114) else Color(0xFF3E4559), RoundedCornerShape(10.dp))
+                                .clickable { useTechnicsStrobeDeck = isTech }
+                                .padding(vertical = 8.dp, horizontal = 8.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (active) Color(0xFF111114) else Color(0xFFFAF9F6),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (!useTechnicsStrobeDeck) {
+                    BounzeVinylPressingCustomizerStrip(
+                        context = context,
+                        artwork = coverModel,
+                        paletteColor = accentRaw,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BounzeTechnicsDirectDriveDeck(
+    track: TrackEntity?,
+    telemetry: Any? = null,
+    isPlaying: Boolean,
+    progressFraction: Float,
+    onTapOpenLyrics: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    activeLyricLine: String = "",
+    playbackSpeed: Float = 1f,
+    reducedMotion: Boolean = false
+) {
     val titleText = (track?.title)?.toString().orEmpty().ifBlank { "Now Playing" }
     val artistText = (track?.artist)?.toString().orEmpty()
     val coverModel: Any? = track?.artUri
@@ -258,7 +377,7 @@ fun BounzeOversizedVinylDeckStage(
             }
         }
 
-        // 3. Spinning 180g Picture-Disc LP (1:1 locked circle — tap anywhere on disc to cycle all 6 pressings!)
+        // 3. Spinning 180g Picture-Disc LP (1:1 locked circle | tap anywhere on disc to cycle all 6 pressings!)
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -574,6 +693,7 @@ fun BounzeOversizedVinylDeckStage(
     }
 }
 
+
 @Composable
 fun BounzeLpPhotoStage(
     track: TrackEntity?,
@@ -682,10 +802,16 @@ fun BounzeCurvedArcCoverStage(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.verticalGradient(listOf(baseWash.copy(alpha = 0.65f), deepWash, Color(0xFF151215))))
+            .background(deepWash)
             .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
             .clickable(onClick = onTapOpenLyrics)
     ) {
+        BounzeArtworkMeshBackdrop(
+            artworkUrl = track?.artUri,
+            fallbackSeedColor = baseWash,
+            trackKey = track?.id ?: titleText,
+            modifier = Modifier.fillMaxSize(),
+        )
         val arcHeight = maxHeight * 0.66f
 
         Box(
@@ -769,23 +895,33 @@ fun BounzeCurvedArcCoverStage(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
+            PosterExpressiveTitle(
                 text = titleText,
+                fontSize = 23.sp,
                 color = fgPrimary,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth(),
             )
             if (artistText.isNotBlank()) {
                 Text(
                     text = artistText,
-                    color = fgPrimary.copy(alpha = 0.74f),
+                    color = fgPrimary.copy(alpha = 0.78f),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (activeLyricLine.isNotBlank()) {
+                Text(
+                    text = activeLyricLine,
+                    color = accentRaw,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

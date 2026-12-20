@@ -1,8 +1,8 @@
-# Bounceback, Listening Stats and Export Lab
+# Bounzeback, Listening Stats and Export Lab
 
-## Bounceback Stories
+## Bounzeback Stories
 
-Periodic **Bounceback** stories trigger automatically on Weekly, Monthly, Quarterly, and Yearly milestones with audio-synced slides, top track hooks, and crisp 1080x1920 30fps MP4 video export.
+Periodic **Bounzeback** stories trigger automatically on Weekly, Monthly, Quarterly, and Yearly milestones with audio-synced slides, top track hooks, and crisp 1080x1920 30fps MP4 video export.
 
 ## Listening Stats
 

@@ -1407,7 +1407,7 @@ fun BounzeCollectorAndAboutDialog(
             ) {
             BrutalModalTopHeader(
                 title = "BOUNZE! ECOSYSTEM & ABOUT",
-                subtitle = "v${BuildConfig.VERSION_NAME} | DEVELOPED BY MATTHEW CORPUZ",
+                subtitle = "v${BuildConfig.VERSION_NAME} | MADE BY MATTHEW CORPUZ",
                 headerBg = Color(0xFFCCFF00),
                 onClose = onDismiss,
                 mascotMood = BounzyMood.WINK_GUIDE
@@ -1441,7 +1441,7 @@ fun BounzeCollectorAndAboutDialog(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text("BOUNZE! v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                            Text("Designed and developed by Matthew Corpuz. Open-source Neo-Brutalist audiophile music, live lyrics, radio, and broadcast platform for Android 8.0+.", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF111111))
+                            Text("Made by Matthew Corpuz. Open-source Neo-Brutalist audiophile music, live lyrics, radio, and broadcast platform for Android.", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF111111))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CommunityActionBtn("SUPPORT ON KO-FI", Color(0xFF111111), Modifier.weight(1f), textColor = Color(0xFFCCFF00)) {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/minjeuuu")))

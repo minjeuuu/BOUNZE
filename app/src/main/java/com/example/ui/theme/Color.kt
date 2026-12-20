@@ -1237,8 +1237,6 @@ object OrngThemes {
         DinerAlienFries,
         HandDrawnBrutalWindows,
         PowerampDarkPro,
-        AppleLiquidGlass,
-        AppleIosLightFrost,
         CandyBlockBlast,
         GameDmgLime,
         FamicomPopCream,

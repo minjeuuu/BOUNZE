@@ -2071,7 +2071,7 @@ private fun PlayerTrackTitleCard(
     onShowToast: (String) -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    // Airy Apple Music / ReChord Editorial Track Header (zero bulky enclosing frame crowding the stage!)
+    // Airy Editorial Editorial Track Header (zero bulky enclosing frame crowding the stage!)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -6435,7 +6435,7 @@ private fun PlayerLiveLyricAndSpecStrip(
             )
         }
 
-        // 2. Restored Neo-Brutalist Scrolling Hi-Res Spec Marquee (crisp geometric sans-serif — ZERO ugly monospace!)
+        // 2. Restored Neo-Brutalist Scrolling Hi-Res Spec Marquee (crisp geometric sans-serif | ZERO ugly monospace!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()

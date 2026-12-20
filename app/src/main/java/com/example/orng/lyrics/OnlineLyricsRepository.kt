@@ -43,6 +43,7 @@ enum class LyricsProvider(val id: String, val label: String, val badge: String) 
     SPICY_LYRICS("spicy_lyrics", "Spicy Lyrics", "SPICY"),
     UNISON("unison", "Unison TTML", "UNISON"),
     BETTER_LYRICS("better_lyrics", "Better Lyrics", "BETTER"),
+    BETTER_LYRICS_PORTATO("better_lyrics_portato", "BetterLyrics Portato", "PORTATO"),
     BINILYRICS("binilyrics", "BiniLyrics", "BINI"),
     LASTWAVE("lastwave", "LastWave (Clashgram)", "LASTWAVE"),
     PAXSENIX("paxsenix", "Paxsenix TTML", "PAX"),
@@ -732,6 +733,26 @@ object OnlineLyricsRepository {
                         }
                     }
                     LyricsProvider.BETTER_LYRICS -> fetchBetterLyrics(cleanTitle, cleanArtist)
+                    LyricsProvider.BETTER_LYRICS_PORTATO -> {
+                        val hub = com.example.orng.online.BounzeUltimateMusicAndLyricsProvidersHub.fetchBestMultiTierLyrics(
+                            rawTitle = cleanTitle,
+                            rawArtist = cleanArtist,
+                            album = album,
+                            durationMs = durationMs,
+                        )
+                        hub?.takeIf { it.rawBody.isNotBlank() }?.let {
+                            OnlineLyricsResult(
+                                provider = LyricsProvider.BETTER_LYRICS_PORTATO,
+                                lrcText = it.rawBody,
+                                translationText = it.translationBody,
+                                isSynced = it.granularity.ordinal <= com.example.orng.online.BounzeUltimateMusicAndLyricsProvidersHub.UnifiedSyncGranularity.LINE.ordinal,
+                                isWordSynced = it.granularity.ordinal <= com.example.orng.online.BounzeUltimateMusicAndLyricsProvidersHub.UnifiedSyncGranularity.WORD.ordinal,
+                                matchedTitle = cleanTitle,
+                                matchedArtist = cleanArtist,
+                                confidenceScore = 96,
+                            )
+                        } ?: fetchBetterLyrics(cleanTitle, cleanArtist)
+                    }
                     LyricsProvider.LRCLIB -> fetchLrclib(cleanTitle, cleanArtist, album, durationMs)
                     LyricsProvider.NETEASE -> fetchNetEase(cleanTitle, cleanArtist, durationMs)
                     LyricsProvider.QQ_MUSIC -> fetchQqMusic(cleanTitle, cleanArtist, durationMs)
@@ -1582,7 +1603,7 @@ object OnlineLyricsRepository {
     private fun cleanQuery(raw: String): String = raw
         .replace(Regex("\\([^)]*(official|audio|video|lyric|remaster|feat\\.|ft\\.|jesc|eurovision|live|ver\\.|version)[^)]*\\)", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\[[^]]*(official|audio|video|lyric|flac|hi-res|jesc|live|hd|4k)[^]]*]", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("\\s*[-–—]\\s*(spotify singles?|single|from\\s+\"?[^\"]+\"?|official\\s+audio|official\\s+video|lyric\\s+video).*$", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\s*[---]\\s*(spotify singles?|single|from\\s+\"?[^\"]+\"?|official\\s+audio|official\\s+video|lyric\\s+video).*$", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\.(mp3|flac|wav|m4a|ogg|opus|aac|alac|wma)$", RegexOption.IGNORE_CASE), "")
         .replace(Regex("\\s{2,}"), " ")
         .trim()

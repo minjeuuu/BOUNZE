@@ -3528,26 +3528,28 @@ private fun EditorialGallerySkin(
                     drawRect(bannerAccent, Offset(i * cw + 1f, size.height - h), Size(w, h))
                 }
             }
-            if (activeLyric.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFFD84D))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        activeLyric,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (activeLyric.isNotBlank()) Color(0xFFFFD84D) else Color.Transparent)
+                    .then(
+                        if (activeLyric.isNotBlank()) Modifier.border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
+                        else Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     )
-                }
+            ) {
+                com.example.orng.ui.studio.PosterExpressiveTitle(
+                    text = activeLyric.ifBlank { track?.title ?: "BOUNZE!" },
+                    baseSize = if (activeLyric.isNotBlank()) 22.sp else 28.sp,
+                    color = when {
+                        activeLyric.isNotBlank() -> Color(0xFF111114)
+                        frameMode % 3 == 1 -> Color(0xFFFAF9F6)
+                        else -> tokens.palette.ink
+                    },
+                    fontFamily = tokens.displayFont,
+                    reduceMotion = false,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                )
             }
         }
     }

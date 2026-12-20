@@ -75,6 +75,13 @@ import com.example.orng.audio.AudioTelemetry
 import com.example.orng.data.RepeatModeState
 import com.example.orng.PlaybackUiState
 import com.example.orng.data.OrngSettingsState
+import com.example.orng.ui.studio.BounzeArtworkMeshBackdrop
+import com.example.orng.ui.studio.BounzeHardwareStageSettings
+import com.example.orng.ui.studio.BounzeTapeDeckAppearanceStudioDialog
+import com.example.orng.ui.studio.BounzeVinylAppearanceStudioDialog
+import com.example.orng.ui.studio.ReelFinishSwatch
+import com.example.orng.ui.studio.VinylFinishSwatch
+import androidx.compose.runtime.collectAsState
 
 private data class VisualStageChoice(
     val id: String,
@@ -141,7 +148,7 @@ fun BounzeVisualStageLayoutPickerDialog(
             // ART & COLLECTIBLES (3)
             VisualStageChoice("holo_card", "Photocard", "3D Flippable Foil Card", "COLLECTIBLES", "HOLO_CARD", null, Color(0xFFFF9DE2), "PHOTOCARD"),
             VisualStageChoice("polaroid", "Polaroid", "3D Flippable Instant Film", "COLLECTIBLES", "POLAROID", null, Color(0xFFFFD84D), "POLAROID"),
-            VisualStageChoice("cartoon", "Neo-Brutal Art", "40 Interactive Art Boards", "COLLECTIBLES", "CARTOON", null, Color(0xFFFFE14D), "ART")
+            VisualStageChoice("cartoon", "Neo-Brutal Art", "48 Interactive Art Boards", "COLLECTIBLES", "CARTOON", null, Color(0xFFFFE14D), "ART")
         )
     }
 
@@ -157,6 +164,8 @@ fun BounzeVisualStageLayoutPickerDialog(
 
     var selectedCategory by remember { mutableStateOf("ALL") }
     var pendingChoice by remember { mutableStateOf(currentChoice) }
+    var showVinylStudio by remember { mutableStateOf(false) }
+    var showTapeStudio by remember { mutableStateOf(false) }
     val filtered = remember(selectedCategory) {
         if (selectedCategory == "ALL") allChoices else allChoices.filter { it.category == selectedCategory }
     }
@@ -304,6 +313,27 @@ fun BounzeVisualStageLayoutPickerDialog(
                             Text("Seekbars", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
 
+                        if (pendingChoice.previewKind == "VINYL" || pendingChoice.previewKind == "REEL") {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFF9DE2))
+                                    .border(1.8.dp, Color(0xFF111114), CircleShape)
+                                    .clickable {
+                                        if (pendingChoice.previewKind == "VINYL") showVinylStudio = true else showTapeStudio = true
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 9.dp)
+                            ) {
+                                Text(
+                                    text = if (pendingChoice.previewKind == "VINYL") "Wax Studio" else "Reel Studio",
+                                    color = Color(0xFF111114),
+                                    fontFamily = tokens.displayFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
+                        }
+
                         Spacer(Modifier.weight(1f))
 
                         Box(
@@ -342,6 +372,21 @@ fun BounzeVisualStageLayoutPickerDialog(
                 }
             }
         }
+    }
+
+    if (showVinylStudio) {
+        BounzeVinylAppearanceStudioDialog(
+            artwork = track?.artUri,
+            paletteColor = pendingChoice.accent,
+            onDismiss = { showVinylStudio = false },
+        )
+    }
+    if (showTapeStudio) {
+        BounzeTapeDeckAppearanceStudioDialog(
+            artwork = track?.artUri,
+            paletteColor = pendingChoice.accent,
+            onDismiss = { showTapeStudio = false },
+        )
     }
 }
 
@@ -514,30 +559,34 @@ private fun MiniStageArtworkPreview(
             ArtBox(Modifier.fillMaxSize())
         }
         "VINYL" -> {
-            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF171A24))) {
+            val vinylAppearance by BounzeHardwareStageSettings.vinylAppearance.collectAsState()
+            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF151822))) {
                 Box(
                     modifier = Modifier
                         .size(182.dp)
                         .align(Alignment.CenterStart)
-                        .offset(x = (-34).dp)
-                        .clip(CircleShape)
-                        .border(2.dp, Color(0xFF0A0B0E), CircleShape)
+                        .offset(x = (-32).dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    ArtBox(Modifier.fillMaxSize())
-                    Canvas(Modifier.fillMaxSize()) {
-                        val c = Offset(size.width / 2f, size.height / 2f)
-                        val r = size.minDimension * 0.48f
-                        for (i in 1..6) drawCircle(Color.White.copy(alpha = 0.14f), r * (0.35f + i * 0.10f), c, style = Stroke(1f))
-                        drawCircle(Color(0xFF11131A), r * 0.16f, c)
-                        drawCircle(Color(0xFFE2E8F0), r * 0.06f, c)
-                    }
+                    VinylFinishSwatch(
+                        appearance = vinylAppearance,
+                        palette = accent,
+                        artwork = artUri,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
-                // Mini metallic tonearm
+                // Articulated studio counterweight tonearm silhouette
                 Canvas(Modifier.fillMaxSize()) {
-                    val p = Offset(size.width * 0.84f, size.height * 0.14f)
-                    drawCircle(Color(0xFFE2E8F0), 9f, p)
-                    drawLine(Color(0xFFE2E8F0), p, Offset(size.width * 0.65f, size.height * 0.72f), strokeWidth = 4f, cap = StrokeCap.Round)
-                    drawCircle(Color(0xFF11131A), 6f, Offset(size.width * 0.64f, size.height * 0.73f))
+                    val pivot = Offset(size.width * 0.85f, size.height * 0.14f)
+                    val knee = Offset(size.width * 0.78f, size.height * 0.56f)
+                    val tip = Offset(size.width * 0.65f, size.height * 0.72f)
+                    drawCircle(Color(0xFF0E1016), 12f, pivot)
+                    drawCircle(Color(0xFFE2E8F0), 9f, pivot)
+                    drawCircle(Color(0xFF64748B), 4.5f, pivot)
+                    drawLine(Color(0xFFE2E8F0), pivot, knee, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                    drawLine(Color(0xFFE2E8F0), knee, tip, strokeWidth = 3.8f, cap = StrokeCap.Round)
+                    drawCircle(Color(0xFF11131A), 6f, tip)
+                    drawCircle(Color(0xFFCCFF00), 2.5f, tip)
                 }
             }
         }
@@ -552,6 +601,12 @@ private fun MiniStageArtworkPreview(
                 }
             }
             Box(Modifier.fillMaxSize()) {
+                BounzeArtworkMeshBackdrop(
+                    artworkUrl = artUri,
+                    fallbackSeedColor = accent,
+                    modifier = Modifier.fillMaxSize(),
+                    reducedMotion = true,
+                )
                 ArtBox(Modifier.fillMaxWidth().fillMaxHeight(0.84f).clip(arcShape))
                 Text(
                     text = "Live hero lyrics",
@@ -616,7 +671,38 @@ private fun MiniStageArtworkPreview(
                 }
             }
         }
-        "REEL", "BOOMBOX", "DJ" -> {
+        "REEL" -> {
+            val tapeAppearance by BounzeHardwareStageSettings.tapeDeckAppearance.collectAsState()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF222733), Color(0xFF10131B))))
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ReelFinishSwatch(
+                            appearance = tapeAppearance,
+                            palette = accent,
+                            modifier = Modifier.size(66.dp),
+                        )
+                        ReelFinishSwatch(
+                            appearance = tapeAppearance,
+                            palette = accent,
+                            modifier = Modifier.size(66.dp),
+                        )
+                    }
+                    ArtBox(
+                        Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.8.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp)),
+                    )
+                }
+            }
+        }
+        "BOOMBOX", "DJ" -> {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF64748B)))).padding(12.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

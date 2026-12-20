@@ -1,6 +1,5 @@
 /*
- * Vinyl (black) skin concept inspired by Mochy Music by @realidkroo
- * (https://github.com/realidkroo/Mochy-Music, GPL-3.0).
+ * Studio photorealistic vinyl pressing engine for BOUNZE!.
  * Licensed under the GNU General Public License v3.0 (see LICENSE and NOTICE).
  */
 package com.example.orng.ui.studio

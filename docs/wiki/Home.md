@@ -10,7 +10,7 @@ Welcome to the official guide for **BOUNZE!** (`v1.3.0`).
 4. [Lyrics and Archival Catalogs](Lyrics-and-Unreleased-Archives.md)
 5. [Live TV, Radio and 3D Globe](Live-TV-Radio-and-3D-Globe.md)
 6. [Open Aux and Ricochet P2P](Open-Aux-and-Ricochet-P2P.md)
-7. [Bounceback, Listening Stats and Export Lab](Bounceback-and-Export-Lab.md)
+7. [Bounzeback, Listening Stats and Export Lab](Bounzeback-and-Export-Lab.md)
 8. [Themes, Widgets and Collector Vault](Themes-Widgets-and-NFC-Collector.md)
 
 ## Quick Links

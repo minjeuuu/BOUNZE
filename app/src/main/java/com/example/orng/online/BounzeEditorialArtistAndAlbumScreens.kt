@@ -138,7 +138,11 @@ object BounzeTransparentLogoProcessor {
             } ?: return@runCatching null
 
             try {
-                processLogoBitmap(rawBmp, forceWhiteInk)
+                val studioMatted = com.example.orng.ui.studio.BounzeUniversalLogoMattingEngine.matteAndRefineLogoBitmap(
+                    source = rawBmp,
+                    ensureLightInkForDarkBg = forceWhiteInk
+                )
+                processLogoBitmap(studioMatted, forceWhiteInk) ?: studioMatted
             } finally {
                 rawBmp.recycle()
             }
@@ -2198,7 +2202,7 @@ fun BounzePerfectedAlbumDetailScreen(
                     HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.22f), thickness = 1.dp)
                 }
 
-                // 2. NUMBERED TRACKLIST (Always displays Artist Name cleanly below each track title — NEVER repeats the Album Name!)
+                // 2. NUMBERED TRACKLIST (Always displays Artist Name cleanly below each track title | NEVER repeats the Album Name!)
                 itemsIndexed(tracks, key = { idx, tr -> "alb_tr_${idx}_${tr.videoId}" }) { idx, tr ->
                     val trackArtistDisplay = tr.artist
                         .replace(" - Topic", "", ignoreCase = true)

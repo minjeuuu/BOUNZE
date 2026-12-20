@@ -382,7 +382,7 @@ object BounzeAudiophileEngine {
             source = "RTINGS", preampDb = -3.0f,
             bands = listOf(PeqBand(75f, 2.8f, 0.8f, "LSQ"), PeqBand(260f, -1.5f, 1.1f), PeqBand(3400f, 2.5f, 1.8f), PeqBand(7800f, 2.0f, 2.0f))
         )
-    )
+    ) + BounzeExpandedAutoEqCatalog.profiles
 
     private val customAutoEqProfiles = mutableListOf<AutoEqProfile>()
 

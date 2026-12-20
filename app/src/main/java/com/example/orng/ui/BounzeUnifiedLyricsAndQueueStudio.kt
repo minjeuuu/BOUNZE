@@ -103,6 +103,7 @@ import com.example.orng.PlaybackUiState
 import com.example.orng.data.OrngSettingsState
 import com.example.orng.lyrics.LyricsFetchStatus
 import com.example.orng.lyrics.LyricsProvider
+import com.example.orng.ui.studio.BounzeArtworkMeshBackdrop
 
 private fun resolveCleanLyricsProviderName(statusMsg: String, prefId: String): String {
     val raw = "$statusMsg $prefId".lowercase(Locale.US)
@@ -205,7 +206,7 @@ fun BounzeUnifiedBottomTransportDeck(
             .padding(horizontal = 18.dp)
             .padding(top = 6.dp, bottom = 8.dp)
     ) {
-        // 1. Track Title & Artist (Left-aligned, crisp — tap to return to Stage!)
+        // 1. Track Title & Artist (Left-aligned, crisp | tap to return to Stage!)
         Column(
             verticalArrangement = Arrangement.spacedBy(1.dp),
             modifier = Modifier
@@ -504,12 +505,21 @@ fun BounzeStudioFullLyricsScreen(
 
     val dynPal = rememberDynamicNowPlayingPalette(track)
     val bc = remember(dynPal.canvasTop, dynPal.canvasBottom) { resolveBackdropContrast(dynPal.canvasTop, dynPal.canvasBottom) }
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(dynPal.canvasTop, dynPal.canvasBottom)))
     ) {
-        // Minimal Top Header: Rounded-Square Mini Album Art LEFT | Compact Tools & Share RIGHT
+        if (bc.isDark) {
+            BounzeArtworkMeshBackdrop(
+                artworkUrl = track?.artUri,
+                fallbackSeedColor = dynPal.canvasTop,
+                trackKey = track?.id ?: "lyrics",
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Minimal Top Header: Rounded-Square Mini Album Art LEFT | Compact Tools & Share RIGHT
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -564,7 +574,7 @@ fun BounzeStudioFullLyricsScreen(
             }
         }
 
-        // Collapsible Pro Tools Tray (Sync Offset + Karaoke Vocal Removal — 100% hidden until tapped)
+        // Collapsible Pro Tools Tray (Sync Offset + Karaoke Vocal Removal | 100% hidden until tapped)
         AnimatedVisibility(visible = showToolsTray) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -588,17 +598,17 @@ fun BounzeStudioFullLyricsScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Black
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("-250ms" to -250L, "0" to 0L, "+250ms" to 250L).forEach { (lbl, delta) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("-500" to -500L, "-100" to -100L, "0" to 0L, "+100" to 100L, "+500" to 500L).forEach { (lbl, delta) ->
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (delta == 0L) Color(0xFFCCFF00) else bc.surface2)
                                     .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
                                     .clickable { onAdjustSyncOffset(delta) }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .padding(horizontal = 7.dp, vertical = 4.dp)
                             ) {
-                                Text(lbl, color = if (delta == 0L) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                                Text(lbl, color = if (delta == 0L) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
                             }
                         }
                     }
@@ -610,21 +620,26 @@ fun BounzeStudioFullLyricsScreen(
                 ) {
                     val karaokeOn = settings.karaokeStrength > 0.05f
                     Text(
-                        text = if (karaokeOn) "KARAOKE VOCAL REMOVAL: ${(settings.karaokeStrength * 100).toInt()}%" else "KARAOKE MODE: OFF",
+                        text = if (karaokeOn) "2048-PT STFT VOCAL REMOVER: ${(settings.karaokeStrength * 100).toInt()}%" else "KARAOKE VOCAL REMOVER: OFF",
                         color = bc.ink,
                         fontFamily = tokens.monoFont,
-                        fontSize = 10.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Black
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (karaokeOn) Color(0xFFFF9DE2) else bc.surface2)
-                            .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
-                            .clickable { onKaraokeChange(if (karaokeOn) 0f else 0.92f) }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(if (karaokeOn) "TURN OFF" else "ENABLE", color = if (karaokeOn) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("OFF" to 0f, "50%" to 0.50f, "85%" to 0.85f, "MAX" to 0.98f).forEach { (lbl, lvl) ->
+                            val selectedLvl = kotlin.math.abs(settings.karaokeStrength - lvl) < 0.08f
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (selectedLvl) Color(0xFFFF9DE2) else bc.surface2)
+                                    .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
+                                    .clickable { onKaraokeChange(lvl) }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                            ) {
+                                Text(lbl, color = if (selectedLvl) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
                     }
                 }
             }
@@ -818,6 +833,7 @@ fun BounzeStudioFullLyricsScreen(
             onCycleShuffle = onCycleShuffle,
             onCycleRepeat = onCycleRepeat
         )
+        }
     }
 }
 
@@ -893,12 +909,25 @@ fun BounzeStudioCleanQueueScreen(
 
     val dynPal = rememberDynamicNowPlayingPalette(track)
     val bc = remember(dynPal.canvasTop, dynPal.canvasBottom) { resolveBackdropContrast(dynPal.canvasTop, dynPal.canvasBottom) }
-    Column(
+    val totalQueueMin = remember(playback.queue) { (playback.queue.sumOf { (it.durationMs / 1000L).coerceAtLeast(0L) } / 60L).toInt() }
+    val losslessCount = remember(playback.queue) {
+        playback.queue.count { it.codec.uppercase(Locale.US) in setOf("FLAC", "ALAC", "WAV", "DSD") }
+    }
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(dynPal.canvasTop, dynPal.canvasBottom)))
     ) {
-        // 1. Clean Top Queue Header Row: Queue | [Up Next | Familiar | Discovery] | Select
+        if (bc.isDark) {
+            BounzeArtworkMeshBackdrop(
+                artworkUrl = track?.artUri,
+                fallbackSeedColor = dynPal.canvasTop,
+                trackKey = track?.id ?: "queue",
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            // 1. Clean Top Queue Header Row: Queue | [Up Next | Familiar | Discovery] | Select
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1170,5 +1199,6 @@ fun BounzeStudioCleanQueueScreen(
             onCycleShuffle = onCycleShuffle,
             onCycleRepeat = onCycleRepeat
         )
+        }
     }
 }

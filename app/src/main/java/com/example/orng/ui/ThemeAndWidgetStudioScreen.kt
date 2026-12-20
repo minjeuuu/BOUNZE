@@ -193,7 +193,7 @@ private val homeWidgetSpecs = listOf(
     HomeWidgetSpec("POLAROID_CARD", "Polaroid Snapshot", "Classic instant print square frame", "2x2", "PLAYERS", Color(0xFFFCFBF7)),
     HomeWidgetSpec("PHOTOCARD_HOLO", "Holo Photocard", "Iridescent foil collectible sleeve", "2x2", "PLAYERS", Color(0xFFFF9DE2)),
     HomeWidgetSpec("BOUNZY_MASCOT", "Bounzy Mascot Deck", "Live Bounzy cartoon mascot + controls", "4x2", "PLAYERS", Color(0xFFCCFF00)),
-    HomeWidgetSpec("FROSTED_PILL", "Frosted Glass Pill", "Translucent dark glass studio pill", "4x2", "PLAYERS", Color(0xFF7CD4FF)),
+    HomeWidgetSpec("FROSTED_PILL", "Obsidian Editorial Pill", "High-contrast dark studio pill", "4x2", "PLAYERS", Color(0xFF7CD4FF)),
     HomeWidgetSpec("SPECTRUM_BARS", "Live Spectrum Dock", "12-bar EQ + codec readout + controls", "4x2", "PLAYERS", Color(0xFF7CD4FF)),
     HomeWidgetSpec("Y2K_WINDOW", "Y2K Pop-Up Window", "Lilac III/_[]X chrome + pink bar", "4x2", "PLAYERS", Color(0xFFCBAEE9)),
     HomeWidgetSpec("TECH_TELEMETRY", "Sector Tech HUD", "Obsidian telemetry + signal lime", "4x2", "PLAYERS", Color(0xFFD6FF33)),
@@ -279,7 +279,7 @@ fun ThemeAndWidgetStudioScreen(
             }
             "IOS_HIFI" -> OrngThemes.allBuiltIn.filter {
                 it.id in setOf(
-                    "poweramp_dark_pro", "apple_liquid_glass", "apple_ios_light_frost",
+                    "poweramp_dark_pro",
                     "lavender_milk", "matcha_latte", "peach_sorbet", "sky_soda"
                 )
             }
@@ -586,7 +586,7 @@ fun ThemeAndWidgetStudioScreen(
                                     "auto" to "Theme Default",
                                     ChromeStyle.NEOBRUTAL_CANDY.id to "Candy Brutal",
                                     ChromeStyle.NEOBRUTAL_WINDOW.id to "Y2K Pop-Up OS",
-                                    ChromeStyle.IOS_LIQUID_GLASS.id to "iOS Liquid Glass",
+                                    ChromeStyle.EDITORIAL_BENTO.id to "Editorial Bento",
                                     ChromeStyle.POWERAMP_PRO.id to "Obsidian Hi-Fi"
                                 ).forEach { (id, label) ->
                                     NeoBrutalOptionPill(

@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -747,6 +748,47 @@ fun DspAndToolsScreen(
                                             onValueChange = { cf -> onUpdateSettings { it.copy(crossfadeSeconds = cf) } },
                                             valueRange = 0f..12f
                                         )
+
+                                        val ctx = LocalContext.current
+                                        val globalEq by com.example.orng.audio.BounzePowerampGlobalEqAndDolbyEngine.globalEqState.collectAsState()
+                                        val atmosInfo = remember(ctx) {
+                                            com.example.orng.audio.BounzePowerampGlobalEqAndDolbyEngine.inspectDolbyAtmosAndSpatialHardware(ctx)
+                                        }
+                                        DspToggleRow("Standalone Global Equalizer (External Apps)", globalEq.enabled) { en ->
+                                            com.example.orng.audio.BounzePowerampGlobalEqAndDolbyEngine.setGlobalEqEnabled(ctx, en)
+                                        }
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("Bauer Headphone Crossfeed", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink)
+                                            OrngPillBadge(text = "${(globalEq.bauerCrossfeedAmount * 100).toInt()}%", useMono = true, bgColor = Color(0xFF7CD4FF))
+                                        }
+                                        NeoBrutalSlider(
+                                            value = globalEq.bauerCrossfeedAmount,
+                                            onValueChange = { xf ->
+                                                com.example.orng.audio.BounzePowerampGlobalEqAndDolbyEngine.updateGlobalEqCurve(ctx, bauerCrossfeed = xf)
+                                            },
+                                            valueRange = 0f..1f
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.palette.surface2)
+                                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(atmosInfo.badgeLabel, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                                Text(atmosInfo.detailSummary, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            OrngPillBadge(
+                                                text = if (atmosInfo.hardwareAtmosSupported) "ATMOS HW" else "DSP READY",
+                                                useMono = true,
+                                                bgColor = Color(0xFFCCFF00),
+                                                contentColor = Color(0xFF111114)
+                                            )
+                                        }
                                     }
                                 }
                             }

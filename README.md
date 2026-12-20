@@ -55,12 +55,13 @@ Whether you spin local lossless FLAC and DSD archives from internal storage or a
 
 Transform the Now Playing deck into realistic physical hardware, editorial print layouts, or live beat-reactive artwork whenever you want:
 
-- **Audiophile Vinyl Turntable & Oversized Picture-Disc LP:** Machined brushed-aluminum strobe platter, S-shaped tonearm with floating 3D cast shadow, tungsten counterweight, ruby stylus tracking indicator, album-color-matched vinyl pressings, and tappable collector finishes (Picture, Shimmer, Metallic, Glitter, Pinwheel, Tricolor).
-- **Type-IV Analog Cassette Deck:** Smoked-acrylic tape window, dynamic ferric-oxide supply and take-up spools that shift diameter with track progress, rotating 6-tooth chrome hubs, twin brass tape-guide rollers, copper-coil magnetic head block, and tappable metallic shell finishes.
-- **Brushed-Titanium CD Discman:** Animated hinged lid, concentric polycarbonate optical tracks, prismatic rainbow diffraction bands, stainless 3-ball clamping hub, and a live cyan laser diode gliding along twin brushed-steel sled rails.
-- **Hi-MD MiniDisc Deck:** Translucent magnesium-alloy cartridge housing, concentric magneto-optical disc grooves, and an interactive sliding stainless-steel shutter plate.
-- **iPod Classic Click Wheel:** Anodized aluminum faceplate with scrollable Cover Flow, Up Next queue, live spectrum display, and tactile haptic click wheel navigation.
-- **Collector Photobook, Polaroid, CRT Oscilloscope & Editorial Gallery:** Interactive flipping Polaroid instant prints with glossy emulsion sheen, curved-glass dual-trace and X-Y vector CRT oscilloscope, analog twin-needle VU studio console, risograph concert posters with CMYK crop marks and spine staples, Swiss brutalist grids, holographic photocards, reel-to-reel tape decks, dual DJ decks, and live Bounzy mascot choreography.
+- **Audiophile Vinyl Turntable & 16-Pressing Wax Studio:** Machined brushed-aluminum direct-drive strobe platter and articulated counterweight tonearm paired with an interactive Vinyl Pressing Studio supporting Classic 180g Black, Translucent, Smoked, Marbled, Swirl, Galaxy, Splatter, Split, Color-in-Color, Shimmer, Metallic, Glitter, Picture Disc, Pinwheel, Tri-Color, and Gold Record pressings.
+- **Open-Reel Tape Deck Studio:** Brushed-metal NAB reels with tangent-computed magnetic tape routing, dynamic supply/take-up pack sizing, live reload animations, five machined metal finishes, ferric or chrome tape stock, and selectable hub or full-disc artwork placement.
+- **Type-IV Analog Cassette Deck:** Smoked-acrylic tape window, area-conserving supply and take-up spools that shift diameter with track progress, rotating 6-tooth chrome hubs, copper pressure pad, stereo LED peak bars, and switchable Metal/Chrome/Ferric bias stock.
+- **Brushed-Titanium CD Discman:** Animated optical laser pickup sled tracking song progress, concentric polycarbonate data rings, prismatic rainbow diffraction sweep, stainless 3-ball clamping hub, and recessed dot-matrix LCD readout.
+- **Hi-MD MiniDisc Deck:** Translucent smoked polycarbonate cartridge housing, concentric magneto-optical disc grooves, spring-loaded sliding stainless-steel shutter that opens during playback, and orange-amber OLED status bar.
+- **iPod Classic Click Wheel:** Anodized aluminum faceplate with scrollable Cover Flow, Up Next queue, glossy progress bar, and genuine rotary-touch haptic click wheel scrubbing.
+- **Collector Photobook, Polaroid, CRT Oscilloscope, Dual VU Rack & Expressive Poster:** Interactive flipping Polaroid instant prints, curved-glass time-domain and Lissajous X-Y vector CRT oscilloscope, dual incandescent amber analog VU mastering console, risograph concert posters with expressive kinetic typography, Swiss brutalist grids, holographic photocards, dual DJ decks, and live Bounzy mascot choreography.
 - **Unified Audio & Music Video Handoff:** Switch cleanly between Official Studio Audio and Official Music Video at the exact playback millisecond with picture-in-picture support.
 
 ---
@@ -83,18 +84,19 @@ Layer real-time frequency-reactive visualizers directly on your Now Playing stag
 
 ## Audiophile Signal Path, DSP Rack, Auto-Mashup Studio & Sound Lab
 
-- **Hi-Res Playback Engine:** Supports FLAC, ALAC, WAV, AIFF, Opus, Ogg Vorbis, AAC, MP3, DSD, and tracker formats with true gapless playback, smooth crossfade, and ReplayGain loudness leveling.
+- **Hi-Res Playback & Dolby Atmos Engine:** Supports FLAC, ALAC, WAV, AIFF, Opus, Ogg Vorbis, AAC, MP3, DSD, and Dolby Atmos / Android Spatializer output with true gapless playback, smooth crossfade, and ReplayGain loudness leveling.
+- **Standalone Global Equalizer Mode:** Optionally attach BOUNZE!'s parametric/graphic equalizer, bass/treble tone knobs, limiter, Bauer crossfeed, and AutoEQ device profiles directly to external media apps across your Android device.
 - **Live Audio Pipeline Inspector:** Inspect the live signal path from file decoding and sample rate conversion all the way to your active output device (Internal DAC, USB DAC, LDAC, aptX, Wired 3.5mm).
-- **Precision Equalizer & Rotary Tone Knobs:** Multi-band parametric and graphic EQ, AutoEQ headphone profiles, tactile Bass/Treble/Gain rotary knobs, Bauer stereophonic-to-binaural crossfeed, tempo/pitch shifting, stereo balance, and per-output-device preset memory.
-- **Auto-Mashup Studio:** Pick any two tracks from your library and let **BOUNZE!** lock their BPM and Camelot harmonic key automatically across dedicated mashup presets (Club Drop, Vocal Swap, Sunset Blend, Acoustic Flip, Cyberpunk Cut, Festival Anthem). Inspect the live dual-stem timeline and edit every section's Vocal deck, Beat deck, bar length, order, or mix transitions directly.
-- **BOUNZE! Sound Lab:** Includes a live tactile BPM Tapper, an interactive 24-Key Camelot Harmonic Wheel showing compatible mixes, and a Physical Collector Vault to catalog your vinyl records, CDs, cassettes, and box sets.
+- **Precision Equalizer, Offline AutoEQ & Mixed Playlists:** Multi-band parametric and graphic EQ, offline calibrated AutoEQ headphone and IEM profiles with Squiglink import/export, tactile Bass/Treble/Gain rotary knobs, Bauer stereophonic-to-binaural crossfeed, tempo/pitch shifting, and Mixed Playlists with beat-matched DJ crossfade transitions.
+- **Auto-Mashup Studio:** Pick any two tracks from your library and let **BOUNZE!** lock their BPM and Camelot harmonic key automatically across dedicated mashup presets (Club Drop, Vocal Swap, Sunset Blend, Acoustic Flip, Cyberpunk Cut, Festival Anthem, Rock x Synth Anthem, Emotional Vibe Blend). Inspect the live dual-stem timeline and edit every section's Vocal deck, Beat deck, bar length, order, or mix transitions directly.
+- **BOUNZE! Sound Lab & Media Toolbox:** Includes a live tactile BPM Tapper, an interactive 24-Key Camelot Harmonic Wheel, a Physical Collector Vault, a collectible 3D-tiltable **BOUNZE! Concert Ticket Audio Pass** with PNG export, a **Floating Song Detector & Synced Lyrics Overlay** that works over any app, and built-in **DL-FLAC**, **DL-4K**, **Custom QR Studio**, and **Link Shortener** utilities.
 
 ---
 
 ## Music & Video Hub, Complete Discographies & Verified Artist Branding
 
 - **Clean Local-First Navigation:** Your Home tab stays focused on your personal library, physical 3D shelves, and local playback. Open the **Music & Video Hub** anytime from Explore to stream official studio audio, watch music videos, and discover releases.
-- **Complete Artist Profiles:** Features high-resolution transparent artist wordmarks (with automatic solid-background removal and uncropped rendering), authentic artist signatures, animated artist canvases, top tracks, cleanly separated Albums, EPs, and Singles, Artist Playlists & Essentials, official music videos, concert setlists, and related artists.
+- **Complete Artist Profiles & Expandable About Artist:** Features high-resolution transparent artist wordmarks (with automatic multi-pass studio background removal and uncropped rendering), authentic artist signatures, an expandable full-bleed About Artist portrait dossier, top tracks, cleanly separated Albums, EPs, and Singles, Artist Playlists & Essentials, official music videos, concert setlists, and related artists.
 - **Album View & Tracklist Completeness:** Full album artwork, release details, archival tracklists including regional and bonus tracks, and seamless multi-source studio audio fallback.
 - **Multi-Platform Library & Account Sync:** Connect your streaming accounts, scrobblers, and rich presence services from the Hub or Settings to keep favorites, playlists, and listening activity in sync.
 
@@ -112,7 +114,7 @@ Layer real-time frequency-reactive visualizers directly on your Now Playing stag
 
 - **Open Aux:** Host or join synchronized remote listening rooms across Wi-Fi or mobile networks, or turn nearby phones and tablets into a synchronized Multi-Device Speaker Array.
 - **Ricochet:** Beam full albums, playlists, audio files, and synced lyrics packages directly between devices using quick pairing codes and QR tickets.
-- **Listening Stats & Bounceback:** Explore always-available daily, weekly, monthly, yearly, and all-time Listening Stats alongside animated **Bounceback** story recaps and shareable Creative Export Lab posters (Receiptify, Cassette Posters, Vinyl Cards, Lyric Art).
+- **Listening Stats & Bounzeback:** Explore always-available daily, weekly, monthly, yearly, and all-time Listening Stats alongside animated **Bounzeback** story recaps and shareable Creative Export Lab posters (Receiptify, Cassette Posters, Vinyl Cards, Lyric Art).
 
 ---
 
@@ -144,4 +146,4 @@ Take a break between albums with playable rhythm, memory, lyric, and arcade cart
 - **Official Website:** [https://minjeuuu.github.io/BOUNZE/](https://minjeuuu.github.io/BOUNZE/)
 - **Documentation Wiki:** [docs/wiki/Home.md](docs/wiki/Home.md)
 - **Support Development on Ko-fi:** [https://ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
-- **Feedback & Bug Reports:** [GitHub Issues](https://github.com/minjeuuu/BOUNZE/issues)
+- **Feedback & Bug Reports:** Built-in In-App Feedback Studio inside Settings -> About, or open [GitHub Issues](https://github.com/minjeuuu/BOUNZE/issues)

@@ -2890,7 +2890,7 @@ object BounzeCoachMarkStore {
             "ANALYTICS" -> listOf(
                 BounzeCoachStep(
                     title = "Auto-Scheduled BOUNZE! Replay",
-                    description = "Bounceback weekly, monthly, quarterly, and yearly stories unlock automatically on schedule.",
+                    description = "Bounzeback weekly, monthly, quarterly, and yearly stories unlock automatically on schedule.",
                     arrowDirection = CoachArrowDirection.UP_CENTER,
                     badge = "REPLAY",
                     anchorId = "coach_explore_sub_badge",

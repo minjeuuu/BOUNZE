@@ -23,7 +23,7 @@ window.BounzyEngine = (() => {
     MIDNIGHT_CITY_POP: { label: 'CITY POP', quip: 'NEON DRIVE', body: '#C7B8FF', periodMs: 680, amp: 0.068 },
     SYNTHWAVE_CRUISE: { label: 'SYNTHWAVE', quip: 'RETRO GROOVE', body: '#FF785A', periodMs: 600, amp: 0.08 },
     LOFI_CAT_NAP: { label: 'LO-FI NAP', quip: 'COZY VIBES...', body: '#B7F0B1', periodMs: 1850, amp: 0.032 },
-    REPLAY_HYPE_REVEAL: { label: 'BOUNCEBACK', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
+    REPLAY_HYPE_REVEAL: { label: 'BOUNZEBACK', quip: 'TOP 1% FAN!', body: '#CCFF00', periodMs: 400, amp: 0.125 }
   };
 
   function rr(ctx, x, y, w, h, r) {
