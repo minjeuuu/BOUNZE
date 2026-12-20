@@ -343,13 +343,22 @@ private fun DrawScope.drawPrintRegistrationFrame(
     drawLine(c, Offset(m, size.height - m), Offset(m, size.height - m - arm), sw)
     drawLine(c, Offset(size.width - m, size.height - m), Offset(size.width - m - arm, size.height - m), sw)
     drawLine(c, Offset(size.width - m, size.height - m), Offset(size.width - m, size.height - m - arm), sw)
-    // Top-right & bottom-left micro print registration targets
+    // Top-right & bottom-left micro print registration targets + CMYK ink test dots
     val r = 4.5f
     val tr = Offset(size.width - 28f, 22f)
-    drawCircle(accentCol, r, tr)
-    drawCircle(lineCol, r, tr, style = Stroke(1.6f))
-    drawLine(lineCol, Offset(tr.x - 8f, tr.y), Offset(tr.x + 8f, tr.y), 1.4f)
-    drawLine(lineCol, Offset(tr.x, tr.y - 8f), Offset(tr.x, tr.y + 8f), 1.4f)
+    val bl = Offset(28f, size.height - 22f)
+    listOf(tr, bl).forEach { pt ->
+        drawCircle(accentCol, r, pt)
+        drawCircle(lineCol, r, pt, style = Stroke(1.6f))
+        drawLine(lineCol, Offset(pt.x - 8f, pt.y), Offset(pt.x + 8f, pt.y), 1.4f)
+        drawLine(lineCol, Offset(pt.x, pt.y - 8f), Offset(pt.x, pt.y + 8f), 1.4f)
+    }
+    val cmyk = listOf(Color(0xFF00E5FF), Color(0xFFFF4D9E), Color(0xFFFFD84D), Color(0xFF111111))
+    cmyk.forEachIndexed { idx, col ->
+        val cx = size.width - 78f + idx * 10f
+        drawCircle(col, 3.2f, Offset(cx, size.height - 22f))
+        drawCircle(lineCol.copy(alpha = 0.4f), 3.2f, Offset(cx, size.height - 22f), style = Stroke(0.9f))
+    }
 }
 
 @Composable
@@ -3133,12 +3142,20 @@ fun CrtMonitorBrutalStage(
                     .clickable { phosphorIdx = (phosphorIdx + 1) % phosphorColors.size }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    for (y in 0 until size.height.toInt() step 10) {
-                        drawLine(phosphor.copy(alpha = 0.14f), Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), strokeWidth = 2f)
+                    for (y in 0 until size.height.toInt() step 8) {
+                        drawLine(phosphor.copy(alpha = 0.13f), Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), strokeWidth = 1.8f)
                     }
-                    // Oscilloscope graticule center crosshair
-                    drawLine(phosphor.copy(alpha = 0.22f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), 1.5f)
-                    drawLine(phosphor.copy(alpha = 0.22f), Offset(size.width * 0.5f, 0f), Offset(size.width * 0.5f, size.height), 1.5f)
+                    // Oscilloscope calibrated graticule grid + center crosshair + tick marks
+                    for (gx in 1..7) {
+                        val xPos = size.width * (gx / 8f)
+                        drawLine(phosphor.copy(alpha = 0.09f), Offset(xPos, 0f), Offset(xPos, size.height), 1f)
+                    }
+                    for (gy in 1..5) {
+                        val yPos = size.height * (gy / 6f)
+                        drawLine(phosphor.copy(alpha = 0.09f), Offset(0f, yPos), Offset(size.width, yPos), 1f)
+                    }
+                    drawLine(phosphor.copy(alpha = 0.28f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), 1.6f)
+                    drawLine(phosphor.copy(alpha = 0.28f), Offset(size.width * 0.5f, 0f), Offset(size.width * 0.5f, size.height), 1.6f)
 
                     if (lissajousMode) {
                         val path = Path()
@@ -3147,7 +3164,9 @@ fun CrtMonitorBrutalStage(
                             val py = size.height * 0.5f + (if (isPlaying) waveBufR[i] * size.height * 0.36f else 0f)
                             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
                         }
-                        drawPath(path, phosphor, style = Stroke(width = 5.5f, cap = StrokeCap.Round))
+                        drawPath(path, phosphor.copy(alpha = 0.25f), style = Stroke(width = 12f, cap = StrokeCap.Round))
+                        drawPath(path, phosphor, style = Stroke(width = 5.2f, cap = StrokeCap.Round))
+                        drawPath(path, Color.White.copy(alpha = 0.65f), style = Stroke(width = 1.8f, cap = StrokeCap.Round))
                     } else {
                         val cy = size.height / 2f
                         val pL = Path(); val pR = Path()
@@ -3157,9 +3176,26 @@ fun CrtMonitorBrutalStage(
                             val yR = cy + (if (isPlaying) waveBufR[i] * size.height * 0.28f else 0f)
                             if (i == 0) { pL.moveTo(x, yL); pR.moveTo(x, yR) } else { pL.lineTo(x, yL); pR.lineTo(x, yR) }
                         }
-                        drawPath(pR, phosphor.copy(alpha = 0.42f), style = Stroke(width = 4f, cap = StrokeCap.Round))
-                        drawPath(pL, phosphor, style = Stroke(width = 6.5f, cap = StrokeCap.Round))
+                        drawPath(pR, phosphor.copy(alpha = 0.38f), style = Stroke(width = 4f, cap = StrokeCap.Round))
+                        drawPath(pL, phosphor.copy(alpha = 0.24f), style = Stroke(width = 13f, cap = StrokeCap.Round))
+                        drawPath(pL, phosphor, style = Stroke(width = 5.5f, cap = StrokeCap.Round))
+                        drawPath(pL, Color.White.copy(alpha = 0.65f), style = Stroke(width = 1.8f, cap = StrokeCap.Round))
                     }
+                    // Curved glass CRT inner corner bezel vignette + diagonal reflection highlight
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            0.55f to Color.Transparent,
+                            1.0f to Color.Black.copy(alpha = 0.58f),
+                            center = Offset(size.width * 0.5f, size.height * 0.5f),
+                            radius = size.maxDimension * 0.62f
+                        )
+                    )
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.08f),
+                        start = Offset(size.width * 0.12f, 0f),
+                        end = Offset(size.width * 0.38f, size.height),
+                        strokeWidth = 24.dp.toPx()
+                    )
                 }
             }
         }
@@ -3395,6 +3431,21 @@ fun PolaroidInstantFilmStage(
                             .border(2.dp, Color(0xFF111111), RoundedCornerShape(4.dp))
                     ) {
                         GenerativeAlbumCover(track = track, size = 240.dp, cornerRadius = 4.dp, modifier = Modifier.fillMaxSize())
+                        // Glossy SX-70 instant film emulsion diagonal light sheen + inner recessed frame shadow
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    0.0f to Color.White.copy(alpha = 0.16f),
+                                    0.32f to Color.Transparent,
+                                    0.68f to Color.Transparent,
+                                    1.0f to Color.Black.copy(alpha = 0.18f)
+                                )
+                            )
+                            drawRect(
+                                color = Color.Black.copy(alpha = 0.22f),
+                                style = Stroke(width = 3.dp.toPx())
+                            )
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(

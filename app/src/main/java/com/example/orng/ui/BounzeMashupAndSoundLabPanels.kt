@@ -81,10 +81,10 @@ fun BounzeAutoMashupPanel() {
 
     var trackAIndex by remember { mutableIntStateOf(0) }
     var trackBIndex by remember { mutableIntStateOf(1) }
-    var selectedStyle by remember { mutableStateOf(MashupStylePreset.CLUB_FLIP) }
+    var selectedStyle by remember { mutableStateOf(MashupStylePreset.ROCK_SYNTH_ANTHEM) }
     var plan by remember {
         mutableStateOf(
-            BounzeMashupStudioEngine.generateAutoMashup(catalog[0], catalog[1], MashupStylePreset.CLUB_FLIP),
+            BounzeMashupStudioEngine.generateAutoMashup(catalog[0], catalog[1], MashupStylePreset.ROCK_SYNTH_ANTHEM),
         )
     }
     var selectedSectionId by remember { mutableStateOf(plan.sections.firstOrNull()?.id) }
@@ -275,6 +275,7 @@ fun BounzeAutoMashupPanel() {
                             MashupVocalSource.VOCAL_A -> Color(0xFFCCFF00)
                             MashupVocalSource.VOCAL_B -> Color(0xFFFF9DE2)
                             MashupVocalSource.DUAL_AB -> Color(0xFF7CD4FF)
+                            MashupVocalSource.HARMONY_CHORUS -> Color(0xFF00F5D4)
                             MashupVocalSource.CALL_RESPONSE -> Color(0xFFFFD84D)
                             MashupVocalSource.INSTRUMENTAL -> Color(0xFF475066)
                         }
@@ -282,6 +283,8 @@ fun BounzeAutoMashupPanel() {
                             MashupBeatSource.BEAT_A -> Color(0xFF8CFF9B)
                             MashupBeatSource.BEAT_B -> Color(0xFFC7B8FF)
                             MashupBeatSource.HYBRID_AB -> Color(0xFFFFB58A)
+                            MashupBeatSource.DRUMS_A_CHORDS_B -> Color(0xFFFDE047)
+                            MashupBeatSource.BASS_B_GUITAR_A -> Color(0xFFFB7185)
                             MashupBeatSource.FILTERED_B -> Color(0xFF5EEAD4)
                             MashupBeatSource.DRUM_BREAK -> Color(0xFFFF6B6B)
                         }

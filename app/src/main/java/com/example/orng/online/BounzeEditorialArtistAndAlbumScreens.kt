@@ -892,6 +892,46 @@ fun BounzePerfectedArtistProfileScreen(
             )
         }
         val related = data?.relatedArtists.orEmpty()
+        val artistPlaylists = remember(resolvedArtist.name, topTracks, allSongs, unreleasedTracks, videos, avatarUrl) {
+            buildList {
+                if (topTracks.isNotEmpty()) {
+                    add(
+                        Triple(
+                            "${resolvedArtist.name} Essentials",
+                            "Top signature tracks & fan favorites",
+                            topTracks.take(25)
+                        )
+                    )
+                }
+                if (allSongs.size > topTracks.size) {
+                    add(
+                        Triple(
+                            "Complete Catalog Mix",
+                            "Full discography shuffle across albums & singles",
+                            allSongs.take(40)
+                        )
+                    )
+                }
+                if (unreleasedTracks.isNotEmpty()) {
+                    add(
+                        Triple(
+                            "Deep Cuts & Vault",
+                            "Rare, regional & archival releases",
+                            unreleasedTracks.take(30)
+                        )
+                    )
+                }
+                if (videos.isNotEmpty()) {
+                    add(
+                        Triple(
+                            "Official Videos Mix",
+                            "Official music videos & performances",
+                            videos.take(20)
+                        )
+                    )
+                }
+            }
+        }
         val bioText = remember(visualIdentity.appleMusicBio, data?.description) {
             val amBio = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(visualIdentity.appleMusicBio)
             if (amBio.length >= 40) amBio
@@ -1371,6 +1411,104 @@ fun BounzePerfectedArtistProfileScreen(
                         }
 
 
+
+                        // ARTIST PLAYLISTS & CURATED ESSENTIALS
+                        if (artistPlaylists.isNotEmpty()) {
+                            item(key = "playlists_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(title = "Playlists & Essentials")
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    val accents = listOf(BounzeLime, BounzeSky, BounzePink, Color(0xFFFFD84D))
+                                    itemsIndexed(artistPlaylists) { idx, (plTitle, plSub, plTracks) ->
+                                        val cardAccent = accents[idx % accents.size]
+                                        val plCover = plTracks.firstOrNull()?.thumbnailUrl?.takeIf { it.startsWith("http") } ?: avatarUrl
+                                        Box(
+                                            modifier = Modifier
+                                                .width(176.dp)
+                                                .padding(end = 4.dp, bottom = 4.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .matchParentSize()
+                                                    .offset(x = 4.dp, y = 4.dp)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(tokens.shadowColor)
+                                            )
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(tokens.palette.surface)
+                                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                                                    .clickable {
+                                                        plTracks.firstOrNull()?.let { first ->
+                                                            onPlayTrack(first, plTracks)
+                                                        }
+                                                    }
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(132.dp)
+                                                        .background(cardAccent)
+                                                ) {
+                                                    if (plCover.isNotBlank()) {
+                                                        AsyncImage(
+                                                            model = YouTubeCatalogService.upgradeArtworkUrl(plCover, 600),
+                                                            contentDescription = plTitle,
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize()
+                                                        )
+                                                    }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopStart)
+                                                            .padding(8.dp)
+                                                            .clip(RoundedCornerShape(7.dp))
+                                                            .background(cardAccent)
+                                                            .border(1.4.dp, BounzeInkDark, RoundedCornerShape(7.dp))
+                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "${plTracks.size} TRACKS",
+                                                            color = BounzeInkDark,
+                                                            fontFamily = tokens.monoFont,
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.Black
+                                                        )
+                                                    }
+                                                }
+                                                Column(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                ) {
+                                                    Text(
+                                                        text = plTitle,
+                                                        color = tokens.palette.ink,
+                                                        fontFamily = tokens.displayFont,
+                                                        fontSize = 13.5.sp,
+                                                        fontWeight = FontWeight.Black,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Text(
+                                                        text = plSub,
+                                                        color = tokens.palette.inkMuted,
+                                                        fontSize = 11.sp,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         // SIMILAR ARTISTS
                         if (related.isNotEmpty()) {

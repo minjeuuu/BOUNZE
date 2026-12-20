@@ -9,6 +9,16 @@ enum class MashupStylePreset(
     val title: String,
     val tagline: String,
 ) {
+    ROCK_SYNTH_ANTHEM(
+        id = "rock_synth_anthem",
+        title = "Rock x Synth Anthem",
+        tagline = "Soaring vocals layered over driving guitars & synth chords with call-and-response climax",
+    ),
+    EMOTIONAL_VIBE_BLEND(
+        id = "emotional_vibe",
+        title = "Emotional Vibe Blend",
+        tagline = "Continuous harmonic instrument weaving with seamless lyric echo interplay",
+    ),
     CLUB_FLIP(
         id = "club_flip",
         title = "Club Flip",
@@ -45,6 +55,7 @@ enum class MashupVocalSource(val label: String) {
     VOCAL_A("Vocal A"),
     VOCAL_B("Vocal B"),
     DUAL_AB("Both A + B"),
+    HARMONY_CHORUS("Layered Harmony A+B"),
     CALL_RESPONSE("A <-> B Exchange"),
     INSTRUMENTAL("Instrumental Only"),
 }
@@ -53,12 +64,15 @@ enum class MashupBeatSource(val label: String) {
     BEAT_A("Beat A"),
     BEAT_B("Beat B"),
     HYBRID_AB("Hybrid Beat A+B"),
+    DRUMS_A_CHORDS_B("Drums A + Chords B"),
+    BASS_B_GUITAR_A("Bass B + Lead/Guitar A"),
     FILTERED_B("Low-Pass Beat B"),
     DRUM_BREAK("Drum Strip A+B"),
 }
 
 enum class MashupTransitionCurve(val label: String) {
     S_CURVE("S-Curve Crossfade"),
+    ECHO_TAIL_BLEND("Vocal Echo Tail Blend"),
     FILTER_SWEEP("High-Pass Filter Sweep"),
     BEAT_CUT("Hard Beat Cut"),
     LINEAR("Linear Blend"),
@@ -240,6 +254,24 @@ object BounzeMashupStudioEngine {
         val (pitchShift, compat) = computeBestPitchShift(trackA.camelotKey, trackB.camelotKey)
 
         val sections = when (style) {
+            MashupStylePreset.ROCK_SYNTH_ANTHEM -> listOf(
+                MashupSectionBlock("rs1", "Atmospheric Chord Intro", 8, MashupVocalSource.INSTRUMENTAL, MashupBeatSource.DRUMS_A_CHORDS_B, 0.0f, 0.86f, 0, 0, MashupTransitionCurve.ECHO_TAIL_BLEND, "Warm chords from ${trackB.title} bloom beneath ${trackA.title} rhythm pulse"),
+                MashupSectionBlock("rs2", "Verse 1 Guitar x Synth Bed", 16, MashupVocalSource.VOCAL_A, MashupBeatSource.DRUMS_A_CHORDS_B, 0.88f, 0.84f, 14, 16, MashupTransitionCurve.S_CURVE, "A vocal glides seamlessly over matched B chords: ${trackA.hookLyricA}"),
+                MashupSectionBlock("rs3", "Pre-Chorus Tension Lift", 8, MashupVocalSource.CALL_RESPONSE, MashupBeatSource.BASS_B_GUITAR_A, 0.86f, 0.88f, 42, 40, MashupTransitionCurve.FILTER_SWEEP, "Lyric dialogue rises together: ${trackA.title} answers ${trackB.title}"),
+                MashupSectionBlock("rs4", "Anthem Layered Chorus I", 16, MashupVocalSource.HARMONY_CHORUS, MashupBeatSource.HYBRID_AB, 0.92f, 0.95f, 58, 56, MashupTransitionCurve.ECHO_TAIL_BLEND, "Lead hook A harmonized with B counter-melody over full rock-synth drop"),
+                MashupSectionBlock("rs5", "Verse 2 Bassline Weave", 16, MashupVocalSource.VOCAL_B, MashupBeatSource.BASS_B_GUITAR_A, 0.88f, 0.86f, 86, 84, MashupTransitionCurve.S_CURVE, "B vocal rides A lead guitar & drums: ${trackB.hookLyricA}"),
+                MashupSectionBlock("rs6", "Emotional Acapella Bridge", 8, MashupVocalSource.CALL_RESPONSE, MashupBeatSource.FILTERED_B, 0.94f, 0.56f, 118, 114, MashupTransitionCurve.ECHO_TAIL_BLEND, "Soaring echo-tail vocal exchange before final impact"),
+                MashupSectionBlock("rs7", "Final Climactic Dual Hook", 16, MashupVocalSource.HARMONY_CHORUS, MashupBeatSource.HYBRID_AB, 0.95f, 0.98f, 138, 136, MashupTransitionCurve.FILTER_SWEEP, "Peak harmonic fusion: both choruses & full stereo instrumentation locked"),
+                MashupSectionBlock("rs8", "Resonant Reverb Outro", 8, MashupVocalSource.VOCAL_A, MashupBeatSource.DRUMS_A_CHORDS_B, 0.62f, 0.68f, 166, 164, MashupTransitionCurve.ECHO_TAIL_BLEND, "Sustained final chord & echoing lyric fade"),
+            )
+            MashupStylePreset.EMOTIONAL_VIBE_BLEND -> listOf(
+                MashupSectionBlock("ev1", "Ambient Synth & Strings", 8, MashupVocalSource.INSTRUMENTAL, MashupBeatSource.FILTERED_B, 0.0f, 0.78f, 0, 4, MashupTransitionCurve.ECHO_TAIL_BLEND, "Lush harmonic bed establishes shared Camelot mood"),
+                MashupSectionBlock("ev2", "Intimate Opening Verse", 16, MashupVocalSource.VOCAL_A, MashupBeatSource.DRUMS_A_CHORDS_B, 0.88f, 0.76f, 16, 18, MashupTransitionCurve.S_CURVE, "Vocal A breathes softly over Track B harmonic chords"),
+                MashupSectionBlock("ev3", "Duet Pre-Chorus Interplay", 8, MashupVocalSource.CALL_RESPONSE, MashupBeatSource.BASS_B_GUITAR_A, 0.88f, 0.82f, 44, 42, MashupTransitionCurve.ECHO_TAIL_BLEND, "Seamless emotional line-by-line vocal weave"),
+                MashupSectionBlock("ev4", "Full Harmonic Chorus", 16, MashupVocalSource.HARMONY_CHORUS, MashupBeatSource.HYBRID_AB, 0.92f, 0.90f, 62, 60, MashupTransitionCurve.S_CURVE, "Both hooks lock in lush stereo harmony"),
+                MashupSectionBlock("ev5", "Reflective Bridge Swap", 12, MashupVocalSource.VOCAL_B, MashupBeatSource.DRUMS_A_CHORDS_B, 0.90f, 0.74f, 98, 96, MashupTransitionCurve.ECHO_TAIL_BLEND, "Track B carries the bridge over Track A's signature riff"),
+                MashupSectionBlock("ev6", "Cathartic Finale & Tail", 16, MashupVocalSource.HARMONY_CHORUS, MashupBeatSource.HYBRID_AB, 0.94f, 0.92f, 130, 128, MashupTransitionCurve.ECHO_TAIL_BLEND, "Full emotional resolution with soft acoustic reverb decay"),
+            )
             MashupStylePreset.CLUB_FLIP -> listOf(
                 MashupSectionBlock("s1", "Intro Groove", 8, MashupVocalSource.INSTRUMENTAL, MashupBeatSource.BEAT_B, 0.0f, 0.90f, 0, 0, MashupTransitionCurve.FILTER_SWEEP, "Instrumental B opens the floor"),
                 MashupSectionBlock("s2", "Verse 1 Flip", 16, MashupVocalSource.VOCAL_A, MashupBeatSource.BEAT_B, 0.86f, 0.82f, 16, 16, MashupTransitionCurve.S_CURVE, "A: ${trackA.hookLyricA}"),

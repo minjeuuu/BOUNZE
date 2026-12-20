@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/bounze-icon.svg" alt="BOUNZE! App Icon" width="120" />
+<img src="docs/assets/bounze-icon.svg" alt="BOUNZE! App Icon" width="124" />
 
 # BOUNZE!
 
-**A tactile Neo-Editorial Brutalist Android music player, live broadcast globe, tri-line lyrics deck, auto-mashup studio, sound lab, and music arcade.**
+**A tactile Neo-Editorial Brutalist Android music player, live broadcast globe, tri-line lyrics studio, audiophile DSP deck, auto-mashup workstation, and music arcade.**
 
 [![Latest Release](https://img.shields.io/github/v/release/minjeuuu/BOUNZE?style=for-the-badge&color=CCFF00&labelColor=111114&label=DOWNLOAD)](https://github.com/minjeuuu/BOUNZE/releases/latest)
 [![Website](https://img.shields.io/badge/WEBSITE-MINJEUUU.GITHUB.IO%2FBOUNZE-FF76B8?style=for-the-badge&labelColor=111114)](https://minjeuuu.github.io/BOUNZE/)
@@ -19,7 +19,7 @@
 
 ## Selectable App Icons
 
-Switch your Android launcher icon anytime inside BOUNZE! to match your home screen theme:
+Switch your Android launcher icon anytime inside **BOUNZE!** to match your home screen palette. Every edition shares the same iconic B-Note mark pressed in distinct Neo-Editorial Brutalist colorways:
 
 <div align="center">
   <img src="docs/assets/icons/acid_wink.svg" alt="BOUNZE! Acid Lime" width="64" />
@@ -43,80 +43,105 @@ Switch your Android launcher icon anytime inside BOUNZE! to match your home scre
 
 ---
 
-## About BOUNZE!
+## What Is BOUNZE!?
 
-**BOUNZE!** is a free, ad-free Android music player and creative audio deck designed with bold **Neo-Editorial Brutalism**: crisp borders, hard offset shadows, expressive typography, animated **Bounzy** companions, and smooth tactile controls.
+**BOUNZE!** is a free, ad-free Android music player and creative audio workstation built around **Neo-Editorial Brutalism**: crisp borders, hard offset shadows, expressive typography, animated **Bounzy** companions, and responsive tactile hardware controls.
 
-Listen to local lossless audio files alongside online streaming catalogs, regional archives, live television, and global radio. BOUNZE! adapts cleanly across Android phones (portrait and landscape), tablets, foldables, Samsung DeX, Android Auto in cars, and dedicated Digital Audio Players (DAPs).
-
----
-
-## Core Features
-
-### Tactile Now Playing Stages & Audio Visualizers
-- **Adaptive Fullscreen Stage Styles:** Switch seamlessly between Picture-Disc Vinyl with spinning grooves, Dual-Reel Cassette Deck, CD Jewel Case, MiniDisc, Editorial Poster, Polaroid, Neo-Brutal Art Print, Swiss Grid, Halftone Zine, Dot Matrix, Oscilloscope, Photocard, iPod Classic, DJ Bounzy Mascot Stage, and more.
-- **Audio-Reactive Visualizers:** Real-time spectrum bars, Boombox sub-woofer, Halftone Pop Matrix, Vinyl Strobe Disc, Isometric EQ Towers, Riso Tape Wave, Twin Analog VU meters, Sonic Radar Sweep, Bauhaus Beat Blocks, Acid Lissajous Loop, and dozens more combinable with motion physics and palettes.
-- **Unified Audio & Music Video Playback:** Switch between Official Studio Audio and Official Music Video cleanly at the exact playback position.
-
-### Tri-Line Synced Lyrics & Studio Karaoke
-- **Tri-Line Display:** View the original script, phonetic pronunciation/romanization, and translation stacked cleanly together inside a high-contrast active highlight frame.
-- **Multi-Format Timing Support:** Supports syllable-level and word-level TTML, Enhanced LRC, KRC, QRC, YRC, embedded audio tags (`SYLT`, `USLT`, Vorbis `SYNCEDLYRICS`, MP4 `©lyr`), and local sidecar files.
-- **Real-Time Karaoke Vocal Attenuation:** Strip lead vocals while keeping stereo bass and instrumentals intact, plus millisecond lyrics timing calibration.
-- **Lyric Story Cards:** Pick your favorite lyric lines and export crisp editorial story cards ready to share.
-
-### Auto-Mashup Studio
-- **Automatic Dual-Track Mashups:** Pick two songs and let BOUNZE! automatically align tempo, Camelot harmonic key pitch, vocal stems, and beat swaps across instant mashup styles (Club Flip, Lyric Ping-Pong, Dual Chorus Climax, Slowed Vapor, Hyperpop Switch, Acoustic Strip & Drop).
-- **Full Post-Mix Customization:** Tap any section block after auto-generation to swap Vocal A, Vocal B, Both A+B, Call-and-Response, or Instrumental Only, choose Beat A, Beat B, or Hybrid, adjust bar lengths, reorder sections, tweak pitch and BPM, and preview live.
-
-### BOUNZE! Sound Lab & Audiophile DSP
-- **Studio Equalizer & Hardware Controls:** Multi-band parametric and graphic EQ, tactile rotary knobs, curated studio and vibe presets, Standalone Global Equalizer mode for external apps, and procedural Ambient Soundscapes (Rain, Vinyl Crackle, Cafe, Ocean, Fireplace, Brown Noise).
-- **Hi-Res Audio & Hardware Support:** Supports FLAC, ALAC, WAV, Opus, AAC, MP3, and DSD playback with USB DAC output and Android Auto car integration.
-- **Creator & Collector Tools:** Live BPM Tapper, 24-Key Camelot Harmonic Wheel Explorer, Zen Focus Pomodoro timer, and Physical Collector Vault for cataloging vinyl LPs, cassettes, and CDs.
-
-### Global Broadcast Globe (Live TV & World Radio)
-- **Interactive 3D Globe & 2D Map:** Spin, zoom, and tap countries around the world to explore live television and radio streams with vector country flags and EPG support.
-- **Resilient Stream Recovery:** Handles HLS, DASH, HTTP/HTTPS, RTSP, and multi-hop redirect streams smoothly, paired with Radio DVR recording and sleep timers.
-
-### Music Arcade & Animated Bounzy Companions
-- **Playable BOUNZE! Arcade Cartridges:** Includes **Bounze! Circle Pop** (approach-ring beat circle rhythm game), **Bounze! MeloBeat** (5-key falling note arcade with Fever Mode), **Bounze! Tap Deck**, **Bounze! Block Drop**, **Bounze! Groove Stack**, **Bounze! Bass Break**, **Bounze! Beat Catch**, **Bounze! Echo Pads**, **Bounze! Vinyl 2048**, **Bounze! Cable Snake**, **Bounze! Track Quiz**, **Bounze! Lyric Drop**, **Bounze! Music Trivia**, **Bounze! Crate Flip**, and **Bounze! Pulse Tap**.
-- **Reactive Bounzy Mascots & Arrow Coach Guides:** Expressive animated Bounzy moods react to live playback energy, accompanied by friendly curved arrow guides across studio tools.
-
-### Library, Personalization & Social
-- **3D Record Shelves & Smart Catalogs:** Flip through physical vinyl crates and hardcover spines, explore separated Albums, EPs, and Singles, and enjoy animated artwork.
-- **Themes, Fonts & Home Screen Widgets:** Switch across light, pastel pop, true dark, AMOLED, and dynamic album-tinted palettes with custom typography and live Home screen widgets.
-- **Bounceback & Listening Stats:** Periodic animated recap stories paired with an everyday Listening Stats dashboard.
-- **Open Aux & Ricochet P2P:** Host synchronized listening rooms across any network with **Open Aux**, and share albums, playlists, and synced lyrics via short codes with **Ricochet**.
-- **Connected Platforms & Discord RPC:** Sync playlists and scrobble across your connected music platforms with live Discord Rich Presence.
+Whether you spin local lossless FLAC and DSD archives from internal storage or an SD card, explore online music and official music videos, tune live FM radio and television broadcasts around an interactive 3D Earth globe, sing along to word-synced tri-line lyrics, or build harmonic two-song mashups, **BOUNZE!** keeps everything fast, readable, and deeply customizable.
 
 ---
 
-## How to Install
+## Tactile Hardware Now Playing Stages & Neo-Brutal Art
 
-1. Open the [**Latest Release**](https://github.com/minjeuuu/BOUNZE/releases/latest) page on your Android device.
-2. Download the signed release APK (`BOUNZE-v1.3.0.apk`).
-3. Tap the downloaded file and confirm installation when prompted by Android.
-4. Check for updates anytime inside **Settings -> About & Updates**.
+Transform the Now Playing deck into realistic physical hardware, editorial print layouts, or live beat-reactive artwork whenever you want:
 
----
-
-## Support Development
-
-**BOUNZE!** is completely free and ad-free. If you enjoy using BOUNZE!, you can support ongoing independent development on Ko-fi:
-
-<a href="https://ko-fi.com/minjeuuu">
-  <img src="https://img.shields.io/badge/Support%20BOUNZE!%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support BOUNZE! on Ko-fi" />
-</a>
+- **Audiophile Vinyl Turntable & Oversized Picture-Disc LP:** Machined brushed-aluminum strobe platter, S-shaped tonearm with floating 3D cast shadow, tungsten counterweight, ruby stylus tracking indicator, album-color-matched vinyl pressings, and tappable collector finishes (Picture, Shimmer, Metallic, Glitter, Pinwheel, Tricolor).
+- **Type-IV Analog Cassette Deck:** Smoked-acrylic tape window, dynamic ferric-oxide supply and take-up spools that shift diameter with track progress, rotating 6-tooth chrome hubs, twin brass tape-guide rollers, copper-coil magnetic head block, and tappable metallic shell finishes.
+- **Brushed-Titanium CD Discman:** Animated hinged lid, concentric polycarbonate optical tracks, prismatic rainbow diffraction bands, stainless 3-ball clamping hub, and a live cyan laser diode gliding along twin brushed-steel sled rails.
+- **Hi-MD MiniDisc Deck:** Translucent magnesium-alloy cartridge housing, concentric magneto-optical disc grooves, and an interactive sliding stainless-steel shutter plate.
+- **iPod Classic Click Wheel:** Anodized aluminum faceplate with scrollable Cover Flow, Up Next queue, live spectrum display, and tactile haptic click wheel navigation.
+- **Collector Photobook, Polaroid, CRT Oscilloscope & Editorial Gallery:** Interactive flipping Polaroid instant prints with glossy emulsion sheen, curved-glass dual-trace and X-Y vector CRT oscilloscope, analog twin-needle VU studio console, risograph concert posters with CMYK crop marks and spine staples, Swiss brutalist grids, holographic photocards, reel-to-reel tape decks, dual DJ decks, and live Bounzy mascot choreography.
+- **Unified Audio & Music Video Handoff:** Switch cleanly between Official Studio Audio and Official Music Video at the exact playback millisecond with picture-in-picture support.
 
 ---
 
-## Open-Source Licenses
+## Audio-Reactive Visualizers
 
-BOUNZE! uses open-source libraries including **AndroidX Media3** (Apache 2.0), **Jetpack Compose & Glance** (Apache 2.0), **Room** (Apache 2.0), **OkHttp & Retrofit** (Apache 2.0), **Coil** (Apache 2.0), **Google Oboe** (Apache 2.0), **FFmpeg** (LGPL-2.1 / GPL-2.0), **Bungee** (MPL-2.0), **NewPipeExtractor** (GPL-3.0), **AutoEq** (MIT), **AMLL TTML DB** (CC0), **LRCLIB** (MIT), **Unison** (ODbL), **Phosphor / Lucide / Tabler Icons** (MIT / ISC), **Flag Icons** (MIT), **Natural Earth** (CC0), and **ACRA** (Apache 2.0). Full notices are included inside the app under **Settings -> About -> Open-Source Licenses**.
+Layer real-time frequency-reactive visualizers directly on your Now Playing stage or fullscreen Visualizer Deck. Choose from classic bar spectrums, oscilloscope curves, Boombox sub-woofers, Halftone Pop matrices, Vinyl Strobe discs, Isometric EQ towers, Riso Tape waves, Twin Analog VU needles, Sonic Radar sweeps, Bauhaus Beat blocks, Acid Lissajous loops, and many more combinable with custom motion physics and color palettes.
 
 ---
 
-<div align="center">
+## Tri-Line Synced Lyrics & Real-Time Karaoke
 
-**BOUNZE!** | [Official Website](https://minjeuuu.github.io/BOUNZE/) | [Download APK](https://github.com/minjeuuu/BOUNZE/releases/latest) | [Ko-fi](https://ko-fi.com/minjeuuu)
+- **Tri-Line Synchronized View:** Read the original script, accurate phonetic pronunciation/romanization, and translated meaning stacked cleanly together inside a high-contrast active highlight frame.
+- **Word & Syllable Precision:** Supports word-by-word and syllable-synced TTML, Enhanced LRC, KRC, QRC, YRC, embedded audio tags (`SYLT`, `USLT`, Vorbis `SYNCEDLYRICS`, MP4 `©lyr`), and local `.lrc` sidecar files.
+- **Smart Vocal Sync & Calibration:** Automatically aligns synced lyrics to vocal onset and lets you fine-tune millisecond offsets cleanly.
+- **Real-Time Karaoke Vocal Attenuation:** Reduce lead vocals in real time while preserving punchy stereo bass and crisp instrumentals.
+- **Shareable Lyric Story Cards:** Select favorite lines from any track and export crisp editorial cards ready to share.
 
-</div>
+---
+
+## Audiophile Signal Path, DSP Rack, Auto-Mashup Studio & Sound Lab
+
+- **Hi-Res Playback Engine:** Supports FLAC, ALAC, WAV, AIFF, Opus, Ogg Vorbis, AAC, MP3, DSD, and tracker formats with true gapless playback, smooth crossfade, and ReplayGain loudness leveling.
+- **Live Audio Pipeline Inspector:** Inspect the live signal path from file decoding and sample rate conversion all the way to your active output device (Internal DAC, USB DAC, LDAC, aptX, Wired 3.5mm).
+- **Precision Equalizer & Rotary Tone Knobs:** Multi-band parametric and graphic EQ, AutoEQ headphone profiles, tactile Bass/Treble/Gain rotary knobs, Bauer stereophonic-to-binaural crossfeed, tempo/pitch shifting, stereo balance, and per-output-device preset memory.
+- **Auto-Mashup Studio:** Pick any two tracks from your library and let **BOUNZE!** lock their BPM and Camelot harmonic key automatically across dedicated mashup presets (Club Drop, Vocal Swap, Sunset Blend, Acoustic Flip, Cyberpunk Cut, Festival Anthem). Inspect the live dual-stem timeline and edit every section's Vocal deck, Beat deck, bar length, order, or mix transitions directly.
+- **BOUNZE! Sound Lab:** Includes a live tactile BPM Tapper, an interactive 24-Key Camelot Harmonic Wheel showing compatible mixes, and a Physical Collector Vault to catalog your vinyl records, CDs, cassettes, and box sets.
+
+---
+
+## Music & Video Hub, Complete Discographies & Verified Artist Branding
+
+- **Clean Local-First Navigation:** Your Home tab stays focused on your personal library, physical 3D shelves, and local playback. Open the **Music & Video Hub** anytime from Explore to stream official studio audio, watch music videos, and discover releases.
+- **Complete Artist Profiles:** Features high-resolution transparent artist wordmarks (with automatic solid-background removal and uncropped rendering), authentic artist signatures, animated artist canvases, top tracks, cleanly separated Albums, EPs, and Singles, Artist Playlists & Essentials, official music videos, concert setlists, and related artists.
+- **Album View & Tracklist Completeness:** Full album artwork, release details, archival tracklists including regional and bonus tracks, and seamless multi-source studio audio fallback.
+- **Multi-Platform Library & Account Sync:** Connect your streaming accounts, scrobblers, and rich presence services from the Hub or Settings to keep favorites, playlists, and listening activity in sync.
+
+---
+
+## Interactive 3D Broadcast Globe, Live TV & Global Radio
+
+- **3D Interactive Earth Globe:** Spin a tactile 3D Earth globe to explore live FM radio and television broadcasts across the globe, tune instantly by country or genre, and save hardware radio presets.
+- **Broadcast TV Player:** Edge-to-edge live television playback with aspect-ratio switching, instant channel zapping, interactive program guide support, picture-in-picture mode, and multi-stage automatic stream recovery.
+- **Live Radio Song Detection & Lyrics:** Identify the exact track currently airing on live FM streams and load live tri-line synced lyrics on the fly.
+
+---
+
+## Social Listening, Offline Sharing & Analytics
+
+- **Open Aux:** Host or join synchronized remote listening rooms across Wi-Fi or mobile networks, or turn nearby phones and tablets into a synchronized Multi-Device Speaker Array.
+- **Ricochet:** Beam full albums, playlists, audio files, and synced lyrics packages directly between devices using quick pairing codes and QR tickets.
+- **Listening Stats & Bounceback:** Explore always-available daily, weekly, monthly, yearly, and all-time Listening Stats alongside animated **Bounceback** story recaps and shareable Creative Export Lab posters (Receiptify, Cassette Posters, Vinyl Cards, Lyric Art).
+
+---
+
+## Music Arcade
+
+Take a break between albums with playable rhythm, memory, lyric, and arcade cartridges synced directly to the BPM and tracks in your own music library, including **BOUNZE! Circle Pop**, **BOUNZE! MeloBeat**, **BOUNZE! Beat Drop**, **BOUNZE! Lyric Blank**, **BOUNZE! Crate Blast**, **BOUNZE! Vinyl Spin**, **BOUNZE! Tempo Lab**, and more.
+
+---
+
+## Home Screen Widgets, Themes & Adaptive Devices
+
+- **Bespoke Home Screen Glance Widgets:** Place distinct, audio-reactive Android Glance widgets right on your home screen, including Vinyl Turntable, Cassette Tape, CD Jewel Case, iPod Classic, Walkman, MiniDisc, Live Spectrum, Analog VU Console, Swiss Poster, Riso Print, CRT Monitor, Dual DJ Deck, Live Lyrics, Mini Bookshelf, and more.
+- **Theme Studio & Custom Palettes:** Switch between signature Neo-Editorial Brutalist light, dark, AMOLED, pastel, monochrome, and dynamic album-art-matched themes, or craft and share your own custom themes.
+- **Built for Every Screen:** Adapts seamlessly across Android phones (portrait and landscape), tablets, foldables, Samsung DeX freeform windows, Android Auto in cars, and dedicated Hi-Res Digital Audio Players (DAPs).
+
+---
+
+## Installation
+
+1. Open the **[Latest GitHub Release](https://github.com/minjeuuu/BOUNZE/releases/latest)**.
+2. Download the signed **`BOUNZE-v1.3.0.apk`** package.
+3. Open the downloaded APK on your Android device (Android 7.0 or newer) and tap **Install**.
+4. Launch **BOUNZE!**, personalize your name and theme in the quick walkthrough, and start listening.
+
+---
+
+## Support & Links
+
+- **Official Website:** [https://minjeuuu.github.io/BOUNZE/](https://minjeuuu.github.io/BOUNZE/)
+- **Documentation Wiki:** [docs/wiki/Home.md](docs/wiki/Home.md)
+- **Support Development on Ko-fi:** [https://ko-fi.com/minjeuuu](https://ko-fi.com/minjeuuu)
+- **Feedback & Bug Reports:** [GitHub Issues](https://github.com/minjeuuu/BOUNZE/issues)

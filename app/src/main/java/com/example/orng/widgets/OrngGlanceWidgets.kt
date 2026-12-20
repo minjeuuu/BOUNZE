@@ -1631,26 +1631,64 @@ object BounzeWidgetArtRenderer {
     ) {
         c.save()
         c.rotate(rotationDeg, cx, cy)
-        c.drawCircle(cx, cy, discR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF19181C.toInt() })
+        // Raised 180g jet-black vinyl pressing with deep lacquer body
+        c.drawCircle(cx, cy, discR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E0F14.toInt() })
+        c.drawCircle(
+            cx, cy, discR * 0.985f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x33FFFFFF
+                style = Paint.Style.STROKE
+                strokeWidth = strokeUnit * 1.1f
+            }
+        )
 
+        // 18 authentic concentric micro-grooves + silent track separator bands + deadwax runout
+        val grooveLight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x22FFFFFF
+            style = Paint.Style.STROKE
+            strokeWidth = (strokeUnit * 0.65f).coerceAtLeast(0.8f)
+        }
+        val grooveDark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x45000000
+            style = Paint.Style.STROKE
+            strokeWidth = (strokeUnit * 0.85f).coerceAtLeast(1.0f)
+        }
+        for (i in 1..18) {
+            val frac = 0.48f + (i / 18f) * 0.48f
+            val isBandGap = (i == 5 || i == 11 || i == 16)
+            c.drawCircle(cx, cy, discR * frac, if (isBandGap) grooveDark else if (i % 2 == 0) grooveLight else grooveDark)
+        }
+
+        // Dual-lobe studio lacquer specular light sheen
         val sheen = SweepGradient(
             cx, cy,
-            intArrayOf(0x00FFFFFF, 0x2CFFFFFF, 0x00FFFFFF, 0x22FFFFFF, 0x00FFFFFF),
-            floatArrayOf(0f, 0.14f, 0.30f, 0.64f, 1f)
+            intArrayOf(0x00FFFFFF, 0x38FFFFFF, 0x00FFFFFF, 0x26FFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 0.13f, 0.28f, 0.63f, 1f)
         )
         c.drawCircle(cx, cy, discR * 0.96f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = sheen })
 
-        val grooveP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x2AFFFFFF
-            style = Paint.Style.STROKE
-            strokeWidth = strokeUnit
-        }
-        c.drawCircle(cx, cy, discR * 0.86f, grooveP)
-        c.drawCircle(cx, cy, discR * 0.74f, grooveP)
-        c.drawCircle(cx, cy, discR * 0.60f, grooveP)
-        c.drawCircle(cx, cy, discR * 0.44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = labelColor })
-        c.drawCircle(cx, cy, discR * 0.44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF141218.toInt(); style = Paint.Style.STROKE; strokeWidth = strokeUnit * 1.3f })
-        c.drawCircle(cx, cy, discR * 0.13f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spindleColor })
+        // Inner deadwax ring + pressed center record label + machined stainless spindle
+        c.drawCircle(cx, cy, discR * 0.46f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF14151C.toInt() })
+        c.drawCircle(cx, cy, discR * 0.43f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = labelColor })
+        c.drawCircle(
+            cx, cy, discR * 0.43f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF111114.toInt()
+                style = Paint.Style.STROKE
+                strokeWidth = strokeUnit * 1.4f
+            }
+        )
+        c.drawCircle(
+            cx, cy, discR * 0.34f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x38111114
+                style = Paint.Style.STROKE
+                strokeWidth = strokeUnit * 0.8f
+            }
+        )
+        c.drawCircle(cx, cy, discR * 0.14f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF14151C.toInt() })
+        c.drawCircle(cx, cy, discR * 0.10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spindleColor })
+        c.drawCircle(cx - discR * 0.025f, cy - discR * 0.025f, discR * 0.032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt() })
         c.restore()
     }
 
