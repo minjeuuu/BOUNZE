@@ -335,6 +335,8 @@ fun ExploreStudioHub(
     var showPowerCommandCenter by remember { mutableStateOf(false) }
     var showMediaToolbox by remember { mutableStateOf(false) }
     var showMultiPlatformSync by remember { mutableStateOf(false) }
+    var showMixItStudio by remember { mutableStateOf(false) }
+    var showListenerProfile by remember { mutableStateOf(false) }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
@@ -1579,6 +1581,8 @@ fun ExploreStudioHub(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                NeoBrutalOptionPill(label = "Mix-It Smart Studio", selected = false, onClick = { showMixItStudio = true })
+                                NeoBrutalOptionPill(label = "Listener Profile & Streak", selected = false, onClick = { showListenerProfile = true })
                                 NeoBrutalOptionPill(label = "16-Platform Sync", selected = false, onClick = { showMultiPlatformSync = true })
                                 NeoBrutalOptionPill(label = "Power Command Center", selected = false, onClick = { showPowerCommandCenter = true })
                                 NeoBrutalOptionPill(label = "Stats Archive", selected = false, onClick = { showPulseArchiveDialog = true })
@@ -1671,6 +1675,26 @@ fun ExploreStudioHub(
         com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
             onDismiss = { showMultiPlatformSync = false },
             onShowToast = onShowToast
+        )
+    }
+
+    if (showMixItStudio) {
+        com.example.orng.ui.studio.BounzeMixItStudioDialog(
+            tracks = tracks,
+            onPlayMix = { mix ->
+                mix.firstOrNull()?.let { onPlaySnippetTrack(it) }
+            },
+            onDismiss = { showMixItStudio = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showListenerProfile) {
+        com.example.orng.ui.studio.BounzeListenerProfileDialog(
+            displayName = account.displayName.ifBlank { "BOUNZE! Listener" },
+            tracks = tracks,
+            events = listeningEvents,
+            onDismiss = { showListenerProfile = false }
         )
     }
 }
