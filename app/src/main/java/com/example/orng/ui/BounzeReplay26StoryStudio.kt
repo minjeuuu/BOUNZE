@@ -675,13 +675,13 @@ private fun replaySlideSubline(idx: Int, snap: BounzeReplay26Snapshot): String =
     1 -> "That's ${snap.totalHours} hours of music."
     2 -> "${snap.biggestDayMinutes} minutes in one day"
     3 -> snap.personaTitle
-    4 -> snap.topArtists.firstOrNull()?.let { "${it.minutes} min · ${it.plays} plays" }.orEmpty()
-    5 -> snap.topArtists.take(3).joinToString(" · ") { it.title }
-    6 -> snap.topSongs.firstOrNull()?.let { "${it.subtitle} · Played ${it.plays} times" }.orEmpty()
-    7 -> snap.topSongs.drop(1).take(3).joinToString(" · ") { it.title }
-    8 -> snap.topAlbums.take(3).joinToString(" · ") { it.title }
-    9 -> "${snap.uniqueArtists} artists · ${snap.uniqueAlbums} albums"
-    else -> "${snap.totalMinutes} minutes · ${snap.totalPlays} plays"
+    4 -> snap.topArtists.firstOrNull()?.let { "${it.minutes} min | ${it.plays} plays" }.orEmpty()
+    5 -> snap.topArtists.take(3).joinToString(" | ") { it.title }
+    6 -> snap.topSongs.firstOrNull()?.let { "${it.subtitle} | Played ${it.plays} times" }.orEmpty()
+    7 -> snap.topSongs.drop(1).take(3).joinToString(" | ") { it.title }
+    8 -> snap.topAlbums.take(3).joinToString(" | ") { it.title }
+    9 -> "${snap.uniqueArtists} artists | ${snap.uniqueAlbums} albums"
+    else -> "${snap.totalMinutes} minutes | ${snap.totalPlays} plays"
 }
 
 private fun saveReplay26CardToGallery(
@@ -779,7 +779,7 @@ private fun saveReplay26CardToGallery(
             textSize = 44f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        c.drawText("${snap.totalMinutes} MINUTES LISTENED  ·  ${snap.totalPlays} PLAYS", 84f, 1765f, footP)
+        c.drawText("${snap.totalMinutes} MINUTES LISTENED | ${snap.totalPlays} PLAYS", 84f, 1765f, footP)
 
         val filename = "BOUNZE_Replay_${snap.year}_slide_${slideIdx + 1}_${System.currentTimeMillis()}.png"
         val cv = ContentValues().apply {
@@ -1102,7 +1102,7 @@ private fun ReplaySlide4TopArtistReveal(snapshot: BounzeReplay26Snapshot, accent
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 18.dp)) {
             Text(top1?.title ?: "Your Top Artist", color = Color.White, fontFamily = tokens.displayFont, fontSize = 36.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${top1?.minutes ?: 0} minutes together  ·  ${top1?.plays ?: 0} plays", color = accent, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("${top1?.minutes ?: 0} minutes together | ${top1?.plays ?: 0} plays", color = accent, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -1174,7 +1174,7 @@ private fun ReplaySlide6SongOfYear(snapshot: BounzeReplay26Snapshot, accent: Col
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 18.dp)) {
             Text(if (revealed) (topSong?.title ?: "Your #1 Song") else "...", color = Color.White, fontFamily = tokens.displayFont, fontSize = 32.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (revealed) "${topSong?.subtitle.orEmpty()}  ·  Played ${topSong?.plays ?: 0} times" else "Unlocking your #1 track", color = accent, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(if (revealed) "${topSong?.subtitle.orEmpty()} | Played ${topSong?.plays ?: 0} times" else "Unlocking your #1 track", color = accent, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

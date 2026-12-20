@@ -483,7 +483,7 @@ fun BounzeAppleMusicHubScreen(
                                     )
                                     Text(
                                         text = if (connectedServices.playlists.isNotEmpty() || connectedServiceCount > 0)
-                                            "$connectedServiceCount CONNECTED  ·  ${connectedServices.playlists.size} SYNCED PLAYLISTS"
+                                            "$connectedServiceCount CONNECTED | ${connectedServices.playlists.size} SYNCED PLAYLISTS"
                                         else
                                             "HI-RES STREAMING & MULTI-PLATFORM HUB",
                                         color = tokens.palette.inkMuted,

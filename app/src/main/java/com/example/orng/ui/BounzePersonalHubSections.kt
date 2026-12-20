@@ -107,7 +107,7 @@ fun BounzeAlgorithmStatusCard(
                 )
                 Text(
                     text = if (playlistCount > 0 || connectedCount > 0)
-                        "$playlistCount Real Playlists · ${feed.listenAgainTracks.size} History · ${feed.yourArtists.size} Artists"
+                        "$playlistCount Real Playlists | ${feed.listenAgainTracks.size} History | ${feed.yourArtists.size} Artists"
                     else
                         "Sign in to sync your YouTube Music, Spotify & Apple Music playlists",
                     color = Color.White,
@@ -250,7 +250,7 @@ fun BounzeRealPlaylistsShowcaseSection(
                         )
                         val countLbl = maxOf(pl.trackCount, pl.tracks.size)
                         Text(
-                            text = if (countLbl > 0) "${pl.service.displayName} · $countLbl songs" else pl.service.displayName,
+                            text = if (countLbl > 0) "${pl.service.displayName} | $countLbl songs" else pl.service.displayName,
                             color = tokens.palette.inkMuted,
                             fontSize = 11.sp,
                             maxLines = 1,

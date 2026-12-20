@@ -596,7 +596,7 @@ fun BounzeMeloBeatGame(
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val labels = listOf("D", "F", "SPACE", "J", "K")
+            val labels = listOf("1", "2", "B!", "3", "4")
             laneColors.forEachIndexed { idx, col ->
                 BrutalMechanicalButton(
                     onClick = { tapLane(idx) },

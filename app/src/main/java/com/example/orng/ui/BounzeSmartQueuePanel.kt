@@ -177,8 +177,8 @@ fun BounzeSmartQueueStudioPanel(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (queueTab) {
-                            "FAMILIAR" -> "FAMILIAR · SAME VIBE AS ${curTrack.title.uppercase(Locale.US)}"
-                            "DISCOVERY" -> "FRESH DISCOVERY · TUNED TO ${curTrack.artist.uppercase(Locale.US)}"
+                            "FAMILIAR" -> "FAMILIAR | SAME VIBE AS ${curTrack.title.uppercase(Locale.US)}"
+                            "DISCOVERY" -> "FRESH DISCOVERY | TUNED TO ${curTrack.artist.uppercase(Locale.US)}"
                             else -> "SEAMLESS SAME-VIBE AUTO-DJ"
                         },
                         color = Color.White,
@@ -188,7 +188,7 @@ fun BounzeSmartQueueStudioPanel(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val relSub = vibeBundle?.relatedArtistNames.orEmpty().take(3).joinToString(" · ")
+                    val relSub = vibeBundle?.relatedArtistNames.orEmpty().take(3).joinToString(" | ")
                     Text(
                         text = if (loadingVibe) "Analyzing sonic graph & your taste history..."
                         else if (relSub.isNotBlank()) "Similar vibe: $relSub"

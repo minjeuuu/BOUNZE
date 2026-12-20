@@ -302,7 +302,7 @@ internal fun buildSpecAndQuality(track: TrackEntity): Pair<String, String> {
         add(khz)
         if (br > 0) add("$br kbps")
         add(ch)
-    }.joinToString(" · ")
+    }.joinToString(" | ")
     val qualityLbl = when {
         isAtmos -> "Dolby Atmos"
         isHiRes -> "Hi-Res Lossless"

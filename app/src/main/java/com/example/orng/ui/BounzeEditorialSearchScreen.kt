@@ -759,7 +759,7 @@ fun BounzePerfectedSearchTabScreen(
                                             GenerativeAlbumCover(track = tr, size = 46.dp, cornerRadius = 8.dp)
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${tr.artist} · ${tr.album}", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${tr.artist} | ${tr.album}", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     }
@@ -835,7 +835,7 @@ fun BounzePerfectedSearchTabScreen(
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${tr.artist} · $plName", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${tr.artist} | $plName", color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

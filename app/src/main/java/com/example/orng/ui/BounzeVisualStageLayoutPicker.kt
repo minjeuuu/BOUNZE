@@ -221,7 +221,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "${allChoices.size} FULLSCREEN STAGES · LIVE ART PREVIEW",
+                            text = "${allChoices.size} FULLSCREEN STAGES | LIVE ART PREVIEW",
                             color = tokens.palette.inkMuted,
                             fontFamily = tokens.monoFont,
                             fontSize = 9.5.sp,
@@ -577,7 +577,7 @@ private fun MiniStageArtworkPreview(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFFFAF6EE)).padding(4.dp)) {
                         ArtBox(Modifier.size(26.dp).clip(RoundedCornerShape(4.dp)))
-                        Text("SIDE A · METAL", color = Color(0xFF111114), fontSize = 7.5.sp, fontWeight = FontWeight.Black)
+                        Text("SIDE A | METAL", color = Color(0xFF111114), fontSize = 7.5.sp, fontWeight = FontWeight.Black)
                     }
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0A0C12)).border(1.2.dp, Color(0xFF94A3B8), RoundedCornerShape(8.dp))) {
                         Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFFE2E8F0)).border(3.dp, Color(0xFF3F2B1D), CircleShape))

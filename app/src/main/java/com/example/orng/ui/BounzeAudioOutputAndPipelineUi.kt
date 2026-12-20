@@ -185,7 +185,7 @@ fun BounzeAudioOutputSheet(
                         else -> Icons.Rounded.Headphones
                     },
                     title = outDev.activeExternalName,
-                    subtitle = "Playing here · ${outDev.bluetoothCodec}",
+                    subtitle = "Playing here | ${outDev.bluetoothCodec}",
                     selected = true,
                     onClick = onDismiss
                 )
@@ -213,7 +213,7 @@ fun BounzeAudioOutputSheet(
             AudioOutputOptionCard(
                 icon = Icons.Rounded.SurroundSound,
                 title = "Spatial audio",
-                subtitle = if (spatialOn) "Active · Haas 3D Soundstage + BS2B Crossfeed" else "Widens stereo tracks for a more immersive feel",
+                subtitle = if (spatialOn) "Active | Haas 3D Soundstage + BS2B Crossfeed" else "Widens stereo tracks for a more immersive feel",
                 selected = spatialOn,
                 onClick = {
                     BounzeStudioMasteringEngine.update(context) { cur ->
@@ -247,7 +247,7 @@ fun BounzeAudioOutputSheet(
             AudioOutputOptionCard(
                 icon = Icons.Rounded.GraphicEq,
                 title = "Audio Pipeline",
-                subtitle = "$pcmBits · $srKhz · ${masterCfg.activeSummaryLabel()}",
+                subtitle = "$pcmBits | $srKhz | ${masterCfg.activeSummaryLabel()}",
                 trailingChevron = true,
                 accentBg = Color(0xFFCCFF00),
                 onClick = { onDismiss(); onOpenAudioPipeline() }
@@ -333,8 +333,8 @@ fun BounzeTimelineAudioPipelineDialog(
     val deduction = (100 - score).coerceAtLeast(0)
     val codecClean = track?.codec?.uppercase(Locale.US)?.ifBlank { "PCM" } ?: "PCM"
     val srKhz = String.format(Locale.US, "%.0f kHz", (track?.sampleRateHz?.takeIf { it > 0 } ?: 48000) / 1000f)
-    val bitsText = if ((track?.bitDepth ?: 0) > 0) "${track?.bitDepth}-bit" else "—"
-    val brText = if ((track?.bitrateKbps ?: 0) > 0) "${track?.bitrateKbps} kbps" else "—"
+    val bitsText = if ((track?.bitDepth ?: 0) > 0) "${track?.bitDepth}-bit" else "-"
+    val brText = if ((track?.bitrateKbps ?: 0) > 0) "${track?.bitrateKbps} kbps" else "-"
     val chText = when {
         (track?.channels ?: 2) >= 6 -> "5.1 Surround"
         (track?.channels ?: 2) == 1 -> "Mono"
@@ -520,9 +520,9 @@ fun BounzeTimelineAudioPipelineDialog(
                                     "PCM Format" to BounzeStudioMasteringEngine.liveOutputEncodingLabel,
                                     "Internal Precision" to "64-Bit Double Float",
                                     "Mastering Rack" to masterCfg.activeSummaryLabel(),
-                                    "EQ / Karaoke" to "${if (eqActive) "EQ Active" else "Flat"} · ${if (karaokeActive) "Karaoke On" else "Studio"}",
+                                    "EQ / Karaoke" to "${if (eqActive) "EQ Active" else "Flat"} | ${if (karaokeActive) "Karaoke On" else "Studio"}",
                                     "Output API" to "AudioTrack",
-                                    "Bit-Exact" to if (masterCfg.bitPerfectBypass && !isBt) "Yes — Direct PCM" else if (isBt) "No — Bluetooth (${signalPath.bluetoothCodecLabel}) re-encode" else "Processed (64-Bit Mastering)"
+                                    "Bit-Exact" to if (masterCfg.bitPerfectBypass && !isBt) "Yes - Direct PCM" else if (isBt) "No - Bluetooth (${signalPath.bluetoothCodecLabel}) re-encode" else "Processed (64-Bit Mastering)"
                                 ),
                                 showBottomConnector = true
                             )

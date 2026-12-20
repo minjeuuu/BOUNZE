@@ -3992,7 +3992,7 @@ private fun PlayerTrackMenuBottomSheet(
             MenuActionRow(
                 icon = Icons.Rounded.GraphicEq,
                 title = "Audio Pipeline & Quality",
-                subtitle = "${track.codec.ifBlank { "PCM" }} · ${(track.sampleRateHz.coerceAtLeast(44100) / 1000f)} kHz · Live Signal Path",
+                subtitle = "${track.codec.ifBlank { "PCM" }} | ${(track.sampleRateHz.coerceAtLeast(44100) / 1000f)} kHz | Live Signal Path",
                 onClick = onOpenSignalPath
             )
             MenuActionRow(
@@ -4017,7 +4017,7 @@ private fun PlayerTrackMenuBottomSheet(
             MenuActionRow(
                 icon = Icons.Rounded.Info,
                 title = "Song Info",
-                subtitle = "${track.title} · ${track.artist}",
+                subtitle = "${track.title} | ${track.artist}",
                 onClick = { onSetMode("INFO") }
             )
             MenuActionRow(
@@ -6486,7 +6486,7 @@ private fun PlayerLiveLyricAndSpecStrip(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "·",
+                            text = "|",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = tokens.bodyFont,
                                 fontWeight = FontWeight.Black,

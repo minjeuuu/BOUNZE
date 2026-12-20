@@ -81,7 +81,7 @@ fun BounzeListeningMembershipCardsRail(
                 heroBig = "${snapshot.totalMinutes}",
                 heroLabel = "MINUTES LISTENED",
                 memberName = memberName,
-                memberSub = "${snapshot.totalPlays} plays  ·  All time",
+                memberSub = "${snapshot.totalPlays} plays | All time",
                 memberSince = snapshot.memberSinceLabel,
                 onClick = onOpenReplay26
             )
@@ -94,7 +94,7 @@ fun BounzeListeningMembershipCardsRail(
                 heroBig = topSong?.title ?: "Start Playing",
                 heroLabel = "TOP SONG",
                 memberName = memberName,
-                memberSub = topSong?.let { "${it.subtitle} · ${it.plays} plays" } ?: "Your #1 track appears here",
+                memberSub = topSong?.let { "${it.subtitle} | ${it.plays} plays" } ?: "Your #1 track appears here",
                 memberSince = snapshot.memberSinceLabel,
                 isTextHero = true,
                 onClick = onOpenReplay26
@@ -108,7 +108,7 @@ fun BounzeListeningMembershipCardsRail(
                 heroBig = topAlbum?.title ?: "Your Top Album",
                 heroLabel = "TOP ALBUM",
                 memberName = memberName,
-                memberSub = topAlbum?.let { "${it.subtitle} · ${it.minutes} min" } ?: "Listen to unlock",
+                memberSub = topAlbum?.let { "${it.subtitle} | ${it.minutes} min" } ?: "Listen to unlock",
                 memberSince = snapshot.memberSinceLabel,
                 isTextHero = true,
                 onClick = onOpenReplay26
@@ -206,7 +206,7 @@ fun BounzeMasterPlaylistsCarousel(
                         }
                     }
                     Text("Liked Music", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                    Text(if (likedCount > 0) "Auto playlist · $likedCount" else "Auto playlist", color = tokens.palette.inkMuted, fontSize = 12.sp)
+                    Text(if (likedCount > 0) "Auto playlist | $likedCount" else "Auto playlist", color = tokens.palette.inkMuted, fontSize = 12.sp)
                 }
             }
 
@@ -275,7 +275,7 @@ fun BounzeMasterPlaylistsCarousel(
                     }
                     Text(pl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val cnt = maxOf(pl.trackCount, pl.tracks.size)
-                    Text(if (cnt > 0) "${pl.service.displayName} · $cnt" else pl.service.displayName, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (cnt > 0) "${pl.service.displayName} | $cnt" else pl.service.displayName, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

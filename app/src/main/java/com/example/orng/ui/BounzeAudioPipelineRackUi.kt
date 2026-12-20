@@ -109,7 +109,7 @@ fun BounzeAudioPipelineRackPanel(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = if (cfg.bitPerfectBypass) "PURE BIT-PERFECT BYPASS" else "64-BIT FLOAT · ${cfg.activeStageCount()} ACTIVE STAGES",
+                            text = if (cfg.bitPerfectBypass) "PURE BIT-PERFECT BYPASS" else "64-BIT FLOAT | ${cfg.activeStageCount()} ACTIVE STAGES",
                             color = tokens.palette.inkMuted,
                             fontFamily = tokens.monoFont,
                             fontSize = 9.sp,

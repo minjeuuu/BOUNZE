@@ -3151,7 +3151,7 @@ private fun MiniDiscSkin(
                         .clickable { onTogglePlay() }
                         .padding(8.dp)
                 ) {
-                    Text("HI-MD · 80", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                    Text("HI-MD | 80", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
