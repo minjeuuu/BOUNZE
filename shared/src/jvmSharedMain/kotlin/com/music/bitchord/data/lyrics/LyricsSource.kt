@@ -27,6 +27,16 @@ enum class LyricsSource(
         detail = "Apple timings by recording, syllable by syllable",
         wordSynced = true,
     ),
+    AMLL_TTML(
+        label = "AMLL TTML DB",
+        detail = "Community-timed syllable TTML database (pop, J-Pop, K-Pop, anime)",
+        wordSynced = true,
+    ),
+    SPICY_LYRICS(
+        label = "Spicy Lyrics",
+        detail = "Syllable and word-synced TTML karaoke timings",
+        wordSynced = true,
+    ),
     BINI_LYRICS(
         label = "BiniLyrics",
         detail = "The same Apple timings, matched on the recording itself",
@@ -83,6 +93,11 @@ enum class LyricsSource(
         detail = "Whole lines only, and always up",
         wordSynced = false,
     ),
+    TEXTYL(
+        label = "Textyl",
+        detail = "Fast line-synced LRC fallback",
+        wordSynced = false,
+    ),
     DEEZER(
         label = "Deezer",
         detail = "Word, line, or plain lyrics matched by recording",
@@ -108,13 +123,24 @@ enum class LyricsSource(
         detail = "Plain text fallback, massive web catalogue",
         wordSynced = false,
     ),
+    VAGALUME(
+        label = "Vagalume",
+        detail = "International pop, Latin, and global lyrics archive",
+        wordSynced = false,
+    ),
+    LYRICS_OVH(
+        label = "Lyrics.ovh",
+        detail = "Universal plain lyrics fallback",
+        wordSynced = false,
+    ),
     ;
 
     companion object {
         /** Every source a listener can see and choose, in default priority. */
         internal val standard: List<LyricsSource> = listOf(
-            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, SIMP_MUSIC, LRCLIB, DEEZER,
-            YOUTUBE_TRANSCRIPT, YOUTUBE_MUSIC, NETEASE, QQ_MUSIC, KUGOU, YOUTUBE_AUTO_CAPTIONS,
+            LYRICS_PLUS, BETTER_LYRICS, LRC_RED, AMLL_TTML, SPICY_LYRICS, SIMP_MUSIC,
+            LRCLIB, DEEZER, YOUTUBE_TRANSCRIPT, YOUTUBE_MUSIC, NETEASE, QQ_MUSIC,
+            KUGOU, TEXTYL, YOUTUBE_AUTO_CAPTIONS,
         )
         val offered: List<LyricsSource> = standard + entries.filterNot { it.hidden || it in standard }
 

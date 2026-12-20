@@ -27,6 +27,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -2362,6 +2363,10 @@ internal fun LyricsPanel(
      * under each original line. Null shows the originals alone.
      */
     subLines: List<LyricLine>? = null,
+    /**
+     * Optional third line for BOUNZE! Tri-Line mode (Original + Romanization + Translation).
+     */
+    tertiaryLines: List<LyricLine>? = null,
     trackKey: String,
     playhead: LyricPlayhead,
     /** Whether a lookup for this track is still in flight. */
@@ -2399,6 +2404,7 @@ internal fun LyricsPanel(
     val panelPlaying = isPlaying && active
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
+    val tertiaryReveal = rememberSubLyricsReveal(tertiaryLines, trackKey)
 
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
     // Only a song that actually names a second voice is laid out as one. A
@@ -2989,6 +2995,7 @@ internal fun LyricsPanel(
                 // the song, they scale and dim together, and tapping either
                 // seeks to the same place.
                 val sub = subReveal.lines?.getOrNull(index)
+                val tertiary = tertiaryReveal.lines?.getOrNull(index)
                 val subStyle = style.copy(
                     fontSize = SUB_LYRIC_FONT_SIZE,
                     lineHeight = SUB_LYRIC_LINE_HEIGHT,
@@ -3038,7 +3045,16 @@ internal fun LyricsPanel(
                     )
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column(modifier = shape) {
+                val activeBrutalFrame = if (isActive && isSynced && !picking) {
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF0E0F14).copy(alpha = 0.56f))
+                        .border(2.dp, lyricAccent.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                } else {
+                    Modifier
+                }
+                Column(modifier = shape.then(activeBrutalFrame)) {
                     PanelVoice(
                         line = line,
                         clock = clock,
@@ -3067,7 +3083,14 @@ internal fun LyricsPanel(
                         PanelVoice(
                             line = subLine,
                             clock = clock,
-                            style = voiceStyle(subStyle, subLine.text, alignEnd, laneLocked = true),
+                            style = voiceStyle(
+                                subStyle.copy(
+                                    color = if (tertiary != null) Color(0xFFFFD84D) else subStyle.color,
+                                ),
+                                subLine.text,
+                                alignEnd,
+                                laneLocked = true,
+                            ),
                             isActive = isActive,
                             sung = sung,
                             synced = isSynced,
@@ -3088,6 +3111,31 @@ internal fun LyricsPanel(
                                 .revealBelow(subReveal.progress)
                                 // Tucked up into the lead's glow inset so the
                                 // pair reads as one line in two scripts.
+                                .padding(start = GLOW_ROOM, end = GLOW_ROOM, bottom = if (tertiary != null) 2.dp else GLOW_ROOM)
+                                .offset(y = -SUB_LYRIC_TUCK)
+                                .graphicsLayer { alpha = if (tertiary != null) 0.90f else SUB_LYRIC_ALPHA },
+                        )
+                    }
+                    // Third line for BOUNZE! Tri-Line Lyrics (Original + Romanization + Translation)
+                    tertiary?.takeIf {
+                        it.text.differsFrom(line.text) && (sub == null || it.text.differsFrom(sub.text))
+                    }?.let { thirdLine ->
+                        PanelVoice(
+                            line = thirdLine,
+                            clock = clock,
+                            style = voiceStyle(subStyle, thirdLine.text, alignEnd, laneLocked = true),
+                            isActive = isActive,
+                            sung = sung,
+                            synced = isSynced,
+                            browsing = browsing,
+                            glowAlpha = 0f,
+                            room = 0.dp,
+                            alignEnd = alignEnd,
+                            laneLocked = true,
+                            rise = false,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .revealBelow(tertiaryReveal.progress)
                                 .padding(start = GLOW_ROOM, end = GLOW_ROOM, bottom = GLOW_ROOM)
                                 .offset(y = -SUB_LYRIC_TUCK)
                                 .graphicsLayer { alpha = SUB_LYRIC_ALPHA },
@@ -3790,6 +3838,8 @@ internal class LyricsTranslationUi(
     val displayedLyrics: List<LyricLine>,
     /** Drawn small under each primary line in the panel; null for none. */
     val subLines: List<LyricLine>?,
+    /** Drawn below [subLines] when both romanization and translation are active (Tri-Line mode). */
+    val tertiaryLines: List<LyricLine>? = null,
     val translationState: LyricsTranslationUiState,
     val romanizationState: LyricsTranslationUiState,
     val showingTranslation: Boolean,
@@ -3871,12 +3921,18 @@ internal fun rememberLyricsTranslation(
         }
     }
     val originalLines = lyrics.orEmpty()
-    val activeSecondary = when (lyricsDisplayMode) {
-        LyricsDisplayMode.Translated -> (translationState as? LyricsTranslationUiState.Ready)?.lines
-        LyricsDisplayMode.Romanized -> (romanizationState as? LyricsTranslationUiState.Ready)?.lines
-        LyricsDisplayMode.Original -> null
+    val translatedReady = (translationState as? LyricsTranslationUiState.Ready)?.lines
+    val romanizedReady = (romanizationState as? LyricsTranslationUiState.Ready)?.lines
+    val triLineActive = translatedReady != null && romanizedReady != null &&
+        (showingTranslation || showingRomanization)
+    val activeSecondary = when {
+        triLineActive -> romanizedReady
+        lyricsDisplayMode == LyricsDisplayMode.Translated -> translatedReady
+        lyricsDisplayMode == LyricsDisplayMode.Romanized -> romanizedReady
+        else -> null
     }
-    val displayedLyrics = activeSecondary ?: originalLines
+    val activeTertiary = if (triLineActive) translatedReady else null
+    val displayedLyrics = activeTertiary ?: activeSecondary ?: originalLines
     val (primaryLines, lyricsSubLines) = resolveLyricsLines(originalLines, activeSecondary, swapTranslated)
     val translationScope = rememberCoroutineScope()
     LaunchedEffect(trackId, translationLanguage, lyrics, autoTranslate, autoRomanize) {
@@ -3983,6 +4039,24 @@ internal fun rememberLyricsTranslation(
                             lyricsDisplayMode = LyricsDisplayMode.Translated
                             translationTransition++
                             haptics.play(Haptic.ToggleOn)
+                            // Automatically fetch Romanization alongside Translation for BOUNZE! Tri-Line Lyrics
+                            if (romanizationState is LyricsTranslationUiState.Idle) {
+                                romanizationJob?.cancel()
+                                romanizationJob = translationScope.launch {
+                                    when (
+                                        val rom = PlayerPlatform.host.romanizeLyrics(
+                                            trackId = trackId,
+                                            lines = source,
+                                            targetLanguageTag = translationLanguage,
+                                        )
+                                    ) {
+                                        is LyricsRomanizationResult.Romanized -> {
+                                            romanizationState = LyricsTranslationUiState.Ready(rom.lines)
+                                        }
+                                        else -> Unit
+                                    }
+                                }
+                            }
                         }
                         is LyricsTranslationResult.SameLanguage -> {
                             translationState = LyricsTranslationUiState.SameLanguage
@@ -4078,6 +4152,7 @@ internal fun rememberLyricsTranslation(
         primaryLines = primaryLines,
         displayedLyrics = displayedLyrics,
         subLines = lyricsSubLines,
+        tertiaryLines = activeTertiary,
         translationState = translationState,
         romanizationState = romanizationState,
         showingTranslation = showingTranslation,

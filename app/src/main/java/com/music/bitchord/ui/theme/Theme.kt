@@ -20,7 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
+import com.music.bitchord.data.settings.BounzeFontPairing
 import com.music.bitchord.data.settings.BounzePalette
+import com.music.bitchord.ui.bounze.LocalOrngTokens
+import com.music.bitchord.ui.bounze.toOrngThemeTokens
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -184,6 +187,69 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+private fun singleTtfFamily(resId: Int): FontFamily = FontFamily(
+    Font(resId, FontWeight.W400),
+    Font(resId, FontWeight.W500),
+    Font(resId, FontWeight.W600),
+    Font(resId, FontWeight.W700),
+    Font(resId, FontWeight.W800),
+    Font(resId, FontWeight.W900),
+)
+
+val BounzeArchivoBlackFont by lazy { singleTtfFamily(R.font.archivo_black) }
+val BounzeSpaceGroteskFont by lazy { singleTtfFamily(R.font.space_grotesk) }
+val BounzeJetBrainsMonoFont by lazy { singleTtfFamily(R.font.jetbrains_mono) }
+val BounzeSyneFont by lazy { singleTtfFamily(R.font.syne) }
+val BounzeDmSansFont by lazy { singleTtfFamily(R.font.dm_sans) }
+val BounzeUnboundedFont by lazy { singleTtfFamily(R.font.unbounded) }
+val BounzeOutfitFont by lazy { singleTtfFamily(R.font.outfit) }
+val BounzeBricolageFont by lazy { singleTtfFamily(R.font.bricolage_grotesque) }
+val BounzeInterFont by lazy { singleTtfFamily(R.font.inter) }
+val BounzeBungeeFont by lazy { singleTtfFamily(R.font.bungee) }
+val BounzeSpaceMonoFont by lazy { singleTtfFamily(R.font.space_mono) }
+val BounzeDelaGothicFont by lazy { singleTtfFamily(R.font.dela_gothic_one) }
+val BounzePlusJakartaFont by lazy { singleTtfFamily(R.font.plus_jakarta_sans) }
+val BounzeChakraPetchFont by lazy { singleTtfFamily(R.font.chakra_petch) }
+val BounzePublicSansFont by lazy { singleTtfFamily(R.font.public_sans) }
+val BounzePixelifyFont by lazy { singleTtfFamily(R.font.pixelify_sans) }
+val BounzeVt323Font by lazy { singleTtfFamily(R.font.vt323) }
+
+data class ResolvedBounzeFonts(
+    val display: FontFamily,
+    val body: FontFamily,
+    val mono: FontFamily,
+)
+
+fun resolveBounzeFonts(pairing: BounzeFontPairing): ResolvedBounzeFonts = when (pairing) {
+    BounzeFontPairing.ARCHIVO_SPACE -> ResolvedBounzeFonts(BounzeArchivoBlackFont, BounzeSpaceGroteskFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.SYNE_DM -> ResolvedBounzeFonts(BounzeSyneFont, BounzeDmSansFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.UNBOUNDED_OUTFIT -> ResolvedBounzeFonts(BounzeUnboundedFont, BounzeOutfitFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.BRICOLAGE_INTER -> ResolvedBounzeFonts(BounzeBricolageFont, BounzeInterFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.BUNGEE_MONO -> ResolvedBounzeFonts(BounzeBungeeFont, BounzeSpaceMonoFont, BounzeSpaceMonoFont)
+    BounzeFontPairing.DELA_JAKARTA -> ResolvedBounzeFonts(BounzeDelaGothicFont, BounzePlusJakartaFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.CHAKRA_PUBLIC -> ResolvedBounzeFonts(BounzeChakraPetchFont, BounzePublicSansFont, BounzeJetBrainsMonoFont)
+    BounzeFontPairing.PIXEL_ARCADE -> ResolvedBounzeFonts(BounzePixelifyFont, BounzeJetBrainsMonoFont, BounzeVt323Font)
+    BounzeFontPairing.SF_CLEAN -> ResolvedBounzeFonts(SFProDisplay, SFProDisplay, BounzeJetBrainsMonoFont)
+}
+
+private fun bounzeTypographyFor(fonts: ResolvedBounzeFonts): Typography = Typography(
+    displayLarge = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
+    displayMedium = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W800, fontSize = 28.sp, letterSpacing = (-0.4).sp),
+    displaySmall = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W700, fontSize = 24.sp, letterSpacing = (-0.3).sp),
+    headlineLarge = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W800, fontSize = 28.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
+    headlineSmall = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W700, fontSize = 19.sp, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontFamily = fonts.display, fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontFamily = fonts.body, fontWeight = FontWeight.W700, fontSize = 16.sp, letterSpacing = 0.05.sp),
+    titleSmall = TextStyle(fontFamily = fonts.body, fontWeight = FontWeight.W600, fontSize = 14.sp, letterSpacing = 0.1.sp),
+    bodyLarge = TextStyle(fontFamily = fonts.body, fontWeight = FontWeight.W500, fontSize = 16.sp, letterSpacing = 0.15.sp),
+    bodyMedium = TextStyle(fontFamily = fonts.body, fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.2.sp),
+    bodySmall = TextStyle(fontFamily = fonts.body, fontWeight = FontWeight.W400, fontSize = 12.sp, letterSpacing = 0.2.sp),
+    labelLarge = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.W700, fontSize = 13.sp, letterSpacing = 0.4.sp),
+    labelMedium = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.W700, fontSize = 11.5.sp, letterSpacing = 0.45.sp),
+    labelSmall = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.W700, fontSize = 10.5.sp, letterSpacing = 0.5.sp),
+)
+
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -191,6 +257,7 @@ fun BitChordTheme(
     amoled: Boolean = false,
     bounzePalette: BounzePalette = BounzePalette.ACID_LIME,
     neobrutalism: Boolean = true,
+    bounzeFontPairing: BounzeFontPairing = BounzeFontPairing.ARCHIVO_SPACE,
     content: @Composable () -> Unit,
 ) {
     val tokens = buildBounzeTokens(
@@ -199,6 +266,7 @@ fun BitChordTheme(
         amoled = amoled,
         neobrutalism = neobrutalism,
     )
+    val resolvedFonts = resolveBounzeFonts(bounzeFontPairing)
     val scheme = if (neobrutalism) {
         tokens.toMaterialColorScheme()
     } else if (amoled) {
@@ -208,16 +276,26 @@ fun BitChordTheme(
     } else {
         LightColors
     }
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = when (font) {
+    val activeTypography = if (neobrutalism && bounzeFontPairing != BounzeFontPairing.SF_CLEAN) {
+        bounzeTypographyFor(resolvedFonts)
+    } else {
+        when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
-        },
+        }
+    }
+    MaterialTheme(
+        colorScheme = scheme,
+        typography = activeTypography,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides scheme.onBackground,
             LocalBounzeTokens provides tokens,
+            LocalOrngTokens provides tokens.toOrngThemeTokens(
+                displayFont = resolvedFonts.display,
+                bodyFont = resolvedFonts.body,
+                monoFont = resolvedFonts.mono,
+            ),
         ) {
             content()
         }

@@ -495,21 +495,21 @@ fun SettingsScreen(
                 }
             }
 
-            // BOUNZE! Signature Studios & Broadcast Hub
+            // BOUNZE! Studio & Broadcast
             SearchableSettingsGroup(search) {
-                row("BOUNZE! Studio & Palettes", "theme", "neobrutalism", "stages", "visualizer", "karaoke", "palette") {
+                row("BOUNZE! Studio", "theme", "neobrutalism", "stages", "visualizer", "karaoke", "palette", "fonts") {
                     SettingsRow(
                         icon = SfIcons.Tune,
-                        title = "BOUNZE! Studio & Palettes",
-                        subtitle = "9 Neo-Brutalist palettes, realistic stages, visualizers & karaoke",
+                        title = "BOUNZE! Studio",
+                        subtitle = "Palettes, fonts, 34 Now Playing stages, mascots & Tri-Line lyrics",
                         onClick = onOpenBounzeStudio,
                     )
                 }
-                row("Live TV, Radio & 3D Globe", "tv", "iwant", "kapamilya", "globe", "radio", "iptv", "broadcast") {
+                row("Live TV, Radio & 3D Globe", "tv", "globe", "radio", "broadcast", "world") {
                     SettingsRow(
                         icon = SfIcons.Language,
                         title = "Live TV, Radio & 3D Globe",
-                        subtitle = "205 clickable countries, iWant / Kapamilya PH, IPTV & World Radio",
+                        subtitle = "Interactive 3D globe with live television and world radio",
                         onClick = onOpenBroadcastGlobe,
                     )
                 }
@@ -517,7 +517,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.LibraryMusic,
                         title = "3D Record Shelves",
-                        subtitle = "Physical vinyl spines & pull-out sleeves crate view",
+                        subtitle = "Flip through your albums as physical vinyl spines and sleeves",
                         onClick = onOpenShelves3D,
                     )
                 }
@@ -525,7 +525,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.Wifi,
                         title = "Ricochet P2P Transfer",
-                        subtitle = "Zero-internet lossless track & album beaming",
+                        subtitle = "Send lossless tracks and albums directly to nearby devices",
                         onClick = onOpenRicochet,
                     )
                 }
@@ -533,7 +533,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.Apps,
                         title = "Widget Studio",
-                        subtitle = "Neo-Brutalist home widgets with live preview & 1-tap pin",
+                        subtitle = "Customize and pin Neo-Brutalist home screen widgets",
                         onClick = onOpenWidgetStudio,
                     )
                 }

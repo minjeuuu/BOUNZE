@@ -183,6 +183,8 @@ fun HomeScreen(
     featuredHeightLimit: Dp = 460.dp,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /** Optional BOUNZE! Neo-Editorial Brutalist header banner docked above Home shelves. */
+    bounzeHeader: (@Composable () -> Unit)? = null,
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val imageContext = LocalPlatformContext.current
@@ -331,6 +333,11 @@ fun HomeScreen(
                             ReplayYearButton(replayYear, height = 34.dp)
                         }
                     }
+                }
+            }
+            if (bounzeHeader != null) {
+                item(key = "bounze-home-header") {
+                    bounzeHeader()
                 }
             }
             if (carouselVisible && onTopPickClick != null) {

@@ -57,14 +57,42 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = stringResource(
-    when (layout) {
-        NowPlayingLayout.DEFAULT -> Res.string.layout_default
-        NowPlayingLayout.VINYL -> Res.string.layout_vinyl
-        NowPlayingLayout.POSTER -> Res.string.layout_poster
-        NowPlayingLayout.TAPE_DECK -> Res.string.layout_tape_deck
-    },
-)
+fun nowPlayingLayoutLabel(layout: NowPlayingLayout): String = when (layout) {
+    NowPlayingLayout.DEFAULT -> stringResource(Res.string.layout_default)
+    NowPlayingLayout.VINYL -> stringResource(Res.string.layout_vinyl)
+    NowPlayingLayout.POSTER -> stringResource(Res.string.layout_poster)
+    NowPlayingLayout.TAPE_DECK -> stringResource(Res.string.layout_tape_deck)
+    NowPlayingLayout.PICTURE_LP -> "Picture LP"
+    NowPlayingLayout.CD_JEWEL -> "CD Jewel"
+    NowPlayingLayout.WALKMAN -> "Walkman"
+    NowPlayingLayout.REEL_TO_REEL -> "Reel to Reel"
+    NowPlayingLayout.MINIDISC -> "MiniDisc"
+    NowPlayingLayout.PHOTOCARD -> "Photocard"
+    NowPlayingLayout.POLAROID -> "Polaroid"
+    NowPlayingLayout.RETRO_3D -> "Retro 3D"
+    NowPlayingLayout.DOT_MATRIX -> "Dot Matrix"
+    NowPlayingLayout.NEOBRUTAL_ART -> "Neo-Brutal Art"
+    NowPlayingLayout.CURVED_ARC -> "Curved Arc"
+    NowPlayingLayout.VISUALIZER -> "Visualizer"
+    NowPlayingLayout.BOUNZY_DJ -> "DJ Bounzy"
+    NowPlayingLayout.IPOD_CLASSIC -> "Click-Wheel"
+    NowPlayingLayout.BOOMBOX -> "Boombox"
+    NowPlayingLayout.JUKEBOX -> "Jukebox"
+    NowPlayingLayout.VINYL_GATEFOLD -> "Gatefold LP"
+    NowPlayingLayout.STUDIO_RACK -> "Studio Rack"
+    NowPlayingLayout.GAME_CARTRIDGE -> "Cartridge"
+    NowPlayingLayout.VHS_SLEEVE -> "VHS Sleeve"
+    NowPlayingLayout.SWISS_GRID -> "Swiss Grid"
+    NowPlayingLayout.HALFTONE_ZINE -> "Halftone Zine"
+    NowPlayingLayout.KINETIC_TYPE -> "Kinetic Type"
+    NowPlayingLayout.CASSETTE_CLEAR -> "Clear Tape"
+    NowPlayingLayout.OSC_SCOPE -> "Oscilloscope"
+    NowPlayingLayout.SPECTROGRAM -> "Spectrogram"
+    NowPlayingLayout.CLUB_LASER -> "Laser Stage"
+    NowPlayingLayout.LIQUID_NEON -> "Neon Ribbon"
+    NowPlayingLayout.KARAOKE_STAGE -> "Karaoke Stage"
+    NowPlayingLayout.ALBUM_BOOKLET -> "Liner Booklet"
+}
 
 @Composable
 fun lyricsStyleLabel(style: LyricsStyle): String = stringResource(
@@ -98,12 +126,32 @@ fun NowPlayingLayoutPicker(
 
     val layoutLabels = layouts.map { nowPlayingLayoutLabel(it) }
     val layoutTabs: @Composable (Modifier) -> Unit = { tabModifier ->
-        com.music.bitchord.ui.components.PillSegmentedControl(
-            options = layoutLabels,
-            selectedIndex = pages.currentPage,
-            onSelect = { index -> scope.launch { pages.animateScrollToPage(index) } },
+        androidx.compose.foundation.lazy.LazyRow(
             modifier = tabModifier,
-        )
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        ) {
+            items(layouts.size) { index ->
+                val isSelected = pages.currentPage == index
+                val bg = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                val fg = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(bg)
+                        .border(1.5.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+                        .clickable { scope.launch { pages.animateScrollToPage(index) } }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = layoutLabels[index],
+                        color = fg,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 
     val actionButtons: @Composable (Modifier) -> Unit = { rowModifier ->

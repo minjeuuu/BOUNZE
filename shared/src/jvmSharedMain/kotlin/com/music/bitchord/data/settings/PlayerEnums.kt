@@ -27,7 +27,46 @@ enum class AudioQuality(
     ;
 }
 
-enum class NowPlayingLayout { DEFAULT, VINYL, POSTER, TAPE_DECK }
+enum class NowPlayingLayout {
+    DEFAULT,
+    VINYL,
+    POSTER,
+    TAPE_DECK,
+    PICTURE_LP,
+    CD_JEWEL,
+    WALKMAN,
+    REEL_TO_REEL,
+    MINIDISC,
+    PHOTOCARD,
+    POLAROID,
+    RETRO_3D,
+    DOT_MATRIX,
+    NEOBRUTAL_ART,
+    CURVED_ARC,
+    VISUALIZER,
+    BOUNZY_DJ,
+    IPOD_CLASSIC,
+    BOOMBOX,
+    JUKEBOX,
+    VINYL_GATEFOLD,
+    STUDIO_RACK,
+    GAME_CARTRIDGE,
+    VHS_SLEEVE,
+    SWISS_GRID,
+    HALFTONE_ZINE,
+    KINETIC_TYPE,
+    CASSETTE_CLEAR,
+    OSC_SCOPE,
+    SPECTROGRAM,
+    CLUB_LASER,
+    LIQUID_NEON,
+    KARAOKE_STAGE,
+    ALBUM_BOOKLET,
+    ;
+
+    val isBounzeStage: Boolean
+        get() = this != DEFAULT && this != VINYL && this != POSTER && this != TAPE_DECK
+}
 
 enum class VinylColorMode { BLACK, ALBUM, CUSTOM }
 

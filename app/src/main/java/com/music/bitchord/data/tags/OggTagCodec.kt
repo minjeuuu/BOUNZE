@@ -100,7 +100,7 @@ internal object OggTagCodec : AudioTagCodec {
             val vendor = FlacTagCodec.parseVorbisCommentsPreserving(
                 commentPacket.copyOfRange(OPUS_TAGS.size, commentPacket.size),
                 existing,
-            ) ?: "ReChord"
+            ) ?: "BOUNZE!"
             val encoded = FlacTagCodec.encodeVorbisComments(vendor, FlacTagCodec.mergeVorbisComments(existing, tags))
             OPUS_TAGS + encoded
         } else {
@@ -109,7 +109,7 @@ internal object OggTagCodec : AudioTagCodec {
             val vendor = FlacTagCodec.parseVorbisCommentsPreserving(
                 commentPacket.copyOfRange(VORBIS_COMMENT.size, commentPacket.size),
                 existing,
-            ) ?: "ReChord"
+            ) ?: "BOUNZE!"
             val encoded = FlacTagCodec.encodeVorbisComments(vendor, FlacTagCodec.mergeVorbisComments(existing, tags))
             // Vorbis comment packet requires a trailing framing byte (0x01).
             VORBIS_COMMENT + encoded + byteArrayOf(0x01)

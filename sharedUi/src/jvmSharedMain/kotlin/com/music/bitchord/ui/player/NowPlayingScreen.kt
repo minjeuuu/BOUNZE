@@ -2964,6 +2964,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                     LyricsPanel(
                         lines = lyricsTranslation.primaryLines,
                         subLines = lyricsTranslation.subLines,
+                        tertiaryLines = lyricsTranslation.tertiaryLines,
                         trackKey = song.videoId,
                         playhead = lyricsPlayhead,
                         looking = !lyricsUnavailable,
@@ -5162,6 +5163,7 @@ private fun NowPlayingScreenBody(args: NowPlayingArgs): Unit = with(args) {
                                     LyricsPanel(
                                         lines = lyricsTranslation.primaryLines,
                                         subLines = lyricsTranslation.subLines,
+                                        tertiaryLines = lyricsTranslation.tertiaryLines,
                                         trackKey = song.videoId,
                                         playhead = lyricsPlayhead,
                                         looking = !lyricsUnavailable,

@@ -392,6 +392,15 @@ private class AlternateNowPlayingArgs(
 
 @Composable
 private fun AlternateNowPlayingBody(args: AlternateNowPlayingArgs): Unit = with(args) {
+    if (layout.isBounzeStage) {
+        val platformContext = coil3.compose.LocalPlatformContext.current
+        val bounzeCover = remember(platformContext, artworkUrl, artwork, artPx) {
+            artworkUrl?.artworkAt(artPx)?.let { playerCoverRequest(platformContext, it, artPx).crossfade(false).build() }
+                ?: artwork
+        }
+        BounzeStageNowPlaying(args = args, coverModel = bounzeCover)
+        return
+    }
     // Tape Deck is the Vinyl layout with a tape in place of the record: same frame, gestures and swaps.
     val vinyl = layout == NowPlayingLayout.VINYL || layout == NowPlayingLayout.TAPE_DECK
     val haptics = rememberHaptics()

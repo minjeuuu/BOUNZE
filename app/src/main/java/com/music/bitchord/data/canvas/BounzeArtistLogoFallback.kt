@@ -53,10 +53,20 @@ object BounzeArtistLogoFallback {
         val candidateUrl = searchAudioDbLogo(clean)
             ?: searchWikimediaLogo(clean)
             ?: searchFandomKpopLogo(clean)
-            ?: searchKprofilesLogo(clean)
             ?: return@withContext null
 
+        if (isBlockedSiteLogo(candidateUrl)) return@withContext null
         processLogoForTransparency(candidateUrl)
+    }
+
+    private fun isBlockedSiteLogo(url: String): Boolean {
+        val low = url.lowercase(Locale.ROOT)
+        return listOf(
+            "kprofiles", "site-logo", "sitelogo", "header-logo", "header_logo",
+            "wordpress", "wp-content/themes", "gravatar", "favicon",
+            "fandom_logo", "wikia_logo", "wiki-wordmark", "site-wordmark",
+            "university", "college",
+        ).any { low.contains(it) }
     }
 
     private fun searchAudioDbLogo(artistName: String): String? {
@@ -144,10 +154,10 @@ object BounzeArtistLogoFallback {
                 val img = images.optJSONObject(i) ?: continue
                 val name = img.optString("name")
                 val url = img.optString("url")
-                if (!url.startsWith("http")) continue
+                if (!url.startsWith("http") || isBlockedSiteLogo(url)) continue
                 val low = name.lowercase(Locale.ROOT)
                 if (!low.contains("logo")) continue
-                if (!norm(name).contains(target)) continue
+                if (!norm(name).startsWith(target) && !norm(name).contains("${target}logo")) continue
                 var score = 10
                 if (low.endsWith(".png") || low.endsWith(".svg") || low.endsWith(".webp")) score += 20
                 if (low.contains("transparent") || low.contains("wordmark") || low.contains("official")) score += 15
@@ -158,23 +168,6 @@ object BounzeArtistLogoFallback {
                 }
             }
             if (bestUrl != null) return bestUrl
-        }
-        return null
-    }
-
-    private fun searchKprofilesLogo(artistName: String): String? {
-        val slug = artistName.lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9]+"), "-")
-            .trim('-')
-        if (slug.isEmpty()) return null
-        val urls = listOf(
-            "https://kprofiles.com/$slug-members-profile/",
-            "https://kprofiles.com/$slug-profile/",
-        )
-        for (page in urls) {
-            val html = httpGet(page, browserUa = true) ?: continue
-            val match = KPROFILES_LOGO_REGEX.find(html)?.groupValues?.getOrNull(1)
-            if (!match.isNullOrBlank() && match.startsWith("http")) return match
         }
         return null
     }

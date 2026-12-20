@@ -114,6 +114,8 @@ object LyricsRepository {
         val exactVideoSource = source in EXACT_VIDEO_LYRICS_SOURCES || source == LyricsSource.YOUTUBE_AUTO_CAPTIONS
         return when (source) {
             LyricsSource.LRC_RED -> LrcRed.lyrics(cleanTitle, cleanArtist, durationMs, isrc, get)
+            LyricsSource.AMLL_TTML -> BounzeExtraLyricsProviders.amllTtml(cleanTitle, cleanArtist, durationMs)
+            LyricsSource.SPICY_LYRICS -> BounzeExtraLyricsProviders.spicyLyrics(cleanTitle, cleanArtist, durationMs, isrc)
             LyricsSource.BETTER_LYRICS -> BetterLyrics.lyrics(cleanTitle, cleanArtist, durationMs, album)
             LyricsSource.BETTER_LYRICS_PORTATO -> BetterLyrics.portato(cleanTitle, cleanArtist, durationMs, album)
             LyricsSource.LYRICS_PLUS -> LyricsPlus.lyrics(cleanTitle, cleanArtist, durationMs, album, isrc, videoId)
@@ -131,9 +133,12 @@ object LyricsRepository {
             LyricsSource.QQ_MUSIC -> DirectCatalogLyrics.qqMusic(cleanTitle, cleanArtist, durationMs)
             LyricsSource.DEEZER -> DirectCatalogLyrics.deezer(cleanTitle, cleanArtist, durationMs)
             LyricsSource.LRCLIB -> LrcLib.lyrics(cleanTitle, cleanArtist, durationMs, album)
+            LyricsSource.TEXTYL -> BounzeExtraLyricsProviders.textyl(cleanTitle, cleanArtist)
             LyricsSource.KUGOU -> KuGou.lyrics(cleanTitle, cleanArtist, durationMs, album)
             LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(cleanTitle, cleanArtist)
             LyricsSource.GENIUS -> Genius.lyrics(cleanTitle, cleanArtist)
+            LyricsSource.VAGALUME -> BounzeExtraLyricsProviders.vagalume(cleanTitle, cleanArtist)
+            LyricsSource.LYRICS_OVH -> BounzeExtraLyricsProviders.lyricsOvh(cleanTitle, cleanArtist)
         }?.takeUnless(KuGou::isInstrumentalNotice)
             ?.takeIf { exactVideoSource || LyricsMatcher.timestampsFitDuration(it, durationMs) }
     }

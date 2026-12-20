@@ -1870,7 +1870,7 @@
     <string name="detail_mesh_background">Kapak ağ arka planı</string>
     <string name="detail_mesh_background_subtitle">Albüm ve sanatçı sayfalarının arkasında Şimdi Çalınıyor\'un çok renkli kapak ağını kullan</string>
     <string name="support_developer">Geliştiriciyi destekle</string>
-    <string name="support_developer_subtitle">Bana bir kahve ısmarla</string>
+    <string name="support_developer_subtitle">Support BOUNZE! on Ko-fi</string>
     <string name="credits">Emeği Geçenler</string>
     <string name="discord_artwork_source">Albüm kapağı kaynağı</string>
     <string name="discord_artwork_source_subtitle">Yerel parça kapakları için çevrimiçi katalog</string>

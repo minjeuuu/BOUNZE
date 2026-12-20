@@ -374,29 +374,29 @@
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="app_icon">App icon</string>
-    <string name="app_icon_default">Acid Lime Cube</string>
-    <string name="app_icon_monochrome" translatable="false">Monochrome Ink Cube</string>
-    <string name="app_icon_liquid_glass" translatable="false">Pastel Pop Cube</string>
-    <string name="app_icon_liquid_glass_dark" translatable="false">True Dark Lime Cube</string>
-    <string name="app_icon_liquid_glass_clear" translatable="false">Cyber Volt Paper Cube</string>
-    <string name="app_icon_liquid_glass_clear_dark" translatable="false">Cyber Volt Night Cube</string>
-    <string name="app_icon_samsung_glass" translatable="false">Cherry Press Cube</string>
-    <string name="app_icon_samsung_glass_dark" translatable="false">Cherry Dark Cube</string>
-    <string name="app_icon_samsung_glass_clear" translatable="false">Matcha Zine Cube</string>
-    <string name="app_icon_samsung_glass_clear_dark" translatable="false">Matcha Night Cube</string>
-    <string name="app_icon_pixel_glass" translatable="false">Studio Cobalt Cube</string>
-    <string name="app_icon_pixel_glass_dark" translatable="false">Cobalt Night Cube</string>
-    <string name="app_icon_pixel_glass_clear" translatable="false">Bounzy Sunny Cube</string>
-    <string name="app_icon_pixel_glass_clear_dark" translatable="false">Bounzy Acid Dark Cube</string>
-    <string name="app_icon_neon_silver" translatable="false">Chrome Silver Cube</string>
-    <string name="app_icon_neon_cyan" translatable="false">Electric Cyan Cube</string>
-    <string name="app_icon_neon_violet" translatable="false">Hyper Violet Cube</string>
-    <string name="app_icon_samsung_neon_silver" translatable="false">Bounzy Chrome Cube</string>
-    <string name="app_icon_samsung_neon_cyan" translatable="false">Bounzy Volt Cube</string>
-    <string name="app_icon_samsung_neon_violet" translatable="false">Bounzy Pop Night Cube</string>
-    <string name="app_icon_pixel_neon_silver" translatable="false">Bounzy Ink Paper Cube</string>
-    <string name="app_icon_pixel_neon_cyan" translatable="false">Bounzy Sky Cube</string>
-    <string name="app_icon_pixel_neon_violet" translatable="false">Bounzy Berry Cube</string>
+    <string name="app_icon_default">Acid Lime B</string>
+    <string name="app_icon_monochrome" translatable="false">Obsidian Ink B</string>
+    <string name="app_icon_liquid_glass" translatable="false">Cream Paper B</string>
+    <string name="app_icon_liquid_glass_dark" translatable="false">Night Acid B</string>
+    <string name="app_icon_liquid_glass_clear" translatable="false">Cyber Cyan B</string>
+    <string name="app_icon_liquid_glass_clear_dark" translatable="false">Volt Dark B</string>
+    <string name="app_icon_samsung_glass" translatable="false">Cherry Pop B</string>
+    <string name="app_icon_samsung_glass_dark" translatable="false">Cherry Dark B</string>
+    <string name="app_icon_samsung_glass_clear" translatable="false">Matcha Zine B</string>
+    <string name="app_icon_samsung_glass_clear_dark" translatable="false">Matcha Night B</string>
+    <string name="app_icon_pixel_glass" translatable="false">Studio Cobalt B</string>
+    <string name="app_icon_pixel_glass_dark" translatable="false">Cobalt Night B</string>
+    <string name="app_icon_pixel_glass_clear" translatable="false">Poster Gold B</string>
+    <string name="app_icon_pixel_glass_clear_dark" translatable="false">Gold Night B</string>
+    <string name="app_icon_neon_silver" translatable="false">Chrome Silver B</string>
+    <string name="app_icon_neon_cyan" translatable="false">Sky Wave B</string>
+    <string name="app_icon_neon_violet" translatable="false">Lavender Pop B</string>
+    <string name="app_icon_samsung_neon_silver" translatable="false">Bubblegum Pink B</string>
+    <string name="app_icon_samsung_neon_cyan" translatable="false">Mint Spark B</string>
+    <string name="app_icon_samsung_neon_violet" translatable="false">Coral Sunset B</string>
+    <string name="app_icon_pixel_neon_silver" translatable="false">Gallery White B</string>
+    <string name="app_icon_pixel_neon_cyan" translatable="false">Electric Royal B</string>
+    <string name="app_icon_pixel_neon_violet" translatable="false">Hyper Berry B</string>
     <string name="theme">Theme</string>
     <string name="font">Font</string>
     <string name="font_default">Default</string>
@@ -1800,7 +1800,7 @@
     <string name="detail_mesh_background">Artwork mesh background</string>
     <string name="detail_mesh_background_subtitle">Use Now Playing\'s multi-color artwork mesh behind album and artist pages</string>
     <string name="support_developer">Support the developer</string>
-    <string name="support_developer_subtitle">Buy me a coffee</string>
+    <string name="support_developer_subtitle">Support BOUNZE! on Ko-fi</string>
     <string name="credits">Credits</string>
     <!-- Google Drive backup (DriveBackupScreen) -->
     <string name="drive_backup_title">Google Drive backup</string>

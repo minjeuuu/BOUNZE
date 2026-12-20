@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -214,7 +215,7 @@ internal fun BoxScope.AppTopChromeBar(
                 selectedMoodGenre == null && shell.selectedTab == TAB_HOME
             ) {
                 {
-                    com.music.bitchord.ui.theme.BounzeCubeMark(
+                    com.music.bitchord.ui.bounze.BounzeBNoteMark(
                         modifier = Modifier.size(34.dp),
                     )
                 }
@@ -845,6 +846,7 @@ internal fun buildBottomTabs(
     listOf(
         BottomTab(homeLabel, BitChordIcons.Home),
         BottomTab(libraryLabel, BitChordIcons.TabLibrary),
+        BottomTab("TV & Radio", androidx.compose.material.icons.Icons.Rounded.Public),
         BottomTab(localMusicLabel, Icons.Rounded.LibraryMusic),
         BottomTab(searchLabel, BitChordIcons.TabSearch),
     )

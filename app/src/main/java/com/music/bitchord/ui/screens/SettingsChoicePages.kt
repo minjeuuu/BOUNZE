@@ -297,8 +297,8 @@ internal fun SettingsCategoryList(localOnly: Boolean = false, onOpen: (SettingsC
     }
 }
 
-private const val SUPPORT_DEVELOPER_URL = "https://buymeacoffee.com/dabestakoh"
-private const val REPO_URL = "https://github.com/dabestakoh/ReChord"
+private const val SUPPORT_DEVELOPER_URL = "https://ko-fi.com/minjeuuu"
+private const val REPO_URL = "https://github.com/minjeuuu/BOUNZE"
 private const val LICENSE_URL = "$REPO_URL/blob/main/LICENSE"
 private const val NOTICE_URL = "$REPO_URL/blob/main/NOTICE"
 
@@ -320,11 +320,13 @@ internal fun SettingsColophon(version: String, onOpenCredits: () -> Unit) {
     Text(
         text = buildAnnotatedString {
             val build = com.music.bitchord.BuildConfig.BUILD_NUMBER
-            append("ReChord $version${if (build.isEmpty()) "" else " (b$build)"}  ·  ")
+            append("BOUNZE! $version${if (build.isEmpty()) "" else " (b$build)"}  |  ")
             withLink(LinkAnnotation.Url(REPO_URL, linkStyles, safeOpen)) { append("GitHub") }
-            append("  ·  ")
+            append("  |  ")
+            withLink(LinkAnnotation.Url(SUPPORT_DEVELOPER_URL, linkStyles, safeOpen)) { append("Ko-fi") }
+            append("  |  ")
             withLink(LinkAnnotation.Url(LICENSE_URL, linkStyles, safeOpen)) { append("GPL-3.0") }
-            append("  ·  ")
+            append("  |  ")
             withLink(LinkAnnotation.Clickable("credits", linkStyles) { onOpenCredits() }) { append(creditsLabel) }
         },
         style = MaterialTheme.typography.labelSmall.copy(lineHeight = 20.sp),
@@ -355,7 +357,7 @@ internal fun SupportDeveloperGroup(search: SettingsSearch) {
     val uriHandler = LocalUriHandler.current
     SearchableSettingsGroup(search) {
         val title = stringResource(R.string.support_developer)
-        row(title, "support", "developer", "coffee", "buy me a coffee", "donate", "tip") {
+        row(title, "support", "developer", "ko-fi", "kofi", "donate", "tip") {
             SettingsRow(
                 icon = SfIcons.Heart,
                 title = title,
@@ -700,6 +702,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
             NowPlayingLayout.VINYL -> vinylHide
             NowPlayingLayout.POSTER -> posterHide
             NowPlayingLayout.TAPE_DECK -> tapeDeckHide
+            else -> defaultHide
         }
     }
     NowPlayingLayoutPicker(
@@ -745,6 +748,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingLayoutChoic
                         NowPlayingLayout.VINYL -> vinylHide = hidden
                         NowPlayingLayout.POSTER -> posterHide = hidden
                         NowPlayingLayout.TAPE_DECK -> tapeDeckHide = hidden
+                        else -> defaultHide = hidden
                     }
                 }
                 SettingsRow(

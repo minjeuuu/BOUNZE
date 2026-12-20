@@ -70,12 +70,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.BounzeFontPairing
 import com.music.bitchord.data.settings.BounzePalette
 import com.music.bitchord.data.settings.NowPlayingLayout
+import com.music.bitchord.ui.player.nowPlayingLayoutLabel
 import com.music.bitchord.ui.theme.BounzeBrutalCard
 import com.music.bitchord.ui.theme.BounzeContrastGuard
-import com.music.bitchord.ui.theme.BounzeCubeMark
-import com.music.bitchord.ui.theme.BounzyMascot
 import com.music.bitchord.ui.theme.LocalBounzeTokens
 import com.music.bitchord.ui.theme.bounzeBrutalSurface
 import com.music.bitchord.ui.theme.buildBounzeTokens
@@ -97,10 +97,16 @@ fun BounzeStudioScreen(
     val tokens = LocalBounzeTokens.current
     val activePalette by AppSettings.bounzePalette.collectAsStateWithLifecycle()
     val neobrutal by AppSettings.bounzeNeobrutalism.collectAsStateWithLifecycle()
+    val activeFontPairing by AppSettings.bounzeFontPairing.collectAsStateWithLifecycle()
+    val triLineLyrics by AppSettings.triLineLyricsEnabled.collectAsStateWithLifecycle()
     val activeLayout by AppSettings.nowPlayingLayout.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeVocalRemoval.collectAsStateWithLifecycle()
 
     var selectedStagePreview by remember { mutableIntStateOf(0) }
+    var selectedMascotIndex by remember { mutableIntStateOf(0) }
+    var selectedVisualizerIndex by remember { mutableIntStateOf(0) }
+    val allMoods = remember { BounzyMood.entries }
+    val allVisualizers = remember { VisualizerRegistry.geometries }
     val spin by rememberInfiniteTransition(label = "stageSpin").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
@@ -152,16 +158,16 @@ fun BounzeStudioScreen(
                         letterSpacing = 0.8.sp,
                     )
                     Text(
-                        text = "Palettes, realistic stages, visualizers & karaoke",
+                        text = "Palettes, bundled fonts, 34 stages, mascots & Tri-Line lyrics",
                         color = tokens.mutedInk,
                         fontSize = 12.sp,
                     )
                 }
-                BounzeCubeMark(modifier = Modifier.size(40.dp))
+                BounzeBNoteMark(modifier = Modifier.size(42.dp))
             }
         }
 
-        // Neo-Brutalism & Karaoke quick switches
+        // Neo-Brutalism, Tri-Line Lyrics & Karaoke quick switches
         item {
             Column(
                 modifier = Modifier
@@ -177,7 +183,7 @@ fun BounzeStudioScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Neo-Editorial Brutalism", color = tokens.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("Crisp 2dp borders, tactile shadows & WCAG contrast guard", color = tokens.mutedInk, fontSize = 11.sp)
+                        Text("Solid matte slabs, crisp borders & tactile offset shadows", color = tokens.mutedInk, fontSize = 11.sp)
                     }
                     Switch(checked = neobrutal, onCheckedChange = AppSettings::setBounzeNeobrutalism)
                 }
@@ -187,10 +193,117 @@ fun BounzeStudioScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        Text("Tri-Line Lyrics Stack", color = tokens.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Original line, romanization & translation stacked together", color = tokens.mutedInk, fontSize = 11.sp)
+                    }
+                    Switch(checked = triLineLyrics, onCheckedChange = AppSettings::setTriLineLyricsEnabled)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Karaoke Instrumental Focus", color = tokens.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("Clean phase-coherent vocal suppression without metallic artifacts", color = tokens.mutedInk, fontSize = 11.sp)
+                        Text("Phase-coherent vocal suppression for sing-along sessions", color = tokens.mutedInk, fontSize = 11.sp)
                     }
                     Switch(checked = karaokeMode, onCheckedChange = AppSettings::setKaraokeVocalRemoval)
+                }
+            }
+        }
+
+        // 9 Custom Bundled BOUNZE! Font Pairings
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("TYPOGRAPHY PAIRINGS (28 BUNDLED FONTS)", color = tokens.ink, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BounzeFontPairing.entries.forEach { pairing ->
+                        val active = activeFontPairing == pairing
+                        val bg = if (active) tokens.accent else tokens.card
+                        val fg = BounzeContrastGuard.ensureReadable(if (active) tokens.onAccent else tokens.ink, bg)
+                        BounzeBrutalCard(
+                            onClick = { AppSettings.setBounzeFontPairing(pairing) },
+                            background = bg,
+                            borderColor = if (active) Color(0xFF0E0E12) else tokens.border,
+                            shadowOffset = 3.dp,
+                            cornerRadius = 8.dp,
+                        ) {
+                            Text(
+                                text = pairing.label,
+                                color = fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 60+ Animated Bounzy Mascot Stage Preview
+        item {
+            val activeMood = allMoods[selectedMascotIndex % allMoods.size]
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounzeBrutalSurface(background = tokens.card, borderColor = tokens.border, cornerRadius = 12.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("ANIMATED BOUNZY CAST (${allMoods.size} MOODS)", color = tokens.ink, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(
+                            text = activeMood.name.replace('_', ' '),
+                            color = tokens.mutedInk,
+                            fontSize = 11.sp,
+                        )
+                    }
+                    BounzeMascotCanvas(
+                        mood = activeMood,
+                        accentColor = tokens.accent,
+                        secondaryColor = tokens.accentSecondary,
+                        forceLightRim = tokens.isDark,
+                        beatPulse = (sin(wavePhase) * 0.5f + 0.5f),
+                        modifier = Modifier.size(72.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    allMoods.forEachIndexed { idx, mood ->
+                        val sel = idx == selectedMascotIndex
+                        val bg = if (sel) tokens.accent else tokens.cardElevated
+                        val fg = BounzeContrastGuard.ensureReadable(if (sel) tokens.onAccent else tokens.ink, bg)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(bg)
+                                .border(1.5.dp, if (sel) Color(0xFF0E0E12) else tokens.border, RoundedCornerShape(8.dp))
+                                .clickable { selectedMascotIndex = idx }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = mood.name.replace('_', ' '),
+                                color = fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -389,7 +502,12 @@ fun BounzeStudioScreen(
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     } else {
-                                        BounzyMascot(modifier = Modifier.size(84.dp), onDarkSurface = false)
+                                        BounzeMascotCanvas(
+                                            mood = BounzyMood.HEADPHONE_VIBE,
+                                            accentColor = tokens.accent,
+                                            secondaryColor = tokens.accentSecondary,
+                                            modifier = Modifier.size(92.dp),
+                                        )
                                     }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -430,20 +548,26 @@ fun BounzeStudioScreen(
                     }
                 }
 
-                // Stage picker pills (immediately applies NowPlayingLayout!)
+                // All 34 Now Playing Stage Styles (immediately applies live!)
+                Text(
+                    text = "ALL ${NowPlayingLayout.entries.size} NOW PLAYING STAGES",
+                    color = tokens.ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp,
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    stageCards.forEachIndexed { idx, (label, layout) ->
-                        val active = selectedStagePreview == idx
+                    NowPlayingLayout.entries.forEachIndexed { idx, layout ->
+                        val active = activeLayout == layout
                         val bg = if (active) tokens.accent else tokens.card
                         val fg = BounzeContrastGuard.ensureReadable(if (active) tokens.onAccent else tokens.ink, bg)
                         BounzeBrutalCard(
                             onClick = {
-                                selectedStagePreview = idx
+                                selectedStagePreview = idx % stageCards.size
                                 AppSettings.setNowPlayingLayout(layout)
                             },
                             background = bg,
@@ -452,7 +576,7 @@ fun BounzeStudioScreen(
                             cornerRadius = 8.dp,
                         ) {
                             Text(
-                                text = label,
+                                text = nowPlayingLayoutLabel(layout),
                                 color = fg,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
@@ -463,10 +587,105 @@ fun BounzeStudioScreen(
                 }
 
                 Text(
-                    text = "Active Now Playing Layout: ${activeLayout.name.replace('_', ' ')}",
+                    text = "Active Now Playing Stage: ${nowPlayingLayoutLabel(activeLayout)}",
                     color = tokens.mutedInk,
                     fontSize = 11.sp,
                 )
+
+                // Live 32-Style BOUNZE! Visualizer Lab
+                val activeGeom = allVisualizers[selectedVisualizerIndex % allVisualizers.size]
+                val syntheticBins = List(32) { i ->
+                    ((sin(wavePhase * 1.4f + i * 0.42f) + 1f) * 0.42f + 0.14f).coerceIn(0.1f, 0.98f)
+                }
+                val liveTelemetry = AudioTelemetry(
+                    fftBins = syntheticBins,
+                    waveform = syntheticBins.map { (it - 0.5f) * 1.8f },
+                    leftVu = (sin(wavePhase) * 0.35f + 0.55f).coerceIn(0.1f, 1f),
+                    rightVu = (sin(wavePhase + 0.7f) * 0.35f + 0.55f).coerceIn(0.1f, 1f),
+                    bassEnergy = syntheticBins.take(6).average().toFloat(),
+                    midEnergy = syntheticBins.drop(6).take(12).average().toFloat(),
+                    trebleEnergy = syntheticBins.drop(18).average().toFloat(),
+                    overallEnergy = syntheticBins.average().toFloat(),
+                    beatPulse = (sin(wavePhase * 2f) * 0.5f + 0.5f),
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "LIVE VISUALIZER LAB (${allVisualizers.size} NEO-BRUTAL VISUALIZERS)",
+                    color = tokens.ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .bounzeBrutalSurface(
+                            background = Color(0xFF0C0D12),
+                            borderColor = tokens.accent,
+                            shadowOffset = 4.dp,
+                            cornerRadius = 14.dp,
+                        ),
+                ) {
+                    VisualizerCanvas(
+                        config = VisualizerConfig(geometryId = activeGeom.id),
+                        telemetry = liveTelemetry,
+                        isPlaying = true,
+                        reducedMotion = false,
+                        bpm = 122,
+                        trackTitle = currentSong?.title ?: "BOUNZE!",
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    allVisualizers.forEachIndexed { idx, geom ->
+                        val active = idx == selectedVisualizerIndex
+                        val bg = if (active) tokens.accent else tokens.card
+                        val fg = BounzeContrastGuard.ensureReadable(if (active) tokens.onAccent else tokens.ink, bg)
+                        BounzeBrutalCard(
+                            onClick = { selectedVisualizerIndex = idx },
+                            background = bg,
+                            borderColor = if (active) Color(0xFF0E0E12) else tokens.border,
+                            shadowOffset = 3.dp,
+                            cornerRadius = 8.dp,
+                        ) {
+                            Text(
+                                text = geom.name,
+                                color = fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                BounzeBrutalCard(
+                    onClick = { AppSettings.resetOnboarding() },
+                    background = tokens.accentSecondary,
+                    borderColor = Color(0xFF111114),
+                    shadowOffset = 4.dp,
+                    cornerRadius = 10.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "LAUNCH 9-STEP BOUNZE! WALKTHROUGH",
+                            color = BounzeContrastGuard.ensureReadable(Color(0xFF111114), tokens.accentSecondary),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
             }
         }
     }
@@ -585,7 +804,12 @@ fun BounzeWidgetStudioScreen(
                             }
                             Box(Modifier.size(16.dp).clip(CircleShape).background(tokens.accent).border(2.dp, Color.Black, CircleShape))
                         }
-                        3 -> BounzyMascot(modifier = Modifier.size(76.dp), winking = true)
+                        3 -> BounzeMascotCanvas(
+                            mood = BounzyMood.HAPPY_BOUNCE,
+                            accentColor = tokens.accent,
+                            secondaryColor = tokens.accentSecondary,
+                            modifier = Modifier.size(76.dp),
+                        )
                         else -> Box(
                             modifier = Modifier
                                 .size(78.dp)
@@ -602,7 +826,7 @@ fun BounzeWidgetStudioScreen(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else {
-                                BounzeCubeMark(modifier = Modifier.size(48.dp))
+                                BounzeBNoteMark(modifier = Modifier.size(48.dp))
                             }
                         }
                     }

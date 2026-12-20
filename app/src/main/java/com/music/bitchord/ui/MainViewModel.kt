@@ -2266,6 +2266,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             val state = when {
                 local != null -> local
+                browseId.startsWith("bounze_archive:") -> {
+                    val archSongs = com.music.bitchord.data.bounze.BounzeDiscographyEnricher
+                        .fetchArchivalAlbumTracks(browseId, title, subtitle, thumbnailUrl)
+                    if (archSongs.isEmpty()) UiState.Error(text(R.string.no_tracks_here))
+                    else UiState.Success(archSongs)
+                }
                 browseId.startsWith("bounze_itunes_album:") -> {
                     val parts = browseId.removePrefix("bounze_itunes_album:").split(":")
                     val sf = parts.getOrNull(0) ?: "us"

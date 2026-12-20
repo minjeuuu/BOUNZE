@@ -84,6 +84,8 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import com.music.bitchord.data.bounze.BounzeBroadcastDirectoryEngine
+import com.music.bitchord.data.bounze.GlobeCountryPin
 import com.music.bitchord.data.Http
 import com.music.bitchord.ui.theme.BounzeBrutalCard
 import com.music.bitchord.ui.theme.BounzeContrastGuard
@@ -345,14 +347,12 @@ object BounzeWorldDirectory {
     ).sortedBy { it.name }
 
     /**
-     * Curated verified live feeds including Philippine iWant / ABS-CBN / Kapamilya /
-     * GMA / News5 / TFC / MYX channels plus global FAST / public broadcasters.
-     * Combined live with IPTV-org per-country M3U feeds and Radio-Browser API.
+     * Verified live broadcast feeds combined with global directory streams and world radio.
      */
     val curatedFeaturedTv: List<BroadcastChannel> = listOf(
         BroadcastChannel(
             id = "ph-kapamilya",
-            name = "Kapamilya Channel (iWantTFC)",
+            name = "Kapamilya Channel",
             countryCode = "PH",
             category = "Philippines",
             streamUrl = "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01006-abs-cbn-kapamilyachannel-dash-abscbnono/index.m3u8",
@@ -360,7 +360,7 @@ object BounzeWorldDirectory {
                 "https://amg01006-abs-cbn-abscbn-kapamilya-xumo-7p5f2.amagi.tv/playlist.m3u8",
                 "https://iptv-org.github.io/iptv/countries/ph.m3u",
             ),
-            sourceLabel = "iWant / ABS-CBN",
+            sourceLabel = "Live Broadcast",
         ),
         BroadcastChannel(
             id = "ph-kapamilya-online",
@@ -368,15 +368,15 @@ object BounzeWorldDirectory {
             countryCode = "PH",
             category = "Philippines",
             streamUrl = "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01006-abs-cbn-abscbn-kapamilya-xumo/playlist.m3u8",
-            sourceLabel = "iWant / ABS-CBN",
+            sourceLabel = "Live Broadcast",
         ),
         BroadcastChannel(
             id = "ph-anc",
-            name = "ANC (ABS-CBN News Channel)",
+            name = "ANC News Channel",
             countryCode = "PH",
             category = "News",
             streamUrl = "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01006-abs-cbn-anc-global-dash-abscbnono/index.m3u8",
-            sourceLabel = "iWant / ABS-CBN",
+            sourceLabel = "Live News",
         ),
         BroadcastChannel(
             id = "ph-teleradyo",
@@ -384,7 +384,7 @@ object BounzeWorldDirectory {
             countryCode = "PH",
             category = "News",
             streamUrl = "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01006-abs-cbn-teleradyo-dash-abscbnono/index.m3u8",
-            sourceLabel = "iWant / ABS-CBN",
+            sourceLabel = "Live News",
         ),
         BroadcastChannel(
             id = "ph-myx",
@@ -392,15 +392,15 @@ object BounzeWorldDirectory {
             countryCode = "PH",
             category = "Music",
             streamUrl = "https://myx-xumo.amagi.tv/playlist.m3u8",
-            sourceLabel = "iWant / MYX",
+            sourceLabel = "Music TV",
         ),
         BroadcastChannel(
             id = "ph-cinemo",
-            name = "CineMo! (iWant)",
+            name = "CineMo!",
             countryCode = "PH",
             category = "Movies",
             streamUrl = "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01006-abs-cbn-cinemo-dash-abscbnono/index.m3u8",
-            sourceLabel = "iWant / ABS-CBN",
+            sourceLabel = "Cinema",
         ),
         BroadcastChannel(
             id = "ph-ptv4",
@@ -551,8 +551,9 @@ object BounzeWorldDirectory {
 }
 
 /**
- * Completely redesigned Edge-to-Edge 3D Broadcast Globe + Live TV (IPTV-org, Free-TV,
- * iWant/Kapamilya PH, FAST) + World Radio Hub with full portrait & phone landscape support.
+ * Interactive 3D World Broadcast Globe + Live TV & World Radio Hub.
+ * Supports all 247+ countries & territories with real continent polygons,
+ * pure-vector flags, 3D/2D atlas toggle, and responsive portrait & landscape layouts.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -564,8 +565,22 @@ fun BounzeBroadcastGlobeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val allCountries = remember {
+        BounzeBroadcastDirectoryEngine.globePins
+            .map { pin ->
+                GlobeCountry(
+                    code = pin.countryCode,
+                    name = pin.countryName,
+                    lat = pin.latDeg,
+                    lon = pin.lonDeg,
+                    region = "",
+                )
+            }
+            .sortedBy { it.name }
+    }
+
     var selectedCountry by remember {
-        mutableStateOf(BounzeWorldDirectory.countries.first { it.code == "PH" })
+        mutableStateOf(allCountries.firstOrNull { it.code == "PH" } ?: allCountries.first())
     }
     var modeTab by remember { mutableIntStateOf(0) } // 0 = Live TV, 1 = World Radio
     var searchQuery by remember { mutableStateOf("") }
@@ -574,10 +589,6 @@ fun BounzeBroadcastGlobeScreen(
     var activeChannel by remember { mutableStateOf<BroadcastChannel?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var playerError by remember { mutableStateOf<String?>(null) }
-
-    // 3D Globe rotation angles (radians)
-    var rotLon by remember { mutableFloatStateOf((-121.8 * PI / 180.0).toFloat()) }
-    var rotLat by remember { mutableFloatStateOf((12.9 * PI / 180.0).toFloat()) }
 
     val exoPlayer = remember(context) {
         val httpFactory = DefaultHttpDataSource.Factory()
@@ -615,13 +626,52 @@ fun BounzeBroadcastGlobeScreen(
         }
     }
 
+    suspend fun loadChannelsFor(code: String, radioMode: Boolean): List<BroadcastChannel> {
+        return if (!radioMode) {
+            val curated = BounzeWorldDirectory.curatedFeaturedTv.filter {
+                it.countryCode.equals(code, ignoreCase = true)
+            }
+            val engineTv = runCatching {
+                BounzeBroadcastDirectoryEngine.fetchLiveTvForCountry(code).map { tv ->
+                    BroadcastChannel(
+                        id = tv.id,
+                        name = tv.name,
+                        countryCode = tv.countryCode,
+                        category = tv.category.ifBlank { "Live TV" },
+                        streamUrl = tv.streamUrl,
+                        isRadio = false,
+                        sourceLabel = tv.sourceProvider,
+                    )
+                }
+            }.getOrDefault(emptyList())
+            val fallbackTv = if (engineTv.isEmpty()) {
+                BounzeWorldDirectory.fetchLiveTvForCountry(code)
+            } else emptyList()
+            (curated + engineTv + fallbackTv).distinctBy { it.streamUrl }
+        } else {
+            val engineRadio = runCatching {
+                BounzeBroadcastDirectoryEngine.fetchLiveRadioForCountry(code, limit = 80).map { r ->
+                    BroadcastChannel(
+                        id = r.id,
+                        name = r.name,
+                        countryCode = r.countryCode,
+                        category = r.tags.ifBlank { "Radio" },
+                        streamUrl = r.streamUrl,
+                        isRadio = true,
+                        sourceLabel = if (r.bitrateKbps > 0) "${r.bitrateKbps} kbps" else "World Radio",
+                    )
+                }
+            }.getOrDefault(emptyList())
+            val fallbackRadio = if (engineRadio.isEmpty()) {
+                BounzeWorldDirectory.fetchWorldRadioForCountry(code)
+            } else emptyList()
+            (engineRadio + fallbackRadio).distinctBy { it.streamUrl }
+        }
+    }
+
     LaunchedEffect(selectedCountry.code, modeTab) {
         loading = true
-        channels = if (modeTab == 0) {
-            BounzeWorldDirectory.fetchLiveTvForCountry(selectedCountry.code)
-        } else {
-            BounzeWorldDirectory.fetchWorldRadioForCountry(selectedCountry.code)
-        }
+        channels = loadChannelsFor(selectedCountry.code, modeTab == 1)
         loading = false
     }
 
@@ -633,9 +683,9 @@ fun BounzeBroadcastGlobeScreen(
         exoPlayer.playWhenReady = true
     }
 
-    val filteredCountries = remember(searchQuery) {
-        if (searchQuery.isBlank()) BounzeWorldDirectory.countries
-        else BounzeWorldDirectory.countries.filter {
+    val filteredCountries = remember(searchQuery, allCountries) {
+        if (searchQuery.isBlank()) allCountries
+        else allCountries.filter {
             it.name.contains(searchQuery, ignoreCase = true) ||
                 it.code.equals(searchQuery.trim(), ignoreCase = true)
         }
@@ -646,6 +696,11 @@ fun BounzeBroadcastGlobeScreen(
             it.name.contains(searchQuery, ignoreCase = true) ||
                 it.category.contains(searchQuery, ignoreCase = true)
         }
+    }
+
+    fun selectPin(pin: GlobeCountryPin) {
+        selectedCountry = allCountries.firstOrNull { it.code.equals(pin.countryCode, true) }
+            ?: GlobeCountry(pin.countryCode, pin.countryName, pin.latDeg, pin.lonDeg, "")
     }
 
     BoxWithConstraints(
@@ -665,32 +720,19 @@ fun BounzeBroadcastGlobeScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .weight(0.46f)
+                        .weight(0.48f)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    EdgeToEdgeBroadcastGlobe(
-                        countries = BounzeWorldDirectory.countries,
-                        selectedCountry = selectedCountry,
-                        rotLon = rotLon,
-                        rotLat = rotLat,
-                        onRotate = { dLon, dLat ->
-                            rotLon += dLon
-                            rotLat = (rotLat + dLat).coerceIn(-1.25f, 1.25f)
-                        },
-                        onSelectCountry = { country ->
-                            selectedCountry = country
-                            rotLon = (-country.lon * PI / 180.0).toFloat()
-                            rotLat = (country.lat * PI / 180.0).toFloat()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                    BounzeInteractive3DGlobeCard(
+                        selectedCountryCode = selectedCountry.code,
+                        onSelectCountry = ::selectPin,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Column(
                     modifier = Modifier
-                        .weight(0.54f)
+                        .weight(0.52f)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -701,11 +743,8 @@ fun BounzeBroadcastGlobeScreen(
                         searchQuery = searchQuery,
                         onSearchChange = { searchQuery = it },
                         countries = filteredCountries,
-                        onSelectCountry = { c ->
-                            selectedCountry = c
-                            rotLon = (-c.lon * PI / 180.0).toFloat()
-                            rotLat = (c.lat * PI / 180.0).toFloat()
-                        },
+                        totalCountriesCount = allCountries.size,
+                        onSelectCountry = { c -> selectedCountry = c },
                         channels = filteredChannels,
                         loading = loading,
                         activeChannel = activeChannel,
@@ -720,11 +759,7 @@ fun BounzeBroadcastGlobeScreen(
                         onRefresh = {
                             scope.launch {
                                 loading = true
-                                channels = if (modeTab == 0) {
-                                    BounzeWorldDirectory.fetchLiveTvForCountry(selectedCountry.code)
-                                } else {
-                                    BounzeWorldDirectory.fetchWorldRadioForCountry(selectedCountry.code)
-                                }
+                                channels = loadChannelsFor(selectedCountry.code, modeTab == 1)
                                 loading = false
                             }
                         },
@@ -736,26 +771,14 @@ fun BounzeBroadcastGlobeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding),
+                    .padding(contentPadding)
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Edge-to-edge full-bleed 3D Interactive World Globe
-                EdgeToEdgeBroadcastGlobe(
-                    countries = BounzeWorldDirectory.countries,
-                    selectedCountry = selectedCountry,
-                    rotLon = rotLon,
-                    rotLat = rotLat,
-                    onRotate = { dLon, dLat ->
-                        rotLon += dLon
-                        rotLat = (rotLat + dLat).coerceIn(-1.25f, 1.25f)
-                    },
-                    onSelectCountry = { country ->
-                        selectedCountry = country
-                        rotLon = (-country.lon * PI / 180.0).toFloat()
-                        rotLat = (country.lat * PI / 180.0).toFloat()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(270.dp),
+                BounzeInteractive3DGlobeCard(
+                    selectedCountryCode = selectedCountry.code,
+                    onSelectCountry = ::selectPin,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 BroadcastControlsAndList(
                     selectedCountry = selectedCountry,
@@ -764,11 +787,8 @@ fun BounzeBroadcastGlobeScreen(
                     searchQuery = searchQuery,
                     onSearchChange = { searchQuery = it },
                     countries = filteredCountries,
-                    onSelectCountry = { c ->
-                        selectedCountry = c
-                        rotLon = (-c.lon * PI / 180.0).toFloat()
-                        rotLat = (c.lat * PI / 180.0).toFloat()
-                    },
+                    totalCountriesCount = allCountries.size,
+                    onSelectCountry = { c -> selectedCountry = c },
                     channels = filteredChannels,
                     loading = loading,
                     activeChannel = activeChannel,
@@ -783,18 +803,13 @@ fun BounzeBroadcastGlobeScreen(
                     onRefresh = {
                         scope.launch {
                             loading = true
-                            channels = if (modeTab == 0) {
-                                BounzeWorldDirectory.fetchLiveTvForCountry(selectedCountry.code)
-                            } else {
-                                BounzeWorldDirectory.fetchWorldRadioForCountry(selectedCountry.code)
-                            }
+                            channels = loadChannelsFor(selectedCountry.code, modeTab == 1)
                             loading = false
                         }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .weight(1f),
                 )
             }
         }
@@ -990,6 +1005,7 @@ private fun BroadcastControlsAndList(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     countries: List<GlobeCountry>,
+    totalCountriesCount: Int,
     onSelectCountry: (GlobeCountry) -> Unit,
     channels: List<BroadcastChannel>,
     loading: Boolean,
@@ -1095,7 +1111,7 @@ private fun BroadcastControlsAndList(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("Live TV & iWant" to Icons.Rounded.LiveTv, "World Radio" to Icons.Rounded.Radio)
+            listOf("Live TV" to Icons.Rounded.LiveTv, "World Radio" to Icons.Rounded.Radio)
                 .forEachIndexed { idx, (label, icon) ->
                     val selected = modeTab == idx
                     val bg = if (selected) tokens.accent else tokens.card
@@ -1132,11 +1148,11 @@ private fun BroadcastControlsAndList(
             onValueChange = onSearchChange,
             singleLine = true,
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-            placeholder = { Text("Filter all 205 countries or channels...") },
+            placeholder = { Text("Search $totalCountriesCount countries or channels...") },
             modifier = Modifier.fillMaxWidth(),
         )
 
-        // Horizontal alphabetical country selector strip (all 205 countries)
+        // Horizontal alphabetical country selector strip (all 247+ countries with pure-vector flags)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1145,18 +1161,21 @@ private fun BroadcastControlsAndList(
         ) {
             countries.forEach { country ->
                 val active = country.code == selectedCountry.code
-                val chipBg = if (active) tokens.accentSecondary else tokens.cardElevated
-                val chipFg = BounzeContrastGuard.ensureReadable(tokens.ink, chipBg)
-                Box(
+                val chipBg = if (active) tokens.accent else tokens.cardElevated
+                val chipFg = BounzeContrastGuard.ensureReadable(if (active) tokens.onAccent else tokens.ink, chipBg)
+                Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(chipBg)
-                        .border(1.5.dp, if (active) tokens.ink else tokens.border, RoundedCornerShape(8.dp))
+                        .border(1.8.dp, if (active) Color(0xFF0E0E12) else tokens.border, RoundedCornerShape(8.dp))
                         .clickable { onSelectCountry(country) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    BounzeNeoBrutalFlagBadge(countryCode = country.code, width = 22.dp, height = 15.dp)
                     Text(
-                        text = "${country.code} ${country.name}",
+                        text = country.name,
                         color = chipFg,
                         fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
                         fontSize = 11.sp,

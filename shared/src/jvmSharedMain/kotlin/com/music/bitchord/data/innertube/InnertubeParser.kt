@@ -1249,16 +1249,32 @@ object InnertubeParser {
      * for [com.music.bitchord.data.model.BrowseType.ALBUM] and
      * [com.music.bitchord.data.model.BrowseType.ARTIST].
      */
+    private val DESCRIPTION_CRUD_REGEX = Regex(
+        """(?is)(?:\r?\n|\s)*(?:from\s+wikipedia\b|retrieved\s+from\b|description\s+provided\s+by\s+wikipedia\b|source\s*:\s*wikipedia\b|under\s+creative\s+commons\b|creative\s+commons\s+attribution\b|cc-by-sa\b|provided\s+to\s+youtube\s+by\b|auto-generated\s+by\s+youtube\b|read\s+more\s+on\s+last\.fm\b).*$""",
+    )
+
+    private fun sanitizeDescription(raw: String?): String? {
+        val text = raw?.trim().orEmpty()
+        if (text.isEmpty()) return null
+        val cleaned = text
+            .replace(DESCRIPTION_CRUD_REGEX, "")
+            .replace(Regex("""(?i)\(\s*from\s+wikipedia[^)]*\)"""), "")
+            .replace(Regex("""(?i)from\s+wikipedia,?\s+the\s+free\s+encyclopedia\.?"""), "")
+            .replace(Regex("""\n{3,}"""), "\n\n")
+            .trim()
+        return cleaned.takeIf { it.isNotBlank() }
+    }
+
     fun parseDescription(root: JsonElement): String? {
         val shelf = collectRenderers(root, "musicDescriptionShelfRenderer")
             .firstOrNull()?.o("description").runs()
-        if (shelf.isNotBlank()) return shelf
+        if (shelf.isNotBlank()) return sanitizeDescription(shelf)
         val onHeader = (HEADER_RENDERERS + "musicImmersiveHeaderRenderer")
             .firstNotNullOfOrNull { name ->
                 collectRenderers(root, name).firstOrNull()
                     ?.o("description").runs().takeIf { it.isNotBlank() }
             }
-        return onHeader
+        return sanitizeDescription(onHeader)
     }
 
     /**

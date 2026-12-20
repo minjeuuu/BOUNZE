@@ -131,6 +131,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             NowPlayingLayout.VINYL -> AppSettings.hideVinylVolumeBar
             NowPlayingLayout.POSTER -> AppSettings.hidePosterVolumeBar
             NowPlayingLayout.TAPE_DECK -> AppSettings.hideTapeDeckVolumeBar
+            else -> AppSettings.hideVolumeBar
         }
         override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen

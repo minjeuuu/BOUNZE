@@ -15,22 +15,22 @@ private val CREDIT_DIVIDER_INSET = 18.dp
 
 private val FOUNDATION_CREDITS = listOf(
     CreditEntry(
-        title = "BitChord",
+        title = "BOUNZE!",
         license = "GPL-3.0",
-        description = "Built on BitChord by Kushagra Singh (@kushagrasinghx) and contributors, including the upstream Android TV module by Nithyanantha. ReChord is a modified derivative work maintained in 2026 by @dabestakoh and contributors under GNU GPL-3.0.",
-        url = "https://github.com/kushagrasinghx/BitChord",
+        description = "Neo-Editorial Brutalist music, lyrics, archival discography, 3D shelves, and global broadcast player.",
+        url = "https://github.com/minjeuuu/BOUNZE",
     ),
     CreditEntry(
-        title = "Upstream Contributors (MAINTAINERS)",
+        title = "Support BOUNZE! on Ko-fi",
         license = null,
-        description = "Full list of upstream BitChord maintainers and contributors.",
-        url = "https://github.com/dabestakoh/ReChord/blob/main/MAINTAINERS.md",
+        description = "Support ongoing independent development of BOUNZE! on Ko-fi.",
+        url = "https://ko-fi.com/minjeuuu",
     ),
     CreditEntry(
-        title = "Support BitChord",
-        license = null,
-        description = "Consider starring or supporting the upstream BitChord project.",
-        url = "https://github.com/kushagrasinghx/BitChord#support",
+        title = "ReChord & BitChord",
+        license = "GPL-3.0",
+        description = "Upstream playback core by Kushagra Singh (@kushagrasinghx), @dabestakoh, and open-source contributors under GNU GPL-3.0.",
+        url = "https://github.com/dabestakoh/ReChord",
     ),
 )
 
@@ -141,22 +141,22 @@ private val NATIVE_AND_ASSET_CREDITS = listOf(
 
 private val LICENSE_AND_SOURCE_CREDITS = listOf(
     CreditEntry(
-        title = "ReChord Source Code",
+        title = "BOUNZE! Source Code",
         license = "GPL-3.0",
         description = "Complete Corresponding Source freely available on GitHub.",
-        url = "https://github.com/dabestakoh/ReChord",
+        url = "https://github.com/minjeuuu/BOUNZE",
     ),
     CreditEntry(
         title = "GNU General Public License v3.0",
         license = null,
         description = "Read the full GPL-3.0 license text.",
-        url = "https://github.com/dabestakoh/ReChord/blob/main/LICENSE",
+        url = "https://github.com/minjeuuu/BOUNZE/blob/main/LICENSE",
     ),
     CreditEntry(
         title = "Full NOTICE File",
         license = null,
         description = "Detailed third-party copyright and license notices.",
-        url = "https://github.com/dabestakoh/ReChord/blob/main/NOTICE",
+        url = "https://github.com/minjeuuu/BOUNZE/blob/main/NOTICE",
     ),
 )
 

@@ -104,6 +104,7 @@ internal const val TAB_HOME = 0
 internal const val TAB_LIBRARY = 1
 internal const val TAB_LOCAL = 2
 internal const val TAB_SEARCH = 3
+internal const val TAB_BROADCAST = 4
 
 /** How much of an artist page's header scrolls away before the top fade begins. */
 internal const val TOP_FADE_START = 0.55f

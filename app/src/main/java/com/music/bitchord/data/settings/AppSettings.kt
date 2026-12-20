@@ -179,6 +179,18 @@ enum class KeepScreenOnMode {
  * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
  * app shipped with before that, every weight its own and spaced tight.
  */
+enum class BounzeFontPairing(val label: String) {
+    ARCHIVO_SPACE("Archivo Black + Space Grotesk"),
+    SYNE_DM("Syne + DM Sans"),
+    UNBOUNDED_OUTFIT("Unbounded + Outfit"),
+    BRICOLAGE_INTER("Bricolage + Inter"),
+    BUNGEE_MONO("Bungee + Space Mono"),
+    DELA_JAKARTA("Dela Gothic + Jakarta"),
+    CHAKRA_PUBLIC("Chakra Petch + Public"),
+    PIXEL_ARCADE("Pixelify + JetBrains Mono"),
+    SF_CLEAN("Clean Sans"),
+}
+
 enum class AppFont { DEFAULT, LEGACY }
 
 /**
@@ -648,6 +660,11 @@ object AppSettings {
     val bounzePalette = MutableStateFlow(BounzePalette.ACID_LIME)
     val bounzeNeobrutalism = MutableStateFlow(true)
     val karaokeVocalRemoval = MutableStateFlow(false)
+    /** Curated BOUNZE! Neo-Brutalist typography pairings using bundled custom TTF fonts. */
+    val bounzeFontPairing = MutableStateFlow(BounzeFontPairing.ARCHIVO_SPACE)
+
+    /** Enable Tri-Line Lyrics (Original + Romanization + Translation) in Now Playing & Lyrics view. */
+    val triLineLyricsEnabled = MutableStateFlow(true)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
     /** Keep playing similar music once the queue runs out. */
@@ -766,7 +783,7 @@ object AppSettings {
     val smartVersionAlignment = MutableStateFlow(true)
 
     /** Drops haze blur (status bar, mini player, bottom fade, lyrics focus) for a solid-fill look. */
-    val reduceDynamicBlur = MutableStateFlow(false)
+    val reduceDynamicBlur = MutableStateFlow(true)
 
     /**
      * Draws the player's glyphs and text, and the dark menus' rows, in plain white
@@ -888,7 +905,7 @@ object AppSettings {
      */
     val fullBleedDetailArtwork = MutableStateFlow(false)
     /** Use Now Playing's spatial multi-color artwork mesh behind album and artist pages. */
-    val detailMeshBackground = MutableStateFlow(true)
+    val detailMeshBackground = MutableStateFlow(false)
 
     /** Shows the track's total duration at the end of the player scrubber. */
     val showTotalDuration = MutableStateFlow(false)
@@ -1438,6 +1455,10 @@ object AppSettings {
         }.getOrDefault(BounzePalette.ACID_LIME)
         bounzeNeobrutalism.value = prefs.getBoolean(KEY_BOUNZE_NEOBRUTALISM, true)
         karaokeVocalRemoval.value = prefs.getBoolean(KEY_KARAOKE_VOCAL_REMOVAL, false)
+        bounzeFontPairing.value = runCatching {
+            BounzeFontPairing.valueOf(prefs.getString(KEY_BOUNZE_FONT_PAIRING, null) ?: BounzeFontPairing.ARCHIVO_SPACE.name)
+        }.getOrDefault(BounzeFontPairing.ARCHIVO_SPACE)
+        triLineLyricsEnabled.value = prefs.getBoolean(KEY_TRILINE_LYRICS, true)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
@@ -1517,7 +1538,7 @@ object AppSettings {
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, true)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
@@ -1546,7 +1567,7 @@ object AppSettings {
         )
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
-        detailMeshBackground.value = prefs.getBoolean(KEY_DETAIL_MESH_BACKGROUND, true)
+        detailMeshBackground.value = prefs.getBoolean(KEY_DETAIL_MESH_BACKGROUND, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         // The old legacy mesh switch answers until a theme has been picked.
         val savedLayout = prefs.getString(KEY_NOW_PLAYING_LAYOUT, null)
@@ -2131,6 +2152,16 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_KARAOKE_VOCAL_REMOVAL, value).apply()
     }
 
+    fun setBounzeFontPairing(value: BounzeFontPairing) {
+        bounzeFontPairing.value = value
+        prefs.edit().putString(KEY_BOUNZE_FONT_PAIRING, value.name).apply()
+    }
+
+    fun setTriLineLyricsEnabled(value: Boolean) {
+        triLineLyricsEnabled.value = value
+        prefs.edit().putBoolean(KEY_TRILINE_LYRICS, value).apply()
+    }
+
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
@@ -2152,6 +2183,11 @@ object AppSettings {
     fun setOnboardingComplete() {
         onboardingComplete.value = true
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
+    }
+
+    fun resetOnboarding() {
+        onboardingComplete.value = false
+        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, false).apply()
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {
@@ -3681,6 +3717,8 @@ object AppSettings {
     private const val KEY_BOUNZE_PALETTE = "bounze_palette"
     private const val KEY_BOUNZE_NEOBRUTALISM = "bounze_neobrutalism"
     private const val KEY_KARAOKE_VOCAL_REMOVAL = "karaoke_vocal_removal"
+    private const val KEY_BOUNZE_FONT_PAIRING = "bounze_font_pairing"
+    private const val KEY_TRILINE_LYRICS = "triline_lyrics_enabled"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"

@@ -421,6 +421,9 @@ private fun BottomBarItem(
         label = "tabTint",
     )
 
+    val bounzeTokens = com.music.bitchord.ui.theme.LocalBounzeTokens.current
+    val iconOnly = bounzeTokens.neobrutalismEnabled
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -436,27 +439,29 @@ private fun BottomBarItem(
                 }
                 onClick()
             }
-            .padding(horizontal = 2.dp, vertical = TAB_VERTICAL_PADDING),
+            .padding(horizontal = 2.dp, vertical = if (iconOnly) 11.dp else TAB_VERTICAL_PADDING),
     ) {
         Icon(
             imageVector = tab.icon,
             contentDescription = tab.label,
             tint = tint,
             modifier = Modifier
-                .size(TAB_ICON_SIZE)
+                .size(if (iconOnly) 27.dp else TAB_ICON_SIZE)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
                 },
         )
-        Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
-        Text(
-            text = tab.label,
-            style = tabLabelStyle(),
-            color = tint,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (!iconOnly) {
+            Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
+            Text(
+                text = tab.label,
+                style = tabLabelStyle(),
+                color = tint,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

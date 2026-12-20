@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity() {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val bounzePalette by AppSettings.bounzePalette.collectAsStateWithLifecycle()
             val neobrutalism by AppSettings.bounzeNeobrutalism.collectAsStateWithLifecycle()
+            val bounzeFontPairing by AppSettings.bounzeFontPairing.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -169,6 +170,7 @@ class MainActivity : AppCompatActivity() {
                 font = appFont,
                 bounzePalette = bounzePalette,
                 neobrutalism = neobrutalism,
+                bounzeFontPairing = bounzeFontPairing,
             ) {
                 val windowBackground = MaterialTheme.colorScheme.background
                 val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
@@ -188,6 +190,7 @@ class MainActivity : AppCompatActivity() {
                             .fillMaxSize()
                             .background(windowBackground),
                     ) {
+                        var showSplash by rememberSaveable { mutableStateOf(true) }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             BitChordApp(
                                 darkTheme = darkTheme,
@@ -196,7 +199,10 @@ class MainActivity : AppCompatActivity() {
                                 appBackdrop = appBackdrop,
                             )
                         }
-                        com.music.bitchord.ui.bounze.BounzeSplashOverlay()
+                        com.music.bitchord.ui.bounze.BounzeSplashScreen(
+                            visible = showSplash,
+                            onFinished = { showSplash = false },
+                        )
                     }
                 }
             }

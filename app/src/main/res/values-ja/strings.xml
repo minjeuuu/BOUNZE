@@ -1881,7 +1881,7 @@
     <string name="detail_mesh_background">アートワークメッシュ背景</string>
     <string name="detail_mesh_background_subtitle">アルバムやアーティスト画面の背景に再生画面と同じマルチカラーメッシュを使用</string>
     <string name="support_developer">開発者を支援</string>
-    <string name="support_developer_subtitle">コーヒーをおごる</string>
+    <string name="support_developer_subtitle">Support BOUNZE! on Ko-fi</string>
     <string name="credits">クレジット</string>
     <string name="discord_artwork_source">アルバムアートワークの取得元</string>
     <string name="discord_artwork_source_subtitle">ローカル曲のジャケット検索に使うオンラインカタログ</string>

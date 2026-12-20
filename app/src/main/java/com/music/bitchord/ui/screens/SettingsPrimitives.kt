@@ -113,6 +113,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.theme.LocalBounzeTokens
+import com.music.bitchord.ui.theme.bounzeBrutalSurface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.music.bitchord.data.model.HomeSections
@@ -905,11 +907,13 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
+    val bounzeTokens = LocalBounzeTokens.current
     if (header != null) {
         Text(
             text = header.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Black,
+            color = if (bounzeTokens.neobrutalismEnabled) bounzeTokens.accent else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
@@ -924,8 +928,20 @@ internal fun SettingsGroup(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(
+                if (bounzeTokens.neobrutalismEnabled) {
+                    Modifier.bounzeBrutalSurface(
+                        background = bounzeTokens.card,
+                        borderColor = bounzeTokens.border,
+                        shadowOffset = 3.dp,
+                        cornerRadius = 12.dp,
+                    )
+                } else {
+                    Modifier
+                        .clip(GroupShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                },
+            ),
     ) {
         content()
     }

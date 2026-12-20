@@ -2,7 +2,9 @@ package com.music.bitchord.ui.replay
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -43,7 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,12 +64,17 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.ReplaySummary
+import com.music.bitchord.ui.bounze.BounzeMascotCanvas
+import com.music.bitchord.ui.bounze.BounzyMood
+import com.music.bitchord.ui.bounze.LocalOrngTokens
 import com.music.bitchord.ui.components.uniqueKeys
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.icons.BitChordIcons
-import com.music.bitchord.ui.player.MeshGradientBackground
-import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.theme.AccentRed
+import com.music.bitchord.ui.theme.BounzeBrutalCard
+import com.music.bitchord.ui.theme.BounzeContrastGuard
+import com.music.bitchord.ui.theme.LocalBounzeTokens
+import com.music.bitchord.ui.theme.bounzeBrutalSurface
 
 /** Whether the Replay page is being shown in dark mode (vs light). */
 @Composable
@@ -115,23 +122,13 @@ fun ReplayScreen(
     landingPage: ReplayStoryPage = ReplayStoryPage.INTRO,
 ) {
     val context = LocalContext.current
+    val tokens = LocalBounzeTokens.current
     val summary = state.summary
-    val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
-    val palette = rememberArtworkColors(leadArtwork)
     val topSongs = stringResource(R.string.top_songs)
     val topArtists = stringResource(R.string.top_artists)
     val topAlbums = stringResource(R.string.top_albums)
     val topGenres = stringResource(R.string.top_genres)
 
-    // Library cards open this same page, but category cards should land on the
-    // corresponding chart rather than making the user find it again. Wait for
-    // a loaded summary because the loading/empty layouts do not contain these
-    // keyed sections yet.
-    //
-    // Once only per opening, though. Back from an artist or album opened off
-    // this page composes it again, and landing a second time threw away
-    // wherever it had been scrolled to. Saveable, so it outlives that trip —
-    // the page's state is kept while it is on the back stack.
     var landed by rememberSaveable(landingPage, state.period) { mutableStateOf(false) }
     LaunchedEffect(landingPage, state.period, summary == null) {
         if (landed) return@LaunchedEffect
@@ -144,32 +141,28 @@ fun ReplayScreen(
         if (summary != null) landed = true
     }
 
-    Box(modifier.fillMaxSize()) {
-        MeshGradientBackground(palette = palette, trackKey = leadArtwork, animated = false)
-        // The mesh is built to sit behind a player, where the only thing over it
-        // is a handful of large controls. A page of ranked lists needs a good
-        // deal more separation than that, so most of it is put back under ink.
-        val dark = isDarkMode()
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        if (dark) listOf(
-                            Color.Black.copy(alpha = 0.30f),
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Black.copy(alpha = 0.88f),
-                        ) else listOf(
-                            Color.White.copy(alpha = 0.25f),
-                            Color.White.copy(alpha = 0.65f),
-                            Color.White.copy(alpha = 0.82f),
-                        ),
-                    ),
-                ),
-        )
-
-        val textColor = if (dark) Color.White else Color.Black
-        val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(tokens.canvas),
+    ) {
+        // Authentic BOUNZE! Neo-Editorial Brutalist Grid Canvas (zero glassy mesh blur!)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val gridColor = tokens.border.copy(alpha = if (tokens.isDark) 0.16f else 0.10f)
+            val gap = 28.dp.toPx()
+            var x = 0f
+            while (x < size.width) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 1f)
+                x += gap
+            }
+            var y = 0f
+            while (y < size.height) {
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 1f)
+                y += gap
+            }
+        }
+        val dark = tokens.isDark
+        val textColor = tokens.ink
 
         LazyColumn(
             state = listState,
@@ -269,70 +262,100 @@ fun ReplayScreen(
 @Composable
 private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
-    val textColor = if (dark) Color.White else Color.Black
+    val tokens = LocalBounzeTokens.current
+    val orngTokens = LocalOrngTokens.current
     Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
         Spacer(Modifier.height(48.dp))
-        Text(
-            text = stringResource(R.string.replay),
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.W800,
-            color = textColor,
-        )
-        Text(
-            text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor.copy(alpha = 0.6f),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .bounzeBrutalSurface(
+                    background = tokens.card,
+                    borderColor = tokens.border,
+                    shadowOffset = 4.dp,
+                    cornerRadius = 14.dp,
+                )
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(tokens.accent)
+                        .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "BOUNZE! RECAP EDITION",
+                        color = tokens.onAccent,
+                        fontFamily = orngTokens.monoFont,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 10.sp,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.replay),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Black,
+                    color = tokens.ink,
+                )
+                Text(
+                    text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = tokens.mutedInk,
+                )
+            }
+            BounzeMascotCanvas(
+                mood = BounzyMood.CROWN_CHAMPION,
+                accentColor = tokens.accent,
+                secondaryColor = tokens.accentSecondary,
+                forceLightRim = tokens.isDark,
+                modifier = Modifier.size(68.dp),
+            )
+        }
         Spacer(Modifier.height(14.dp))
         PeriodPicker(state.period, onPeriodChange, dark)
         Spacer(Modifier.height(18.dp))
     }
 }
 
-/**
- * The four stretches a Replay can cover.
- *
- * Weeks and months rather than a date range, because that is the granularity the
- * listening is actually kept at — see [com.music.bitchord.data.stats.ListeningStats].
- * A "last 30 days" chip would have to be answered from monthly totals, which
- * would make it a lie for the first thirty days of every month.
- */
 @Composable
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
-    val textColor = if (dark) Color.White else Color.Black
-    // Four equal shares of the full width, each held to one line. Sized to
-    // their labels instead, the chips ran past the edge on a narrow phone and
-    // the last was squeezed into whatever was left, one letter to a line.
+    val tokens = LocalBounzeTokens.current
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .background(tokens.card)
+            .border(2.dp, tokens.border, RoundedCornerShape(12.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ReplayPeriod.entries.forEach { period ->
             val active = period == selected
             val background by animateColorAsState(
-                if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
+                if (active) tokens.accent else Color.Transparent,
                 tween(160),
                 label = "periodChip",
             )
             Text(
                 text = period.localizedTab(context),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.W700,
-                color = if (active) if (dark) Color.Black else Color.White else textColor.copy(alpha = 0.75f),
+                fontWeight = FontWeight.Black,
+                color = if (active) tokens.onAccent else tokens.ink,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(background)
+                    .then(if (active) Modifier.border(1.8.dp, Color(0xFF111114), RoundedCornerShape(8.dp)) else Modifier)
                     .clickable { onSelect(period) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                    .padding(horizontal = 6.dp, vertical = 9.dp),
             )
         }
     }
@@ -407,36 +430,44 @@ private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage): Int
  */
 @Composable
 private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
-    val textColor = if (dark) Color.White else Color.Black
-    Row(
-        Modifier
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(textColor.copy(alpha = 0.12f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val tokens = LocalBounzeTokens.current
+    BounzeBrutalCard(
+        onClick = onClick,
+        background = tokens.accent,
+        borderColor = Color(0xFF111114),
+        shadowOffset = 4.dp,
+        cornerRadius = 12.dp,
+        modifier = Modifier
+            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 14.dp)
+            .fillMaxWidth(),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = textColor,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = BitChordIcons.ChevronRight,
-            contentDescription = null,
-            tint = textColor.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tokens.onAccent,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Black,
+                color = tokens.onAccent,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = BitChordIcons.ChevronRight,
+                contentDescription = null,
+                tint = tokens.onAccent,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -478,57 +509,95 @@ private fun SectionTitle(text: String, dark: Boolean) {
 
 @Composable
 private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
-    val textColor = if (dark) Color.White else Color.Black
-    val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
-    val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
-    Row(
-        Modifier
+    val tokens = LocalBounzeTokens.current
+    val shape = if (circular) CircleShape else RoundedCornerShape(8.dp)
+    BounzeBrutalCard(
+        onClick = onClick,
+        background = tokens.card,
+        borderColor = if (row.rank == 1) tokens.accent else tokens.border,
+        shadowOffset = 3.dp,
+        cornerRadius = 12.dp,
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 5.dp),
     ) {
-        RankBadge(row.rank, AccentRed)
-        Box(Modifier.size(48.dp).clip(shape)) {
-            InitialTile(row.title, 48.dp, shape)
-            val artModel = com.music.bitchord.ui.graphics.rememberCompactArtworkRequest(
-                row.artworkUrl.artworkAt(ROW_ART_PX),
-                ROW_ART_PX,
-            )
-            if (artModel != null) {
-                AsyncImage(
-                    model = artModel,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (row.rank == 1) tokens.accent else tokens.cardElevated)
+                    .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${row.rank}",
+                    color = if (row.rank == 1) tokens.onAccent else tokens.ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp,
                 )
             }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = row.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.W600,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = listOfNotNull(row.subtitle, formatListening(LocalContext.current, row.ms))
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (row.plays > 0) {
-            Text(
-                text = row.plays.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor.copy(alpha = 0.45f),
-            )
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(shape)
+                    .border(2.dp, tokens.border, shape),
+            ) {
+                InitialTile(row.title, 48.dp, shape)
+                val artModel = com.music.bitchord.ui.graphics.rememberCompactArtworkRequest(
+                    row.artworkUrl.artworkAt(ROW_ART_PX),
+                    ROW_ART_PX,
+                )
+                if (artModel != null) {
+                    AsyncImage(
+                        model = artModel,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = row.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tokens.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOfNotNull(row.subtitle, formatListening(LocalContext.current, row.ms))
+                        .joinToString(" | "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.mutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (row.plays > 0) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(tokens.cardElevated)
+                        .border(1.5.dp, tokens.border, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = "${row.plays}x",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        color = tokens.ink,
+                    )
+                }
+            }
         }
     }
 }
@@ -578,24 +647,29 @@ private fun SectionTitleInline(text: String, dark: Boolean) {
 
 @Composable
 private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modifier = Modifier) {
-    val textColor = if (dark) Color.White else Color.Black
+    val tokens = LocalBounzeTokens.current
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(textColor.copy(alpha = 0.09f))
+            .bounzeBrutalSurface(
+                background = tokens.card,
+                borderColor = tokens.border,
+                shadowOffset = 3.dp,
+                cornerRadius = 12.dp,
+            )
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = value,
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.W800,
-            color = textColor,
+            fontWeight = FontWeight.Black,
+            color = tokens.accent,
         )
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = textColor.copy(alpha = 0.55f),
+            fontWeight = FontWeight.Bold,
+            color = tokens.ink,
             letterSpacing = 1.sp,
         )
     }
@@ -603,34 +677,44 @@ private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modi
 
 @Composable
 private fun Note(text: String, dark: Boolean, modifier: Modifier = Modifier) {
-    val textColor = if (dark) Color.White else Color.Black
+    val tokens = LocalBounzeTokens.current
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = textColor.copy(alpha = 0.6f),
+        color = tokens.mutedInk,
         modifier = modifier,
     )
 }
 
 @Composable
 private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
-    val emptyColor = if (dark) Color.White else Color.Black
-    val emptyVariant = if (dark) Color.White.copy(alpha = 0.4f) else Color.Black.copy(alpha = 0.4f)
+    val tokens = LocalBounzeTokens.current
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 48.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 32.dp)
+            .bounzeBrutalSurface(
+                background = tokens.card,
+                borderColor = tokens.border,
+                shadowOffset = 4.dp,
+                cornerRadius = 16.dp,
+            )
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = BitChordIcons.Clock,
-            contentDescription = null,
-            tint = emptyVariant,
-            modifier = Modifier.size(44.dp),
+        BounzeMascotCanvas(
+            mood = BounzyMood.HEADPHONE_VIBE,
+            accentColor = tokens.accent,
+            secondaryColor = tokens.accentSecondary,
+            forceLightRim = tokens.isDark,
+            modifier = Modifier.size(96.dp),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.not_enough_listening),
             style = MaterialTheme.typography.titleLarge,
-            color = emptyColor,
+            fontWeight = FontWeight.Black,
+            color = tokens.ink,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
@@ -641,7 +725,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
                 else -> stringResource(R.string.replay_empty_description)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = emptyColor.copy(alpha = 0.6f),
+            color = tokens.mutedInk,
             textAlign = TextAlign.Center,
         )
     }

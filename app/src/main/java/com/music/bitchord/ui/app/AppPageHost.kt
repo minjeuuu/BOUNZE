@@ -847,6 +847,9 @@ private fun AppTabPage(
             replayYearBadge = replayYearBadge,
             exploreLabel = exploreLabel,
         )
+        TAB_BROADCAST -> com.music.bitchord.ui.bounze.BounzeBroadcastGlobeScreen(
+            contentPadding = listPadding,
+        )
         TAB_SEARCH -> SearchTabContent(
             shell = shell,
             viewModel = viewModel,
@@ -970,6 +973,20 @@ private fun HomeTabContent(
         },
         artworkMotion = artworkMotion,
         replayYear = replayYearBadge,
+        bounzeHeader = {
+            com.music.bitchord.ui.bounze.BounzeHomeStudioBanner(
+                listenerName = account?.name,
+                isPlaying = player.isPlaying,
+                onOpenShelves = { navigator.push(AppRoute.Shelves3D) },
+                onOpenStudio = { navigator.push(AppRoute.BounzeStudio) },
+                onOpenBroadcastGlobe = { shell.selectedTab = TAB_BROADCAST },
+                onOpenRicochet = { navigator.push(AppRoute.RicochetP2P) },
+                onOpenAux = { navigator.push(AppRoute.ListenTogether) },
+                onOpenWidgets = { navigator.push(AppRoute.WidgetStudio) },
+                onOpenReplay = { navigator.push(AppRoute.Replay) },
+                onOpenEqualizer = { navigator.push(AppRoute.Equalizer) },
+            )
+        },
         onTopPickLongPress = { pick ->
             handleTopPickLongPress(pick, player.song, shell::openSongMenu, shell::openBrowseMenu)
         },
