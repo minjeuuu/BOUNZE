@@ -1936,33 +1936,107 @@ fun BounzePerfectedAlbumDetailScreen(
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val isTablet = screenWidthDp >= 780
 
-    var details by remember(album.browseId, album.title) { mutableStateOf<YtAlbumDetails?>(null) }
-    var loading by remember(album.browseId, album.title) { mutableStateOf(true) }
-    var notesExpanded by remember(album.browseId, album.title) { mutableStateOf(false) }
-    var richExtras by remember(album.browseId, album.title) {
+    var activeAlbumState by remember(album.browseId, album.title) { mutableStateOf(album) }
+    val albumHistoryStack = remember(album.browseId, album.title) { androidx.compose.runtime.mutableStateListOf<YtAlbumItem>() }
+    val handleBack: () -> Unit = {
+        if (albumHistoryStack.isNotEmpty()) {
+            activeAlbumState = albumHistoryStack.removeAt(albumHistoryStack.lastIndex)
+        } else {
+            onBack()
+        }
+    }
+    val openVersionOrSiblingAlbum: (YtAlbumItem) -> Unit = { nextAlb ->
+        if (nextAlb.title != activeAlbumState.title || nextAlb.browseId != activeAlbumState.browseId) {
+            albumHistoryStack.add(activeAlbumState)
+            activeAlbumState = nextAlb
+        }
+    }
+
+    var details by remember(activeAlbumState.browseId, activeAlbumState.title) { mutableStateOf<YtAlbumDetails?>(null) }
+    var loading by remember(activeAlbumState.browseId, activeAlbumState.title) { mutableStateOf(true) }
+    var notesExpanded by remember(activeAlbumState.browseId, activeAlbumState.title) { mutableStateOf(false) }
+    var richExtras by remember(activeAlbumState.browseId, activeAlbumState.title) {
         mutableStateOf(BounzeRichMetadataAndArtEngine.AlbumRichExtras())
     }
+    var appleEditorialAlbum by remember(activeAlbumState.browseId, activeAlbumState.title) {
+        mutableStateOf<BounzeAppleEditorialCatalog.Album?>(null)
+    }
+    var otherVersions by remember(activeAlbumState.browseId, activeAlbumState.title) {
+        mutableStateOf<List<YtAlbumItem>>(emptyList())
+    }
+    var moreByArtist by remember(activeAlbumState.browseId, activeAlbumState.title) {
+        mutableStateOf<List<YtAlbumItem>>(emptyList())
+    }
 
-    LaunchedEffect(album.browseId, album.title) {
+    LaunchedEffect(activeAlbumState.browseId, activeAlbumState.title) {
         loading = true
-        details = YouTubeCatalogService.fetchAlbumDetails(album)
+        details = YouTubeCatalogService.fetchAlbumDetails(activeAlbumState)
         loading = false
     }
-    LaunchedEffect(album.artist, album.title) {
+    LaunchedEffect(activeAlbumState.artist, activeAlbumState.title) {
         richExtras = runCatching {
-            BounzeRichMetadataAndArtEngine.fetchAlbumRichExtras(album.artist, album.title)
+            BounzeRichMetadataAndArtEngine.fetchAlbumRichExtras(activeAlbumState.artist, activeAlbumState.title)
         }.getOrDefault(BounzeRichMetadataAndArtEngine.AlbumRichExtras())
+        appleEditorialAlbum = runCatching {
+            BounzeAppleEditorialCatalog.album(name = activeAlbumState.title, artist = activeAlbumState.artist)
+        }.getOrNull()
+        // Fetch "Other Versions" (Deluxe, Remastered, Expanded, Clean, Live, Bonus) + "More by Artist"
+        val cleanBaseTitle = activeAlbumState.title
+            .replace(Regex("""(?i)\s*[\(\[](?:deluxe|expanded|remaster\w*|special|bonus|explicit|clean|edition|version|live|acoustic|instrumental|complete|anniversary|tour|collector\w*)[^)\]]*[\)\]]"""), "")
+            .replace(Regex("""(?i)\s*[-:]\s*(?:deluxe|expanded|remaster\w*|special|bonus|complete|ep|single).*$"""), "")
+            .trim()
+        val artistQuery = activeAlbumState.artist.trim()
+        if (cleanBaseTitle.length >= 2 && artistQuery.isNotBlank()) {
+            val searched = runCatching {
+                YouTubeCatalogService.searchAlbums("$artistQuery $cleanBaseTitle", maxItems = 18)
+            }.getOrDefault(emptyList()) + runCatching {
+                BounzeArchivalDiscographyEngine.searchArchivalAlbumsAndTracks("$artistQuery $cleanBaseTitle").albums
+            }.getOrDefault(emptyList())
+
+            val normBase = cleanBaseTitle.lowercase(Locale.US).replace(Regex("[^a-z0-9\\u3040-\\u9fff\\uac00-\\ud7af]"), "")
+            val normCur = activeAlbumState.title.lowercase(Locale.US).trim()
+            val versions = mutableListOf<YtAlbumItem>()
+            val siblings = mutableListOf<YtAlbumItem>()
+            val seen = mutableSetOf<String>()
+            searched.forEach { cand ->
+                val cTitleNorm = cand.title.lowercase(Locale.US).trim()
+                if (cTitleNorm == normCur && cand.browseId == activeAlbumState.browseId) return@forEach
+                val dedupKey = "${cTitleNorm}|${cand.year}"
+                if (!seen.add(dedupKey)) return@forEach
+                val cBase = cTitleNorm.replace(Regex("[^a-z0-9\\u3040-\\u9fff\\uac00-\\ud7af]"), "")
+                val sameArtist = cand.artist.isBlank() ||
+                    cand.artist.contains(artistQuery, ignoreCase = true) ||
+                    artistQuery.contains(cand.artist, ignoreCase = true)
+                if (!sameArtist) return@forEach
+                if (normBase.length >= 3 && (cBase.contains(normBase) || normBase.contains(cBase)) && cTitleNorm != normCur) {
+                    versions.add(cand)
+                } else if (cTitleNorm != normCur) {
+                    siblings.add(cand)
+                }
+            }
+            otherVersions = versions.take(10)
+            moreByArtist = siblings.take(12)
+        }
     }
 
-    val resolvedAlbum = details?.album ?: album
+    val resolvedAlbum = details?.album ?: activeAlbumState
     val sharpItunesCover by produceState(initialValue = "", key1 = resolvedAlbum.artist, key2 = resolvedAlbum.title) {
         value = runCatching {
             BounzeRichMetadataAndArtEngine.fetchSharpAlbumCoverUrl(resolvedAlbum.artist, resolvedAlbum.title)
         }.getOrDefault("")
     }
-    val albumCover = remember(resolvedAlbum.thumbnailUrl, sharpItunesCover) {
+    val albumCover = remember(resolvedAlbum.thumbnailUrl, sharpItunesCover, appleEditorialAlbum?.coverUrl) {
+        val appleHi = appleEditorialAlbum?.coverUrl.orEmpty()
         val baseHd = YouTubeCatalogService.upgradeArtworkUrl(resolvedAlbum.thumbnailUrl, 1400)
-        if (sharpItunesCover.startsWith("http")) sharpItunesCover else baseHd
+        when {
+            appleHi.startsWith("http") -> appleHi
+            sharpItunesCover.startsWith("http") -> sharpItunesCover
+            else -> baseHd
+        }
+    }
+    val activeMotionCoverUrl = remember(richExtras.animatedCoverUrl, appleEditorialAlbum?.motionUrl) {
+        appleEditorialAlbum?.motionUrl?.takeIf { it.startsWith("http") }
+            ?: richExtras.animatedCoverUrl.takeIf { it.startsWith("http") }.orEmpty()
     }
 
     OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -1996,10 +2070,12 @@ fun BounzePerfectedAlbumDetailScreen(
             )
         }
         val videos = remember(classifiedVideos) { classifiedVideos.map { it.item } }
-        val editorialNotes = remember(richExtras.editorialNote, details?.description) {
+        val editorialNotes = remember(appleEditorialAlbum?.notes, richExtras.editorialNote, details?.description) {
+            val appleNote = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(appleEditorialAlbum?.notes.orEmpty())
             val official = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(richExtras.editorialNote)
             val fallback = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(details?.description.orEmpty())
             when {
+                appleNote.length >= 25 -> appleNote
                 official.length >= 35 -> official
                 fallback.length >= 35 -> fallback
                 else -> ""
@@ -2066,9 +2142,9 @@ fun BounzePerfectedAlbumDetailScreen(
                                     modifier = Modifier.size(64.dp).align(Alignment.Center)
                                 )
                             }
-                            if (richExtras.animatedCoverUrl.startsWith("http")) {
+                            if (activeMotionCoverUrl.startsWith("http")) {
                                 BounzeAnimatedCanvasPlayer(
-                                    hlsUrl = richExtras.animatedCoverUrl,
+                                    hlsUrl = activeMotionCoverUrl,
                                     isPlaying = true,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -2125,7 +2201,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             else add(resolvedAlbum.releaseType.uppercase(Locale.US))
                             if (releaseYear.isNotBlank()) add(releaseYear)
                             add("LOSSLESS")
-                        }.joinToString(" \u2022 ")
+                        }.joinToString(" | ")
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -2232,7 +2308,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             releaseYear.takeIf { it.isNotBlank() },
                             if (tracks.isNotEmpty()) "${tracks.size} ${if (tracks.size == 1) "song" else "songs"}" else null,
                             runtimeStr.takeIf { it.isNotBlank() }
-                        ).joinToString(" \u2022 ")
+                        ).joinToString(" | ")
                         if (summary.isNotBlank()) {
                             Text(summary, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.5.sp)
                         }
@@ -2242,7 +2318,51 @@ fun BounzePerfectedAlbumDetailScreen(
                     }
                 }
 
-                // 4. MUSIC VIDEOS
+                // 4. OTHER VERSIONS (Deluxe, Expanded, Remastered, Clean, Live, Bonus Editions)
+                if (otherVersions.isNotEmpty()) {
+                    item(key = "album_other_versions") {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        BounzeSectionHeader(title = "Other Versions")
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            items(otherVersions, key = { "oth_ver_${it.browseId}_${it.title}" }) { ver ->
+                                BounzeReleaseCard(
+                                    album = ver,
+                                    fallbackArt = albumCover,
+                                    width = 152.dp,
+                                    onClick = { openVersionOrSiblingAlbum(ver) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 5. MORE BY ARTIST
+                if (moreByArtist.isNotEmpty()) {
+                    item(key = "album_more_by_artist") {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        BounzeSectionHeader(title = "More by ${resolvedAlbum.artist}")
+                        Spacer(modifier = Modifier.height(12.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            items(moreByArtist, key = { "more_art_${it.browseId}_${it.title}" }) { sib ->
+                                BounzeReleaseCard(
+                                    album = sib,
+                                    fallbackArt = albumCover,
+                                    width = 152.dp,
+                                    onClick = { openVersionOrSiblingAlbum(sib) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 6. MUSIC VIDEOS
                 if (videos.isNotEmpty()) {
                     item(key = "album_videos") {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -2313,7 +2433,7 @@ fun BounzePerfectedAlbumDetailScreen(
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                BounzeNavCircleBtn(onClick = onBack, fillColor = BounzeLime) {
+                BounzeNavCircleBtn(onClick = handleBack, fillColor = BounzeLime) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
                 }
                 AnimatedVisibility(
