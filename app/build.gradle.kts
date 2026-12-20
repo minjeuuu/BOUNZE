@@ -1,3 +1,7 @@
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -138,9 +142,9 @@ val generateBounzeOfflineStudioPacks by tasks.registering {
     outputs.dir(outRoot)
     doLast {
         val baseDir = outRoot.get().asFile
-        val ambDir = java.io.File(baseDir, "ambient").apply { mkdirs() }
-        val irDir = java.io.File(baseDir, "ir").apply { mkdirs() }
-        val calDir = java.io.File(baseDir, "calibration").apply { mkdirs() }
+        val ambDir = File(baseDir, "ambient").apply { mkdirs() }
+        val irDir = File(baseDir, "ir").apply { mkdirs() }
+        val calDir = File(baseDir, "calibration").apply { mkdirs() }
 
         val sampleRate = 48_000
         val channels = 2
@@ -149,23 +153,23 @@ val generateBounzeOfflineStudioPacks by tasks.registering {
         val chunkFrames = 8192
         val chunkBuf = ByteArray(chunkFrames * bytesPerFrame)
 
-        fun writeLeInt(out: java.io.OutputStream, v: Int) {
+        fun writeLeInt(out: OutputStream, v: Int) {
             out.write(v and 0xFF)
             out.write((v ushr 8) and 0xFF)
             out.write((v ushr 16) and 0xFF)
             out.write((v ushr 24) and 0xFF)
         }
 
-        fun writeLeShort(out: java.io.OutputStream, v: Int) {
+        fun writeLeShort(out: OutputStream, v: Int) {
             out.write(v and 0xFF)
             out.write((v ushr 8) and 0xFF)
         }
 
-        fun synthesizeWav(target: java.io.File, durationSec: Int, generator: (Int, Int, DoubleArray) -> Unit) {
+        fun synthesizeWav(target: File, durationSec: Int, generator: (Int, Int, DoubleArray) -> Unit) {
             val totalFrames = durationSec * sampleRate
             val dataBytes = totalFrames * bytesPerFrame
             if (target.exists() && target.length() == (dataBytes + 44).toLong()) return
-            java.io.BufferedOutputStream(java.io.FileOutputStream(target), 65536).use { out ->
+            BufferedOutputStream(FileOutputStream(target), 65536).use { out ->
                 out.write("RIFF".toByteArray(Charsets.US_ASCII))
                 writeLeInt(out, 36 + dataBytes)
                 out.write("WAVE".toByteArray(Charsets.US_ASCII))
@@ -232,10 +236,10 @@ val generateBounzeOfflineStudioPacks by tasks.registering {
             AmbSpec("orbital_cabin.wav", 5, 55.0, 82.41, 0.06),
         )
         ambSpecs.forEachIndexed { idx, sp ->
-            val seed = longArrayOf(0x9E3779B97F4A7C15L xor ((idx + 1).toLong() * 0xBF58476D1CE4E5B9L))
+            val seed = longArrayOf(0x4E3779B97F4A7C15L xor ((idx + 1).toLong() * 0x3F58476D1CE4E5B9L))
             var lpL = 0.0
             var lpR = 0.0
-            synthesizeWav(java.io.File(ambDir, sp.name), 85) { n, total, out ->
+            synthesizeWav(File(ambDir, sp.name), 85) { n, total, out ->
                 val t = n.toDouble() / sampleRate.toDouble()
                 val wL = nextRand(seed)
                 val wR = nextRand(seed)
@@ -291,10 +295,10 @@ val generateBounzeOfflineStudioPacks by tasks.registering {
             "shimmer_cloud.wav" to 3.8,
         )
         irSpecs.forEachIndexed { idx, (name, rt60) ->
-            val seed = longArrayOf(0x517CC1B727220A95L xor ((idx + 17).toLong() * 0x94D049BB133111EBL))
+            val seed = longArrayOf(0x517CC1B727220A95L xor ((idx + 17).toLong() * 0x24D049BB133111EBL))
             var lpL = 0.0
             var lpR = 0.0
-            synthesizeWav(java.io.File(irDir, name), 12) { n, _, out ->
+            synthesizeWav(File(irDir, name), 12) { n, _, out ->
                 val t = n.toDouble() / sampleRate.toDouble()
                 val env = Math.exp(-6.91 * t / rt60)
                 val damping = (0.45 * env + 0.04).coerceIn(0.03, 0.5)
@@ -313,10 +317,10 @@ val generateBounzeOfflineStudioPacks by tasks.registering {
             "crosstalk_test.wav", "transient_snap.wav",
         )
         calNames.forEachIndexed { idx, name ->
-            val seed = longArrayOf(0xD6E8FEB86659FD93L xor ((idx + 33).toLong() * 0xA5A3564E27F8862DL))
+            val seed = longArrayOf(0x56E8FEB86659FD93L xor ((idx + 33).toLong() * 0x25A3564E27F8862DL))
             var lpL = 0.0
             var lpR = 0.0
-            synthesizeWav(java.io.File(calDir, name), 25) { n, total, out ->
+            synthesizeWav(File(calDir, name), 25) { n, total, out ->
                 val t = n.toDouble() / sampleRate.toDouble()
                 val frac = n.toDouble() / total.toDouble()
                 when (idx) {
