@@ -811,6 +811,12 @@ fun DspAndToolsScreen(
                                         DspSliderRow("Karaoke Vocal Cancel", "${(settings.karaokeStrength * 100).toInt()}%", settings.karaokeStrength, 0f..1f) { v ->
                                             onUpdateSettings { it.copy(karaokeStrength = v) }
                                         }
+                                        com.example.orng.ui.studio.BounzeRotaryKaraokeDialCard(
+                                            vocalRemovalStrength = settings.karaokeStrength,
+                                            pitchSemitones = settings.pitchShiftSemitones,
+                                            onStrengthChange = { v -> onUpdateSettings { it.copy(karaokeStrength = v) } },
+                                            onPitchChange = { st -> onUpdateSettings { it.copy(pitchShiftSemitones = st) } }
+                                        )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(5.dp)

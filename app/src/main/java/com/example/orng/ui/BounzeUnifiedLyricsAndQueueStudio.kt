@@ -488,9 +488,14 @@ fun BounzeStudioFullLyricsScreen(
     val listState = rememberLazyListState()
     var showToolsTray by remember { mutableStateOf(false) }
     var terminalLyricsMode by remember { mutableStateOf(false) }
-    val chorusStartsMs = remember(triLineBundle.items) {
+    val chorusStartsMs = remember(triLineBundle.items, parsedLyrics.lines) {
         com.example.orng.ui.studio.BounzeChorusJumpDetector.detectChorusStartsMs(
-            triLineBundle.items.map { com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(it.timeMs, it.original) }
+            triLineBundle.items.mapIndexed { idx, item ->
+                com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(
+                    timeMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: (idx * 3000L),
+                    text = item.line1Original
+                )
+            }
         )
     }
 
@@ -689,7 +694,12 @@ fun BounzeStudioFullLyricsScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (terminalLyricsMode && triLineBundle.items.isNotEmpty()) {
                 com.example.orng.ui.studio.BounzeTerminalLyricsView(
-                    lines = triLineBundle.items.map { com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(it.timeMs, it.original) },
+                    lines = triLineBundle.items.mapIndexed { idx, item ->
+                        com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(
+                            timeMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: (idx * 3000L),
+                            text = item.line1Original
+                        )
+                    },
                     activeIndex = activeLyricIdx,
                     trackTitle = track?.title.orEmpty(),
                     trackArtist = track?.artist.orEmpty(),
