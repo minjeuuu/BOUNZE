@@ -196,11 +196,18 @@ object BounzeArtistLogoAndDossierEngine {
         }
 
         // Verified regional/C-Pop transparent logo fallback (e.g. R1SE, UNINE, NINE PERCENT)
+        // plus live Fandom multi-wiki transparent logo discovery (K-Pop, C-Pop, J-Pop, Music, Eurovision)
         // when Western Apple/Fanart/Wikidata feeds lack a transparent logo entry.
         if (logoUrl == null) {
             BounzeExpandedArchivesAndBroadcastCatalog.verifiedRegionalArtistLogoUrl(cleanName)?.let { verifiedUrl ->
                 logoUrl = verifiedUrl
                 logoSource = "Verified Archive"
+            }
+        }
+        if (logoUrl == null) {
+            findFandomTransparentArtistLogo(cleanName)?.let { fandomLogo ->
+                logoUrl = fandomLogo
+                logoSource = "Music Wiki"
             }
         }
 
@@ -254,6 +261,48 @@ object BounzeArtistLogoAndDossierEngine {
         }
 
         return foundLogo to foundHero
+    }
+
+    private fun findFandomTransparentArtistLogo(artistName: String): String? {
+        val normArtist = artistName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        if (normArtist.length < 2) return null
+        val blockedFragments = listOf(
+            "site-logo", "wiki-wordmark", "fandom", "kprofiles", "favicon",
+            "placeholder", "default", "icon_wiki", "commons-logo", "spotify",
+            "youtube", "apple_music", "twitter", "instagram", "tiktok"
+        )
+        val hosts = listOf(
+            "kpop.fandom.com",
+            "cpop.fandom.com",
+            "jpop.fandom.com",
+            "music.fandom.com",
+            "eurovision.fandom.com"
+        )
+        for (host in hosts) {
+            val api = "https://$host/api.php?action=query&generator=search&gsrsearch=${enc("$artistName logo")}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime&format=json"
+            val body = httpGet(api) ?: continue
+            val found = runCatching {
+                val pages = JSONObject(body).optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching null
+                val keys = pages.keys()
+                while (keys.hasNext()) {
+                    val page = pages.optJSONObject(keys.next()) ?: continue
+                    val title = page.optString("title").lowercase()
+                    if (!title.contains("logo") && !title.contains("wordmark")) continue
+                    if (blockedFragments.any { title.contains(it) }) continue
+                    val normTitle = title.replace(Regex("[^\\p{L}\\p{N}]"), "")
+                    if (!normTitle.contains(normArtist)) continue
+                    val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
+                    val mime = info.optString("mime").lowercase()
+                    val url = info.optString("url").substringBefore("/revision/")
+                    if (url.startsWith("http") && (mime.contains("png") || mime.contains("svg") || mime.contains("webp"))) {
+                        return@runCatching url
+                    }
+                }
+                null
+            }.getOrNull()
+            if (found != null) return found
+        }
+        return null
     }
 
     private fun findAppleMusicArtistPageUrl(artistName: String): String? {
