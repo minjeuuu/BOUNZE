@@ -1,19 +1,40 @@
-# Baseline profile for the app's own code: ahead-of-time compilation for
-# everything under our packages, the way the Compose and Media3 libraries
-# already ship theirs. Without it our code starts every install interpreted
-# and JIT-compiled piece by piece, which is the first-launch and first-scroll
-# jank a release build still had.
-#
-# Wildcards rather than a recorded profile: recording one needs a macrobenchmark
-# run on an API 33+ or rooted device. This is a superset of any recorded journey
-# for our own code; the libraries' own profiles cover theirs.
-HSPLcom/music/bitchord/**->**(**)**
-HSPLcom/my/kizzy/**->**(**)**
-Lcom/music/bitchord/**;
-
-# First-play and startup dependencies beyond the app package. These are static
-# candidate rules, not a device-recorded profile or a measured performance claim.
-HSPLandroidx/media3/exoplayer/**->**(**)**
-HSPLandroidx/media3/session/**->**(**)**
-HSPLokhttp3/**->**(**)**
-HSPLkotlinx/coroutines/**->**(**)**
+Lcom/example/MainActivity;
+Lcom/example/orng/OrngViewModel;
+Lcom/example/orng/audio/OrngPlaybackService;
+Lcom/example/orng/audio/OrngDspAudioProcessor;
+Lcom/example/orng/audio/BounzeAudiophileEngine;
+Lcom/example/orng/audio/BounzeGlobalEqualizerEngine;
+Lcom/example/orng/audio/AudioAnalysisBus;
+Lcom/example/orng/audio/CleanStudioKaraokeEngine;
+Lcom/example/orng/audio/BounzeAiPackManager;
+Lcom/example/orng/data/OrngDatabase;
+Lcom/example/orng/data/OrngPreferences;
+Lcom/example/orng/lyrics/BounzeLyricsSuperAggregator;
+Lcom/example/orng/lyrics/OnlineLyricsRepository;
+Lcom/example/orng/lyrics/LrcParser;
+Lcom/example/orng/online/YouTubeMusicService;
+Lcom/example/orng/online/YouTubeOfficialMetadataResolver;
+Lcom/example/orng/online/TrackVersionGuard;
+Lcom/example/orng/online/StreamCatalogAndDetailsKt;
+Lcom/example/orng/online/BounzeRichMetadataAndArtEngine;
+Lcom/example/orng/online/BounzeArchivalDiscographyEngine;
+Lcom/example/orng/online/BounzeBroadcastDirectoryEngine;
+Lcom/example/orng/ui/BounzeSplashScreenKt;
+Lcom/example/orng/ui/LaunchWalkthroughScreenKt;
+Lcom/example/orng/ui/PlayerTabScreenKt;
+Lcom/example/orng/ui/LibraryAndShelvesScreenKt;
+Lcom/example/orng/ui/YouTubeMusicHubScreenKt;
+Lcom/example/orng/ui/ExploreStudioHubKt;
+Lcom/example/orng/ui/SettingsAndModalsKt;
+Lcom/example/orng/ui/BounzeWorldGlobe3DKt;
+Lcom/example/orng/ui/BounzeAudiophileStudioUiKt;
+Lcom/example/orng/ui/BounzeReplayMasterRedesignKt;
+Lcom/example/orng/ui/OrngComponentsKt;
+Lcom/example/orng/widgets/OrngGlanceWidgetsKt;
+Lcom/example/ui/theme/ThemeKt;
+Landroidx/media3/exoplayer/ExoPlayer;
+Landroidx/media3/session/MediaLibraryService;
+Landroidx/compose/runtime/ComposerImpl;
+Landroidx/compose/ui/platform/AndroidComposeView;
+Lcoil/ImageLoader;
+Lokhttp3/OkHttpClient;
