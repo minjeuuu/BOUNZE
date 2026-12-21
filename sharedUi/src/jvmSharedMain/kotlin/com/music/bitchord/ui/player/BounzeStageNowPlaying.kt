@@ -119,8 +119,6 @@ internal fun BounzeStageNowPlaying(
     )
     val activeSpin = if (isPlaying && !reduceAnimation) spin else 0f
 
-    val stageTitle = nowPlayingLayoutLabel(layout).uppercase()
-
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -129,9 +127,9 @@ internal fun BounzeStageNowPlaying(
                     if (isLightBg) listOf(stageBg, stageBg)
                     else listOf(
                         Color(
-                            red = (accent.red * 0.22f + 0.05f).coerceIn(0f, 1f),
-                            green = (accent.green * 0.22f + 0.05f).coerceIn(0f, 1f),
-                            blue = (accent.blue * 0.22f + 0.06f).coerceIn(0f, 1f),
+                            red = (accent.red * 0.24f + 0.05f).coerceIn(0f, 1f),
+                            green = (accent.green * 0.24f + 0.05f).coerceIn(0f, 1f),
+                            blue = (accent.blue * 0.24f + 0.07f).coerceIn(0f, 1f),
                         ),
                         stageBg,
                     ),
@@ -145,8 +143,8 @@ internal fun BounzeStageNowPlaying(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (preview) 8.dp else 16.dp, vertical = if (preview) 6.dp else 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = if (preview) 8.dp else 18.dp, vertical = if (preview) 6.dp else 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -187,21 +185,19 @@ internal fun BounzeStageNowPlaying(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            BounzeStageHeaderPill(
-                                label = stageTitle,
-                                accent = brutalAccent,
-                                onAccent = onBrutalAccent,
-                                onOpenPicker = onOpenPicker,
+                            BounzeStageCleanTopBar(
+                                ink = ink,
                                 onMenu = onMenu,
                                 preview = preview,
                             )
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(6.dp))
                             BounzeStageTrackAndControls(
                                 args = args,
                                 ink = ink,
                                 mutedInk = mutedInk,
                                 accent = brutalAccent,
                                 onAccent = onBrutalAccent,
+                                isLightBg = isLightBg,
                                 compact = true,
                             )
                         }
@@ -212,15 +208,12 @@ internal fun BounzeStageNowPlaying(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (preview) 8.dp else 18.dp, vertical = if (preview) 6.dp else 10.dp),
+                    .padding(horizontal = if (preview) 8.dp else 20.dp, vertical = if (preview) 6.dp else 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                BounzeStageHeaderPill(
-                    label = stageTitle,
-                    accent = brutalAccent,
-                    onAccent = onBrutalAccent,
-                    onOpenPicker = onOpenPicker,
+                BounzeStageCleanTopBar(
+                    ink = ink,
                     onMenu = onMenu,
                     preview = preview,
                 )
@@ -260,6 +253,7 @@ internal fun BounzeStageNowPlaying(
                         mutedInk = mutedInk,
                         accent = brutalAccent,
                         onAccent = onBrutalAccent,
+                        isLightBg = isLightBg,
                         compact = preview,
                     )
                 }
@@ -268,42 +262,45 @@ internal fun BounzeStageNowPlaying(
     }
 }
 
+/**
+ * Clean minimal top bar with zero distracting stage-name pills.
+ * Long-pressing anywhere on the deck still opens the Layout Picker seamlessly.
+ */
 @Composable
-private fun BounzeStageHeaderPill(
-    label: String,
-    accent: Color,
-    onAccent: Color,
-    onOpenPicker: (() -> Unit)?,
+private fun BounzeStageCleanTopBar(
+    ink: Color,
     onMenu: () -> Unit,
     preview: Boolean,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    if (preview) {
+        Spacer(Modifier.height(4.dp))
+        return
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(36.dp),
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(accent)
-                .border(2.dp, Color(0xFF111114), RoundedCornerShape(8.dp))
-                .then(if (onOpenPicker != null && !preview) Modifier.clickable { onOpenPicker() } else Modifier)
-                .padding(horizontal = if (preview) 6.dp else 10.dp, vertical = if (preview) 3.dp else 5.dp),
+                .align(Alignment.Center)
+                .width(38.dp)
+                .height(4.5.dp)
+                .clip(CircleShape)
+                .background(ink.copy(alpha = 0.26f)),
+        )
+        IconButton(
+            onClick = onMenu,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(34.dp),
         ) {
-            Text(
-                text = "BOUNZE! | $label",
-                color = onAccent,
-                fontWeight = FontWeight.Black,
-                fontSize = if (preview) 8.sp else 11.sp,
-                letterSpacing = 0.8.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Icon(
+                imageVector = Icons.Rounded.MoreHoriz,
+                contentDescription = "More",
+                tint = ink.copy(alpha = 0.78f),
+                modifier = Modifier.size(22.dp),
             )
-        }
-        if (!preview) {
-            IconButton(onClick = onMenu) {
-                Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = accent)
-            }
         }
     }
 }
@@ -315,13 +312,50 @@ private fun BounzeStageTrackAndControls(
     mutedInk: Color,
     accent: Color,
     onAccent: Color,
+    isLightBg: Boolean,
     compact: Boolean,
 ) = with(args) {
+    val isHardwareDeck = layout in setOf(
+        NowPlayingLayout.PICTURE_LP,
+        NowPlayingLayout.CD_JEWEL,
+        NowPlayingLayout.WALKMAN,
+        NowPlayingLayout.REEL_TO_REEL,
+        NowPlayingLayout.MINIDISC,
+        NowPlayingLayout.IPOD_CLASSIC,
+        NowPlayingLayout.BOOMBOX,
+        NowPlayingLayout.STUDIO_RACK,
+        NowPlayingLayout.CASSETTE_CLEAR,
+        NowPlayingLayout.VINYL_GATEFOLD,
+    )
+    val isPrintEditorial = layout in setOf(
+        NowPlayingLayout.POLAROID,
+        NowPlayingLayout.NEOBRUTAL_ART,
+        NowPlayingLayout.SWISS_GRID,
+        NowPlayingLayout.HALFTONE_ZINE,
+        NowPlayingLayout.ALBUM_BOOKLET,
+        NowPlayingLayout.PHOTOCARD,
+        NowPlayingLayout.VHS_SLEEVE,
+    )
+    val buttonShape = when {
+        isHardwareDeck -> CircleShape
+        isPrintEditorial -> RoundedCornerShape(18.dp)
+        else -> CircleShape
+    }
+    val playBg = when {
+        isLightBg -> Color(0xFF111114)
+        isHardwareDeck -> Color.White.copy(alpha = 0.94f)
+        else -> accent
+    }
+    val playFg = when {
+        isLightBg -> Color.White
+        isHardwareDeck -> Color(0xFF111114)
+        else -> onAccent
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
-        // Live synced lyric line right above track controls
         if (!compact && layout != NowPlayingLayout.CURVED_ARC) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                 lyrics()
@@ -337,16 +371,18 @@ private fun BounzeStageTrackAndControls(
                 Text(
                     text = song.title,
                     color = ink,
-                    fontWeight = FontWeight.Black,
-                    fontSize = if (compact) 14.sp else 20.sp,
+                    fontWeight = if (isPrintEditorial) FontWeight.Black else FontWeight.Bold,
+                    fontSize = if (compact) 14.sp else 21.sp,
+                    letterSpacing = (-0.3).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(1.dp))
                 Text(
                     text = song.artist,
                     color = mutedInk,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = if (compact) 11.sp else 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = if (compact) 11.sp else 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -356,59 +392,70 @@ private fun BounzeStageTrackAndControls(
                     Icon(
                         imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Favorite",
-                        tint = if (liked) Color(0xFFFF3358) else ink,
+                        tint = if (liked) Color(0xFFFA2D48) else ink.copy(alpha = 0.80f),
                     )
                 }
             }
         }
 
-        // Crisp Neo-Brutalist scrubber
         Slider(
             value = shown().coerceIn(0f, 1f),
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
             enabled = canSeek && !preview,
             colors = SliderDefaults.colors(
-                thumbColor = accent,
-                activeTrackColor = accent,
-                inactiveTrackColor = mutedInk.copy(alpha = 0.28f),
+                thumbColor = if (isLightBg) Color(0xFF111114) else Color.White,
+                activeTrackColor = if (isLightBg) Color(0xFF111114) else accent,
+                inactiveTrackColor = ink.copy(alpha = 0.18f),
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compact) 22.dp else 28.dp),
+                .height(if (compact) 20.dp else 26.dp),
         )
 
-        // Tactile Neo-Brutalist transport row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onPrevious, enabled = previousEnabled && !preview) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = ink, modifier = Modifier.size(if (compact) 26.dp else 34.dp))
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = ink.copy(alpha = if (previousEnabled) 0.92f else 0.35f),
+                    modifier = Modifier.size(if (compact) 26.dp else 36.dp),
+                )
             }
             Box(
                 modifier = Modifier
-                    .size(if (compact) 46.dp else 62.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent)
-                    .border(2.5.dp, Color(0xFF111114), RoundedCornerShape(14.dp))
+                    .size(if (compact) 46.dp else 64.dp)
+                    .clip(buttonShape)
+                    .background(playBg)
+                    .then(
+                        if (isPrintEditorial) Modifier.border(2.dp, Color(0xFF111114), buttonShape)
+                        else Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), buttonShape),
+                    )
                     .clickable(enabled = !preview, onClick = onPlayPause),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(color = onAccent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
+                    CircularProgressIndicator(color = playFg, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
                 } else {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = "Play or Pause",
-                        tint = onAccent,
+                        tint = playFg,
                         modifier = Modifier.size(if (compact) 26.dp else 34.dp),
                     )
                 }
             }
             IconButton(onClick = onNext, enabled = nextEnabled && !preview) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = ink, modifier = Modifier.size(if (compact) 26.dp else 34.dp))
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = ink.copy(alpha = if (nextEnabled) 0.92f else 0.35f),
+                    modifier = Modifier.size(if (compact) 26.dp else 36.dp),
+                )
             }
         }
 
@@ -546,74 +593,416 @@ private fun BounzeStageVisualDeck(
             }
         }
 
-        NowPlayingLayout.WALKMAN, NowPlayingLayout.REEL_TO_REEL, NowPlayingLayout.MINIDISC -> {
-            // Realistic hardware deck (Clear Walkman / Dual-Reel Studio Tape / Metallic MiniDisc)
+        NowPlayingLayout.WALKMAN -> {
+            // Iconic brushed anodized cobalt-blue TPS-L2 portable cassette player
             Box(
                 modifier = modifier
-                    .padding(6.dp)
+                    .fillMaxHeight(0.92f)
+                    .aspectRatio(0.72f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(
-                        when (layout) {
-                            NowPlayingLayout.WALKMAN -> Color(0xFF162436)
-                            NowPlayingLayout.REEL_TO_REEL -> Color(0xFF1F1D1B)
-                            else -> Color(0xFF191D24)
-                        },
+                        Brush.linearGradient(
+                            listOf(Color(0xFF28466E), Color(0xFF1A2F4D), Color(0xFF122138)),
+                        ),
                     )
-                    .border(3.dp, accent, RoundedCornerShape(18.dp))
-                    .padding(14.dp),
+                    .border(2.dp, Color(0xFF7FA6D6).copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                    .padding(12.dp),
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.SpaceBetween,
-                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    // Brushed silver aluminum top faceplate + HOT LINE orange switch
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFD6DBE4), Color(0xFFF0F3F8), Color(0xFFB5BCC8)),
+                                ),
+                            )
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "STEREO CASSETTE",
+                            color = Color(0xFF162030),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Black,
+                            fontSize = if (preview) 6.sp else 9.sp,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFFFF6B2B))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "HOT LINE",
+                                color = Color.White,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Black,
+                                fontSize = if (preview) 5.sp else 7.sp,
+                            )
+                        }
+                    }
+
+                    // Recessed polycarbonate cassette viewing bay with live album art & twin spools
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 10.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF0A0F18))
+                            .border(2.dp, Color(0xFF8FA8C8).copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
                     ) {
                         AsyncImage(
                             model = coverModel,
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(if (preview) 34.dp else 56.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(2.dp, accent, RoundedCornerShape(8.dp)),
+                            alpha = 0.32f,
+                            modifier = Modifier.fillMaxSize(),
                         )
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val r = (size.minDimension * 0.22f).coerceAtLeast(16f)
+                            val topReel = Offset(size.width * 0.5f, size.height * 0.30f)
+                            val botReel = Offset(size.width * 0.5f, size.height * 0.70f)
+                            // Magnetic tape loop
+                            drawLine(Color(0xFF6B4226), Offset(topReel.x - r * 0.9f, topReel.y), Offset(botReel.x - r * 0.9f, botReel.y), 3.5f)
+                            drawLine(Color(0xFF6B4226), Offset(topReel.x + r * 0.9f, topReel.y), Offset(botReel.x + r * 0.9f, botReel.y), 3.5f)
+                            listOf(topReel to spinDeg, botReel to spinDeg * 1.18f).forEach { (c, deg) ->
+                                drawCircle(Color(0xFF171C24), r * 1.38f, c)
+                                drawCircle(Color(0xFFD8DEE9), r, c, style = Stroke(3.5f))
+                                for (k in 0..5) {
+                                    val rad = (deg + k * 60f) * PI / 180.0
+                                    drawLine(
+                                        Color.White,
+                                        Offset(c.x + (cos(rad) * r * 0.3f).toFloat(), c.y + (sin(rad) * r * 0.3f).toFloat()),
+                                        Offset(c.x + (cos(rad) * r * 0.9f).toFloat(), c.y + (sin(rad) * r * 0.9f).toFloat()),
+                                        strokeWidth = 3f,
+                                    )
+                                }
+                                drawCircle(Color(0xFF0B0E14), r * 0.28f, c)
+                            }
+                            // Diagonal acrylic reflection streak
+                            drawLine(
+                                Color.White.copy(alpha = 0.16f),
+                                Offset(size.width * 0.12f, size.height * 0.08f),
+                                Offset(size.width * 0.88f, size.height * 0.36f),
+                                strokeWidth = 14f,
+                            )
+                        }
+                    }
+
+                    // Bottom embossed logo badge + battery LED
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isPlaying) Color(0xFFFF3B30) else Color(0xFF4A2525)),
+                            )
+                            Text(
+                                text = "BATT / PLAY",
+                                color = Color(0xFFB5C7E0),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (preview) 5.sp else 8.sp,
+                            )
+                        }
                         Text(
-                            text = when (layout) {
-                                NowPlayingLayout.WALKMAN -> "BOUNZE! CLEAR WALKMAN"
-                                NowPlayingLayout.REEL_TO_REEL -> "STUDIO 15 IPS MASTER"
-                                else -> "MD-HI-RES ATRAC"
-                            },
-                            color = accent,
+                            text = "TPS-L2",
+                            color = Color.White.copy(alpha = 0.85f),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Black,
-                            fontSize = if (preview) 7.sp else 11.sp,
+                            fontSize = if (preview) 6.sp else 10.sp,
+                        )
+                    }
+                }
+            }
+        }
+
+        NowPlayingLayout.REEL_TO_REEL -> {
+            // Studer/Revox 15 IPS Studio Master Reel-to-Reel Deck with dual warm analog VU meters
+            Column(
+                modifier = modifier
+                    .fillMaxSize(0.95f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF2B2C30), Color(0xFF1C1D20), Color(0xFF151518)),
+                        ),
+                    )
+                    .border(2.dp, Color(0xFF8B909C).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // Twin 10.5" NAB Aluminum Master Reels
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(0.62f),
+                ) {
+                    val r = (minOf(size.width * 0.22f, size.height * 0.44f)).coerceAtLeast(22f)
+                    val leftC = Offset(size.width * 0.27f, size.height * 0.46f)
+                    val rightC = Offset(size.width * 0.73f, size.height * 0.46f)
+                    val guideL = Offset(size.width * 0.16f, size.height * 0.88f)
+                    val guideR = Offset(size.width * 0.84f, size.height * 0.88f)
+                    val head = Offset(size.width * 0.50f, size.height * 0.90f)
+                    // Ferric master tape path across guides & headblock
+                    drawLine(Color(0xFF5A3724), Offset(leftC.x - r * 0.85f, leftC.y + r * 0.3f), guideL, 3.5f)
+                    drawLine(Color(0xFF5A3724), guideL, head, 3.5f)
+                    drawLine(Color(0xFF5A3724), head, guideR, 3.5f)
+                    drawLine(Color(0xFF5A3724), guideR, Offset(rightC.x + r * 0.85f, rightC.y + r * 0.3f), 3.5f)
+                    // Tension rollers & brushed headblock
+                    listOf(guideL, guideR).forEach { g ->
+                        drawCircle(Color(0xFFC8CDD6), 7f, g)
+                        drawCircle(Color(0xFF181A1F), 3f, g)
+                    }
+                    drawRoundRect(
+                        color = Color(0xFFB4BAC6),
+                        topLeft = Offset(head.x - 24f, head.y - 11f),
+                        size = Size(48f, 18f),
+                        cornerRadius = CornerRadius(4f, 4f),
+                    )
+                    // Aluminum 3-spoke NAB flanges
+                    listOf(leftC to spinDeg, rightC to spinDeg * 0.94f).forEach { (c, deg) ->
+                        drawCircle(Color(0xFF3E2A1E), r * 0.96f, c)
+                        drawCircle(Color(0xFFD5DAE3), r, c, style = Stroke(5f))
+                        drawCircle(Color(0xFFC4C9D4), r * 0.42f, c)
+                        for (spoke in 0..2) {
+                            val a = (deg + spoke * 120f) * PI / 180.0
+                            drawLine(
+                                Color(0xFFE6EAF2),
+                                Offset(c.x + (cos(a) * r * 0.38f).toFloat(), c.y + (sin(a) * r * 0.38f).toFloat()),
+                                Offset(c.x + (cos(a) * r * 0.95f).toFloat(), c.y + (sin(a) * r * 0.95f).toFloat()),
+                                strokeWidth = 10f,
+                                cap = StrokeCap.Butt,
+                            )
+                        }
+                        drawCircle(Color(0xFF1C1D22), r * 0.16f, c)
+                    }
+                }
+
+                // Lower Studio Deck Panel: Twin Backlit Warm-Amber VU Meters + Mini Sleeve
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(0.38f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF121316))
+                        .border(1.5.dp, Color(0xFF474A54), RoundedCornerShape(10.dp))
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        model = coverModel,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.5.dp, Color(0xFF6B707D), RoundedCornerShape(6.dp)),
+                    )
+                    listOf(0f, 0.85f).forEach { phaseOffset ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFFFFD27D), Color(0xFFF3AF4A)),
+                                    ),
+                                )
+                                .border(1.5.dp, Color(0xFF2C2214), RoundedCornerShape(6.dp)),
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                                val pivot = Offset(size.width * 0.5f, size.height * 0.95f)
+                                val needleLen = size.height * 0.82f
+                                val swing = if (isPlaying) {
+                                    -0.55f + 0.95f * ((sin(beatPhase * 1.7f + phaseOffset) + 1f) * 0.5f)
+                                } else -0.68f
+                                val angle = (-PI / 2.0) + swing.toDouble()
+                                // Scale arc
+                                drawArc(
+                                    color = Color(0xFF2B2113),
+                                    startAngle = 215f,
+                                    sweepAngle = 75f,
+                                    useCenter = false,
+                                    topLeft = Offset(size.width * 0.1f, size.height * 0.25f),
+                                    size = Size(size.width * 0.8f, size.height * 0.9f),
+                                    style = Stroke(2f),
+                                )
+                                drawArc(
+                                    color = Color(0xFFD92B2B),
+                                    startAngle = 290f,
+                                    sweepAngle = 35f,
+                                    useCenter = false,
+                                    topLeft = Offset(size.width * 0.1f, size.height * 0.25f),
+                                    size = Size(size.width * 0.8f, size.height * 0.9f),
+                                    style = Stroke(2.5f),
+                                )
+                                drawLine(
+                                    color = Color(0xFF1A140C),
+                                    start = pivot,
+                                    end = Offset(
+                                        pivot.x + (cos(angle) * needleLen).toFloat(),
+                                        pivot.y + (sin(angle) * needleLen).toFloat(),
+                                    ),
+                                    strokeWidth = 2.6f,
+                                    cap = StrokeCap.Round,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        NowPlayingLayout.MINIDISC -> {
+            // Sony MZ-R Brushed-Titanium Square Optical MiniDisc Player + Cyan Backlit LCD
+            Box(
+                modifier = modifier
+                    .fillMaxSize(0.88f)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFFDCE1EA), Color(0xFFA8B1C0), Color(0xFF838C9C)),
+                        ),
+                    )
+                    .border(2.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
+                    .padding(14.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    // Recessed cyan-backlit segmented LCD readout bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0A2433))
+                            .border(2.dp, Color(0xFF566070), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (isPlaying) "MDLP  SP  STEREO" else "MDLP  PAUSE",
+                            color = Color(0xFF52F3FF),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Black,
+                            fontSize = if (preview) 6.sp else 10.sp,
+                        )
+                        Text(
+                            text = "ATRAC3+",
+                            color = Color(0xFF9AF7FF),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (preview) 6.sp else 9.sp,
                         )
                     }
 
-                    Canvas(modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp)) {
-                        val r = (size.minDimension * 0.34f).coerceAtLeast(18f)
-                        val leftC = Offset(size.width * 0.28f, size.height * 0.52f)
-                        val rightC = Offset(size.width * 0.72f, size.height * 0.52f)
-                        // Tape bridge
-                        drawLine(Color(0xFF5D4037), Offset(leftC.x, leftC.y + r * 0.85f), Offset(rightC.x, rightC.y + r * 0.85f), strokeWidth = 4f)
-                        listOf(leftC, rightC).forEach { c ->
-                            drawCircle(Color(0xFF0A0B0E), r * 1.15f, c)
-                            drawCircle(accent, r, c, style = Stroke(4f))
-                            for (s in 0..5) {
-                                val a = (spinDeg + s * 60f) * PI / 180.0
-                                drawLine(
-                                    Color.White,
-                                    c,
-                                    Offset(c.x + (cos(a) * r * 0.88f).toFloat(), c.y + (sin(a) * r * 0.88f).toFloat()),
-                                    strokeWidth = 3f,
+                    // Translucent MiniDisc cartridge bay + metallic sliding shutter + spinning optical disc
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 10.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF151922))
+                            .border(2.dp, Color(0xFF6B7485), RoundedCornerShape(12.dp))
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // MiniDisc album cartridge label
+                        AsyncImage(
+                            model = coverModel,
+                            contentDescription = title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .weight(0.56f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.5.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                        )
+                        // Sliding silver shutter revealing spinning holographic MD platter
+                        Box(
+                            modifier = Modifier
+                                .weight(0.44f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF0B0E14)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.92f)
+                                    .aspectRatio(1f)
+                                    .rotate(spinDeg * 1.6f)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            listOf(
+                                                Color(0xFF6EE7F9),
+                                                Color(0xFFC084FC),
+                                                Color(0xFFF472B6),
+                                                Color(0xFFCCFF00),
+                                                Color(0xFF6EE7F9),
+                                            ),
+                                        ),
+                                    )
+                                    .border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (preview) 16.dp else 28.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFD0D6E0))
+                                        .border(2.dp, Color(0xFF39414E), CircleShape),
                                 )
                             }
-                            drawCircle(Color(0xFF111114), r * 0.25f, c)
                         }
+                    }
+
+                    // Bottom engraved aluminum footer
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "MINIDISC WALKMAN",
+                            color = Color(0xFF1F2633),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Black,
+                            fontSize = if (preview) 6.sp else 9.sp,
+                        )
+                        Text(
+                            text = "MZ-R900",
+                            color = Color(0xFF2C3648),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (preview) 6.sp else 9.sp,
+                        )
                     }
                 }
             }

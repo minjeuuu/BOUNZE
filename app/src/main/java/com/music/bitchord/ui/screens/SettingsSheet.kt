@@ -538,11 +538,11 @@ fun SettingsScreen(
                         onClick = onOpenWidgetStudio,
                     )
                 }
-                row("BOUNZE! Arcade", "arcade", "games", "tetris", "block blast", "2048", "snake") {
+                row("BOUNZE! Arcade", "arcade", "games", "osu", "melobeat", "trivia", "tetris", "block blast", "2048", "snake") {
                     SettingsRow(
                         icon = SfIcons.AutoAwesome,
                         title = "BOUNZE! Arcade",
-                        subtitle = "7 playable Neo-Brutalist rhythm and puzzle mini-games",
+                        subtitle = "15 playable BOUNZE! rhythm, trivia & puzzle games",
                         onClick = onOpenArcade,
                     )
                 }

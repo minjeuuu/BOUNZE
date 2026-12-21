@@ -320,6 +320,7 @@ internal fun SettingsColophon(version: String, onOpenCredits: () -> Unit) {
     Text(
         text = buildAnnotatedString {
             val build = com.music.bitchord.BuildConfig.BUILD_NUMBER
+            append("Made by Matthew Corpuz\n")
             append("BOUNZE! $version${if (build.isEmpty()) "" else " (b$build)"}  |  ")
             withLink(LinkAnnotation.Url(REPO_URL, linkStyles, safeOpen)) { append("GitHub") }
             append("  |  ")
@@ -342,7 +343,7 @@ internal fun SettingsColophon(version: String, onOpenCredits: () -> Unit) {
 internal fun CreditsSearchGroup(search: SettingsSearch, onOpenSection: (SettingsCategory) -> Unit) {
     SearchableSettingsGroup(search) {
         val creditsTitle = stringResource(R.string.credits)
-        row(creditsTitle, "license", "gpl", "open source", "notice", "attribution", "bitchord", "mochy", "auris") {
+        row(creditsTitle, "license", "gpl", "open source", "notice", "attribution", "matthew corpuz", "bounze") {
             SettingsRow(
                 icon = SfIcons.Groups,
                 title = creditsTitle,

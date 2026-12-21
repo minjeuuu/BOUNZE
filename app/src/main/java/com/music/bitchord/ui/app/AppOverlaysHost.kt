@@ -160,6 +160,7 @@ internal fun AppOnboardingAndAuthOverlays(
     signedIn: Boolean,
     account: Account?,
 ) {
+    val spotifyToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     AnimatedVisibility(
         visibleState = onboardingShown,
         enter = EnterTransition.None,
@@ -175,6 +176,8 @@ internal fun AppOnboardingAndAuthOverlays(
             onNameChosen = ListenTogether::setNickname,
             onSignIn = { shell.webSession = WebSessionMode.SIGN_IN },
             onFinish = AppSettings::setOnboardingComplete,
+            spotifyConnected = spotifyToken.isNotBlank(),
+            onSignInSpotify = { shell.chromeModals.showSpotifyLogin = true },
         )
     }
 

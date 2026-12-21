@@ -37,6 +37,16 @@ data class AlbumEditorialDossier(
     val genres: List<String> = emptyList()
 )
 
+data class ArtistEditorialProfile(
+    val artistName: String,
+    val bio: String? = null,
+    val primaryGenre: String? = null,
+    val origin: String? = null,
+    val formedYear: String? = null,
+    val photoUrl: String? = null,
+    val sourceName: String? = null,
+)
+
 data class WaybackSnapshotEntry(
     val timestamp: String,
     val originalUrl: String,
@@ -57,6 +67,7 @@ object BounzeArtistLogoAndDossierEngine {
 
     private val brandingCache = ConcurrentHashMap<String, TimedCacheBox<ArtistBrandingAssets>>()
     private val dossierCache = ConcurrentHashMap<String, TimedCacheBox<AlbumEditorialDossier>>()
+    private val artistProfileCache = ConcurrentHashMap<String, TimedCacheBox<ArtistEditorialProfile>>()
 
     private val htmlTagRegex = Regex("<[^>]+>")
     private val wikiCitationRegex = Regex("\\[\\d+]")
@@ -512,6 +523,113 @@ object BounzeArtistLogoAndDossierEngine {
             }
             null
         }.getOrNull()
+    }
+
+    /**
+     * Fetches rich Apple-Music-style Artist Profile metadata (full biography,
+     * primary genre, hometown/origin, formed year, and portrait photo fallback)
+     * from Wikipedia REST, MusicBrainz, and iTunes Search with 30-day in-memory cache.
+     */
+    suspend fun fetchArtistEditorialProfile(artistName: String): ArtistEditorialProfile = withContext(Dispatchers.IO) {
+        val cleanName = artistName.trim()
+        val key = cleanName.lowercase()
+        val now = System.currentTimeMillis()
+        artistProfileCache[key]?.let { box ->
+            if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
+        }
+
+        var bio: String? = null
+        var genre: String? = null
+        var origin: String? = null
+        var formed: String? = null
+        var photoUrl: String? = null
+        var sourceName: String? = null
+
+        // 1. iTunes Search API for primary genre
+        runCatching {
+            val itunesBody = httpGet("https://itunes.apple.com/search?term=${enc(cleanName)}&entity=musicArtist&limit=3")
+            if (itunesBody != null) {
+                val results = JSONObject(itunesBody).optJSONArray("results")
+                if (results != null && results.length() > 0) {
+                    val best = (0 until results.length())
+                        .map { results.getJSONObject(it) }
+                        .firstOrNull { it.optString("artistName").equals(cleanName, ignoreCase = true) }
+                        ?: results.getJSONObject(0)
+                    genre = best.optString("primaryGenreName").takeIf { it.isNotBlank() }
+                }
+            }
+        }
+
+        // 2. Wikipedia REST Summary for rich artist biography + portrait photo
+        runCatching {
+            val candidates = listOf(
+                cleanName,
+                "$cleanName (band)",
+                "$cleanName (singer)",
+                "$cleanName (musician)",
+                "$cleanName (group)",
+            )
+            for (cand in candidates) {
+                val slug = enc(cand.replace(' ', '_'))
+                val wikiBody = httpGet("https://en.wikipedia.org/api/rest_v1/page/summary/$slug") ?: continue
+                val obj = JSONObject(wikiBody)
+                val extract = obj.optString("extract").trim()
+                val desc = obj.optString("description").lowercase()
+                val extractLow = extract.lowercase()
+                val looksMusical = desc.contains("singer") || desc.contains("band") || desc.contains("group") ||
+                    desc.contains("musician") || desc.contains("rapper") || desc.contains("artist") ||
+                    desc.contains("duo") || desc.contains("composer") || desc.contains("vocalist") ||
+                    extractLow.contains("album") || extractLow.contains("music") || extractLow.contains("singer") ||
+                    extractLow.contains("band") || extractLow.contains("boy group") || extractLow.contains("girl group")
+                if (extract.length >= 60 && looksMusical) {
+                    bio = wikiCitationRegex.replace(extract, "").replace(whitespaceRegex, " ").trim()
+                    photoUrl = obj.optJSONObject("originalimage")?.optString("source")?.takeIf { it.startsWith("http") }
+                        ?: obj.optJSONObject("thumbnail")?.optString("source")?.takeIf { it.startsWith("http") }
+                    sourceName = "Editorial Archive"
+                    break
+                }
+            }
+        }
+
+        // 3. MusicBrainz Artist lookup for Origin / Country / Formed Year / Tags
+        runCatching {
+            val quotedArtist = enc("\"$cleanName\"")
+            val mbBody = httpGet("https://musicbrainz.org/ws/2/artist/?query=artist:$quotedArtist&fmt=json&limit=3")
+            if (mbBody != null) {
+                val artists = JSONObject(mbBody).optJSONArray("artists")
+                if (artists != null && artists.length() > 0) {
+                    val best = (0 until artists.length())
+                        .map { artists.getJSONObject(it) }
+                        .firstOrNull { it.optString("name").equals(cleanName, ignoreCase = true) }
+                        ?: artists.getJSONObject(0)
+                    val beginArea = best.optJSONObject("begin-area")?.optString("name")?.takeIf { it.isNotBlank() }
+                    val area = best.optJSONObject("area")?.optString("name")?.takeIf { it.isNotBlank() }
+                    origin = listOfNotNull(beginArea, area).distinct().joinToString(", ").takeIf { it.isNotBlank() }
+                    val beginDate = best.optJSONObject("life-span")?.optString("begin")?.takeIf { it.length >= 4 }
+                    formed = beginDate?.take(4)
+                    if (genre == null) {
+                        val tags = best.optJSONArray("tags")
+                        if (tags != null && tags.length() > 0) {
+                            genre = tags.getJSONObject(0).optString("name")
+                                .replaceFirstChar { it.uppercase() }
+                                .takeIf { it.isNotBlank() }
+                        }
+                    }
+                }
+            }
+        }
+
+        val profile = ArtistEditorialProfile(
+            artistName = cleanName,
+            bio = bio,
+            primaryGenre = genre,
+            origin = origin,
+            formedYear = formed,
+            photoUrl = photoUrl,
+            sourceName = sourceName,
+        )
+        artistProfileCache[key] = TimedCacheBox(profile, now + POSITIVE_TTL_MS)
+        profile
     }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")

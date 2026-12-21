@@ -267,16 +267,8 @@ fun BitChordTheme(
         neobrutalism = neobrutalism,
     )
     val resolvedFonts = resolveBounzeFonts(bounzeFontPairing)
-    val scheme = if (neobrutalism) {
-        tokens.toMaterialColorScheme()
-    } else if (amoled) {
-        AmoledColors
-    } else if (darkTheme) {
-        DarkColors
-    } else {
-        LightColors
-    }
-    val activeTypography = if (neobrutalism && bounzeFontPairing != BounzeFontPairing.SF_CLEAN) {
+    val scheme = tokens.toMaterialColorScheme()
+    val activeTypography = if (bounzeFontPairing != BounzeFontPairing.SF_CLEAN) {
         bounzeTypographyFor(resolvedFonts)
     } else {
         when (font) {

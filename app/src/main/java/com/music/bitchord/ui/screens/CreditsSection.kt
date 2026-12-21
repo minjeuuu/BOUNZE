@@ -17,35 +17,23 @@ private val FOUNDATION_CREDITS = listOf(
     CreditEntry(
         title = "BOUNZE!",
         license = "GPL-3.0",
-        description = "Neo-Editorial Brutalist music, lyrics, archival discography, 3D shelves, and global broadcast player.",
+        description = "Made by Matthew Corpuz. High-resolution music, lyrics, archival discography, 3D shelves, and global broadcast player.",
         url = "https://github.com/minjeuuu/BOUNZE",
     ),
     CreditEntry(
         title = "Support BOUNZE! on Ko-fi",
         license = null,
-        description = "Support ongoing independent development of BOUNZE! on Ko-fi.",
+        description = "Support ongoing independent development of BOUNZE! by Matthew Corpuz on Ko-fi.",
         url = "https://ko-fi.com/minjeuuu",
-    ),
-    CreditEntry(
-        title = "BOUNZE! & BitChord",
-        license = "GPL-3.0",
-        description = "Upstream playback core by Kushagra Singh (@kushagrasinghx), @minjeuuu, and open-source contributors under GNU GPL-3.0.",
-        url = "https://github.com/minjeuuu/BOUNZE",
     ),
 )
 
 private val INSPIRATION_CREDITS = listOf(
     CreditEntry(
-        title = "Mochy Music",
+        title = "Open Audio DSP & UI Community",
         license = "GPL-3.0",
-        description = "By @realidkroo. Original design inspiration for the Vinyl (black) and Poster Now Playing skin concepts.",
-        url = "https://github.com/realidkroo/Mochy-Music",
-    ),
-    CreditEntry(
-        title = "Auris",
-        license = "GPL-3.0",
-        description = "By @OreoMuncher45. Behavioral inspiration and adapted utilities for the Audio Fidelity UI & score, skeleton loading, and startup optimization.",
-        url = "https://github.com/OreoMuncher45/Auris",
+        description = "Community open-source audio visualization, hardware-inspired stage design, and startup optimization practices.",
+        url = "https://github.com/minjeuuu/BOUNZE",
     ),
 )
 

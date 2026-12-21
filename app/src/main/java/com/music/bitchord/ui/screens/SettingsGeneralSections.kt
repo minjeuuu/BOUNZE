@@ -303,53 +303,6 @@ internal fun SettingsAppearanceSection(
                         onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
                     )
                 }
-                val liquidGlassTitle = stringResource(R.string.liquid_glass)
-                row(liquidGlassTitle, "glass", "blur") {
-                    SettingsRow(
-                        icon = SfIcons.AutoAwesome,
-                        title = liquidGlassTitle,
-                        subtitle = stringResource(
-                            if (liquidGlassSupported) {
-                                R.string.liquid_glass_subtitle
-                            } else {
-                                R.string.liquid_glass_unavailable
-                            },
-                        ),
-                        enabled = liquidGlassSupported,
-                        trailing = {
-                            IosSwitch(
-                                checked = liquidGlass,
-                                onCheckedChange = AppSettings::setLiquidGlass,
-                                enabled = liquidGlassSupported,
-                            )
-                        },
-                        onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
-                    )
-                }
-                // One line each, like Direct Source Stream under Sources, and only
-                // while Liquid Glass is on: they qualify the glass rather than standing
-                // on their own. Progressive Blur has its own switch because it costs
-                // frames of its own. Reduce dynamic blur turns it off.
-                if (liquidGlass && liquidGlassSupported) {
-                    val glassPerformanceTitle = stringResource(R.string.glass_performance)
-                    row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
-                        SettingsSubRow(
-                            icon = SfIcons.Performance,
-                            title = glassPerformanceTitle,
-                            checked = glassPerformance,
-                            onCheckedChange = AppSettings::setGlassPerformance,
-                        )
-                    }
-                    val progressiveBlurTitle = stringResource(R.string.progressive_blur)
-                    row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
-                        SettingsSubRow(
-                            icon = SfIcons.BlurOn,
-                            title = progressiveBlurTitle,
-                            checked = progressiveBlur,
-                            onCheckedChange = AppSettings::setProgressiveBlur,
-                        )
-                    }
-                }
                 // Listed at every width: the page itself keeps the framed sleeve
                 // wherever a square the window's width wouldn't fit — see
                 // [ReleaseHeader].

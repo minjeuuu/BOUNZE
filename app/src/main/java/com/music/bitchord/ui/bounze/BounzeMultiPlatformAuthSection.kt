@@ -2,9 +2,13 @@ package com.music.bitchord.ui.bounze
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,21 +20,31 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,10 +61,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.music.bitchord.ui.theme.BounzeBrutalCard
 import com.music.bitchord.ui.theme.BounzeContrastGuard
 import com.music.bitchord.ui.theme.LocalBounzeTokens
-import com.music.bitchord.ui.theme.bounzeBrutalSurface
 
 enum class BounzeMusicPlatform(
     val id: String,
@@ -66,7 +79,7 @@ enum class BounzeMusicPlatform(
         subtitle = "Hi-Res 24-bit FLAC catalog & favorites",
         loginUrl = "https://play.qobuz.com/login",
         cookieDomain = "https://play.qobuz.com",
-        authCookieHints = listOf("qobuz", "user_auth_token", "session"),
+        authCookieHints = listOf("user_auth_token", "qobuz_session", "qobuz"),
         accentHex = 0xFF38BDF8,
     ),
     TIDAL(
@@ -75,8 +88,17 @@ enum class BounzeMusicPlatform(
         subtitle = "Lossless FLAC & playlists",
         loginUrl = "https://login.tidal.com",
         cookieDomain = "https://listen.tidal.com",
-        authCookieHints = listOf("session", "tidal", "token"),
+        authCookieHints = listOf("tidal_session", "session", "token"),
         accentHex = 0xFFCCFF00,
+    ),
+    APPLE_MUSIC(
+        id = "apple_music",
+        title = "Apple Music",
+        subtitle = "Motion artwork & library bridge",
+        loginUrl = "https://music.apple.com",
+        cookieDomain = "https://music.apple.com",
+        authCookieHints = listOf("media-user-token", "itua"),
+        accentHex = 0xFFFF4D9E,
     ),
     DEEZER(
         id = "deezer",
@@ -104,15 +126,6 @@ enum class BounzeMusicPlatform(
         cookieDomain = "https://y.qq.com",
         authCookieHints = listOf("qm_keyst", "qqmusic_key", "uin"),
         accentHex = 0xFF22C55E,
-    ),
-    APPLE_MUSIC(
-        id = "apple_music",
-        title = "Apple Music",
-        subtitle = "Motion artwork & library bridge",
-        loginUrl = "https://music.apple.com",
-        cookieDomain = "https://music.apple.com",
-        authCookieHints = listOf("media-user-token", "itua"),
-        accentHex = 0xFFFF4D9E,
     ),
     SOUNDCLOUD(
         id = "soundcloud",
@@ -323,14 +336,42 @@ object BounzePlatformAuthStore {
             .remove("cookie_${platform.id}")
             .remove("ts_${platform.id}")
             .apply()
+        runCatching {
+            val cm = CookieManager.getInstance()
+            listOf(platform.loginUrl, platform.cookieDomain).forEach { origin ->
+                val raw = cm.getCookie(origin).orEmpty()
+                raw.split(';').forEach { entry ->
+                    val name = entry.substringBefore('=').trim()
+                    if (name.isNotEmpty()) {
+                        cm.setCookie(origin, "$name=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/")
+                    }
+                }
+            }
+            cm.flush()
+            WebStorage.getInstance().deleteOrigin(platform.cookieDomain)
+        }
     }
 }
 
+private val WEBVIEW_VERSION_REGEX = Regex("""Version/\d+(\.\d+)*\s*""")
+
+private const val CLEAN_MOBILE_CHROME_UA =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro Build/AP2A.240805.005) " +
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36"
+
+private fun cleanMobileBrowserUserAgent(platformUserAgent: String?): String {
+    val stripped = platformUserAgent
+        ?.replace("; wv", "")
+        ?.replace(WEBVIEW_VERSION_REGEX, "")
+        ?.replace("  ", " ")
+        ?.trim()
+    return stripped?.takeIf { it.contains("Chrome/") } ?: CLEAN_MOBILE_CHROME_UA
+}
+
 /**
- * Neo-Editorial Brutalist Multi-Platform Music Account Hub.
- * Mounted inside Settings -> Account & Scrobbling so listeners can connect
- * Qobuz, TIDAL, Deezer, NetEase Cloud Music, QQ Music, Apple Music, SoundCloud,
- * Bandcamp, and Last.fm directly inside the app via native WebView login.
+ * Clean grouped Multi-Platform Music Account Hub matching BOUNZE!'s sleek
+ * theme aesthetic. Supports real full-screen Chrome-UA WebView sign-in across
+ * 26 streaming, regional, lossless, and archival music services.
  */
 @Composable
 fun BounzeMultiPlatformAuthSection(
@@ -338,130 +379,198 @@ fun BounzeMultiPlatformAuthSection(
 ) {
     val context = LocalContext.current
     val tokens = LocalBounzeTokens.current
-    val orngTokens = LocalOrngTokens.current
 
     var activeLoginPlatform by remember { mutableStateOf<BounzeMusicPlatform?>(null) }
-    var refreshTick by remember { mutableStateOf(0) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val connectedCount = remember(refreshTick) {
+        BounzeMusicPlatform.entries.count { BounzePlatformAuthStore.isConnected(context, it) }
+    }
+    val filteredPlatforms = remember(searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) BounzeMusicPlatform.entries
+        else BounzeMusicPlatform.entries.filter {
+            it.title.lowercase().contains(q) || it.subtitle.lowercase().contains(q)
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(tokens.accent)
-                    .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = "MUSIC PLATFORMS",
-                    color = tokens.onAccent,
-                    fontFamily = orngTokens.monoFont,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 10.sp,
-                )
-            }
             Text(
-                text = "Direct in-app sign-in",
-                color = tokens.mutedInk,
-                fontSize = 11.sp,
+                text = "MUSIC PLATFORMS",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = if (connectedCount > 0) "$connectedCount connected" else "26 supported",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.accent,
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BounzeMusicPlatform.entries.forEach { platform ->
+        // Sleek search filter field
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                if (searchQuery.isEmpty()) {
+                    Text(
+                        text = "Filter Qobuz, TIDAL, Apple Music, NetEase, QQ...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(tokens.accent),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (searchQuery.isNotEmpty()) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Clear filter",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable { searchQuery = "" },
+                )
+            }
+        }
+
+        // Clean grouped card matching ReChord SettingsGroup aesthetic
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            filteredPlatforms.forEachIndexed { index, platform ->
                 val connected = remember(refreshTick, platform) {
                     BounzePlatformAuthStore.isConnected(context, platform)
                 }
                 val accent = Color(platform.accentHex)
                 val badgeFg = BounzeContrastGuard.ensureReadable(Color(0xFF111114), accent)
 
-                BounzeBrutalCard(
-                    onClick = { activeLoginPlatform = platform },
-                    background = tokens.card,
-                    borderColor = if (connected) accent else tokens.border,
-                    shadowOffset = 3.dp,
-                    cornerRadius = 12.dp,
-                    modifier = Modifier.fillMaxWidth(),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { activeLoginPlatform = platform }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (connected) accent else accent.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(accent)
-                                .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center,
+                        Icon(
+                            imageVector = if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.Link,
+                            contentDescription = null,
+                            tint = if (connected) badgeFg else accent,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = platform.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (connected) "Connected · Tap to refresh" else platform.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (connected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (connected) {
+                        IconButton(
+                            onClick = {
+                                BounzePlatformAuthStore.disconnect(context, platform)
+                                refreshTick++
+                            },
+                            modifier = Modifier.size(34.dp),
                         ) {
                             Icon(
-                                imageVector = if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.Link,
-                                contentDescription = null,
-                                tint = badgeFg,
+                                imageVector = Icons.Rounded.Logout,
+                                contentDescription = "Disconnect ${platform.title}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = platform.title,
-                                color = tokens.ink,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), CircleShape)
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Login,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(13.dp),
                             )
                             Text(
-                                text = if (connected) "Connected | Tap to refresh session" else platform.subtitle,
-                                color = if (connected) accent else tokens.mutedInk,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                text = "Sign in",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
-                        }
-                        if (connected) {
-                            IconButton(
-                                onClick = {
-                                    BounzePlatformAuthStore.disconnect(context, platform)
-                                    refreshTick++
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Logout,
-                                    contentDescription = "Disconnect ${platform.title}",
-                                    tint = tokens.mutedInk,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(tokens.cardElevated)
-                                    .border(1.5.dp, tokens.border, RoundedCornerShape(7.dp))
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Icon(Icons.Rounded.Login, contentDescription = null, tint = tokens.ink, modifier = Modifier.size(13.dp))
-                                    Text("SIGN IN", color = tokens.ink, fontWeight = FontWeight.Black, fontSize = 10.sp)
-                                }
-                            }
                         }
                     }
+                }
+
+                if (index < filteredPlatforms.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 62.dp, end = 14.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                    )
                 }
             }
         }
@@ -487,106 +596,167 @@ private fun PlatformWebLoginDialog(
     onDismiss: () -> Unit,
     onCaptured: (String) -> Unit,
 ) {
-    val tokens = LocalBounzeTokens.current
     val accent = Color(platform.accentHex)
     val accentFg = BounzeContrastGuard.ensureReadable(Color(0xFF111114), accent)
     var latestUrl by remember { mutableStateOf(platform.loginUrl) }
-    var statusText by remember { mutableStateOf("Sign in to ${platform.title}, then tap Save Session.") }
+    var loadProgress by remember { mutableIntStateOf(15) }
+    var sessionDetected by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("Sign in to ${platform.title} below") }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember { mutableStateOf(false) }
+
+    fun collectCombinedCookies(): String {
+        val cm = CookieManager.getInstance()
+        runCatching { cm.flush() }
+        val parts = linkedSetOf<String>()
+        listOf(latestUrl, platform.cookieDomain, platform.loginUrl).forEach { url ->
+            cm.getCookie(url)
+                ?.split(';')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() && it.contains('=') }
+                ?.forEach { parts += it }
+        }
+        return parts.joinToString("; ")
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
-                .bounzeBrutalSurface(
-                    background = tokens.canvas,
-                    borderColor = accent,
-                    shadowOffset = 5.dp,
-                    cornerRadius = 16.dp,
-                ),
+        BackHandler {
+            val wv = webViewRef
+            if (wv != null && wv.canGoBack()) {
+                wv.goBack()
+            } else {
+                onDismiss()
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(tokens.card)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${platform.title} Sign-In",
-                        color = tokens.ink,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 15.sp,
-                    )
-                    Text(
-                        text = statusText,
-                        color = tokens.mutedInk,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Sign in to ${platform.title}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (sessionDetected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(accent)
-                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(8.dp))
+                            .clip(CircleShape)
+                            .background(if (sessionDetected) accent else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable {
-                                val cm = CookieManager.getInstance()
-                                cm.flush()
-                                val raw = cm.getCookie(latestUrl).orEmpty() + "; " + cm.getCookie(platform.cookieDomain).orEmpty()
-                                val cleaned = raw.trim().trim(';')
+                                val cleaned = collectCombinedCookies()
                                 if (cleaned.isNotBlank()) {
                                     onCaptured(cleaned)
                                 } else {
-                                    statusText = "No session cookie found yet. Finish logging in first."
+                                    statusText = "Finish signing in first, then tap Save."
                                 }
                             }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
-                        Text("SAVE SESSION", color = accentFg, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.ink)
+                        Text(
+                            text = if (sessionDetected) "Save & Connect" else "Save",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sessionDetected) accentFg else MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
-            }
 
-            AndroidView(
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.databaseEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                if (!url.isNullOrBlank()) {
-                                    latestUrl = url
-                                    val c = CookieManager.getInstance().getCookie(url).orEmpty()
-                                    if (platform.authCookieHints.any { hint -> c.contains(hint, ignoreCase = true) }) {
-                                        statusText = "Session detected! Tap SAVE SESSION to connect."
+                if (loadProgress in 1..99) {
+                    LinearProgressIndicator(
+                        progress = { loadProgress / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp),
+                        color = accent,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                }
+
+                AndroidView(
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.databaseEnabled = true
+                            settings.javaScriptCanOpenWindowsAutomatically = true
+                            settings.setSupportMultipleWindows(false)
+                            settings.userAgentString = cleanMobileBrowserUserAgent(settings.userAgentString)
+                            CookieManager.getInstance().setAcceptCookie(true)
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                    loadProgress = newProgress
+                                }
+                            }
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    canGoBack = view?.canGoBack() == true
+                                    if (!url.isNullOrBlank()) {
+                                        latestUrl = url
+                                        val combined = collectCombinedCookies()
+                                        val hit = platform.authCookieHints.any { hint ->
+                                            combined.contains("$hint=", ignoreCase = true)
+                                        }
+                                        if (hit) {
+                                            sessionDetected = true
+                                            statusText = "Session ready · Tap Save & Connect"
+                                        }
                                     }
                                 }
                             }
+                            webViewRef = this
+                            loadUrl(platform.loginUrl)
                         }
-                        loadUrl(platform.loginUrl)
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            )
+                    },
+                    onRelease = { it.destroy() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            }
         }
     }
 }

@@ -98,6 +98,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.music.bitchord.data.bounze.ArtistEditorialProfile
+import com.music.bitchord.data.bounze.BounzeArtistLogoAndDossierEngine
 import com.music.bitchord.ui.components.PullToRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -1833,9 +1840,7 @@ internal fun AboutSection(
     text: String?,
     palette: ArtworkPalette,
     horizontalPadding: Dp = ABOUT_GUTTER,
-    /** Drawn under the text. */
     stats: (@Composable () -> Unit)? = null,
-    /** Drawn last, under the stats. */
     footer: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember(text) { mutableStateOf(false) }
@@ -1881,6 +1886,340 @@ internal fun AboutSection(
             stats()
         }
         footer?.invoke()
+    }
+}
+
+/**
+ * Apple Music–style Expandable "About the Artist" Editorial Photo Card.
+ * Displays the artist portrait, Origin/Formed/Genre metadata chips, 3-line biography
+ * preview (automatically enriched from Wikipedia/MusicBrainz/iTunes when missing),
+ * and opens a full-screen expandable biography sheet on tap.
+ */
+@Composable
+internal fun AppleStyleAboutArtistCard(
+    artistName: String,
+    photoUrl: String?,
+    description: String?,
+    palette: ArtworkPalette,
+    horizontalPadding: Dp = ARTIST_CONTENT_GUTTER,
+    stats: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
+) {
+    val enrichedProfile by produceState<ArtistEditorialProfile?>(initialValue = null, key1 = artistName) {
+        if (artistName.length >= 2) {
+            value = withTimeoutOrNull(5_000L) {
+                runCatching { BounzeArtistLogoAndDossierEngine.fetchArtistEditorialProfile(artistName) }.getOrNull()
+            }
+        }
+    }
+
+    val effectiveBio = remember(description, enrichedProfile) {
+        val ytBio = description?.trim()?.takeIf { it.length >= 40 }
+        val richBio = enrichedProfile?.bio?.trim()?.takeIf { it.length >= 40 }
+        when {
+            ytBio != null && richBio != null -> if (ytBio.length >= richBio.length) ytBio else richBio
+            ytBio != null -> ytBio
+            richBio != null -> richBio
+            else -> description?.trim()?.takeIf { it.isNotBlank() }
+        }
+    }
+    val effectivePhoto = photoUrl?.takeIf { it.isNotBlank() } ?: enrichedProfile?.photoUrl
+    val genre = enrichedProfile?.primaryGenre
+    val origin = enrichedProfile?.origin
+    val formed = enrichedProfile?.formedYear
+    var showFullBioSheet by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.about_artist),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = palette.onBackground,
+            modifier = Modifier.padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = 4.dp,
+                bottom = 12.dp,
+            ),
+        )
+
+        // Large Apple Music–style rounded artist photo + editorial teaser card
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding)
+                .clip(RoundedCornerShape(22.dp))
+                .background(palette.elevated)
+                .border(1.dp, palette.onBackground.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+                .clickable { showFullBioSheet = true },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(228.dp)
+                        .background(Color(0xFF14151C)),
+                ) {
+                    if (effectivePhoto != null) {
+                        AsyncImage(
+                            model = effectivePhoto,
+                            contentDescription = artistName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.10f),
+                                    0.45f to Color.Black.copy(alpha = 0.28f),
+                                    1f to Color.Black.copy(alpha = 0.88f),
+                                ),
+                            ),
+                    )
+                    // Metadata pills (Genre, Formed, Origin) pinned cleanly at top-left
+                    val metaPills = listOfNotNull(genre, formed?.let { "Since $it" }).take(2)
+                    if (metaPills.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            metaPills.forEach { chip ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.56f))
+                                        .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                                ) {
+                                    Text(
+                                        text = chip,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Bottom title & hometown inside photo scrim
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = artistName,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!origin.isNullOrBlank()) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = origin,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.80f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                // Teaser bio + MORE expand cue
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = effectiveBio ?: "Tap to view full artist dossier, genre details, and profile statistics for $artistName.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 20.sp,
+                        color = palette.onBackgroundVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "TAP TO EXPAND PROFILE",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.accent,
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (stats != null) {
+            Spacer(Modifier.height(14.dp))
+            stats()
+        }
+        footer?.invoke()
+    }
+
+    if (showFullBioSheet) {
+        Dialog(
+            onDismissRequest = { showFullBioSheet = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = palette.background,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding(),
+                ) {
+                    // Full-bleed artist hero portrait
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(340.dp)
+                            .background(Color(0xFF121319)),
+                    ) {
+                        if (effectivePhoto != null) {
+                            AsyncImage(
+                                model = effectivePhoto,
+                                contentDescription = artistName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.35f),
+                                        0.55f to Color.Transparent,
+                                        1f to palette.background,
+                                    ),
+                                ),
+                        )
+                        IconButton(
+                            onClick = { showFullBioSheet = false },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .statusBarsPadding()
+                                .padding(14.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f)),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.close),
+                                tint = Color.White,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(horizontal = 22.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.about_artist).uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.accent,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = artistName,
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.onBackground,
+                            )
+                        }
+                    }
+
+                    // Structured Apple Music metadata facts grid (Hometown / Formed / Genre)
+                    val facts = listOfNotNull(
+                        origin?.let { "HOMETOWN" to it },
+                        formed?.let { "FORMED" to it },
+                        genre?.let { "GENRE" to it },
+                    )
+                    if (facts.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 22.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            facts.forEach { (k, v) ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(palette.elevated)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                ) {
+                                    Text(
+                                        text = k,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.onBackgroundVariant,
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        text = v,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.onBackground,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!effectiveBio.isNullOrBlank()) {
+                        Text(
+                            text = effectiveBio,
+                            style = MaterialTheme.typography.bodyLarge,
+                            lineHeight = 25.sp,
+                            color = palette.onBackground.copy(alpha = 0.90f),
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                        )
+                    }
+
+                    if (stats != null) {
+                        Spacer(Modifier.height(10.dp))
+                        stats()
+                    }
+                    footer?.invoke()
+                    Spacer(Modifier.height(36.dp))
+                }
+            }
+        }
     }
 }
 

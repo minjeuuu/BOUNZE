@@ -132,7 +132,7 @@
     </plurals>
     <string name="source">Sources</string>
     <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Open Aux party</string>
+    <string name="direct_source_stream_in_party">Off while you\'re in an Open Aux party</string>
     <string name="lossless_audio">Lossless audio</string>
     <string name="prefer_lossless">Prefer lossless</string>
     <string name="lossless_source_subtitle">FLAC and ALAC straight from the source</string>
@@ -1349,8 +1349,8 @@
     <string name="onboarding_name_hint">Your name</string>
     <string name="onboarding_name_footer">Friends see this when you Open Aux. You can change it later in Settings.</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_connect_title">Connect your YouTube account</string>
-    <string name="onboarding_connect_body">Bring your library, playlists and mixes with you, and start a Open Aux party with friends.</string>
+    <string name="onboarding_connect_title">Connect your music</string>
+    <string name="onboarding_connect_body">Sign in with Google, Spotify, or 26+ services to sync your library, playlists, and Open Aux sessions.</string>
     <string name="onboarding_sign_in_google">Sign in with Google</string>
     <string name="onboarding_skip_sign_in">Skip sign in</string>
     <string name="onboarding_back">Back</string>
@@ -1363,7 +1363,7 @@
     <string name="song_info_unavailable">Not available</string>
     <string name="song_info_error">Some information could not be loaded.</string>
     <string name="song_info_retry">Retry</string>
-    <!-- Settings: BitChord for Wear OS -->
+    <!-- Settings: BOUNZE! for Wear OS -->
     <string name="wear_os_section">BOUNZE! for Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">Your watches</string>

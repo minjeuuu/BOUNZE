@@ -276,43 +276,54 @@ internal fun LazyListScope.detailAboutItem(
     palette: ArtworkPalette,
     hasStats: Boolean,
     aboutSignature: ArtistSignature?,
+    artistPhotoUrl: String? = null,
 ) {
     if (!showAbout) return
-                item(key = "about") {
-                    // Clear of the last shelf above it.
-                    Box(Modifier.padding(top = if (isArtistLayout) 28.dp else 0.dp)) {
-                    AboutSection(
-                        title = stringResource(
-                            if (isArtistLayout) R.string.about_artist else R.string.about_album,
-                        ),
-                        text = description?.takeIf { it.isNotBlank() },
+    item(key = "about") {
+        Box(Modifier.padding(top = if (isArtistLayout) 28.dp else 0.dp)) {
+            val statsSlot: (@Composable () -> Unit)? = if (hasStats) {
+                {
+                    ArtistStatsRow(
+                        subscriberCountText = page.subscriberCountText,
+                        monthlyListenerCount = page.monthlyListenerCount,
                         palette = palette,
-                        horizontalPadding = if (isArtist) ARTIST_CONTENT_GUTTER else ABOUT_GUTTER,
-                        stats = if (hasStats) {
-                            {
-                                ArtistStatsRow(
-                                    subscriberCountText = page.subscriberCountText,
-                                    monthlyListenerCount = page.monthlyListenerCount,
-                                    palette = palette,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        footer = aboutSignature?.let { sig ->
-                            {
-                                AboutSignature(
-                                    signature = sig,
-                                    name = page.title,
-                                    palette = palette,
-                                    horizontalPadding = ARTIST_CONTENT_GUTTER,
-                                )
-                            }
-                        },
                     )
-                    }
                 }
-
+            } else {
+                null
+            }
+            val footerSlot: (@Composable () -> Unit)? = aboutSignature?.let { sig ->
+                {
+                    AboutSignature(
+                        signature = sig,
+                        name = page.title,
+                        palette = palette,
+                        horizontalPadding = ARTIST_CONTENT_GUTTER,
+                    )
+                }
+            }
+            if (isArtistLayout) {
+                AppleStyleAboutArtistCard(
+                    artistName = page.title,
+                    photoUrl = artistPhotoUrl ?: page.thumbnailUrl,
+                    description = description?.takeIf { it.isNotBlank() },
+                    palette = palette,
+                    horizontalPadding = if (isArtist) ARTIST_CONTENT_GUTTER else ABOUT_GUTTER,
+                    stats = statsSlot,
+                    footer = footerSlot,
+                )
+            } else {
+                AboutSection(
+                    title = stringResource(R.string.about_album),
+                    text = description?.takeIf { it.isNotBlank() },
+                    palette = palette,
+                    horizontalPadding = ABOUT_GUTTER,
+                    stats = statsSlot,
+                    footer = footerSlot,
+                )
+            }
+        }
+    }
 }
 
 internal fun LazyListScope.detailSongsContent(
