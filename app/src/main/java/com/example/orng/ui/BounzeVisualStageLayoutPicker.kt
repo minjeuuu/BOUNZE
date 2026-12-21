@@ -109,8 +109,9 @@ fun BounzeVisualStageLayoutPickerDialog(
 
     val allChoices = remember {
         listOf(
-            // CORE & EDITORIAL (11)
+            // CORE & EDITORIAL (12)
             VisualStageChoice("cover", "Full Cover", "Edge-to-Edge Art", "CORE", "COVER", null, Color(0xFFCCFF00), "COVER"),
+            VisualStageChoice("morph_glow", "Morphing Glow", "Live Mesh + Morph Art", "CORE", "MORPH_GLOW", null, Color(0xFFFF9DE2), "MORPH"),
             VisualStageChoice("picture_vinyl", "Vinyl", "135% Full Picture LP", "CORE", "PICTURE_VINYL", null, Color(0xFFCCFF00), "VINYL"),
             VisualStageChoice("curved_arc", "Poster Arc", "Curved Art + Lyrics", "CORE", "CURVED_ARC", null, Color(0xFFFDE68A), "CURVED_ARC"),
             VisualStageChoice("lp_photo", "LP Photo", "Full Bleed Vinyl Sleeve", "CORE", "LP_PHOTO", null, Color(0xFFA7F3D0), "COVER"),
@@ -557,6 +558,24 @@ private fun MiniStageArtworkPreview(
     when (previewKind) {
         "COVER" -> {
             ArtBox(Modifier.fillMaxSize())
+        }
+        "MORPH" -> {
+            Box(Modifier.fillMaxSize()) {
+                BounzeArtworkMeshBackdrop(
+                    artworkUrl = artUri,
+                    fallbackSeedColor = accent,
+                    continuous = true,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(Modifier.fillMaxSize().padding(18.dp), contentAlignment = Alignment.Center) {
+                    ArtBox(
+                        Modifier
+                            .size(116.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(2.2.dp, Color(0xFF111114), RoundedCornerShape(22.dp))
+                    )
+                }
+            }
         }
         "VINYL" -> {
             val vinylAppearance by BounzeHardwareStageSettings.vinylAppearance.collectAsState()

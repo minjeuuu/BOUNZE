@@ -27,8 +27,7 @@ data class GitHubReleaseUpdateInfo(
     val apkDownloadUrl: String,
     val sha256AssetUrl: String,
     val htmlUrl: String,
-    val isNewerThanInstalled: Boolean,
-    val obtainiumInstalled: Boolean
+    val isNewerThanInstalled: Boolean
 )
 
 data class BounzeAnnouncement(
@@ -121,22 +120,7 @@ object BounzeEcosystemAndCollector {
     private val _privateVaultIds = MutableStateFlow<Set<String>>(emptySet())
     val privateVaultIds: StateFlow<Set<String>> = _privateVaultIds.asStateFlow()
 
-    // --- 1. Direct In-App GitHub Updater + Obtainium Detection ---
-
-    fun isObtainiumInstalled(context: Context): Boolean {
-        val pkgs = listOf("dev.imranr.obtainium", "dev.imranr.obtainium.fdroid")
-        return pkgs.any { pkg ->
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    context.packageManager.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
-                } else {
-                    @Suppress("DEPRECATION")
-                    context.packageManager.getPackageInfo(pkg, 0)
-                }
-                true
-            }.getOrDefault(false)
-        }
-    }
+    // --- 1. Direct In-App GitHub Release Updater ---
 
     suspend fun checkLatestGitHubRelease(context: Context, installedVersion: String): GitHubReleaseUpdateInfo? = withContext(Dispatchers.IO) {
         val txt = httpGetText(REPO_API_LATEST, 4500) ?: return@withContext null
@@ -163,8 +147,7 @@ object BounzeEcosystemAndCollector {
             apkDownloadUrl = apkUrl,
             sha256AssetUrl = shaUrl,
             htmlUrl = j.optString("html_url").ifBlank { "https://github.com/minjeuuu/BOUNZE/releases/latest" },
-            isNewerThanInstalled = compareSemVer(cleanVer, installedVersion) > 0,
-            obtainiumInstalled = isObtainiumInstalled(context)
+            isNewerThanInstalled = compareSemVer(cleanVer, installedVersion) > 0
         )
     }
 
@@ -356,7 +339,6 @@ object BounzeEcosystemAndCollector {
         appendLine("Library Tracks: $trackCount")
         appendLine("Active Theme: $activeThemeId")
         appendLine("Active Stage Skin: $activeSkinId")
-        appendLine("Obtainium Installed: ${isObtainiumInstalled(context)}")
         appendLine("Generated At: ${System.currentTimeMillis()}")
     }
 

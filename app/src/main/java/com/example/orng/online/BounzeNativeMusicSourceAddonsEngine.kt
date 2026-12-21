@@ -29,6 +29,7 @@ object BounzeNativeMusicSourceAddonsEngine {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     private const val SIGNATURE_API_BASE = "https://artistsignature.velixir.run"
+    private const val SIGNATURE_BASE_FALLBACK = SIGNATURE_API_BASE
 
     private data class NativeAddonEndpoint(
         val id: String,
@@ -69,6 +70,7 @@ object BounzeNativeMusicSourceAddonsEngine {
 
         val encoded = enc(clean)
         val probeUrls = listOf(
+            "$SIGNATURE_API_BASE/v1/signatures?artist=$encoded",
             "$SIGNATURE_API_BASE/api/signature?artist=$encoded",
             "$SIGNATURE_API_BASE/api/artist?name=$encoded",
             "$SIGNATURE_API_BASE/signature?artist=$encoded",
@@ -88,6 +90,11 @@ object BounzeNativeMusicSourceAddonsEngine {
                 return probeUrl
             }
             if (body.startsWith("{") || body.startsWith("[")) {
+                val ranked = BounzeUnifiedCanvasAndSignatureEngine.parseSignatureResponse(body, SIGNATURE_BASE_FALLBACK)
+                if (ranked != null && ranked.imageUrl.startsWith("http")) {
+                    signatureCache[cacheKey] = ranked.imageUrl
+                    return ranked.imageUrl
+                }
                 val extracted = extractSignatureUrlFromJson(body)
                 if (!extracted.isNullOrBlank()) {
                     val normalized = if (extracted.startsWith("/")) "$SIGNATURE_API_BASE$extracted" else extracted

@@ -394,7 +394,7 @@ fun BounzeMeloBeatGame(
     var maxCombo by remember { mutableIntStateOf(0) }
     var hits by remember { mutableIntStateOf(0) }
     var misses by remember { mutableIntStateOf(0) }
-    var lastJudge by remember { mutableStateOf("HIT THE 5 KEYS ON THE LINE!") }
+    var lastJudge by remember { mutableStateOf("TAP THE 5 PADS ON THE LINE!") }
     var lastJudgeColor by remember { mutableStateOf(Color(0xFFCCFF00)) }
     var notes by remember { mutableStateOf<List<MeloNote>>(emptyList()) }
     var nextNoteId by remember { mutableIntStateOf(1) }
@@ -507,7 +507,7 @@ fun BounzeMeloBeatGame(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text("BOUNZE! MELOBEAT 5-KEY | FEVER ${feverMult}x", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                    Text("BOUNZE! MELOBEAT 5-LANE | FEVER ${feverMult}x", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
                     Text("SCORE $score  |  ${combo}x COMBO", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 14.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {

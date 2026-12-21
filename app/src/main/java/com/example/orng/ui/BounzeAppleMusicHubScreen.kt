@@ -682,6 +682,15 @@ fun BounzeAppleMusicHubScreen(
                         }
 
                         // 1B. JUMP BACK IN 2x3 QUICK-PLAY COMPACT COVER BENTO GRID
+                        item(key = "home_editorial_extra_shelves") {
+                            Spacer(Modifier.height(14.dp))
+                            com.example.orng.ui.studio.BounzeEditorialHubExtraShelves(
+                                onTriggerSearchQuery = { queryText ->
+                                    playMoodOrStationQuery(queryText.take(24), queryText)
+                                }
+                            )
+                        }
+
                         val jumpBackPool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks)
                             .distinctBy { "${it.artist}|${it.title}" }
                             .take(6)
@@ -859,7 +868,7 @@ fun BounzeAppleMusicHubScreen(
                             )
                         }
 
-                        // 3. RECENTS (Dense 4-Row Horizontal Pager — real listening history!)
+                        // 3. RECENTS (Dense 4-Row Horizontal Pager - real listening history!)
                         val recentsList = personalAlgoFeed.listenAgainTracks.ifEmpty {
                             localRecentTracks.map { lt ->
                                 YtMusicItem(

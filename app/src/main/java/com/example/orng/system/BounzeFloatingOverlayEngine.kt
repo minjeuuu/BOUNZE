@@ -47,10 +47,16 @@ object BounzeFloatingOverlayEngine {
 
     data class FloatingOverlayState(
         val active: Boolean = false,
+        val expanded: Boolean = true,
         val showLyricsMode: Boolean = true,
         val detectingAudio: Boolean = false,
+        val magneticEdgeSnap: Boolean = true,
+        val opacityAlpha: Float = 0.94f,
+        val fontSizeSp: Float = 13f,
+        val accentHex: String = "#CCFF00",
         val currentLine: String = "BOUNZE! Ready",
-        val subLine: String = "Tap bubble to detect song",
+        val pronunciationLine: String = "",
+        val subLine: String = "Tap B! to detect song",
         val lastDetectedTitle: String = "",
         val lastDetectedArtist: String = "",
     )
@@ -65,7 +71,42 @@ object BounzeFloatingOverlayEngine {
     @Volatile
     private var primaryLabel: TextView? = null
     @Volatile
+    private var pronunciationLabel: TextView? = null
+    @Volatile
     private var secondaryLabel: TextView? = null
+    @Volatile
+    private var textColumnRef: LinearLayout? = null
+    @Volatile
+    private var closeBtnRef: TextView? = null
+
+    fun updateOverlayCustomization(
+        opacityAlpha: Float = _state.value.opacityAlpha,
+        fontSizeSp: Float = _state.value.fontSizeSp,
+        magneticEdgeSnap: Boolean = _state.value.magneticEdgeSnap,
+        accentHex: String = _state.value.accentHex,
+    ) {
+        val safeAlpha = opacityAlpha.coerceIn(0.45f, 1.0f)
+        val safeFont = fontSizeSp.coerceIn(10f, 18f)
+        _state.value = _state.value.copy(
+            opacityAlpha = safeAlpha,
+            fontSizeSp = safeFont,
+            magneticEdgeSnap = magneticEdgeSnap,
+            accentHex = accentHex,
+        )
+        rootView?.post {
+            rootView?.alpha = safeAlpha
+            primaryLabel?.textSize = safeFont
+        }
+    }
+
+    fun toggleExpandedOrb() {
+        val nextExpanded = !_state.value.expanded
+        _state.value = _state.value.copy(expanded = nextExpanded)
+        textColumnRef?.post {
+            textColumnRef?.visibility = if (nextExpanded) View.VISIBLE else View.GONE
+            closeBtnRef?.visibility = if (nextExpanded) View.VISIBLE else View.GONE
+        }
+    }
 
     fun canDrawOverlays(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Settings.canDrawOverlays(context) else true
@@ -145,12 +186,22 @@ object BounzeFloatingOverlayEngine {
             setOnClickListener { onTapOpenApp() }
         }
 
+        val pronTxt = TextView(appCtx).apply {
+            text = _state.value.pronunciationLine
+            setTextColor(Color.parseColor("#7CD4FF"))
+            textSize = 11f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            maxWidth = (220 * density).toInt()
+            maxLines = 1
+            visibility = if (_state.value.pronunciationLine.isNotBlank()) View.VISIBLE else View.GONE
+        }
+
         val subTxt = TextView(appCtx).apply {
             text = _state.value.subLine
             setTextColor(Color.parseColor("#CCFF00"))
             textSize = 10f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            maxWidth = (210 * density).toInt()
+            maxWidth = (220 * density).toInt()
             maxLines = 1
         }
 
@@ -163,11 +214,18 @@ object BounzeFloatingOverlayEngine {
             setOnClickListener { hideOverlay() }
         }
 
+        badgeDot.setOnLongClickListener {
+            toggleExpandedOrb()
+            true
+        }
+
         textCol.addView(mainTxt)
+        textCol.addView(pronTxt)
         textCol.addView(subTxt)
         container.addView(badgeDot)
         container.addView(textCol)
         container.addView(closeBtn)
+        container.alpha = _state.value.opacityAlpha
 
         val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -188,12 +246,13 @@ object BounzeFloatingOverlayEngine {
             y = (140 * density).toInt()
         }
 
+        val screenW = appCtx.resources.displayMetrics.widthPixels
         var initialX = 0
         var initialY = 0
         var touchX = 0f
         var touchY = 0f
 
-        container.setOnTouchListener { _, event ->
+        container.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
@@ -208,6 +267,15 @@ object BounzeFloatingOverlayEngine {
                     runCatching { wm.updateViewLayout(container, params) }
                     true
                 }
+                MotionEvent.ACTION_UP -> {
+                    if (_state.value.magneticEdgeSnap) {
+                        val mid = params.x + view.width / 2
+                        val margin = (12 * density).toInt()
+                        params.x = if (mid < screenW / 2) margin else (screenW - view.width - margin).coerceAtLeast(margin)
+                        runCatching { wm.updateViewLayout(container, params) }
+                    }
+                    false
+                }
                 else -> false
             }
         }
@@ -217,18 +285,28 @@ object BounzeFloatingOverlayEngine {
             windowManager = wm
             rootView = container
             primaryLabel = mainTxt
+            pronunciationLabel = pronTxt
             secondaryLabel = subTxt
+            textColumnRef = textCol
+            closeBtnRef = closeBtn
             _state.value = _state.value.copy(active = true)
             true
         }.getOrDefault(false)
     }
 
-    fun updateOverlayLyrics(activeLine: String, subLine: String) {
+    fun updateOverlayLyrics(activeLine: String, subLine: String, pronunciationLine: String = "") {
         val cleanMain = activeLine.ifBlank { "BOUNZE! Listening" }
+        val cleanPron = pronunciationLine.trim()
         val cleanSub = subLine.ifBlank { "Tap B! to identify track" }
-        _state.value = _state.value.copy(currentLine = cleanMain, subLine = cleanSub)
+        _state.value = _state.value.copy(
+            currentLine = cleanMain,
+            pronunciationLine = cleanPron,
+            subLine = cleanSub,
+        )
         primaryLabel?.post {
             primaryLabel?.text = cleanMain
+            pronunciationLabel?.text = cleanPron
+            pronunciationLabel?.visibility = if (cleanPron.isNotBlank()) View.VISIBLE else View.GONE
             secondaryLabel?.text = cleanSub
         }
     }
@@ -241,7 +319,10 @@ object BounzeFloatingOverlayEngine {
         }
         rootView = null
         primaryLabel = null
+        pronunciationLabel = null
         secondaryLabel = null
+        textColumnRef = null
+        closeBtnRef = null
         _state.value = _state.value.copy(active = false, detectingAudio = false)
     }
 }

@@ -3896,7 +3896,6 @@ private fun AboutAndDiagnosticsSettingsPage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val installedVersion = com.example.BuildConfig.VERSION_NAME
-    val obtainiumPresent = remember { com.example.orng.system.BounzeEcosystemAndCollector.isObtainiumInstalled(context) }
 
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<com.example.orng.system.GitHubReleaseUpdateInfo?>(null) }
@@ -3910,6 +3909,10 @@ private fun AboutAndDiagnosticsSettingsPage(
     var showBedsideMode by remember { mutableStateOf(false) }
     var showPowerCenter by remember { mutableStateOf(false) }
     var showMultiPlatformSync by remember { mutableStateOf(false) }
+    var showProEngineDeck by remember { mutableStateOf(false) }
+    var showBroadcastDirectory by remember { mutableStateOf(false) }
+    var showMascotVault108 by remember { mutableStateOf(false) }
+    var showArrowGuides12 by remember { mutableStateOf(false) }
     val overlayState by com.example.orng.system.BounzeFloatingOverlayEngine.state.collectAsState()
 
     fun openExternalUrl(url: String) {
@@ -4195,6 +4198,39 @@ private fun AboutAndDiagnosticsSettingsPage(
                 onClick = { showMultiPlatformSync = true }
             )
             NeoBrutalOptionPill(
+                label = "PRO ENGINE DECK (CACHE / NAS / DAC / OVERLAY / 1,406 LANGS / RPC)",
+                selected = false,
+                selectedColor = Color(0xFFCCFF00),
+                onClick = { showProEngineDeck = true }
+            )
+            NeoBrutalOptionPill(
+                label = "GLOBAL FLAC RADIO & 63+ LIVE TV DIRECTORY",
+                selected = false,
+                selectedColor = Color(0xFF7CD4FF),
+                onClick = { showBroadcastDirectory = true }
+            )
+            NeoBrutalOptionPill(
+                label = "EXPORT FULL .BOUNZE BACKUP ARCHIVE",
+                selected = false,
+                selectedColor = Color(0xFFFF9DE2),
+                onClick = {
+                    val saved = com.example.orng.system.BounzeFullBackupAndLyricsCalibrationEngine.exportFullBackupArchive(context)
+                    diagnosticStatus = if (saved != null) "Backup saved: ${saved.name}" else "Backup export failed"
+                }
+            )
+            NeoBrutalOptionPill(
+                label = "108 REACTIVE BOUNZY MASCOT VAULT",
+                selected = false,
+                selectedColor = Color(0xFFCCFF00),
+                onClick = { showMascotVault108 = true }
+            )
+            NeoBrutalOptionPill(
+                label = "12-STOP INTERACTIVE ARROW GUIDES",
+                selected = false,
+                selectedColor = Color(0xFFFFD84D),
+                onClick = { showArrowGuides12 = true }
+            )
+            NeoBrutalOptionPill(
                 label = "BOUNZE! CONCERT TICKET PASS",
                 selected = false,
                 selectedColor = Color(0xFFFFD84D),
@@ -4232,6 +4268,32 @@ private fun AboutAndDiagnosticsSettingsPage(
         com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
             onDismiss = { showMultiPlatformSync = false },
             onShowToast = { msg -> diagnosticStatus = msg }
+        )
+    }
+    if (showProEngineDeck) {
+        com.example.orng.ui.studio.BounzeProSettingsControlDeckDialog(
+            onShowToast = { msg -> diagnosticStatus = msg },
+            onDismiss = { showProEngineDeck = false }
+        )
+    }
+    if (showBroadcastDirectory) {
+        com.example.orng.ui.studio.BounzeBroadcastSuperDirectoryDialog(
+            onPlayLiveStream = { title, _, _ -> diagnosticStatus = "Ready to tune: $title (open Live TV / Radio tab)" },
+            onShowToast = { msg -> diagnosticStatus = msg },
+            onDismiss = { showBroadcastDirectory = false }
+        )
+    }
+    if (showMascotVault108) {
+        com.example.orng.ui.studio.BounzeMascotEncyclopedia108Dialog(
+            isPlaying = true,
+            bpm = 124,
+            onShowToast = { msg -> diagnosticStatus = msg },
+            onDismiss = { showMascotVault108 = false }
+        )
+    }
+    if (showArrowGuides12) {
+        com.example.orng.ui.studio.BounzeInteractiveArrowGuidesDialog(
+            onDismiss = { showArrowGuides12 = false }
         )
     }
     if (showAudioPassTicket) {

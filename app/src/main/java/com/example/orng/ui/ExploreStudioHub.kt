@@ -336,7 +336,16 @@ fun ExploreStudioHub(
     var showMediaToolbox by remember { mutableStateOf(false) }
     var showMultiPlatformSync by remember { mutableStateOf(false) }
     var showMixItStudio by remember { mutableStateOf(false) }
+    var showSmartMixItBuilder by remember { mutableStateOf(false) }
+    var showBounzebackDeluxe by remember { mutableStateOf(false) }
+    var showMashupWorkstation by remember { mutableStateOf(false) }
+    var showArtVisualizerGallery by remember { mutableStateOf(false) }
+    var showBroadcastDirectory by remember { mutableStateOf(false) }
+    var showBinaryTagInspector by remember { mutableStateOf(false) }
     var showListenerProfile by remember { mutableStateOf(false) }
+    var showMascotVault108 by remember { mutableStateOf(false) }
+    var showOpenAuxRicochetHub by remember { mutableStateOf(false) }
+    var showArrowGuides12 by remember { mutableStateOf(false) }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
@@ -1316,6 +1325,107 @@ fun ExploreStudioHub(
                                 }
                             }
 
+                            // Modular Smart Discovery Shelves + Smart Bounzy Wardrobe Studio + Bounzeback '26 Deluxe
+                            com.example.orng.ui.studio.BounzeSmartDiscoveryShelvesRow(
+                                tracks = tracks,
+                                onPlayShelf = { shelfTracks ->
+                                    shelfTracks.firstOrNull()?.let { onPlaySnippetTrack(it) }
+                                },
+                                onOpenMixItBuilder = { showSmartMixItBuilder = true }
+                            )
+
+                            com.example.orng.ui.studio.BounzeSmartMascotWardrobeCard(
+                                isPlaying = playback.isPlaying,
+                                bpm = playback.currentTrack?.bpm ?: 120,
+                                trackTitle = playback.currentTrack?.title.orEmpty(),
+                                artist = playback.currentTrack?.artist.orEmpty(),
+                                codec = playback.currentTrack?.codec.orEmpty(),
+                                genre = playback.currentTrack?.genre.orEmpty(),
+                                activeLyricLine = activeLyricLine
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 3.dp, bottom = 3.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .offset(x = 3.dp, y = 3.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(tokens.shadowColor)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(Color(0xFF141724))
+                                        .border(2.2.dp, Color(0xFFCCFF00), RoundedCornerShape(16.dp))
+                                        .bouncyClick { showBounzebackDeluxe = true }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "10-SLIDE STORY DECK + 1080P POSTER",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                                            color = Color(0xFFCCFF00)
+                                        )
+                                        Text(
+                                            text = "BOUNZEBACK '26 DELUXE",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                            color = Color.White
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFFCCFF00))
+                                            .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            text = "OPEN",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                                            color = Color(0xFF111114)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Pro Creative Workstations Quick Strip (Auto-Mashup | 16 Live Art/Visualizers | Global Broadcast | Tag Inspector)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                            ) {
+                                listOf(
+                                    Triple("MASHUP STUDIO", Color(0xFFFF9DE2)) { showMashupWorkstation = true },
+                                    Triple("16 ART & VIS", Color(0xFF7CD4FF)) { showArtVisualizerGallery = true },
+                                    Triple("FLAC & TV DIR", Color(0xFF8CFF9B)) { showBroadcastDirectory = true },
+                                    Triple("TAG INSPECTOR", Color(0xFFFFD84D)) {
+                                        if (playback.currentTrack != null) showBinaryTagInspector = true
+                                        else onShowToast("Play or load a track to inspect binary tags")
+                                    }
+                                ).forEach { (lbl, bg, onTap) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(bg)
+                                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                                            .bouncyClick(onClick = onTap)
+                                            .padding(horizontal = 13.dp, vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            text = lbl,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp),
+                                            color = Color(0xFF111114)
+                                        )
+                                    }
+                                }
+                            }
+
                             // Flagship Offline Studio Packs + Power Command Center + Media Toolbox Deck
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1581,6 +1691,9 @@ fun ExploreStudioHub(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                NeoBrutalOptionPill(label = "108 Bounzy Mascots", selected = false, onClick = { showMascotVault108 = true })
+                                NeoBrutalOptionPill(label = "Open Aux & Ricochet", selected = false, onClick = { showOpenAuxRicochetHub = true })
+                                NeoBrutalOptionPill(label = "12-Stop Arrow Guides", selected = false, onClick = { showArrowGuides12 = true })
                                 NeoBrutalOptionPill(label = "Mix-It Smart Studio", selected = false, onClick = { showMixItStudio = true })
                                 NeoBrutalOptionPill(label = "Listener Profile & Streak", selected = false, onClick = { showListenerProfile = true })
                                 NeoBrutalOptionPill(label = "16-Platform Sync", selected = false, onClick = { showMultiPlatformSync = true })
@@ -1689,12 +1802,91 @@ fun ExploreStudioHub(
         )
     }
 
+    if (showSmartMixItBuilder) {
+        com.example.orng.ui.studio.BounzeMixItSmartBuilderDialog(
+            library = tracks,
+            onPlayMix = { mix ->
+                mix.firstOrNull()?.let { onPlaySnippetTrack(it) }
+                onShowToast("Playing Mix-It queue (${mix.size} tracks)")
+            },
+            onDismiss = { showSmartMixItBuilder = false }
+        )
+    }
+
+    if (showBounzebackDeluxe) {
+        com.example.orng.ui.studio.BounzeBounzeback26DeluxeDialog(
+            listenerName = account.displayName.ifBlank { "BOUNZE! Listener" },
+            tracks = tracks,
+            events = listeningEvents,
+            onShowToast = onShowToast,
+            onDismiss = { showBounzebackDeluxe = false }
+        )
+    }
+
+    if (showMashupWorkstation) {
+        com.example.orng.ui.studio.BounzeInteractiveMashupWorkstationDialog(
+            libraryTracks = tracks,
+            onShowToast = onShowToast,
+            onDismiss = { showMashupWorkstation = false }
+        )
+    }
+
+    if (showArtVisualizerGallery) {
+        com.example.orng.ui.studio.BounzeMasterArtAndVisualizerGalleryDialog(
+            isPlaying = playback.isPlaying,
+            onSelectBoard = { boardId ->
+                onShowToast("Selected live visual board: $boardId")
+            },
+            onDismiss = { showArtVisualizerGallery = false }
+        )
+    }
+
+    if (showBroadcastDirectory) {
+        com.example.orng.ui.studio.BounzeBroadcastSuperDirectoryDialog(
+            onPlayLiveStream = onPlayRadioStream,
+            onShowToast = onShowToast,
+            onDismiss = { showBroadcastDirectory = false }
+        )
+    }
+
+    if (showBinaryTagInspector) {
+        playback.currentTrack?.let { activeTr ->
+            com.example.orng.ui.studio.BounzeBinaryTagInspectorDialog(
+                track = activeTr,
+                onDismiss = { showBinaryTagInspector = false }
+            )
+        }
+    }
+
     if (showListenerProfile) {
         com.example.orng.ui.studio.BounzeListenerProfileDialog(
             displayName = account.displayName.ifBlank { "BOUNZE! Listener" },
             tracks = tracks,
             events = listeningEvents,
             onDismiss = { showListenerProfile = false }
+        )
+    }
+
+    if (showMascotVault108) {
+        com.example.orng.ui.studio.BounzeMascotEncyclopedia108Dialog(
+            isPlaying = playback.isPlaying,
+            bpm = 124,
+            onShowToast = onShowToast,
+            onDismiss = { showMascotVault108 = false }
+        )
+    }
+
+    if (showOpenAuxRicochetHub) {
+        com.example.orng.ui.studio.BounzeOpenAuxAndRicochetHubDialog(
+            currentTrack = playback.currentTrack,
+            onShowToast = onShowToast,
+            onDismiss = { showOpenAuxRicochetHub = false }
+        )
+    }
+
+    if (showArrowGuides12) {
+        com.example.orng.ui.studio.BounzeInteractiveArrowGuidesDialog(
+            onDismiss = { showArrowGuides12 = false }
         )
     }
 }

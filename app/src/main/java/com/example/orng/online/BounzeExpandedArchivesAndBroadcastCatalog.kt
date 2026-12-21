@@ -780,6 +780,62 @@ object BounzeExpandedArchivesAndBroadcastCatalog {
                 }
             }
         }
+        // Pass 2: QQ Music official 800x800 single/album artwork (critical for Tencent/Wajijiwa C-Pop exclusives like R1SE, INTO1, BonBon Girls, Rocket Girls)
+        val artistLow = artist.lowercase(Locale.US)
+        val titleLow = cleanAlbum.lowercase(Locale.US)
+        for (q in queries) {
+            val qqArt = runCatching {
+                BounzeChineseDeletedGeolockedMusicResolver.searchQqMusicCatalog(q, 5)
+                    .firstOrNull { m ->
+                        m.coverUrl.startsWith("http") &&
+                            (m.artist.lowercase(Locale.US).contains(artistLow) || artistLow.contains(m.artist.lowercase(Locale.US))) &&
+                            (m.title.lowercase(Locale.US).contains(titleLow) ||
+                                m.album.lowercase(Locale.US).contains(titleLow) ||
+                                (nativeHint != null && (m.title.contains(nativeHint) || m.album.contains(nativeHint))))
+                    }?.coverUrl
+            }.getOrNull()
+            if (!qqArt.isNullOrBlank()) {
+                curatedArtworkCache[key] = qqArt
+                return qqArt
+            }
+        }
+        // Pass 3: NetEase Cloud Music uncompressed single/album artwork (C-Pop / K-Pop China releases / UNINE / NINE PERCENT / THE9)
+        for (q in queries) {
+            val neArt = runCatching {
+                BounzeChineseDeletedGeolockedMusicResolver.searchNetEaseCatalog(q, 5)
+                    .firstOrNull { m ->
+                        m.coverUrl.startsWith("http") &&
+                            (m.artist.lowercase(Locale.US).contains(artistLow) || artistLow.contains(m.artist.lowercase(Locale.US))) &&
+                            (m.title.lowercase(Locale.US).contains(titleLow) ||
+                                m.album.lowercase(Locale.US).contains(titleLow) ||
+                                (nativeHint != null && (m.title.contains(nativeHint) || m.album.contains(nativeHint))))
+                    }?.coverUrl
+            }.getOrNull()
+            if (!neArt.isNullOrBlank()) {
+                curatedArtworkCache[key] = neArt
+                return neArt
+            }
+        }
+        // Pass 4: MusicBrainz Release + Cover Art Archive fallback (European / JESC 2014 / out-of-print physical CDs)
+        val mbArt = runCatching {
+            val encQ = java.net.URLEncoder.encode("release:\"$cleanAlbum\" AND artist:\"$artist\"", "UTF-8")
+            val body = BounzeUltimateMusicAndLyricsProvidersHub.cachedHttpGet(
+                urlStr = "https://musicbrainz.org/ws/2/release/?query=$encQ&fmt=json&limit=3",
+                extraHeaders = mapOf("User-Agent" to "BOUNZE/1.3.0 (https://minjeuuu.github.io/BOUNZE/)")
+            ) ?: return@runCatching null
+            val releases = org.json.JSONObject(body).optJSONArray("releases") ?: return@runCatching null
+            for (i in 0 until releases.length()) {
+                val mbid = releases.optJSONObject(i)?.optString("id").orEmpty()
+                if (mbid.isNotBlank()) {
+                    return@runCatching "https://coverartarchive.org/release/$mbid/front-1200"
+                }
+            }
+            null
+        }.getOrNull()
+        if (!mbArt.isNullOrBlank()) {
+            curatedArtworkCache[key] = mbArt
+            return mbArt
+        }
         curatedArtworkCache[key] = ""
         return ""
     }

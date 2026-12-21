@@ -146,7 +146,7 @@ fun CompanionAndArcadeScreen(
     val games = remember {
         listOf(
             CartridgeMeta("circle_pop", "BOUNZE! CIRCLE POP", "osu! beat circles", Icons.Rounded.TouchApp, "RHYTHM", Color(0xFFFF76B8), "Circle", needsVerticalScroll = false),
-            CartridgeMeta("melobeat_5k", "BOUNZE! MELOBEAT", "5-key Fever drops", Icons.Rounded.GraphicEq, "RHYTHM", Color(0xFF7CD4FF), "MeloBeat", needsVerticalScroll = false),
+            CartridgeMeta("melobeat_5k", "BOUNZE! MELOBEAT", "5-lane Fever drops", Icons.Rounded.GraphicEq, "RHYTHM", Color(0xFF7CD4FF), "MeloBeat", needsVerticalScroll = false),
             CartridgeMeta("block_blast", "BOUNZE! BLOCK DROP", "8x8 block puzzle", Icons.Rounded.Apps, "PUZZLE", Color(0xFFCCFF00), "Block Drop", needsVerticalScroll = false),
             CartridgeMeta("brick_breaker", "BOUNZE! BASS BREAK", "Fireball brick smash", Icons.Rounded.LocalFireDepartment, "ACTION", Color(0xFFFF9DE2), "Breaker", needsVerticalScroll = false),
             CartridgeMeta("rhythm_tap", "BOUNZE! TAP DECK", "Beat chords & holds", Icons.Rounded.MusicNote, "RHYTHM", Color(0xFF7CD4FF), "Tap Deck", needsVerticalScroll = false),
@@ -836,12 +836,12 @@ fun CompanionAndArcadeScreen(
                                 when (activeId) {
                                     "circle_pop" -> BounzeCirclePopGame(
                                         bpm = currentTrack?.bpm ?: 128,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Bounze! Circle Pop", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Circle Pop", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "melobeat_5k" -> BounzeMeloBeatGame(
                                         bpm = currentTrack?.bpm ?: 132,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Bounze! MeloBeat", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! MeloBeat", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "rhythm_tap" -> RhythmTapGame(
@@ -852,65 +852,65 @@ fun CompanionAndArcadeScreen(
                                         onLatencyChange = onLatencyChange,
                                         onTogglePlay = onTogglePlay,
                                         onSeekStart = onSeekStart,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Rhythm Tap", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Tap Deck", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "guess_track" -> GuessTheTrackGame(
                                         tracks = tracks,
                                         onPlaySnippet = onPlaySnippetTrack,
                                         onPauseAudio = onPauseAudio,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Guess the Track", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Track Quiz", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "lyric_blank" -> LyricFillBlankGame(
                                         tracks = tracks,
                                         lyrics = lyrics,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Lyric Blank", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Lyric Drop", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "open_trivia" -> OpenTdbMusicTriviaGame(
-                                        onFinish = { s, acc, g -> onRecordArcadeScore("Music Trivia", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g -> onRecordArcadeScore("BOUNZE! Music Trivia", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "beat_catcher" -> BeatCatcherGame(
                                         bpm = currentTrack?.bpm ?: 92,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Beat Catcher", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Beat Catch", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "memory_match" -> AlbumMemoryMatchGame(
                                         tracks = tracks,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Cover Match", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Crate Flip", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "block_blast" -> BlockBlastGame(
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Block Blast", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Block Drop", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "pastel_tetris" -> PastelTetrisGame(
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Pastel Tetris", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Groove Stack", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "brick_breaker" -> BeatBrickBreakerGame(
                                         bpm = currentTrack?.bpm ?: 104,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Beat Brick Breaker", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Bass Break", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "simon_beats" -> SimonBeatsGame(
                                         bpm = currentTrack?.bpm ?: 108,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Simon Beats", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Echo Pads", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "beat_2048" -> Beat2048Game(
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Beat 2048", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Vinyl 2048", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "synth_snake" -> SynthSnakeGame(
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Synth Snake", null, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Cable Snake", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                     "tempo_tapper" -> TempoTapperGame(
                                         targetBpm = currentTrack?.bpm ?: 110,
-                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("Tempo Tapper", currentTrack?.id, s, acc, g, 0) },
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Pulse Tap", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
                                 }

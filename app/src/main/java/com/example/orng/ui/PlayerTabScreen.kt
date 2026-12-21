@@ -1164,7 +1164,7 @@ fun PlayerTabScreen(
     )
     val isDominantHeroStage = mode == "DECK" && (
         isDominantIpodMode ||
-            settings.nowPlayingStageMode in setOf("HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT", "PICTURE_VINYL", "LP_PHOTO", "CURVED_ARC") ||
+            settings.nowPlayingStageMode in setOf("MORPH_GLOW", "HOLO_CARD", "POLAROID", "SWISS_POSTER", "ZINE_POSTER", "NEON_JUKEBOX", "BAUHAUS_GRID", "RISO_PRINT", "PICTURE_VINYL", "LP_PHOTO", "CURVED_ARC") ||
             (settings.nowPlayingStageMode == "SKIN" && activeSkin in setOf(
                 NowPlayingSkin.VINYL_TURNTABLE,
                 NowPlayingSkin.CD_DISCMAN,
@@ -5656,6 +5656,32 @@ private fun PlayerDeckModePanel(
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+
+            settings.nowPlayingStageMode == "MORPH_GLOW" -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { onOpenLyricsMode() }
+                ) {
+                    com.example.orng.ui.studio.BounzeArtworkMeshBackdrop(
+                        artworkUrl = track.artUri?.takeIf { it.isNotBlank() } ?: track.uriString,
+                        fallbackSeedColor = Color(0xFFFF9DE2),
+                        trackKey = track.id,
+                        continuous = playback.isPlaying,
+                        reducedMotion = settings.reducedMotion,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    com.example.orng.ui.studio.BounzeMorphingStudioCover(
+                        artworkModel = track.artUri?.takeIf { it.isNotBlank() } ?: track.uriString,
+                        title = track.title,
+                        isPlaying = playback.isPlaying,
+                        modifier = Modifier
+                            .fillMaxWidth(0.84f)
+                            .aspectRatio(1f)
+                    )
+                }
             }
 
             settings.nowPlayingStageMode == "CURVED_ARC" -> {

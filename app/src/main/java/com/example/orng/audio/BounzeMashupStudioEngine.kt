@@ -334,4 +334,148 @@ object BounzeMashupStudioEngine {
             sections = sections,
         )
     }
+
+    /**
+     * Real-Time DSP Stem Matrix & 48 kHz Stereo PCM Mashup Renderer.
+     * Combines two stereo float PCM tracks using mid/side vocal isolation, stereo instrumental
+     * bed extraction, tempo-locked linear resampling, and equal-power S-curve/filter crossfades.
+     */
+    fun renderDualStemMashupPcm(
+        plan: MashupPlan,
+        trackAPcmStereo: FloatArray,
+        trackBPcmStereo: FloatArray,
+        sampleRateHz: Int = 48_000,
+    ): FloatArray {
+        val framesA = trackAPcmStereo.size / 2
+        val framesB = trackBPcmStereo.size / 2
+        if (framesA < 1024 || framesB < 1024) return FloatArray(0)
+
+        val ratioA = plan.targetBpm.toFloat() / plan.trackA.bpm.coerceIn(60, 200).toFloat()
+        val ratioB = plan.targetBpm.toFloat() / plan.trackB.bpm.coerceIn(60, 200).toFloat()
+        val totalOutSec = plan.totalDurationSec.coerceIn(10, 360)
+        val totalOutFrames = totalOutSec * sampleRateHz
+        val out = FloatArray(totalOutFrames * 2)
+
+        val vocalStrength = plan.vocalIsolationStrength.coerceIn(0.3f, 1.0f)
+        var cursor = 0
+        var lpStateL = 0f
+        var lpStateR = 0f
+
+        for (section in plan.sections) {
+            val secFrames = (section.durationSec(plan.targetBpm) * sampleRateHz).roundToInt().coerceAtLeast(1)
+            val endFrame = minOf(totalOutFrames, cursor + secFrames)
+            val baseA = (section.trackACueSec * sampleRateHz).coerceIn(0, framesA - 2)
+            val baseB = (section.trackBCueSec * sampleRateHz).coerceIn(0, framesB - 2)
+            val xfadeFrames = ((plan.crossfadeMs / 1000f) * sampleRateHz).roundToInt().coerceIn(64, secFrames / 3)
+
+            for (f in cursor until endFrame) {
+                val localF = f - cursor
+                val posA = (baseA + (localF * ratioA).toInt()).coerceIn(0, framesA - 1)
+                val posB = (baseB + (localF * ratioB).toInt()).coerceIn(0, framesB - 1)
+
+                val aL = trackAPcmStereo[posA * 2]
+                val aR = trackAPcmStereo[posA * 2 + 1]
+                val bL = trackBPcmStereo[posB * 2]
+                val bR = trackBPcmStereo[posB * 2 + 1]
+
+                // Mid/Side stem separation: center channel holds lead vocals, side + low-pass holds instrumental bed
+                val aMid = (aL + aR) * 0.5f
+                val aSide = (aL - aR) * 0.5f
+                val bMid = (bL + bR) * 0.5f
+                val bSide = (bL - bR) * 0.5f
+
+                val instAL = aSide + aMid * (1f - vocalStrength * 0.72f)
+                val instAR = -aSide + aMid * (1f - vocalStrength * 0.72f)
+                val instBL = bSide + bMid * (1f - vocalStrength * 0.72f)
+                val instBR = -bSide + bMid * (1f - vocalStrength * 0.72f)
+
+                val vocalMix = section.vocalMixRatio.coerceIn(0f, 1.2f)
+                val beatMix = section.beatMixRatio.coerceIn(0f, 1.2f)
+
+                // Call-and-response swaps every 2 bars (~4 seconds)
+                val barFrames = ((60f / plan.targetBpm.coerceIn(60, 200)) * 4f * sampleRateHz).roundToInt().coerceAtLeast(1)
+                val callPhaseA = ((localF / (barFrames * 2)) % 2) == 0
+
+                val vOut = when (section.vocalSource) {
+                    MashupVocalSource.VOCAL_A -> aMid * vocalMix
+                    MashupVocalSource.VOCAL_B -> bMid * vocalMix
+                    MashupVocalSource.DUAL_AB -> (aMid * 0.62f + bMid * 0.62f) * vocalMix
+                    MashupVocalSource.HARMONY_CHORUS -> (aMid * 0.72f + bMid * 0.54f) * vocalMix
+                    MashupVocalSource.CALL_RESPONSE -> (if (callPhaseA) aMid else bMid) * vocalMix
+                    MashupVocalSource.INSTRUMENTAL -> 0f
+                }
+
+                var bOutL: Float
+                var bOutR: Float
+                when (section.beatSource) {
+                    MashupBeatSource.BEAT_A -> { bOutL = instAL; bOutR = instAR }
+                    MashupBeatSource.BEAT_B -> { bOutL = instBL; bOutR = instBR }
+                    MashupBeatSource.HYBRID_AB -> { bOutL = (instAL + instBL) * 0.62f; bOutR = (instAR + instBR) * 0.62f }
+                    MashupBeatSource.DRUMS_A_CHORDS_B -> { bOutL = instAL * 0.58f + instBL * 0.52f; bOutR = instAR * 0.58f + instBR * 0.52f }
+                    MashupBeatSource.BASS_B_GUITAR_A -> { bOutL = instBL * 0.58f + instAL * 0.52f; bOutR = instBR * 0.58f + instAR * 0.52f }
+                    MashupBeatSource.FILTERED_B -> {
+                        lpStateL += 0.08f * (instBL - lpStateL)
+                        lpStateR += 0.08f * (instBR - lpStateR)
+                        bOutL = lpStateL; bOutR = lpStateR
+                    }
+                    MashupBeatSource.DRUM_BREAK -> { bOutL = (instAL + instBL) * 0.50f; bOutR = (instAR + instBR) * 0.50f }
+                }
+
+                // Equal-power entry/exit envelope for smooth section transitions
+                var env = 1f
+                if (localF < xfadeFrames) {
+                    val t = localF.toFloat() / xfadeFrames.toFloat()
+                    env = kotlin.math.sin(t * Math.PI * 0.5).toFloat()
+                } else if (endFrame - f < xfadeFrames) {
+                    val t = (endFrame - f).toFloat() / xfadeFrames.toFloat()
+                    env = kotlin.math.sin(t * Math.PI * 0.5).toFloat()
+                }
+
+                val mixL = ((bOutL * beatMix) + vOut * 0.85f) * env
+                val mixR = ((bOutR * beatMix) + vOut * 0.85f) * env
+                // Soft tape limiter (tanh saturation) preventing harsh digital clipping
+                out[f * 2] = kotlin.math.tanh(mixL.toDouble()).toFloat()
+                out[f * 2 + 1] = kotlin.math.tanh(mixR.toDouble()).toFloat()
+            }
+            cursor = endFrame
+            if (cursor >= totalOutFrames) break
+        }
+        return out
+    }
+
+    /** Writes a rendered 48 kHz 16-bit stereo mashup PCM buffer into a valid RIFF/WAVE `.wav` file. */
+    fun writeStereoPcmToWav(pcmStereo: FloatArray, outFile: java.io.File, sampleRateHz: Int = 48_000): Boolean = runCatching {
+        val dataSize = pcmStereo.size * 2
+        val bb = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        bb.put("RIFF".toByteArray(Charsets.US_ASCII))
+        bb.putInt(36 + dataSize)
+        bb.put("WAVE".toByteArray(Charsets.US_ASCII))
+        bb.put("fmt ".toByteArray(Charsets.US_ASCII))
+        bb.putInt(16)
+        bb.putShort(1) // PCM
+        bb.putShort(2) // stereo
+        bb.putInt(sampleRateHz)
+        bb.putInt(sampleRateHz * 4)
+        bb.putShort(4)
+        bb.putShort(16)
+        bb.put("data".toByteArray(Charsets.US_ASCII))
+        bb.putInt(dataSize)
+
+        java.io.BufferedOutputStream(java.io.FileOutputStream(outFile), 65_536).use { bos ->
+            bos.write(bb.array())
+            val chunk = ByteArray(16_384)
+            var ci = 0
+            for (sample in pcmStereo) {
+                val s16 = (sample.coerceIn(-1f, 1f) * 32767f).toInt().coerceIn(-32768, 32767)
+                chunk[ci++] = (s16 and 0xFF).toByte()
+                chunk[ci++] = ((s16 ushr 8) and 0xFF).toByte()
+                if (ci == chunk.size) {
+                    bos.write(chunk, 0, ci)
+                    ci = 0
+                }
+            }
+            if (ci > 0) bos.write(chunk, 0, ci)
+        }
+        true
+    }.getOrDefault(false)
 }

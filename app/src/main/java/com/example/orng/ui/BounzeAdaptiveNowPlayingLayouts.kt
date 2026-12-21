@@ -318,7 +318,7 @@ internal fun buildSpecAndQuality(track: TrackEntity): Pair<String, String> {
 }
 
 /**
- * Authentic Vector Lossless Audio Wave Emblem (matches 1000018046 / 1000018047 / 1000018048 — zero emojis!).
+ * Authentic Vector Lossless Audio Wave Emblem (zero emojis!).
  */
 @Composable
 private fun LosslessWaveGlyph(tint: Color, modifier: Modifier = Modifier) {
@@ -635,6 +635,31 @@ fun BounzeAdaptiveNowPlayingDeckShell(
     stageContent: @Composable () -> Unit
 ) {
     val pal = rememberDynamicNowPlayingPalette(track)
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val isCompactLandscape = cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp < 620
+
+    if (isCompactLandscape) {
+        BounzeCompactLandscapeNowPlayingShell(
+            pal = pal,
+            track = track,
+            playback = playback,
+            activeLyricLine = activeLyricLine,
+            firstLyricFallback = firstLyricFallback,
+            onCollapse = onCollapse,
+            onOpenStageGrid = onOpenStageGrid,
+            onOpenTrackMenu = onOpenTrackMenu,
+            onOpenSignalPath = onOpenSignalPath,
+            onOpenAudioOutput = onOpenAudioOutput,
+            onToggleFavorite = onToggleFavorite,
+            onPrev = onPrev,
+            onTogglePlay = onTogglePlay,
+            onNext = onNext,
+            onSeekMs = onSeekMs,
+            onSelectMode = onSelectMode,
+            stageContent = stageContent
+        )
+        return
+    }
 
     when {
         // ARCHITECTURE 1: CURVED ARC + GIANT KINETIC LYRICS + PRONUNCIATION + FLOATING RIGHT RAIL
@@ -663,8 +688,8 @@ fun BounzeAdaptiveNowPlayingDeckShell(
             )
         }
 
-        // ARCHITECTURE 2: FULL-BLEED COVER HERO + LARGE OPEN TRANSPORT (1000018046 / 1000018327)
-        stageMode == "COVER" || (stageMode == "SKIN" && activeSkin == NowPlayingSkin.EDITORIAL) -> {
+        // ARCHITECTURE 2: FULL-BLEED COVER HERO + MORPHING GLOW + LARGE OPEN TRANSPORT
+        stageMode == "COVER" || stageMode == "MORPH_GLOW" || (stageMode == "SKIN" && activeSkin == NowPlayingSkin.EDITORIAL) -> {
             BounzeFullscreenHeroCoverLayout(
                 pal = pal,
                 stageMode = stageMode,
@@ -1684,4 +1709,219 @@ fun BounzeQueuePersistentTransportDeck(
     onBackToDeck: () -> Unit
 ) {
     BounzeNeoBrutalVolumeBar(volume = playback.volume, onVolumeChange = onVolumeChange)
+}
+
+/**
+ * Dedicated 2-Pane Compact Landscape Now Playing Shell for Phones, Foldables, DAPs & HiBy Screens.
+ * Left pane preserves any of the 34+ fullscreen stages with zero squishing; right pane presents
+ * crisp high-contrast title/artist, live tappable synced lyric bar, scrubber, transport & dock.
+ */
+@Composable
+fun BounzeCompactLandscapeNowPlayingShell(
+    pal: DynamicNowPlayingPalette,
+    track: TrackEntity,
+    playback: PlaybackUiState,
+    activeLyricLine: String,
+    firstLyricFallback: String,
+    onCollapse: () -> Unit,
+    onOpenStageGrid: () -> Unit,
+    onOpenTrackMenu: () -> Unit,
+    onOpenSignalPath: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onPrev: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeekMs: (Long) -> Unit,
+    onSelectMode: (String) -> Unit,
+    stageContent: @Composable () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val (_, qualityLbl) = remember(track.id, track.codec, track.sampleRateHz, track.bitDepth, track.bitrateKbps) {
+        buildSpecAndQuality(track)
+    }
+    val lyricPreview = activeLyricLine.trim().ifBlank { firstLyricFallback }.ifBlank { "Tap to open live synced lyrics" }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.horizontalGradient(listOf(pal.canvasTop, pal.canvasBottom)))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        // Left Pane: Full active visual stage (45% width)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(0.45f)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(20.dp))
+                .border(2.dp, pal.accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+        ) {
+            stageContent()
+        }
+
+        // Right Pane: Editorial Track Info + Live Lyric Strip + Scrubber + Transport + Dock (55% width)
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .weight(0.55f)
+                .fillMaxHeight()
+                .padding(vertical = 2.dp)
+        ) {
+            // Top utility strip (no distracting left pill over artwork)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track.title,
+                        color = pal.primaryInk,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = track.artist,
+                        color = pal.mutedInk,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(pal.surfaceTint)
+                            .border(1.5.dp, pal.accent.copy(alpha = 0.5f), CircleShape)
+                            .bouncyClick(onClick = onOpenStageGrid)
+                    ) {
+                        Icon(Icons.Rounded.GridView, contentDescription = "Stage Layout", tint = pal.primaryInk, modifier = Modifier.size(17.dp))
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(pal.surfaceTint)
+                            .border(1.5.dp, pal.accent.copy(alpha = 0.5f), CircleShape)
+                            .bouncyClick(onClick = onToggleFavorite)
+                    ) {
+                        Icon(
+                            imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            tint = if (track.isFavorite) Color(0xFFFF48B0) else pal.primaryInk,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(pal.surfaceTint)
+                            .border(1.5.dp, pal.accent.copy(alpha = 0.5f), CircleShape)
+                            .bouncyClick(onClick = onOpenTrackMenu)
+                    ) {
+                        Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = pal.primaryInk, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            // Live tappable lyric strip
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(pal.surfaceTint)
+                    .border(1.5.dp, pal.accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .clickable { onSelectMode("LYRICS") }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Rounded.Lyrics, contentDescription = null, tint = pal.accent, modifier = Modifier.size(16.dp))
+                Text(
+                    text = lyricPreview,
+                    color = pal.primaryInk,
+                    fontFamily = tokens.displayFont,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Scrubber
+            BounzeCompactInlineScrubber(
+                positionMs = playback.positionMs,
+                durationMs = playback.durationMs,
+                centerQualityLabel = qualityLbl,
+                onClickQuality = onOpenSignalPath,
+                compactMode = false,
+                accentColor = pal.accent,
+                mutedTint = pal.mutedInk,
+                onSeekMs = onSeekMs
+            )
+
+            // Transport + Footer Icons combined cleanly
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).bouncyClick(onClick = onPrev)) {
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = pal.primaryInk, modifier = Modifier.size(30.dp))
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(pal.accent)
+                            .border(2.dp, Color(0xFF111114), CircleShape)
+                            .bouncyClick(onClick = onTogglePlay)
+                    ) {
+                        Icon(
+                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = "Play/Pause",
+                            tint = Color(0xFF111114),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).bouncyClick(onClick = onNext)) {
+                        Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = pal.primaryInk, modifier = Modifier.size(30.dp))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(pal.surfaceTint).clickable { onSelectMode("LYRICS") }) {
+                        Icon(Icons.Rounded.Lyrics, contentDescription = "Lyrics", tint = pal.accent, modifier = Modifier.size(18.dp))
+                    }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(pal.surfaceTint).clickable(onClick = onOpenAudioOutput)) {
+                        Icon(Icons.Rounded.Headphones, contentDescription = "Audio Output", tint = pal.primaryInk, modifier = Modifier.size(18.dp))
+                    }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(pal.surfaceTint).clickable { onSelectMode("QUEUE") }) {
+                        Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = pal.primaryInk, modifier = Modifier.size(18.dp))
+                    }
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(pal.surfaceTint).clickable(onClick = onCollapse)) {
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Minimize", tint = pal.mutedInk, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
 }

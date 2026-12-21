@@ -6,11 +6,14 @@
   <title>BOUNZE! | Shared Audio &amp; Open Aux Link</title>
   <meta name="description" content="Open this shared track, playlist, Ricochet transfer, or live Open Aux room directly in BOUNZE! for Android." />
   <meta property="og:title" content="BOUNZE! | Shared Audio Experience" />
-  <meta property="og:description" content="Tap to listen live in BOUNZE! Hi-Res Audio, Voice-Synced Lyrics, 4-Stem Karaoke &amp; Global Broadcasts." />
+  <meta property="og:description" content="Tap to listen live in BOUNZE! Hi-Res Audio, Syllable-Synced Lyrics, 4-Stem Karaoke &amp; Global Broadcasts." />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BOUNZE!" />
   <meta property="og:url" content="https://minjeuuu.github.io/BOUNZE/share.html" />
   <meta property="og:image" content="https://minjeuuu.github.io/BOUNZE/social-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BOUNZE! | Shared Audio Experience" />
+  <meta name="twitter:description" content="Open directly inside BOUNZE! for Android." />
   <meta name="twitter:image" content="https://minjeuuu.github.io/BOUNZE/social-preview.png" />
   <meta name="theme-color" content="#CCFF00" />
   <link rel="icon" type="image/svg+xml" href="assets/bounze-icon.svg" />
@@ -30,10 +33,10 @@
     }
     .card {
       width: 100%;
-      max-width: 460px;
+      max-width: 472px;
       background: #FFFFFF;
       border: 3px solid #111111;
-      border-radius: 22px;
+      border-radius: 24px;
       box-shadow: 8px 8px 0 #111111;
       overflow: hidden;
     }
@@ -65,17 +68,48 @@
       text-transform: uppercase;
     }
     .body { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .art-wrap {
+      display: none;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 280px;
+      border: 3px solid #111111;
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 #111111;
+      overflow: hidden;
+      background: #141620;
+    }
+    .art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     h1 { font-size: 26px; font-weight: 900; line-height: 1.12; }
     .sub { font-size: 15px; font-weight: 700; color: #3F3D4B; }
-    .room-pill {
+    .room-row {
       display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       background: #FF9DE2;
       border: 2.5px solid #111111;
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 10px 14px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-weight: 900;
       font-size: 15px;
+    }
+    .copy-btn {
+      background: #111111;
+      color: #CCFF00;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 900;
+      font-size: 11px;
+      cursor: pointer;
     }
     .btn {
       display: block;
@@ -117,14 +151,20 @@
       </div>
     </header>
     <section class="body">
+      <div id="artWrap" class="art-wrap">
+        <img id="shareArtImg" alt="Album Artwork" />
+      </div>
       <h1 id="shareTitle">Listen on BOUNZE!</h1>
       <p id="shareArtist" class="sub">Hi-Res Audio, Live Lyrics &amp; Global Broadcasts for Android</p>
-      <div id="roomPill" class="room-pill"></div>
+      <div id="roomRow" class="room-row">
+        <span id="roomCodeText"></span>
+        <button id="copyRoomBtn" class="copy-btn" type="button">COPY</button>
+      </div>
       <a id="openAppBtn" href="bounze://open" class="btn">Open in BOUNZE! App</a>
       <a href="https://github.com/minjeuuu/BOUNZE/releases/latest" class="btn btn-alt">Download BOUNZE! APK</a>
       <a href="index.html" class="btn btn-ghost">Explore Official Site</a>
       <div class="foot">
-        <span>Created by Matthew Corpuz</span>
+        <span>Made by Matthew Corpuz</span>
         <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener">Support on Ko-fi</a>
       </div>
     </section>
@@ -136,6 +176,7 @@
       const title = p.get('title') || 'Shared Music Session';
       const artist = p.get('artist') || 'Tap below to open directly inside BOUNZE!';
       const room = p.get('room') || '';
+      const art = p.get('art') || '';
 
       const badgeMap = {
         openaux: 'OPEN AUX LIVE ROOM',
@@ -146,6 +187,7 @@
         pulse: 'BOUNZEBACK STORY',
         playlist: 'SHARED PLAYLIST',
         album: 'SHARED ALBUM',
+        artist: 'SHARED ARTIST',
         track: 'SHARED TRACK'
       };
       document.getElementById('shareTypeBadge').textContent = badgeMap[type] || 'SHARED ON BOUNZE!';
@@ -153,10 +195,24 @@
       document.getElementById('shareArtist').textContent = artist;
       document.title = 'BOUNZE! | ' + title;
 
+      if (art && /^https?:\/\//i.test(art)) {
+        const img = document.getElementById('shareArtImg');
+        img.src = art;
+        document.getElementById('artWrap').style.display = 'block';
+      }
+
       if (room) {
-        const pill = document.getElementById('roomPill');
-        pill.style.display = 'block';
-        pill.textContent = 'ROOM CODE: ' + room;
+        document.getElementById('roomRow').style.display = 'flex';
+        document.getElementById('roomCodeText').textContent = 'ROOM CODE: ' + room;
+        document.getElementById('copyRoomBtn').addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(room).then(function () {
+              const btn = document.getElementById('copyRoomBtn');
+              btn.textContent = 'COPIED';
+              setTimeout(function () { btn.textContent = 'COPY'; }, 1600);
+            });
+          }
+        });
       }
 
       const deepLink = 'bounze://' + encodeURIComponent(type) +

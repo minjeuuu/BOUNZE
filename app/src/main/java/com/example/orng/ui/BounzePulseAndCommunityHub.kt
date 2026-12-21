@@ -1362,7 +1362,7 @@ fun InAppDiscordAuthDialog(
 
 /**
  * Full-screen Collector Vault (Physical CD/Vinyl/Photocards + NFC Tap-to-Play),
- * Live Announcements, Direct GitHub Updater + Obtainium, and Complete About / Ko-fi / Diagnostic Report.
+ * Live Announcements, Direct GitHub Release Updater, and Complete About / Ko-fi / Diagnostic Report.
  */
 @Composable
 fun BounzeCollectorAndAboutDialog(
@@ -1452,7 +1452,7 @@ fun BounzeCollectorAndAboutDialog(
                             }
                         }
 
-                        // Direct In-App GitHub Updater + Obtainium Support
+                        // Direct In-App GitHub Release Updater
                         Column(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tokens.palette.surface).border(2.2.dp, tokens.palette.ink, RoundedCornerShape(16.dp)).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

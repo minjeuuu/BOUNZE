@@ -839,7 +839,9 @@ fun BounzeStudioFullLyricsScreen(
                             if (showLine2) {
                                 Text(
                                     text = item.line2Secondary,
-                                    color = if (isActive) Color(0xFF7CD4FF) else bc.inkMuted,
+                                    color = if (isActive) {
+                                        if (bc.isDark) Color(0xFF7CD4FF) else Color(0xFF0B4F9C)
+                                    } else bc.inkMuted,
                                     fontFamily = tokens.bodyFont,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
@@ -848,7 +850,9 @@ fun BounzeStudioFullLyricsScreen(
                             if (showLine3) {
                                 Text(
                                     text = l3,
-                                    color = if (isActive) Color(0xFFFF9DE2) else bc.inkMuted,
+                                    color = if (isActive) {
+                                        if (bc.isDark) Color(0xFFFF9DE2) else Color(0xFF9D174D)
+                                    } else bc.inkMuted,
                                     fontFamily = tokens.bodyFont,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold

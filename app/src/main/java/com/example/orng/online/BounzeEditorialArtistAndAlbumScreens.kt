@@ -1,6 +1,7 @@
 package com.example.orng.online
 import androidx.compose.foundation.layout.offset
 import com.example.orng.ui.BounzeAnimatedCanvasPlayer
+import com.example.orng.ui.studio.BounzeExpandableAboutArtistDialog
 import androidx.compose.animation.animateContentSize
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -599,7 +600,7 @@ private fun BounzeReleaseCard(
         val meta = listOfNotNull(
             album.releaseType.takeIf { it.isNotBlank() },
             album.year.takeIf { it.isNotBlank() }
-        ).joinToString(" \u2022 ")
+        ).joinToString(" / ")
         if (meta.isNotBlank()) {
             Text(
                 text = meta,
@@ -772,8 +773,10 @@ fun BounzePerfectedArtistProfileScreen(
     var loading by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf(true) }
     var activeTab by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf("OVERVIEW") }
     var bioExpanded by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf(false) }
+    var showAboutArtistModal by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf(false) }
     var catalogFilter by remember(currentArtist.browseId, currentArtist.name) { mutableStateOf("") }
     var visualIdentity by remember(currentArtist.name) { mutableStateOf(BounzeRichMetadataAndArtEngine.ArtistVisualIdentity()) }
+    var appleArtist by remember(currentArtist.name) { mutableStateOf<BounzeAppleEditorialCatalog.Artist?>(null) }
     var setlists by remember(currentArtist.name) { mutableStateOf<List<ConcertSetlistRecord>>(emptyList()) }
 
     val followPrefs = remember(ctx) { ctx.getSharedPreferences("bounze_followed_artists", Context.MODE_PRIVATE) }
@@ -786,6 +789,12 @@ fun BounzePerfectedArtistProfileScreen(
         loading = true
         details = YouTubeCatalogService.fetchArtistDetails(currentArtist)
         loading = false
+    }
+
+    LaunchedEffect(currentArtist.name) {
+        appleArtist = runCatching {
+            BounzeAppleEditorialCatalog.artist(currentArtist.name)
+        }.getOrNull()
     }
 
     LaunchedEffect(currentArtist.name, details?.albums?.firstOrNull()?.title, details?.topTracks?.size) {
@@ -821,11 +830,13 @@ fun BounzePerfectedArtistProfileScreen(
     val officialBrandingLogo = artistBranding?.officialLogoUrl
     val authenticSignatureUrl = artistBranding?.authenticSignatureUrl
 
-    val avatarUrl = remember(resolvedArtist.thumbnailUrl) {
-        YouTubeCatalogService.upgradeArtworkUrl(resolvedArtist.thumbnailUrl, 1080, portraitFocus = true)
+    val avatarUrl = remember(resolvedArtist.thumbnailUrl, appleArtist?.heroUrl) {
+        val raw = appleArtist?.heroUrl?.takeIf { it.startsWith("http") } ?: resolvedArtist.thumbnailUrl
+        YouTubeCatalogService.upgradeArtworkUrl(raw, 1080, portraitFocus = true)
     }
-    val heroBannerUrl = remember(visualIdentity.heroPortraitUrl, visualIdentity.fanartBannerUrl, details?.bannerUrl, avatarUrl) {
-        val chosen = visualIdentity.heroPortraitUrl.takeIf { it.startsWith("http") }
+    val heroBannerUrl = remember(appleArtist?.heroUrl, visualIdentity.heroPortraitUrl, visualIdentity.fanartBannerUrl, details?.bannerUrl, avatarUrl) {
+        val chosen = appleArtist?.heroUrl?.takeIf { it.startsWith("http") }
+            ?: visualIdentity.heroPortraitUrl.takeIf { it.startsWith("http") }
             ?: visualIdentity.fanartBannerUrl.takeIf { it.startsWith("http") }
             ?: avatarUrl.takeIf { it.startsWith("http") }
             ?: details?.bannerUrl.orEmpty()
@@ -834,6 +845,19 @@ fun BounzePerfectedArtistProfileScreen(
             targetSizePx = 1600,
             portraitFocus = true
         )
+    }
+    val artistMotionUrl = remember(appleArtist?.motionUrl, appleArtist?.motionWideUrl, visualIdentity.animatedCanvasUrl, isTablet) {
+        if (isTablet) {
+            appleArtist?.motionWideUrl?.takeIf { it.startsWith("http") }
+                ?: appleArtist?.motionUrl?.takeIf { it.startsWith("http") }
+                ?: visualIdentity.animatedCanvasUrl.takeIf { it.startsWith("http") }
+                ?: ""
+        } else {
+            appleArtist?.motionUrl?.takeIf { it.startsWith("http") }
+                ?: appleArtist?.motionWideUrl?.takeIf { it.startsWith("http") }
+                ?: visualIdentity.animatedCanvasUrl.takeIf { it.startsWith("http") }
+                ?: ""
+        }
     }
 
     OrngBackdrop(modifier = Modifier.fillMaxSize()) {
@@ -874,7 +898,9 @@ fun BounzePerfectedArtistProfileScreen(
         val studioAlbums = remember(combinedRawDiscog) {
             combinedRawDiscog.filter {
                 !it.releaseType.equals("EP", ignoreCase = true) &&
-                    !it.releaseType.equals("Single", ignoreCase = true)
+                    !it.releaseType.equals("Single", ignoreCase = true) &&
+                    !it.releaseType.equals("Compilation", ignoreCase = true) &&
+                    !it.releaseType.equals("Live", ignoreCase = true)
             }
         }
         val epsList = remember(combinedRawDiscog) {
@@ -883,8 +909,14 @@ fun BounzePerfectedArtistProfileScreen(
         val singles = remember(combinedRawDiscog) {
             combinedRawDiscog.filter { it.releaseType.equals("Single", ignoreCase = true) }
         }
-        val allReleases = remember(studioAlbums, epsList, singles) {
-            (studioAlbums + epsList + singles)
+        val compilationsAndLive = remember(combinedRawDiscog) {
+            combinedRawDiscog.filter {
+                it.releaseType.equals("Compilation", ignoreCase = true) ||
+                    it.releaseType.equals("Live", ignoreCase = true)
+            }
+        }
+        val allReleases = remember(studioAlbums, epsList, singles, compilationsAndLive) {
+            (studioAlbums + epsList + singles + compilationsAndLive)
                 .distinctBy { it.browseId }
                 .sortedByDescending { it.year.take(4).toIntOrNull() ?: 0 }
         }
@@ -936,14 +968,23 @@ fun BounzePerfectedArtistProfileScreen(
                 }
             }
         }
-        val bioText = remember(visualIdentity.appleMusicBio, data?.description) {
-            val amBio = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(visualIdentity.appleMusicBio)
-            if (amBio.length >= 40) amBio
-            else BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(data?.description.orEmpty())
+        val bioText = remember(appleArtist?.bio, visualIdentity.appleMusicBio, data?.description) {
+            val editorialBio = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(appleArtist?.bio.orEmpty())
+            if (editorialBio.length >= 40) editorialBio
+            else {
+                val amBio = BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(visualIdentity.appleMusicBio)
+                if (amBio.length >= 40) amBio
+                else BounzeAlbumTracklistCompleter.stripWikipediaAndWikiCrud(data?.description.orEmpty())
+            }
+        }
+        val artistOriginResolved = remember(appleArtist?.origin, visualIdentity.country) {
+            appleArtist?.origin?.takeIf { it.isNotBlank() } ?: visualIdentity.country
         }
 
-        val effectiveLogoUrl = visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() } ?: officialBrandingLogo.orEmpty()
-        val isWikiLogo = visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
+        val effectiveLogoUrl = appleArtist?.logoUrl?.takeIf { it.startsWith("http") }
+            ?: visualIdentity.clearLogoUrl.takeIf { it.isNotBlank() }
+            ?: officialBrandingLogo.orEmpty()
+        val isWikiLogo = appleArtist?.logoUrl.isNullOrBlank() && visualIdentity.clearLogoUrl.isNotBlank() && visualIdentity.clearLogoIsWikimedia
 
         val filterNorm = catalogFilter.trim().lowercase(Locale.US)
         val filteredSongs = remember(allSongs, filterNorm) {
@@ -1004,9 +1045,9 @@ fun BounzePerfectedArtistProfileScreen(
                             )
                         }
 
-                        if (visualIdentity.animatedCanvasUrl.startsWith("http")) {
+                        if (artistMotionUrl.startsWith("http")) {
                             BounzeAnimatedCanvasPlayer(
-                                hlsUrl = visualIdentity.animatedCanvasUrl,
+                                hlsUrl = artistMotionUrl,
                                 isPlaying = true,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -1245,7 +1286,7 @@ fun BounzePerfectedArtistProfileScreen(
                                             latestRelease.releaseType.takeIf { it.isNotBlank() },
                                             latestRelease.year.takeIf { it.isNotBlank() },
                                             latestRelease.trackCountHint.takeIf { it > 1 }?.let { "$it songs" }
-                                        ).joinToString(" \u2022 ")
+                                        ).joinToString(" / ")
                                         if (sub.isNotBlank()) {
                                             Text(
                                                 text = sub,
@@ -1346,6 +1387,27 @@ fun BounzePerfectedArtistProfileScreen(
                                 ) {
                                     items(singles, key = { "sng_${it.browseId}" }) { sng ->
                                         BounzeReleaseCard(sng, avatarUrl) { onOpenAlbum(sng) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // COMPILATIONS & LIVE CAROUSEL
+                        if (compilationsAndLive.isNotEmpty()) {
+                            item(key = "compilations_live_sec") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                BounzeSectionHeader(
+                                    title = "Live & Compilations",
+                                    actionLabel = if (compilationsAndLive.size > 4) "SEE ALL" else null,
+                                    onAction = { activeTab = "DISCOGRAPHY" }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(compilationsAndLive, key = { "cmp_${it.browseId}" }) { cmp ->
+                                        BounzeReleaseCard(cmp, avatarUrl) { onOpenAlbum(cmp) }
                                     }
                                 }
                             }
@@ -1609,20 +1671,38 @@ fun BounzePerfectedArtistProfileScreen(
                                                 fontWeight = FontWeight.Black,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(if (bioExpanded) BounzeLime else tokens.palette.surface2)
-                                                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(999.dp))
-                                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                                            ) {
-                                                Text(
-                                                    text = if (bioExpanded) "LESS" else "MORE",
-                                                    color = if (bioExpanded) BounzeInkDark else tokens.palette.ink,
-                                                    fontFamily = tokens.monoFont,
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Black
-                                                )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(BounzeSky)
+                                                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(999.dp))
+                                                        .clickable { showAboutArtistModal = true }
+                                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "PROFILE",
+                                                        color = BounzeInkDark,
+                                                        fontFamily = tokens.monoFont,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Black
+                                                    )
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(if (bioExpanded) BounzeLime else tokens.palette.surface2)
+                                                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(999.dp))
+                                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = if (bioExpanded) "LESS" else "MORE",
+                                                        color = if (bioExpanded) BounzeInkDark else tokens.palette.ink,
+                                                        fontFamily = tokens.monoFont,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Black
+                                                    )
+                                                }
                                             }
                                         }
                                         Text(
@@ -1635,7 +1715,7 @@ fun BounzePerfectedArtistProfileScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         val metaPairs = buildList {
-                                            if (visualIdentity.country.isNotBlank()) add("ORIGIN" to visualIdentity.country)
+                                            if (artistOriginResolved.isNotBlank()) add("ORIGIN" to artistOriginResolved)
                                             if (visualIdentity.formedYear.isNotBlank()) add("FORMED" to visualIdentity.formedYear)
                                             if (visualIdentity.label.isNotBlank()) add("LABEL" to visualIdentity.label)
                                         }
@@ -1782,13 +1862,13 @@ fun BounzePerfectedArtistProfileScreen(
                                     .padding(16.dp)
                             ) {
                                 Text(tourName, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
-                                val sub = listOf(venue, date).filter { it.isNotBlank() }.joinToString(" \u2022 ")
+                                val sub = listOf(venue, date).filter { it.isNotBlank() }.joinToString(" / ")
                                 if (sub.isNotBlank()) {
                                     Text(sub, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.5.sp)
                                 }
                                 if (songs.isNotEmpty()) {
                                     Text(
-                                        text = songs.take(10).joinToString(" \u2022 "),
+                                        text = songs.take(10).joinToString(" / "),
                                         color = tokens.palette.ink,
                                         fontSize = 13.sp,
                                         lineHeight = 19.sp
@@ -1872,6 +1952,20 @@ fun BounzePerfectedArtistProfileScreen(
                         )
                     }
                 }
+            }
+
+            if (showAboutArtistModal) {
+                BounzeExpandableAboutArtistDialog(
+                    artistName = resolvedArtist.name,
+                    artistPhotoUrl = heroBannerUrl,
+                    signatureUrl = authenticSignatureUrl.orEmpty().ifBlank { visualIdentity.signatureUrl },
+                    biography = bioText,
+                    originCountry = artistOriginResolved,
+                    formedYear = visualIdentity.formedYear,
+                    monthlyListeners = "${allSongs.size} SONGS / ${allReleases.size} RELEASES",
+                    genres = listOfNotNull(visualIdentity.label.takeIf { it.isNotBlank() }),
+                    onDismiss = { showAboutArtistModal = false }
+                )
             }
         }
     }
@@ -2025,6 +2119,11 @@ fun BounzePerfectedAlbumDetailScreen(
             BounzeRichMetadataAndArtEngine.fetchSharpAlbumCoverUrl(resolvedAlbum.artist, resolvedAlbum.title)
         }.getOrDefault("")
     }
+    val unifiedAlbumCanvasUrl by produceState(initialValue = "", key1 = resolvedAlbum.artist, key2 = resolvedAlbum.title) {
+        value = runCatching {
+            BounzeUnifiedCanvasAndSignatureEngine.resolveAlbumCanvas(resolvedAlbum.title, resolvedAlbum.artist)?.url.orEmpty()
+        }.getOrDefault("")
+    }
     val albumCover = remember(resolvedAlbum.thumbnailUrl, sharpItunesCover, appleEditorialAlbum?.coverUrl) {
         val appleHi = appleEditorialAlbum?.coverUrl.orEmpty()
         val baseHd = YouTubeCatalogService.upgradeArtworkUrl(resolvedAlbum.thumbnailUrl, 1400)
@@ -2034,8 +2133,9 @@ fun BounzePerfectedAlbumDetailScreen(
             else -> baseHd
         }
     }
-    val activeMotionCoverUrl = remember(richExtras.animatedCoverUrl, appleEditorialAlbum?.motionUrl) {
+    val activeMotionCoverUrl = remember(richExtras.animatedCoverUrl, appleEditorialAlbum?.motionUrl, unifiedAlbumCanvasUrl) {
         appleEditorialAlbum?.motionUrl?.takeIf { it.startsWith("http") }
+            ?: unifiedAlbumCanvasUrl.takeIf { it.startsWith("http") }
             ?: richExtras.animatedCoverUrl.takeIf { it.startsWith("http") }.orEmpty()
     }
 
