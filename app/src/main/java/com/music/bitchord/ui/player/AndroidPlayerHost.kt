@@ -136,6 +136,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val lyricsStyle get() = AppSettings.lyricsStyle
+        override val bounzeSeekbarStyle get() = AppSettings.bounzeSeekbarStyle
+        override fun setBounzeSeekbarStyle(styleId: String) = AppSettings.setBounzeSeekbarStyle(styleId)
         override val vinylAppearance get() = AppSettings.vinylAppearance
         override val posterVisualizer get() = AppSettings.posterVisualizer
         override val posterInteractiveLyrics get() = AppSettings.posterInteractiveLyrics

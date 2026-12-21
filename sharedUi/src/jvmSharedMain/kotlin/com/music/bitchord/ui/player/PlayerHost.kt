@@ -362,6 +362,8 @@ interface PlayerSettingsSource {
     val swapTranslatedLyrics: StateFlow<Boolean> get() = DefaultFalse
     val translationLanguage: StateFlow<String>
     val versionAlignmentInProgress: StateFlow<Boolean>
+    val bounzeSeekbarStyle: StateFlow<String> get() = DefaultBounzeSeekbarStyle
+    fun setBounzeSeekbarStyle(styleId: String) {}
 
     fun setLastPlayerScreen(value: LastPlayerScreen)
     fun setLyricsOffsetMs(value: Int)
@@ -378,6 +380,7 @@ sealed interface LyricsAutoSyncState {
 }
 
 private val DefaultFalse = MutableStateFlow(false)
+private val DefaultBounzeSeekbarStyle = MutableStateFlow(BounzeSeekbarStyle.WAVEFORM.id)
 private val DefaultTrue = MutableStateFlow(true)
 private val DefaultLyricsStyle = MutableStateFlow(LyricsStyle.DEFAULT)
 private val DefaultVinylAppearance = MutableStateFlow(VinylAppearance())

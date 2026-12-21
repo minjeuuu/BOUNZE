@@ -736,6 +736,7 @@ object AppSettings {
     val karaokeVocalRemoval = MutableStateFlow(false)
     /** Curated BOUNZE! Neo-Brutalist typography pairings using bundled custom TTF fonts. */
     val bounzeFontPairing = MutableStateFlow(BounzeFontPairing.ARCHIVO_SPACE)
+    val bounzeSeekbarStyle = MutableStateFlow("waveform")
 
     /** Enable Tri-Line Lyrics (Original + Romanization + Translation) in Now Playing & Lyrics view. */
     val triLineLyricsEnabled = MutableStateFlow(true)
@@ -1532,6 +1533,7 @@ object AppSettings {
         bounzeFontPairing.value = runCatching {
             BounzeFontPairing.valueOf(prefs.getString(KEY_BOUNZE_FONT_PAIRING, null) ?: BounzeFontPairing.ARCHIVO_SPACE.name)
         }.getOrDefault(BounzeFontPairing.ARCHIVO_SPACE)
+        bounzeSeekbarStyle.value = prefs.getString(KEY_BOUNZE_SEEKBAR_STYLE, "waveform") ?: "waveform"
         triLineLyricsEnabled.value = prefs.getBoolean(KEY_TRILINE_LYRICS, true)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
@@ -2214,6 +2216,11 @@ object AppSettings {
     fun setBounzePalette(value: BounzePalette) {
         bounzePalette.value = value
         prefs.edit().putString(KEY_BOUNZE_PALETTE, value.name).apply()
+    }
+
+    fun setBounzeSeekbarStyle(styleId: String) {
+        bounzeSeekbarStyle.value = styleId
+        prefs.edit().putString(KEY_BOUNZE_SEEKBAR_STYLE, styleId).apply()
     }
 
     fun setBounzeNeobrutalism(value: Boolean) {
@@ -3792,6 +3799,7 @@ object AppSettings {
     private const val KEY_BOUNZE_NEOBRUTALISM = "bounze_neobrutalism"
     private const val KEY_KARAOKE_VOCAL_REMOVAL = "karaoke_vocal_removal"
     private const val KEY_BOUNZE_FONT_PAIRING = "bounze_font_pairing"
+    private const val KEY_BOUNZE_SEEKBAR_STYLE = "bounze_seekbar_style"
     private const val KEY_TRILINE_LYRICS = "triline_lyrics_enabled"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"

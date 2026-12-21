@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.settings.NowPlayingLayout
 import kotlin.math.PI
@@ -352,6 +353,11 @@ private fun BounzeStageTrackAndControls(
         else -> onAccent
     }
 
+    val seekbarStyleId by PlayerSettings.bounzeSeekbarStyle.collectAsStateWithLifecycle()
+    val shownFrac = shown().coerceIn(0f, 1f)
+    val elapsedMs = (shownFrac * durationMs).toLong()
+    val remainMs = (durationMs - elapsedMs).coerceAtLeast(0L)
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
@@ -398,20 +404,42 @@ private fun BounzeStageTrackAndControls(
             }
         }
 
-        Slider(
-            value = shown().coerceIn(0f, 1f),
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
+        BounzeSeekbarRouter(
+            styleId = seekbarStyleId,
+            progress = shownFrac,
+            isPlaying = isPlaying && !reduceAnimation,
+            accent = if (isLightBg) Color(0xFF111114) else accent,
+            ink = ink,
+            trackSeed = song.title.hashCode().let { if (it == 0) 7 else it },
             enabled = canSeek && !preview,
-            colors = SliderDefaults.colors(
-                thumbColor = if (isLightBg) Color(0xFF111114) else Color.White,
-                activeTrackColor = if (isLightBg) Color(0xFF111114) else accent,
-                inactiveTrackColor = ink.copy(alpha = 0.18f),
-            ),
+            onScrub = onScrub,
+            onScrubFinished = onScrubFinished,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compact) 20.dp else 26.dp),
+                .height(if (compact) 26.dp else 38.dp),
         )
+
+        if (!compact && durationMs > 0L) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = formatTime(elapsedMs),
+                    color = mutedInk,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                )
+                Text(
+                    text = "-${formatTime(remainMs)}",
+                    color = mutedInk,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                )
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -483,110 +511,193 @@ private fun BounzeStageVisualDeck(
 ) {
     when (layout) {
         NowPlayingLayout.PICTURE_LP -> {
-            // 1:1 Circular Picture-Disc LP + Brushed Metallic Tonearm
+            // Photorealistic 12" Picture-Disc LP with studio specular glare cones & S-curved chrome tonearm
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize(0.88f)
+                        .fillMaxSize(0.90f)
                         .aspectRatio(1f),
                     contentAlignment = Alignment.Center,
                 ) {
+                    // Platter shadow rim
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .rotate(spinDeg)
                             .clip(CircleShape)
-                            .background(Color(0xFF121216))
-                            .border(3.dp, accent, CircleShape),
+                            .background(Color(0xFF0A0B0E))
+                            .border(2.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                            .padding(4.dp),
                     ) {
-                        AsyncImage(
-                            model = coverModel,
-                            contentDescription = title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        )
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val c = Offset(size.width / 2f, size.height / 2f)
-                            for (i in 1..8) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .rotate(spinDeg)
+                                .clip(CircleShape)
+                                .background(Color(0xFF121216)),
+                        ) {
+                            AsyncImage(
+                                model = coverModel,
+                                contentDescription = title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            )
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val c = Offset(size.width / 2f, size.height / 2f)
+                                // Realistic vinyl light cones
                                 drawCircle(
-                                    Color.White.copy(alpha = 0.14f),
-                                    radius = size.minDimension * (0.14f + i * 0.044f),
+                                    brush = Brush.sweepGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = 0.22f),
+                                            Color.Transparent,
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = 0.16f),
+                                            Color.Transparent,
+                                        ),
+                                        center = c,
+                                    ),
+                                    radius = size.minDimension * 0.5f,
                                     center = c,
-                                    style = Stroke(1.1f),
                                 )
+                                for (i in 1..14) {
+                                    drawCircle(
+                                        Color.Black.copy(alpha = if (i % 3 == 0) 0.28f else 0.14f),
+                                        radius = size.minDimension * (0.16f + i * 0.023f),
+                                        center = c,
+                                        style = Stroke(1.1f),
+                                    )
+                                }
+                                // Pressed center vinyl ring + machined steel spindle
+                                drawCircle(accent.copy(alpha = 0.92f), radius = size.minDimension * 0.13f, center = c)
+                                drawCircle(Color.Black.copy(alpha = 0.5f), radius = size.minDimension * 0.13f, center = c, style = Stroke(2f))
+                                drawCircle(Color(0xFFDCE2EC), radius = size.minDimension * 0.036f, center = c)
+                                drawCircle(Color(0xFF111114), radius = size.minDimension * 0.018f, center = c)
                             }
-                            drawCircle(accent, radius = size.minDimension * 0.13f, center = c)
-                            drawCircle(Color(0xFF111114), radius = size.minDimension * 0.042f, center = c)
                         }
                     }
-                    // Articulated metallic right-edge tonearm
+                    // Articulated brushed-aluminum S-shaped gimbal tonearm + counterweight + headshell
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val pivot = Offset(size.width * 0.88f, size.height * 0.12f)
-                        val tip = if (isPlaying) Offset(size.width * 0.66f, size.height * 0.54f)
-                        else Offset(size.width * 0.85f, size.height * 0.44f)
-                        drawCircle(Color(0xFFD4D8E2), size.minDimension * 0.055f, pivot)
-                        drawCircle(Color(0xFF111114), size.minDimension * 0.055f, pivot, style = Stroke(3f))
-                        drawLine(Color(0xFFE2E6F0), pivot, tip, strokeWidth = 8f, cap = StrokeCap.Round)
-                        drawCircle(accent, 9f, tip)
+                        val pivot = Offset(size.width * 0.89f, size.height * 0.12f)
+                        val counter = Offset(size.width * 0.93f, size.height * 0.05f)
+                        val elbow = if (isPlaying) Offset(size.width * 0.80f, size.height * 0.42f)
+                        else Offset(size.width * 0.91f, size.height * 0.36f)
+                        val tip = if (isPlaying) Offset(size.width * 0.67f, size.height * 0.56f)
+                        else Offset(size.width * 0.87f, size.height * 0.50f)
+
+                        // Soft drop shadow
+                        drawLine(Color.Black.copy(alpha = 0.45f), pivot + Offset(4f, 6f), elbow + Offset(4f, 6f), strokeWidth = 9f, cap = StrokeCap.Round)
+                        drawLine(Color.Black.copy(alpha = 0.45f), elbow + Offset(4f, 6f), tip + Offset(4f, 6f), strokeWidth = 8f, cap = StrokeCap.Round)
+
+                        // Counterweight & gimbal base
+                        drawLine(Color(0xFF9EA6B6), counter, pivot, strokeWidth = 10f, cap = StrokeCap.Round)
+                        drawCircle(Color(0xFF22252E), size.minDimension * 0.072f, pivot)
+                        drawCircle(Color(0xFFD4DAE5), size.minDimension * 0.052f, pivot)
+                        drawCircle(Color(0xFF111114), size.minDimension * 0.022f, pivot)
+
+                        // S-tube aluminum arm
+                        drawLine(Color(0xFFE6EBF5), pivot, elbow, strokeWidth = 7f, cap = StrokeCap.Round)
+                        drawLine(Color(0xFFD0D6E2), elbow, tip, strokeWidth = 6.5f, cap = StrokeCap.Round)
+                        // Headshell cartridge
+                        drawCircle(Color(0xFF1A1D26), 11f, tip)
+                        drawCircle(accent, 5.5f, tip)
                     }
                 }
             }
         }
 
         NowPlayingLayout.CD_JEWEL -> {
-            // Clear CD Jewel Case with spinning metallic optical disc
+            // Photorealistic Clear Polycarbonate CD Jewel Case with ridged hinge spine & rainbow optical CD
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize(0.86f)
-                        .aspectRatio(1.06f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF1A1D26))
-                        .border(2.5.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(10.dp),
+                        .fillMaxSize(0.88f)
+                        .aspectRatio(1.08f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF222632), Color(0xFF141720), Color(0xFF1D2230)),
+                            ),
+                        )
+                        .border(2.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .padding(8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Left ridged spine
-                    Box(
+                    // Authentic clear multi-ridge jewel case left hinge spine
+                    Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .fillMaxHeight()
-                            .width(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(accent.copy(alpha = 0.9f))
-                            .border(1.5.dp, Color.Black, RoundedCornerShape(4.dp)),
-                    )
+                            .width(20.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(Color(0xFF11131A))
+                            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(3.dp))
+                            .padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        repeat(18) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.75f)
+                                    .height(1.5.dp)
+                                    .background(Color.White.copy(alpha = 0.24f)),
+                            )
+                        }
+                    }
+
+                    // Spinning rainbow holographic compact disc inside molded dark tray
                     Box(
                         modifier = Modifier
-                            .padding(start = 16.dp)
-                            .fillMaxSize(0.88f)
+                            .padding(start = 22.dp)
+                            .fillMaxSize(0.90f)
                             .aspectRatio(1f)
                             .rotate(spinDeg * 1.4f)
                             .clip(CircleShape)
                             .background(
                                 Brush.sweepGradient(
                                     listOf(
-                                        Color(0xFFD8DEE9), Color(0xFF88C0D0),
-                                        Color(0xFFF48FB1), Color(0xFFCCFF00),
-                                        Color(0xFFD8DEE9),
+                                        Color(0xFFE2E8F0),
+                                        Color(0xFF67E8F9),
+                                        Color(0xFFF472B6),
+                                        Color(0xFFD9F99D),
+                                        Color(0xFFC084FC),
+                                        Color(0xFFE2E8F0),
                                     ),
                                 ),
                             )
-                            .border(2.5.dp, Color.White, CircleShape),
+                            .border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         AsyncImage(
                             model = coverModel,
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(0.76f).clip(CircleShape),
+                            modifier = Modifier.fillMaxSize(0.84f).clip(CircleShape),
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF1A1D26))
-                                .border(3.dp, Color.White, CircleShape),
+                        // Translucent inner polycarbonate mirror ring + tray hub teeth
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val c = Offset(size.width / 2f, size.height / 2f)
+                            drawCircle(Color.White.copy(alpha = 0.26f), size.minDimension * 0.18f, c, style = Stroke(4f))
+                            drawCircle(Color(0xFF141720), size.minDimension * 0.11f, c)
+                            for (t in 0..7) {
+                                val a = (t * 45.0) * PI / 180.0
+                                drawLine(
+                                    Color.White.copy(alpha = 0.55f),
+                                    Offset(c.x + (cos(a) * size.minDimension * 0.06f).toFloat(), c.y + (sin(a) * size.minDimension * 0.06f).toFloat()),
+                                    Offset(c.x + (cos(a) * size.minDimension * 0.11f).toFloat(), c.y + (sin(a) * size.minDimension * 0.11f).toFloat()),
+                                    strokeWidth = 2.5f,
+                                )
+                            }
+                        }
+                    }
+
+                    // Diagonal polycarbonate jewel-lid reflection streak
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.14f),
+                            start = Offset(size.width * 0.14f, 0f),
+                            end = Offset(size.width * 0.88f, size.height * 0.42f),
+                            strokeWidth = 28f,
                         )
                     }
                 }

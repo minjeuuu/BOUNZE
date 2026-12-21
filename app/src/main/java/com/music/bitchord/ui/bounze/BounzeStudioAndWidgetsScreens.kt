@@ -47,6 +47,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,6 +74,8 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.BounzeFontPairing
 import com.music.bitchord.data.settings.BounzePalette
 import com.music.bitchord.data.settings.NowPlayingLayout
+import com.music.bitchord.ui.player.BounzeSeekbarRouter
+import com.music.bitchord.ui.player.BounzeSeekbarStyle
 import com.music.bitchord.ui.player.nowPlayingLayoutLabel
 import com.music.bitchord.ui.theme.BounzeBrutalCard
 import com.music.bitchord.ui.theme.BounzeContrastGuard
@@ -100,6 +103,8 @@ fun BounzeStudioScreen(
     val activeFontPairing by AppSettings.bounzeFontPairing.collectAsStateWithLifecycle()
     val triLineLyrics by AppSettings.triLineLyricsEnabled.collectAsStateWithLifecycle()
     val activeLayout by AppSettings.nowPlayingLayout.collectAsStateWithLifecycle()
+    val activeSeekbarId by AppSettings.bounzeSeekbarStyle.collectAsStateWithLifecycle()
+    var seekbarDemoProgress by remember { mutableFloatStateOf(0.58f) }
     val karaokeMode by AppSettings.karaokeVocalRemoval.collectAsStateWithLifecycle()
 
     var selectedStagePreview by remember { mutableIntStateOf(0) }
@@ -591,6 +596,85 @@ fun BounzeStudioScreen(
                     color = tokens.mutedInk,
                     fontSize = 11.sp,
                 )
+
+                // Live 16-Style BOUNZE! Custom Seekbar Studio
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "CUSTOM SEEKBAR STYLES (${BounzeSeekbarStyle.entries.size} LIVE SCRUBBERS)",
+                    color = tokens.ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bounzeBrutalSurface(
+                            background = tokens.card,
+                            borderColor = tokens.accent,
+                            shadowOffset = 3.dp,
+                            cornerRadius = 12.dp,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val activeSeekbar = BounzeSeekbarStyle.fromId(activeSeekbarId)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = activeSeekbar.label,
+                                color = tokens.ink,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 13.sp,
+                            )
+                            Text(
+                                text = activeSeekbar.tagline,
+                                color = tokens.mutedInk,
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        BounzeSeekbarRouter(
+                            styleId = activeSeekbarId,
+                            progress = seekbarDemoProgress,
+                            isPlaying = true,
+                            accent = tokens.accent,
+                            ink = tokens.ink,
+                            onScrub = { seekbarDemoProgress = it },
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BounzeSeekbarStyle.entries.forEach { sb ->
+                        val active = activeSeekbarId == sb.id
+                        val bg = if (active) tokens.accent else tokens.cardElevated
+                        val fg = BounzeContrastGuard.ensureReadable(
+                            if (active) Color(0xFF0E0E12) else tokens.ink,
+                            bg,
+                        )
+                        BounzeBrutalCard(
+                            onClick = { AppSettings.setBounzeSeekbarStyle(sb.id) },
+                            background = bg,
+                            borderColor = if (active) Color(0xFF0E0E12) else tokens.border,
+                            shadowOffset = 2.dp,
+                            cornerRadius = 8.dp,
+                        ) {
+                            Text(
+                                text = sb.label,
+                                color = fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
 
                 // Live 32-Style BOUNZE! Visualizer Lab
                 val activeGeom = allVisualizers[selectedVisualizerIndex % allVisualizers.size]

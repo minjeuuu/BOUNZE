@@ -154,6 +154,44 @@ fun NowPlayingLayoutPicker(
         }
     }
 
+    val activeSeekbarStyle by PlayerSettings.bounzeSeekbarStyle.collectAsStateWithLifecycle()
+    val seekbarTabs: @Composable (Modifier) -> Unit = { barModifier ->
+        Column(modifier = barModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "SEEKBAR STYLE (${BounzeSeekbarStyle.fromId(activeSeekbarStyle).label.uppercase()})",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp),
+            ) {
+                items(BounzeSeekbarStyle.entries.size) { index ->
+                    val style = BounzeSeekbarStyle.entries[index]
+                    val isSelected = activeSeekbarStyle == style.id
+                    val bg = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                    val fg = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(bg)
+                            .border(1.2.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+                            .clickable { PlayerSettings.setBounzeSeekbarStyle(style.id) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = style.label,
+                            color = fg,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     val actionButtons: @Composable (Modifier) -> Unit = { rowModifier ->
         Row(
             modifier = rowModifier,
@@ -329,7 +367,8 @@ fun NowPlayingLayoutPicker(
                         )
                     }
                 }
-                layoutTabs(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
+                layoutTabs(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp))
+                seekbarTabs(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
                 if (options == null) {
                     Text(
                         text = stringResource(Res.string.now_playing_layout_settings_hint),

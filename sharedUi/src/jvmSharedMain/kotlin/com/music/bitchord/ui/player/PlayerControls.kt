@@ -237,19 +237,35 @@ internal fun PlayerScrubber(
     val mixBlend = PlayerSettings.smartMixBlend.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
+    val seekbarStyleId by PlayerSettings.bounzeSeekbarStyle.collectAsStateWithLifecycle()
     val totalDuration = durationMs.takeIf { it > 0L }
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
-        ThinSlider(
-            value = shown,
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
-            loading = loading,
-            mixing = mixing,
-            mixPulse = mixPulse,
-            transitionWindow = transitionWindow,
-        )
+        if (seekbarStyleId == BounzeSeekbarStyle.APPLE_CAPSULE.id) {
+            ThinSlider(
+                value = shown,
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubFinished,
+                loading = loading,
+                mixing = mixing,
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+            )
+        } else {
+            BounzeSeekbarRouter(
+                styleId = seekbarStyleId,
+                progress = shown,
+                isPlaying = !reduceAnimation,
+                accent = LocalPlayerAccent.current,
+                ink = LocalPlayerAccent.current,
+                trackSeed = (durationMs / 1000L).toInt().coerceAtLeast(1),
+                enabled = !loading,
+                onScrub = onScrub,
+                onScrubFinished = onScrubFinished,
+            )
+            Spacer(Modifier.height(6.dp))
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
