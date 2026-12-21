@@ -1175,7 +1175,12 @@ fun PlayerTabScreen(
 
     val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isBorderlessVideoPip = NativePictureInPictureHelper.isActivityInPipMode && videoSessionActive
-    val useCustomFullStageLayout = mode == "DECK" && track != null && !isBorderlessVideoPip && !videoSessionActive
+    val isRechordVinylOrTapeStage = settings.nowPlayingStageMode in setOf("PICTURE_VINYL", "REEL_TO_REEL") ||
+        (settings.nowPlayingStageMode == "SKIN" && activeSkin in setOf(
+            NowPlayingSkin.VINYL_TURNTABLE,
+            NowPlayingSkin.CASSETTE_DECK
+        ))
+    val useCustomFullStageLayout = mode == "DECK" && track != null && !isBorderlessVideoPip && !videoSessionActive && isRechordVinylOrTapeStage
 
     Box(
         modifier = Modifier

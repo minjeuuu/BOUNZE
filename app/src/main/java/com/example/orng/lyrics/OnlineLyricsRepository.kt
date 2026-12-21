@@ -267,6 +267,7 @@ object OnlineLyricsRepository {
     }
 
     private val lyricsPlusHosts = listOf(
+        "https://lyricsplus.prjktla.my.id",
         "https://lyricsplus.binimum.org",
         "https://lyricsplus.atomix.one",
         "https://lyricsplus-seven.vercel.app",
@@ -487,8 +488,8 @@ object OnlineLyricsRepository {
             if (parsedCheck.isSynced && durationMs >= 45_000L) {
                 val lastTsMs = parsedCheck.lines.lastOrNull()?.timestampMs ?: 0L
                 val nonEmptyLines = parsedCheck.lines.count { it.text.trim().length >= 2 }
-                if (nonEmptyLines < 4) return null
-                if (lastTsMs < (durationMs * 0.28).toLong() || lastTsMs > durationMs + 18_000L) {
+                if (nonEmptyLines < 3) return null
+                if (lastTsMs < (durationMs * 0.15).toLong() || lastTsMs > durationMs + 48_000L) {
                     if (preferredProvider == LyricsProvider.AUTO) return null
                 }
             }
@@ -502,7 +503,7 @@ object OnlineLyricsRepository {
                 isSynced = parsedCheck.isSynced,
                 isWordSynced = parsedCheck.isEnhanced
             )
-            val minAccept = if (parsedCheck.isSynced) 240 else 155
+            val minAccept = if (parsedCheck.isSynced) 140 else 80
             if (matchScore < minAccept && preferredProvider == LyricsProvider.AUTO) return null
             return rawResult.copy(
                 lrcText = cleanLrc,
@@ -532,7 +533,7 @@ object OnlineLyricsRepository {
             // The instant a verified word/syllable-synced result lands, waits just 180ms for any stronger match,
             // cancels all stragglers immediately, and delivers synced lyrics in ~250-700ms!
             onTryingProvider(LyricsProvider.APPLE_MUSIC)
-            withTimeoutOrNull(4_200L) {
+            withTimeoutOrNull(8_500L) {
                 coroutineScope {
                     val ch = Channel<OnlineLyricsResult?>(Channel.UNLIMITED)
                     val racers = listOf<suspend () -> OnlineLyricsResult?>(
@@ -543,6 +544,8 @@ object OnlineLyricsRepository {
                                 LyricsProvider.APPLE_MUSIC
                             )
                         },
+                        { fetchUnisonLyrics(cleanTitle, cleanArtist, album, durationMs) },
+                        { fetchSimpMusicLyrics(cleanTitle, cleanArtist, durationMs) },
                         {
                             com.example.orng.online.BounzePrecisionLyricsFetcher.fetchBestSyncedLyrics(
                                 title = cleanTitle,
@@ -835,32 +838,32 @@ object OnlineLyricsRepository {
             }
         }
 
-        // Cross-script matches require verified artist AND tight duration (never duration-only)
-        val crossScriptAllowed = isCrossScript && isSynced && artistSim >= 0.58f && durDiffSec in 0L..5L
-        if (titleSim < 0.58f && !crossScriptAllowed) return -300
+        // Cross-script & relaxed matching for international / MV / CJK / K-Pop titles
+        val crossScriptAllowed = isCrossScript && artistSim >= 0.42f && (durDiffSec < 0L || durDiffSec <= 30L)
+        if (titleSim < 0.42f && !crossScriptAllowed) return -300
 
-        var score = if (crossScriptAllowed && titleSim < 0.58f) 165 else (titleSim * 240f).toInt()
+        var score = if (crossScriptAllowed && titleSim < 0.42f) 165 else (titleSim * 240f).toInt()
 
         if (expectedArtist.isNotBlank() && hasCandArtist) {
             when {
-                artistSim >= 0.78f -> score += (artistSim * 220f).toInt()
-                artistSim >= 0.50f -> score += (artistSim * 150f).toInt()
-                titleSim >= 0.90f && durDiffSec in 0L..5L -> score -= 140
-                else -> return -350
+                artistSim >= 0.72f -> score += (artistSim * 220f).toInt()
+                artistSim >= 0.38f -> score += (artistSim * 150f).toInt()
+                titleSim >= 0.82f && (durDiffSec < 0L || durDiffSec <= 20L) -> score -= 40
+                else -> return -250
             }
         } else if (!hasCandTitle || !hasCandArtist) {
-            if (durDiffSec > 6L) return -250
-            score -= 55
+            if (durDiffSec > 25L) return -200
+            score -= 25
         }
 
         if (durDiffSec >= 0L) {
-            if (durDiffSec > 16L && isSynced) return -320
+            if (durDiffSec > 48L && isSynced) return -220
             score += when {
-                durDiffSec <= 2L -> 150
-                durDiffSec <= 5L -> 95
-                durDiffSec <= 10L -> 30
-                durDiffSec <= 16L -> -95
-                else -> -180
+                durDiffSec <= 3L -> 150
+                durDiffSec <= 8L -> 100
+                durDiffSec <= 18L -> 50
+                durDiffSec <= 32L -> 0
+                else -> -80
             }
         }
 
@@ -1002,6 +1005,92 @@ object OnlineLyricsRepository {
             matchedTitle = matchedTitle,
             matchedArtist = matchedArtist
         )
+    }
+
+    private fun fetchUnisonLyrics(
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long
+    ): OnlineLyricsResult? {
+        val durSec = (durationMs / 1000L).coerceAtLeast(0L)
+        val url = buildString {
+            append("https://unison.boidu.dev/lyrics?title=").append(enc(title))
+            if (artist.isNotBlank()) append("&artist=").append(enc(artist))
+            if (album.isNotBlank()) append("&album=").append(enc(album))
+            if (durSec > 0L) append("&duration=").append(durSec)
+        }
+        val body = httpGet(url) ?: return null
+        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
+        val synced = root["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val lrcRaw = synced.ifBlank { root["lrc"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty() }
+            .ifBlank { root["plainLyrics"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty() }
+        if (lrcRaw.isBlank()) return null
+        val parsed = LrcParser.parse(lrcRaw)
+        if (parsed.lines.isEmpty()) return null
+        return OnlineLyricsResult(
+            provider = LyricsProvider.YOULYPLUS,
+            lrcText = lrcRaw,
+            isSynced = parsed.isSynced,
+            isWordSynced = parsed.isEnhanced,
+            matchedTitle = root["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { title },
+            matchedArtist = root["artist"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { artist }
+        )
+    }
+
+    private fun fetchSimpMusicLyrics(
+        title: String,
+        artist: String,
+        durationMs: Long
+    ): OnlineLyricsResult? {
+        val q = listOf(title, artist).filter { it.isNotBlank() }.joinToString(" ")
+        if (q.isBlank()) return null
+        val hosts = listOf(
+            "https://api-lyrics.simpmusic.org/v1/search?q=${enc(q)}",
+            "https://musicfy-yt-music-server.onrender.com/v1/search?q=${enc(q)}"
+        )
+        for (url in hosts) {
+            val body = httpGet(url) ?: continue
+            val root = runCatching { json.parseToJsonElement(body) }.getOrNull() ?: continue
+            val arr = (root as? JsonObject)?.get("data") as? JsonArray ?: (root as? JsonArray) ?: continue
+            val durSec = (durationMs / 1000L).toInt()
+            var bestObj: JsonObject? = null
+            var bestScore = Int.MIN_VALUE
+            for (el in arr) {
+                val obj = el as? JsonObject ?: continue
+                val lrc = obj["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                if (lrc.isBlank()) continue
+                val t = obj["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                val a = obj["artist"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                val d = obj["duration"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+                val s = (computeTextSimilarity(title, t) * 100f).toInt() +
+                    (if (artist.isNotBlank()) (computeTextSimilarity(artist, a) * 80f).toInt() else 30) -
+                    (if (durSec > 0 && d > 0) abs(durSec - d) else 0)
+                if (s > bestScore) {
+                    bestScore = s
+                    bestObj = obj
+                }
+            }
+            if (bestObj != null) {
+                val synced = bestObj["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                val plain = bestObj["plainLyrics"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                val chosen = synced.ifBlank { plain }
+                if (chosen.isNotBlank()) {
+                    val parsed = LrcParser.parse(chosen)
+                    if (parsed.lines.isNotEmpty()) {
+                        return OnlineLyricsResult(
+                            provider = LyricsProvider.LRCLIB,
+                            lrcText = chosen,
+                            isSynced = parsed.isSynced,
+                            isWordSynced = parsed.isEnhanced,
+                            matchedTitle = bestObj["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { title },
+                            matchedArtist = bestObj["artist"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { artist }
+                        )
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun fetchBetterLyrics(title: String, artist: String): OnlineLyricsResult? {

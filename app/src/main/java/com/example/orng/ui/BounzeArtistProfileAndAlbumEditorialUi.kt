@@ -660,71 +660,115 @@ fun BounzeEditorialArtistProfileScreen(
                 }
             }
 
-            item(key = "artist_discography_tabs") {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(top = 22.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+            // ReChord-style Stacked Vertical Discography Shelves (Albums -> EPs -> Singles -> Videos -> Setlists) in BOUNZE! design
+            if (state.albums.isNotEmpty()) {
+                item(key = "artist_albums_shelf") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(top = 22.dp)
                     ) {
-                        discographyTabs.forEachIndexed { idx, label ->
-                            val selected = idx == selectedDiscographyTab
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) state.accentColor else fgPrimary.copy(alpha = 0.12f))
-                                    .border(2.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
-                                    .clickable { selectedDiscographyTab = idx }
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (selected) Color(0xFF111114) else fgPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                        Text(
+                            text = "Albums",
+                            color = fgPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        ArtistReleaseRow(state.albums, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
                     }
+                }
+            }
 
-                    when (selectedDiscographyTab) {
-                        0 -> ArtistReleaseRow(state.albums, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
-                        1 -> ArtistReleaseRow(state.singlesAndEps, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
-                        2 -> ArtistReleaseRow(state.officialVideos, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
-                        3 -> {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.padding(horizontal = 16.dp)
+            val splitEps = state.singlesAndEps.filter {
+                it.typeLabel.contains("EP", ignoreCase = true) || it.title.contains("EP", ignoreCase = true)
+            }
+            val splitSingles = state.singlesAndEps.filterNot { it in splitEps }
+
+            if (splitEps.isNotEmpty()) {
+                item(key = "artist_eps_shelf") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(top = 22.dp)
+                    ) {
+                        Text(
+                            text = "EPs",
+                            color = fgPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        ArtistReleaseRow(splitEps, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
+                    }
+                }
+            }
+
+            if (splitSingles.isNotEmpty()) {
+                item(key = "artist_singles_shelf") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(top = 22.dp)
+                    ) {
+                        Text(
+                            text = "Singles",
+                            color = fgPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        ArtistReleaseRow(splitSingles, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
+                    }
+                }
+            }
+
+            if (state.officialVideos.isNotEmpty()) {
+                item(key = "artist_videos_shelf") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(top = 22.dp)
+                    ) {
+                        Text(
+                            text = "Music Videos",
+                            color = fgPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        ArtistReleaseRow(state.officialVideos, fgPrimary, fgMuted, state.monochromeTint, onOpenRelease)
+                    }
+                }
+            }
+
+            if (state.setlists.isNotEmpty()) {
+                item(key = "artist_setlists_shelf") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(top = 22.dp, start = 16.dp, end = 16.dp)
+                    ) {
+                        Text(
+                            text = "Live & Setlists",
+                            color = fgPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        state.setlists.forEach { sl ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(fgPrimary.copy(alpha = 0.08f))
+                                    .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                                    .clickable { onOpenSetlist(sl) }
+                                    .padding(14.dp)
                             ) {
-                                state.setlists.forEach { sl ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(fgPrimary.copy(alpha = 0.08f))
-                                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
-                                            .clickable { onOpenSetlist(sl) }
-                                            .padding(14.dp)
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(sl.tourName, color = fgPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(sl.venueAndCity, color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            Text(sl.dateLabel, color = state.accentColor, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                                            Text("${sl.songCount} songs", color = fgMuted, fontSize = 11.sp)
-                                        }
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(sl.tourName, color = fgPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(sl.venueAndCity, color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(sl.dateLabel, color = state.accentColor, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                    Text("${sl.songCount} songs", color = fgMuted, fontSize = 11.sp)
                                 }
                             }
                         }

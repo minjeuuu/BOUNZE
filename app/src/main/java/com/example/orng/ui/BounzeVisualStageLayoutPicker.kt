@@ -246,7 +246,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        itemsIndexed(filtered, key = { _, ch -> ch.id }) { _, choice ->
+                        itemsIndexed(filtered, key = { i, ch -> "${ch.id}_$i" }) { _, choice ->
                             val isSelected = pendingChoice.id == choice.id
                             StageVisualMockupCard(
                                 choice = choice,
@@ -458,14 +458,16 @@ private fun StageVisualMockupCard(
                 }
             }
 
-            // Right Vertical Rail Mini Silhouette (shown on vertical-rail layouts!)
-            if (choice.previewKind != "COVER" && choice.previewKind != "IPOD") {
+            // Right Vertical Rail Mini Silhouette ONLY for ReChord Vinyl & Tape Deck layouts!
+            val isRechordDeckPreview = choice.stageMode in setOf("PICTURE_VINYL", "REEL_TO_REEL") ||
+                choice.skinId in setOf(NowPlayingSkin.VINYL_TURNTABLE.id, NowPlayingSkin.CASSETTE_DECK.id)
+            if (isRechordDeckPreview) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 10.dp, bottom = 38.dp)
+                        .padding(end = 10.dp, bottom = 52.dp)
                 ) {
                     listOf(
                         Icons.Rounded.MoreHoriz to Color(0xFF282D3B),
@@ -488,13 +490,13 @@ private fun StageVisualMockupCard(
                 }
             }
 
-            // Bottom Stage Title + Subtitle + Mini Volume Silhouette
+            // Bottom Stage Title + Subtitle + Authentic BOUNZE! Scrubber & Transport Silhouette
             Column(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF011131A), Color(0xFF11131A))))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEB11131A), Color(0xFF11131A))))
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Text(
@@ -505,7 +507,7 @@ private fun StageVisualMockupCard(
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 28.dp)
+                    modifier = Modifier.padding(end = if (isRechordDeckPreview) 28.dp else 4.dp)
                 )
                 Text(
                     text = choice.subtitle,
@@ -515,7 +517,7 @@ private fun StageVisualMockupCard(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 28.dp)
+                    modifier = Modifier.padding(end = if (isRechordDeckPreview) 28.dp else 4.dp)
                 )
                 Spacer(Modifier.height(4.dp))
                 Box(
@@ -532,6 +534,27 @@ private fun StageVisualMockupCard(
                             .clip(CircleShape)
                             .background(choice.accent)
                     )
+                }
+                if (!isRechordDeckPreview) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(14.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(choice.accent)
+                                .border(1.2.dp, Color(0xFF0A0B0F), RoundedCornerShape(7.dp))
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(14.dp))
+                        }
+                        Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(14.dp))
+                    }
                 }
             }
         }

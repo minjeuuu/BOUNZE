@@ -3602,7 +3602,7 @@ private fun LyricsSettingsPage(
     SettingsGroupCard("Synced Lyrics", Color(0xFFFF85B3)) {
         NeoSettingToggle(
             title = "Auto-Fetch Lyrics",
-            subtitle = "Search 10 providers when no local .LRC exists",
+            subtitle = "Automatically fetch synced lyrics when no local .LRC exists",
             checked = settings.autoFetchOnlineLyrics
         ) { on -> onUpdateSettings { it.copy(autoFetchOnlineLyrics = on) } }
         NeoSettingChoiceBlock(
@@ -6649,7 +6649,7 @@ fun LyricsSourceFullScreen(
             Column(modifier = Modifier.fillMaxSize().imePadding()) {
                 BrutalModalTopHeader(
                     title = "LYRICS SOURCE",
-                    subtitle = "10 LIVE SYNCED PROVIDERS",
+                    subtitle = "AUTOMATIC SYNCED LYRICS",
                     headerBg = Color(0xFF7CD4FF),
                     onClose = onDismiss,
                     mascotMood = BounzyMood.SINGING_KARAOKE

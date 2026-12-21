@@ -1192,9 +1192,20 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             .trim()
         val rawCandidates = mutableListOf<YtMusicItem>()
 
-        // 1. Primary: BOUNZE Multi-Graph Same-Vibe Engine (YouTube Music Related + RDAMVM + Deezer Sister Artists + User Familiar History)
+        // 1. Primary (ReChord Autoplay Algorithm): Direct YouTube Music Radio Mix (`RDAMVM<videoId>`)
+        //    returns YouTube Music's real neural Watch-Next radio graph for the active track!
+        if (seedVideoId.length == 11) {
+            val (_, rdMixItems) = runCatching {
+                withTimeoutOrNull(4_800L) {
+                    YouTubeMusicService.fetchYouTubePlaylistItems("https://www.youtube.com/watch?v=$seedVideoId&list=RDAMVM$seedVideoId")
+                }
+            }.getOrNull() ?: ("" to emptyList())
+            rawCandidates.addAll(rdMixItems)
+        }
+
+        // 2. Blend with BOUNZE Personal Taste & Same-Vibe Graph (familiar history + sister artists)
         val smartBundle = runCatching {
-            withTimeoutOrNull(5_200L) {
+            withTimeoutOrNull(4_500L) {
                 com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.buildSmartQueueRecommendations(
                     context = getApplication(),
                     seedVideoId = seedVideoId,
@@ -1214,17 +1225,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             rawCandidates.addAll(prioritized)
         }
 
-        // 2. Fallback: Official YouTube Music Radio Mix (`RDAMVM<videoId>`) if graph yielded < 6 tracks
-        if (rawCandidates.size < 6 && seedVideoId.length == 11) {
-            val (_, mixItems) = runCatching {
-                withTimeoutOrNull(4_500L) {
-                    YouTubeMusicService.fetchYouTubePlaylistItems("https://www.youtube.com/watch?v=$seedVideoId&list=RDAMVM$seedVideoId")
-                }
-            }.getOrNull() ?: ("" to emptyList())
-            rawCandidates.addAll(mixItems)
-        }
-
-        if (rawCandidates.size < 6 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
+        if (rawCandidates.size < 8 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
             val artistOfficial = runCatching {
                 withTimeoutOrNull(3_800L) {
                     YouTubeCatalogService.searchOfficialSongs(cleanArtist, maxItems = 15)
@@ -1233,22 +1234,51 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             rawCandidates.addAll(artistOfficial)
         }
 
-        rawCandidates
-            .distinctBy { it.videoId.ifBlank { "${it.artist}|${it.title}" } }
+        // 3. ReChord Anti-Junk Filter (strip 1-hour loops, sped-up, slowed, reactions, karaoke unless seed has them)
+        val junkTags = listOf("1 hour", "10 hour", "sped up", "slowed", "nightcore", "reaction", "interview", "podcast", "karaoke", "instrumental", "8d audio")
+        val filtered = rawCandidates
+            .distinctBy { it.videoId.ifBlank { "${it.artist.lowercase(Locale.US)}|${it.title.lowercase(Locale.US)}" } }
             .filter { cand ->
+                val tLow = cand.title.trim().lowercase(Locale.US)
+                val junkHit = junkTags.any { tag -> tLow.contains(tag) && !curTitleLow.contains(tag) }
                 cand.videoId.isNotBlank() &&
                     cand.videoId != seedVideoId &&
                     cand.videoId !in excludeVideoIds &&
-                    !cand.title.trim().lowercase(Locale.US).equals(curTitleLow)
+                    tLow != curTitleLow &&
+                    !junkHit
             }
             .map { it.copy(isVideo = false) }
-            .take(22)
+
+        // 4. ReChord Smart Artist Diversity Re-Ranker:
+        //    Prevents back-to-back same-artist repeats and caps any single artist to max 2 per 15-track window
+        val diverse = mutableListOf<YtMusicItem>()
+        val overflow = mutableListOf<YtMusicItem>()
+        val artistCounts = mutableMapOf<String, Int>()
+        var lastArtistKey = cleanArtist.lowercase(Locale.US)
+        for (item in filtered) {
+            val aKey = item.artist
+                .replace(" - Topic", "", ignoreCase = true)
+                .replace("VEVO", "", ignoreCase = true)
+                .trim()
+                .lowercase(Locale.US)
+            val count = artistCounts[aKey] ?: 0
+            if (aKey.isNotBlank() && (aKey == lastArtistKey || count >= 2)) {
+                overflow.add(item)
+            } else {
+                diverse.add(item)
+                if (aKey.isNotBlank()) {
+                    artistCounts[aKey] = count + 1
+                    lastArtistKey = aKey
+                }
+            }
+        }
+        (diverse + overflow).take(18)
     }
 
     /**
-     * Background Nonstop Radio Queue Pre-Seeder:
-     * Whenever a streamed track starts outside an album (or fewer than 3 tracks remain ahead),
-     * silently queues similar tracks AND prefetches the very next stream URL for instant gapless autoplay
+     * Background Nonstop Radio Queue Pre-Seeder (ReChord MAX_QUEUED_AUTOPLAY pattern):
+     * Continuously tops up the queue to 10+ smart diverse tracks ahead on every track change
+     * and prefetches the very next audio stream URL for instant gapless playback.
      */
     private fun ensureNonstopStreamQueueInBackground(
         seedVideoId: String,
@@ -1261,7 +1291,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             val session = _nativeStreamSession.value
             val curIdx = session.streamQueue.indexOfFirst { it.videoId == seedVideoId }
             val remainingAhead = if (curIdx >= 0) (session.streamQueue.lastIndex - curIdx) else 0
-            if (remainingAhead >= 3) return@launch
+            if (remainingAhead >= 10) return@launch
 
             val existingIds = session.streamQueue.mapTo(mutableSetOf()) { it.videoId }
             existingIds.addAll(streamAutoplayPlayedIds)
