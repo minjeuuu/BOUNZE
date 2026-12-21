@@ -1,7 +1,10 @@
 package com.example.orng.online
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -82,183 +85,228 @@ object BounzeArtistLogoAndDossierEngine {
         fanartApiKey: String? = null
     ): ArtistBrandingAssets = withContext(Dispatchers.IO) {
         val cleanName = artistName.trim()
-        val key = "v4_verified_wordmark|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
+        val key = "v5_verified_wordmark_sig|${cleanName.lowercase()}|${mbid.orEmpty()}|${wikidataQid.orEmpty()}"
         val now = System.currentTimeMillis()
         brandingCache[key]?.let { box ->
             if (now < box.expiresAtMs && box.payload != null) return@withContext box.payload
         }
 
-        var logoUrl: String? = null
-        var logoSource: String? = null
-        var sigUrl: String? = null
-        var sigSource: String? = null
-        var backdropUrl: String? = null
-        var bannerUrl: String? = null
-
-        // 0. Live Apple Music Catalog API (official transparent white wordmark + wide editorial portrait!)
-        val liveAppleArtist = runCatching { BounzeAppleEditorialCatalog.artist(cleanName) }.getOrNull()
-        if (!liveAppleArtist?.logoUrl.isNullOrBlank()) {
-            logoUrl = liveAppleArtist?.logoUrl
-            logoSource = "Apple Music"
-        }
-        if (!liveAppleArtist?.heroUrl.isNullOrBlank()) {
-            backdropUrl = liveAppleArtist?.heroUrl
-        }
-
-        val appleResult = if (logoUrl == null || backdropUrl == null) resolveAppleMusicArtistBrandAssets(cleanName) else (null to null)
-        if (logoUrl == null && appleResult.first != null) {
-            logoUrl = appleResult.first
-            logoSource = "Apple Music"
-        }
-        if (backdropUrl == null && appleResult.second != null) {
-            backdropUrl = appleResult.second
-        }
-
-        if (logoUrl == null && !mbid.isNullOrBlank() && !fanartApiKey.isNullOrBlank()) {
-            val fanartJson = httpGet("https://webservice.fanart.tv/v3.2/music/$mbid?api_key=${enc(fanartApiKey)}")
-            if (fanartJson != null) {
+        // Run Logo, Apple Art, AudioDB/Wikidata, Regional Wiki Logos, and Velixir Artist Signature CONCURRENTLY
+        // so both transparent artist logos AND handwritten signatures render immediately (< 2s) instead of waiting serially!
+        coroutineScope {
+            val velixirSigDef = async {
                 runCatching {
-                    val root = JSONObject(fanartJson)
-                    val hdLogo = firstUrlFromArray(root.optJSONArray("hdmusiclogo"))
-                        ?: firstUrlFromArray(root.optJSONArray("musiclogo"))
-                    if (hdLogo != null && isTransparentAssetUrl(hdLogo)) {
-                        logoUrl = hdLogo
-                        logoSource = "Fanart.tv"
+                    withTimeoutOrNull(4_800L) {
+                        BounzeNativeMusicSourceAddonsEngine.resolveArtistSignatureUrl(cleanName)
                     }
-                    if (backdropUrl == null) backdropUrl = firstUrlFromArray(root.optJSONArray("artistbackground"))
-                    if (bannerUrl == null) bannerUrl = firstUrlFromArray(root.optJSONArray("musicbanner"))
-                }
+                }.getOrNull()
             }
-        }
-
-        val resolvedMbid = mbid?.takeIf { it.isNotBlank() } ?: findMusicBrainzArtistMbid(cleanName)
-        if (logoUrl == null || backdropUrl == null) {
-            val adbUrls = buildList {
-                if (!resolvedMbid.isNullOrBlank()) {
-                    add("https://www.theaudiodb.com/api/v1/json/2/artist-mb.php?i=${enc(resolvedMbid)}")
-                }
-                add("https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(cleanName)}")
-            }
-            for (adbUrl in adbUrls) {
-                if (logoUrl != null && backdropUrl != null) break
-            httpGet(adbUrl)?.let { adbJson ->
+            val liveAppleDef = async {
                 runCatching {
-                    val artists = JSONObject(adbJson).optJSONArray("artists")
-                    if (artists != null && artists.length() > 0) {
-                        val normClean = cleanName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
-                        var matched: JSONObject? = null
-                        for (i in 0 until artists.length()) {
-                            val cand = artists.optJSONObject(i) ?: continue
-                            val candName = cand.optString("strArtist").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
-                            if (candName.isNotBlank() && candName == normClean) {
-                                matched = cand
-                                break
+                    withTimeoutOrNull(4_200L) {
+                        BounzeAppleEditorialCatalog.artist(cleanName)
+                    }
+                }.getOrNull()
+            }
+            val directAppleDef = async {
+                runCatching {
+                    withTimeoutOrNull(5_200L) {
+                        resolveAppleMusicArtistBrandAssets(cleanName)
+                    }
+                }.getOrNull() ?: (null to null)
+            }
+            val adbAndMbDef = async {
+                runCatching {
+                    withTimeoutOrNull(4_800L) {
+                        var adbLogoOut: String? = null
+                        var adbBackdropOut: String? = null
+                        var adbBannerOut: String? = null
+                        val resolvedMbid = mbid?.takeIf { it.isNotBlank() } ?: findMusicBrainzArtistMbid(cleanName)
+                        val adbUrls = buildList {
+                            if (!resolvedMbid.isNullOrBlank()) {
+                                add("https://www.theaudiodb.com/api/v1/json/2/artist-mb.php?i=${enc(resolvedMbid)}")
+                            }
+                            add("https://www.theaudiodb.com/api/v1/json/2/search.php?s=${enc(cleanName)}")
+                        }
+                        for (adbUrl in adbUrls) {
+                            if (adbLogoOut != null && adbBackdropOut != null) break
+                            httpGet(adbUrl)?.let { adbJson ->
+                                runCatching {
+                                    val artists = JSONObject(adbJson).optJSONArray("artists")
+                                    if (artists != null && artists.length() > 0) {
+                                        val normClean = cleanName.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+                                        var matched: JSONObject? = null
+                                        for (i in 0 until artists.length()) {
+                                            val cand = artists.optJSONObject(i) ?: continue
+                                            val candName = cand.optString("strArtist").lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+                                            if (candName.isNotBlank() && candName == normClean) {
+                                                matched = cand
+                                                break
+                                            }
+                                        }
+                                        val first = matched ?: JSONObject()
+                                        val adbLogo = first.optString("strArtistLogo").takeIf { it.startsWith("http") }
+                                        if (adbLogoOut == null && adbLogo != null && isTransparentAssetUrl(adbLogo)) {
+                                            adbLogoOut = adbLogo
+                                        }
+                                        if (adbBackdropOut == null) {
+                                            adbBackdropOut = first.optString("strArtistFanart").takeIf { it.startsWith("http") }
+                                                ?: first.optString("strArtistWideThumb").takeIf { it.startsWith("http") }
+                                        }
+                                        if (adbBannerOut == null) {
+                                            adbBannerOut = first.optString("strArtistBanner").takeIf { it.startsWith("http") }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        val first = matched ?: JSONObject()
-                        val adbLogo = first.optString("strArtistLogo").takeIf { it.startsWith("http") }
-                        if (logoUrl == null && adbLogo != null && isTransparentAssetUrl(adbLogo)) {
-                            logoUrl = adbLogo
-                            logoSource = "TheAudioDB"
-                        }
-                        if (backdropUrl == null) {
-                            backdropUrl = first.optString("strArtistFanart").takeIf { it.startsWith("http") }
-                                ?: first.optString("strArtistWideThumb").takeIf { it.startsWith("http") }
-                        }
-                        if (bannerUrl == null) {
-                            bannerUrl = first.optString("strArtistBanner").takeIf { it.startsWith("http") }
-                        }
+                        Triple(adbLogoOut, adbBackdropOut, adbBannerOut)
                     }
-                }
+                }.getOrNull() ?: Triple(null, null, null)
             }
-            }
-        }
-
-        val resolvedQid = wikidataQid ?: findWikidataQidByName(cleanName)
-        if (!resolvedQid.isNullOrBlank()) {
-            httpGet("https://www.wikidata.org/wiki/Special:EntityData/$resolvedQid.json")?.let { entityJson ->
+            val wikidataDef = async {
                 runCatching {
-                    val claims = JSONObject(entityJson)
-                        .optJSONObject("entities")
-                        ?.optJSONObject(resolvedQid)
-                        ?.optJSONObject("claims")
-                    if (logoUrl == null) {
-                        val p154 = extractWikidataStringClaim(claims, "P154")
-                        if (!p154.isNullOrBlank()) {
-                            val resolved = resolveWikimediaCommonsFileUrl(p154)
-                            val badEntityLogo = resolved?.lowercase()?.let { u -> listOf("neuchatel", "neuch%c3%a2tel", "university", "college", "school", "institute", "municipality", "coat_of_arms", "flag_of_", "seal_of_", "church", "ministry", "records", "entertainment", "network", "television").any { b -> u.contains(b) } } == true
-                            if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
-                                logoUrl = resolved
-                                logoSource = "Wikidata"
+                    withTimeoutOrNull(4_500L) {
+                        var wdLogo: String? = null
+                        var wdSig: String? = null
+                        val resolvedQid = wikidataQid ?: findWikidataQidByName(cleanName)
+                        if (!resolvedQid.isNullOrBlank()) {
+                            httpGet("https://www.wikidata.org/wiki/Special:EntityData/$resolvedQid.json")?.let { entityJson ->
+                                runCatching {
+                                    val claims = JSONObject(entityJson)
+                                        .optJSONObject("entities")
+                                        ?.optJSONObject(resolvedQid)
+                                        ?.optJSONObject("claims")
+                                    val p154 = extractWikidataStringClaim(claims, "P154")
+                                    if (!p154.isNullOrBlank()) {
+                                        val resolved = resolveWikimediaCommonsFileUrl(p154)
+                                        val badEntityLogo = resolved?.lowercase()?.let { u ->
+                                            listOf(
+                                                "neuchatel", "neuch%c3%a2tel", "university", "college", "school",
+                                                "institute", "municipality", "coat_of_arms", "flag_of_", "seal_of_",
+                                                "church", "ministry", "records", "entertainment", "network", "television"
+                                            ).any { b -> u.contains(b) }
+                                        } == true
+                                        if (resolved != null && !badEntityLogo && isTransparentAssetUrl(resolved)) {
+                                            wdLogo = BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(resolved)
+                                        }
+                                    }
+                                    val p109 = extractWikidataStringClaim(claims, "P109")
+                                    if (!p109.isNullOrBlank()) {
+                                        val resolvedSig = resolveWikimediaCommonsFileUrl(p109)
+                                        if (resolvedSig != null && isTransparentAssetUrl(resolvedSig)) {
+                                            wdSig = BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(resolvedSig)
+                                        }
+                                    }
+                                }
                             }
                         }
+                        Triple(resolvedQid, wdLogo, wdSig)
                     }
-                    val p109 = extractWikidataStringClaim(claims, "P109")
-                    if (!p109.isNullOrBlank()) {
-                        val resolvedSig = resolveWikimediaCommonsFileUrl(p109)
-                        if (resolvedSig != null && isTransparentAssetUrl(resolvedSig)) {
-                            sigUrl = resolvedSig
-                            sigSource = "Wikidata"
+                }.getOrNull() ?: Triple(wikidataQid, null, null)
+            }
+
+            var logoUrl: String? = null
+            var logoSource: String? = null
+            var sigUrl: String? = null
+            var sigSource: String? = null
+            var backdropUrl: String? = null
+            var bannerUrl: String? = null
+
+            val liveAppleArtist = liveAppleDef.await()
+            if (!liveAppleArtist?.logoUrl.isNullOrBlank()) {
+                logoUrl = liveAppleArtist?.logoUrl
+                logoSource = "Apple Music"
+            }
+            if (!liveAppleArtist?.heroUrl.isNullOrBlank()) {
+                backdropUrl = liveAppleArtist?.heroUrl
+            }
+
+            val appleResult = directAppleDef.await()
+            if (logoUrl == null && appleResult.first != null) {
+                logoUrl = appleResult.first
+                logoSource = "Apple Music"
+            }
+            if (backdropUrl == null && appleResult.second != null) {
+                backdropUrl = appleResult.second
+            }
+
+            if (logoUrl == null && !mbid.isNullOrBlank() && !fanartApiKey.isNullOrBlank()) {
+                val fanartJson = httpGet("https://webservice.fanart.tv/v3.2/music/$mbid?api_key=${enc(fanartApiKey)}")
+                if (fanartJson != null) {
+                    runCatching {
+                        val root = JSONObject(fanartJson)
+                        val hdLogo = firstUrlFromArray(root.optJSONArray("hdmusiclogo"))
+                            ?: firstUrlFromArray(root.optJSONArray("musiclogo"))
+                        if (hdLogo != null && isTransparentAssetUrl(hdLogo)) {
+                            logoUrl = hdLogo
+                            logoSource = "Fanart.tv"
                         }
+                        if (backdropUrl == null) backdropUrl = firstUrlFromArray(root.optJSONArray("artistbackground"))
+                        if (bannerUrl == null) bannerUrl = firstUrlFromArray(root.optJSONArray("musicbanner"))
                     }
                 }
             }
-        }
 
-        // Verified regional/C-Pop transparent logo fallback (e.g. R1SE, UNINE, NINE PERCENT)
-        // plus live Fandom multi-wiki transparent logo discovery (K-Pop, C-Pop, J-Pop, Music, Eurovision)
-        // when Western Apple/Fanart/Wikidata feeds lack a transparent logo entry.
-        if (logoUrl == null) {
-            BounzeExpandedArchivesAndBroadcastCatalog.verifiedRegionalArtistLogoUrl(cleanName)?.let { verifiedUrl ->
-                logoUrl = verifiedUrl
-                logoSource = "Verified Archive"
+            val (adbLogo, adbBackdrop, adbBanner) = adbAndMbDef.await()
+            if (logoUrl == null && adbLogo != null) {
+                logoUrl = adbLogo
+                logoSource = "TheAudioDB"
             }
-        }
-        if (logoUrl == null) {
-            findFandomTransparentArtistLogo(cleanName)?.let { fandomLogo ->
-                logoUrl = fandomLogo
-                logoSource = "Music Wiki"
+            if (backdropUrl == null && adbBackdrop != null) backdropUrl = adbBackdrop
+            if (bannerUrl == null && adbBanner != null) bannerUrl = adbBanner
+
+            val (resolvedQid, wdLogo, wdSig) = wikidataDef.await()
+            if (logoUrl == null && wdLogo != null) {
+                logoUrl = wdLogo
+                logoSource = "Wikidata"
             }
-        }
-        if (logoUrl == null) {
-            findNamuWikiArtistLogo(cleanName)?.let { namuLogo ->
-                logoUrl = namuLogo
-                logoSource = "Namuwiki"
-            }
-        }
-        if (logoUrl == null) {
-            findWikimediaCommonsDirectLogo(cleanName)?.let { commonsLogo ->
-                logoUrl = commonsLogo
-                logoSource = "Wikimedia Commons"
-            }
-        }
-        if (logoUrl == null) {
-            findKprofilesArtistLogo(cleanName)?.let { kpLogo ->
-                logoUrl = kpLogo
-                logoSource = "Kprofiles"
-            }
-        }
-        if (sigUrl == null) {
-            BounzeNativeMusicSourceAddonsEngine.resolveArtistSignatureUrl(cleanName)?.let { velixirSig ->
-                sigUrl = velixirSig
+
+            // Priority 1 for handwritten signatures: Velixir Artist Signature API, fallback to Wikidata P109
+            velixirSigDef.await()?.let { vSig ->
+                sigUrl = vSig
                 sigSource = "Artist Signature API"
             }
-        }
+            if (sigUrl == null && wdSig != null) {
+                sigUrl = wdSig
+                sigSource = "Wikidata"
+            }
 
-        val result = ArtistBrandingAssets(
-            artistName = cleanName,
-            mbid = mbid,
-            wikidataQid = resolvedQid,
-            officialLogoUrl = logoUrl,
-            logoSource = logoSource,
-            authenticSignatureUrl = sigUrl,
-            signatureSource = sigSource,
-            widescreenBackdropUrl = backdropUrl,
-            bannerUrl = bannerUrl
-        )
-        val ttl = if (logoUrl != null || sigUrl != null || backdropUrl != null) POSITIVE_TTL_MS else NEGATIVE_TTL_MS
-        brandingCache[key] = TimedCacheBox(result, now + ttl)
-        result
+            // Verified regional/C-Pop transparent logo fallback + multi-wiki discovery when Apple/ADB/Wikidata lack a logo
+            if (logoUrl == null) {
+                BounzeExpandedArchivesAndBroadcastCatalog.verifiedRegionalArtistLogoUrl(cleanName)?.let { verifiedUrl ->
+                    logoUrl = BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(verifiedUrl)
+                    logoSource = "Verified Archive"
+                }
+            }
+            if (logoUrl == null) {
+                val wikiFallback = listOf(
+                    async { runCatching { withTimeoutOrNull(3_200L) { findFandomTransparentArtistLogo(cleanName) } }.getOrNull()?.let { it to "Music Wiki" } },
+                    async { runCatching { withTimeoutOrNull(3_200L) { findWikimediaCommonsDirectLogo(cleanName) } }.getOrNull()?.let { BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(it) to "Wikimedia Commons" } },
+                    async { runCatching { withTimeoutOrNull(3_200L) { findNamuWikiArtistLogo(cleanName) } }.getOrNull()?.let { it to "Namuwiki" } },
+                    async { runCatching { withTimeoutOrNull(3_200L) { findKprofilesArtistLogo(cleanName) } }.getOrNull()?.let { it to "Kprofiles" } }
+                ).mapNotNull { it.await() }.firstOrNull()
+                if (wikiFallback != null) {
+                    logoUrl = wikiFallback.first
+                    logoSource = wikiFallback.second
+                }
+            }
+
+            val result = ArtistBrandingAssets(
+                artistName = cleanName,
+                mbid = mbid,
+                wikidataQid = resolvedQid,
+                officialLogoUrl = logoUrl?.let { BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(it) },
+                logoSource = logoSource,
+                authenticSignatureUrl = sigUrl?.let { BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(it) },
+                signatureSource = sigSource,
+                widescreenBackdropUrl = backdropUrl,
+                bannerUrl = bannerUrl
+            )
+            val ttl = if (logoUrl != null || sigUrl != null || backdropUrl != null) POSITIVE_TTL_MS else NEGATIVE_TTL_MS
+            brandingCache[key] = TimedCacheBox(result, now + ttl)
+            result
+        }
     }
 
     private fun resolveAppleMusicArtistBrandAssets(artistName: String): Pair<String?, String?> {
@@ -273,17 +321,53 @@ object BounzeArtistLogoAndDossierEngine {
             val jsonText = scriptMatch.groupValues[1].trim()
             runCatching {
                 val root: Any = if (jsonText.startsWith("[")) JSONArray(jsonText) else JSONObject(jsonText)
-                val collector = mutableMapOf<String, String>()
-                scanAppleJsonForArtwork(root, collector)
-                foundLogo = collector["artistLogo"]
-                    ?: collector["brandLogo"]
-                    ?: collector["clearLogo"]
-                    ?: collector["logoArtwork"]
-                    ?: collector["titleLogo"]
-                    ?: collector["wordmark"]
-                foundHero = collector["bannerUber"]
-                    ?: collector["centeredFullscreenBackground"]
-                    ?: collector["storeFlowcase"]
+                // ReChord-exact Apple header extractor: finds `artistLogo.dictionary` with exact aspect ratio
+                findAppleArtistHeaderNode(root)?.let { header ->
+                    val logoDict = header.optJSONObject("artistLogo")?.optJSONObject("dictionary")
+                    val lw = logoDict?.optInt("width") ?: 0
+                    val lh = logoDict?.optInt("height") ?: 0
+                    val rawLogoTpl = logoDict?.optString("url").orEmpty()
+                    if (lw > 0 && lh > 0 && rawLogoTpl.contains("{w}")) {
+                        val targetW = 1000
+                        val targetH = ((targetW.toLong() * lh) / lw).toInt().coerceAtLeast(80)
+                        foundLogo = rawLogoTpl
+                            .replace("{w}", targetW.toString())
+                            .replace("{h}", targetH.toString())
+                            .replace("{c}", "bb")
+                            .replace("{f}", "png")
+                    }
+                    val heroDict = (header.optJSONObject("artwork") ?: header.optJSONObject("colorBackdropArtwork"))
+                        ?.optJSONObject("dictionary")
+                    val hw = heroDict?.optInt("width") ?: 0
+                    val hh = heroDict?.optInt("height") ?: 0
+                    val rawHeroTpl = heroDict?.optString("url").orEmpty()
+                    if (hw > 0 && hh > 0 && rawHeroTpl.contains("{w}")) {
+                        val targetW = 1200
+                        val targetH = ((targetW.toLong() * hh) / hw).toInt().coerceAtLeast(400)
+                        foundHero = rawHeroTpl
+                            .replace("{w}", targetW.toString())
+                            .replace("{h}", targetH.toString())
+                            .replace("{c}", "bb")
+                            .replace("{f}", "jpg")
+                    }
+                }
+                if (foundLogo == null || foundHero == null) {
+                    val collector = mutableMapOf<String, String>()
+                    scanAppleJsonForArtwork(root, collector)
+                    if (foundLogo == null) {
+                        foundLogo = collector["artistLogo"]
+                            ?: collector["brandLogo"]
+                            ?: collector["clearLogo"]
+                            ?: collector["logoArtwork"]
+                            ?: collector["titleLogo"]
+                            ?: collector["wordmark"]
+                    }
+                    if (foundHero == null) {
+                        foundHero = collector["bannerUber"]
+                            ?: collector["centeredFullscreenBackground"]
+                            ?: collector["storeFlowcase"]
+                    }
+                }
             }
         }
 
@@ -295,6 +379,26 @@ object BounzeArtistLogoAndDossierEngine {
         }
 
         return foundLogo to foundHero
+    }
+
+    private fun findAppleArtistHeaderNode(node: Any?): JSONObject? {
+        when (node) {
+            is JSONObject -> {
+                if (node.has("artistLogo") && node.optJSONObject("artistLogo")?.optJSONObject("dictionary") != null) {
+                    return node
+                }
+                val keys = node.keys()
+                while (keys.hasNext()) {
+                    findAppleArtistHeaderNode(node.opt(keys.next()))?.let { return it }
+                }
+            }
+            is JSONArray -> {
+                for (i in 0 until node.length()) {
+                    findAppleArtistHeaderNode(node.opt(i))?.let { return it }
+                }
+            }
+        }
+        return null
     }
 
     private fun findFandomTransparentArtistLogo(artistName: String): String? {

@@ -589,45 +589,56 @@ fun BounzeDenseFourRowTrackPager(
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(tracks.chunked(4), key = { ch -> "d4_${title}_${ch.first().videoId}_${ch.first().title}" }) { col ->
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.width(304.dp)) {
+            itemsIndexed(tracks.chunked(4), key = { idx, ch -> "d4_${title}_${idx}_${ch.first().videoId}_${ch.first().title}" }) { _, col ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.width(308.dp)) {
                     col.forEach { tr ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onPlayTrack(tr, tracks) }
-                                .padding(vertical = 2.dp)
-                        ) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(end = 2.dp, bottom = 2.dp)) {
                             Box(
-                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(tokens.palette.surface2)
-                                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                            ) {
-                                val img = YouTubeCatalogService.upgradeArtworkUrl(tr.thumbnailUrl, 300)
-                                if (img.startsWith("http")) {
-                                    AsyncImage(model = img, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                } else {
-                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted)
-                                }
-                            }
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(tr.artist, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "More",
-                                tint = tokens.palette.inkMuted,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clickable { onMoreTrack(tr) }
+                                    .matchParentSize()
+                                    .offset(x = 2.dp, y = 2.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(tokens.shadowColor)
                             )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(tokens.palette.surface)
+                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(13.dp))
+                                    .clickable { onPlayTrack(tr, tracks) }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(tokens.palette.surface2)
+                                        .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                ) {
+                                    val img = YouTubeCatalogService.upgradeArtworkUrl(tr.thumbnailUrl, 300)
+                                    if (img.startsWith("http")) {
+                                        AsyncImage(model = img, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                    } else {
+                                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = tokens.palette.inkMuted)
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(tr.artist, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = "More",
+                                    tint = tokens.palette.inkMuted,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable { onMoreTrack(tr) }
+                                )
+                            }
                         }
                     }
                 }
@@ -984,16 +995,43 @@ fun BounzeHomeQuickNavRow(
     onClick: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    val badgeBg = if (label.equals("Radio", ignoreCase = true)) Color(0xFFFF9DE2) else Color(0xFF7CD4FF)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+            .padding(end = 3.dp, bottom = 3.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
-        Text(label, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(22.dp))
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = 3.dp, y = 3.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(tokens.shadowColor)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(15.dp))
+                .background(tokens.palette.surface)
+                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(15.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(badgeBg)
+                    .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+            ) {
+                Icon(icon, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(19.dp))
+            }
+            Text(label, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
+        }
     }
 }

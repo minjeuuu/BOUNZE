@@ -680,7 +680,7 @@ fun BounzeEditorialArtistProfileScreen(
             }
 
             val splitEps = state.singlesAndEps.filter {
-                it.typeLabel.contains("EP", ignoreCase = true) || it.title.contains("EP", ignoreCase = true)
+                it.releaseType.contains("EP", ignoreCase = true) || it.title.contains("EP", ignoreCase = true)
             }
             val splitSingles = state.singlesAndEps.filterNot { it in splitEps }
 

@@ -140,7 +140,10 @@ fun BounzeSmartQueueStudioPanel(
                         .border(if (active) 2.2.dp else 1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
                         .bouncyClick {
                             queueTab = id
-                            if (id != "UP_NEXT") BounzeSmartQueueBridge.activeAutoDjMode = id
+                            if (id != "UP_NEXT") {
+                                BounzeSmartQueueBridge.activeAutoDjMode = id
+                                BounzeSmartQueueBridge.onAutoplayModeChanged?.invoke(id)
+                            }
                         }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center

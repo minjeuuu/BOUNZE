@@ -74,7 +74,86 @@ object BounzeSmartQueueBridge {
     var onEnqueueVibeTrack: ((item: YtMusicItem, playNext: Boolean) -> Unit)? = null
 
     @Volatile
-    var activeAutoDjMode: String = "SAME_VIBE"
+    var onAutoplayModeChanged: ((mode: String) -> Unit)? = null
+
+    @Volatile
+    var activeAutoDjMode: String = "FAMILIAR"
+}
+
+/**
+ * Session-level taste feedback tracker modeled on ReChord's SessionTasteFeedback:
+ * remembers played tracks, artist affinity, quick-skipped tracks, cooled artists (skipped twice),
+ * disliked tracks, and the last high-engagement anchor track so Familiar & Discovery Autoplay stay razor sharp.
+ */
+object BounzeSessionTasteFeedback {
+    private val knownTrackIds = ConcurrentHashMap.newKeySet<String>()
+    private val knownArtistAffinity = ConcurrentHashMap<String, Int>()
+    private val skippedIds = ConcurrentHashMap.newKeySet<String>()
+    private val artistSkipStreak = ConcurrentHashMap<String, Int>()
+    private val cooledArtistKeys = ConcurrentHashMap.newKeySet<String>()
+    private val dislikedIds = ConcurrentHashMap.newKeySet<String>()
+
+    fun primaryArtistKey(artistRaw: String): String =
+        artistRaw.split(",", "&", "feat.", "ft.", " x ", "·")
+            .firstOrNull()
+            .orEmpty()
+            .replace(" - Topic", "", ignoreCase = true)
+            .replace("VEVO", "", ignoreCase = true)
+            .lowercase(Locale.US)
+            .replace(Regex("""[^\p{L}\p{N}]"""), "")
+            .trim()
+
+    fun recordEngagement(videoId: String, artist: String, weight: Int = 2) {
+        if (videoId.isNotBlank()) {
+            knownTrackIds.add(videoId)
+            skippedIds.remove(videoId)
+        }
+        val ak = primaryArtistKey(artist)
+        if (ak.length >= 2) {
+            knownArtistAffinity[ak] = ((knownArtistAffinity[ak] ?: 0) + weight).coerceAtMost(500)
+            artistSkipStreak.remove(ak)
+            cooledArtistKeys.remove(ak)
+        }
+    }
+
+    fun recordQuickSkip(videoId: String, artist: String) {
+        if (videoId.isNotBlank()) skippedIds.add(videoId)
+        val ak = primaryArtistKey(artist)
+        if (ak.length >= 2) {
+            val streak = (artistSkipStreak[ak] ?: 0) + 1
+            artistSkipStreak[ak] = streak
+            if (streak >= 2) cooledArtistKeys.add(ak)
+        }
+    }
+
+    fun recordDislike(videoId: String) {
+        if (videoId.isNotBlank()) dislikedIds.add(videoId)
+    }
+
+    fun isKnownTrack(videoId: String): Boolean = videoId.isNotBlank() && videoId in knownTrackIds
+    fun isSkipped(videoId: String): Boolean = videoId.isNotBlank() && videoId in skippedIds
+    fun isDisliked(videoId: String): Boolean = videoId.isNotBlank() && videoId in dislikedIds
+    fun isArtistCooled(artist: String): Boolean {
+        val ak = primaryArtistKey(artist)
+        return ak.isNotBlank() && ak in cooledArtistKeys
+    }
+
+    fun artistAffinity(artist: String): Int {
+        val ak = primaryArtistKey(artist)
+        return if (ak.isBlank()) 0 else (knownArtistAffinity[ak] ?: 0)
+    }
+
+    fun hydrateFromHistory(records: List<TastePlayRecord>) {
+        records.forEach { rec ->
+            if (rec.videoId.isNotBlank()) knownTrackIds.add(rec.videoId)
+            val ak = primaryArtistKey(rec.artist)
+            if (ak.length >= 2) {
+                val cur = knownArtistAffinity[ak] ?: 0
+                val boosted = (rec.playCount * 3).coerceAtMost(200)
+                if (boosted > cur) knownArtistAffinity[ak] = boosted
+            }
+        }
+    }
 }
 
 /**

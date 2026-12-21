@@ -681,22 +681,137 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 1B. JUMP BACK IN 2x3 QUICK-PLAY COMPACT COVER BENTO GRID
-                        item(key = "home_editorial_extra_shelves") {
+                        // 1. FEATURED FULL-BLEED EDITORIAL CAROUSEL FIRST (Exact ReChord Home Hub flow in BOUNZE! Neo-Brutalism)
+                        item(key = "home_featured_carousel") {
                             Spacer(Modifier.height(14.dp))
-                            com.example.orng.ui.studio.BounzeEditorialHubExtraShelves(
-                                onTriggerSearchQuery = { queryText ->
-                                    playMoodOrStationQuery(queryText.take(24), queryText)
+                            val leadRecent = personalAlgoFeed.listenAgainTracks.firstOrNull()
+                                ?: localRecentTracks.firstOrNull()?.let { lt ->
+                                    YtMusicItem(
+                                        videoId = lt.id.removePrefix("yt_"),
+                                        title = lt.title,
+                                        artist = lt.artist,
+                                        album = lt.album,
+                                        durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
+                                        thumbnailUrl = lt.artUri.orEmpty(),
+                                        isVideo = false
+                                    )
+                                }
+                                ?: chartTracks.firstOrNull()
+                            BounzeHomeFeaturedEditorialCarousel(
+                                continueTrack = leadRecent,
+                                newReleaseAlbum = personalAlgoFeed.newReleasesForYou.firstOrNull() ?: exploreAlbums.firstOrNull(),
+                                topArtistName = personalAlgoFeed.topArtistSpotlightName,
+                                topArtistPicks = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou },
+                                quickPickTrack = personalAlgoFeed.quickPicksForYou.firstOrNull() ?: chartTracks.getOrNull(1),
+                                onOpenNowPlaying = onOpenNowPlaying,
+                                onPlayTrack = { tr ->
+                                    val pool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks).distinctBy { it.videoId }
+                                    (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
+                                },
+                                onOpenAlbum = { alb ->
+                                    returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb
+                                },
+                                onPlayTopArtistPicks = {
+                                    val list = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou }
+                                    list.firstOrNull()?.let { first ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
+                                    }
                                 }
                             )
                         }
 
+                        // 2. RECENTS (Dense 4-Row Horizontal Pager — exact ReChord RECENTS shelf in BOUNZE! style)
+                        val recentsList = personalAlgoFeed.listenAgainTracks.ifEmpty {
+                            localRecentTracks.map { lt ->
+                                YtMusicItem(
+                                    videoId = lt.id.removePrefix("yt_"),
+                                    title = lt.title,
+                                    artist = lt.artist,
+                                    album = lt.album,
+                                    durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
+                                    thumbnailUrl = lt.artUri.orEmpty(),
+                                    isVideo = false
+                                )
+                            }
+                        }.ifEmpty { chartTracks.take(12) }
+
+                        if (recentsList.isNotEmpty()) {
+                            item(key = "home_recents_4row") {
+                                Spacer(Modifier.height(20.dp))
+                                BounzeDenseFourRowTrackPager(
+                                    title = "Recents",
+                                    tracks = recentsList,
+                                    onPlayTrack = { tr, list ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr))
+                                    },
+                                    onMoreTrack = { selectedTrackSheet = it }
+                                )
+                            }
+                        }
+
+                        // 3. EXPLORE > AND RADIO > CLEAN NEO-BRUTALIST DRILL-DOWN ROWS
+                        item(key = "home_explore_radio_rows") {
+                            Spacer(Modifier.height(14.dp))
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                BounzeHomeQuickNavRow(icon = Icons.Rounded.GridView, label = "Explore") { showExploreDrillDown = true }
+                                BounzeHomeQuickNavRow(icon = Icons.Rounded.Radio, label = "Radio") { showRadioDrillDown = true }
+                            }
+                        }
+
+                        // 4. QUICK PICKS (Dedicated ReChord QUICK_PICKS Dense 4-Row Track Pager)
+                        val quickPicksList = personalAlgoFeed.quickPicksForYou
+                            .ifEmpty { chartTracks }
+                            .distinctBy { "${it.artist}|${it.title}" }
+                            .take(16)
+                        if (quickPicksList.isNotEmpty()) {
+                            item(key = "home_quick_picks_4row") {
+                                Spacer(Modifier.height(18.dp))
+                                BounzeDenseFourRowTrackPager(
+                                    title = "Quick picks",
+                                    tracks = quickPicksList,
+                                    onPlayTrack = { tr, list ->
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr))
+                                    },
+                                    onMoreTrack = { selectedTrackSheet = it }
+                                )
+                            }
+                        }
+
+                        // 5. FIND YOUR MOOD (28 Geometric Vector Mood Cards + Show All)
+                        item(key = "home_find_your_mood") {
+                            Spacer(Modifier.height(14.dp))
+                            BounzeFindYourMoodRail(
+                                onShowAllMoods = { showAllMoodsDialog = true },
+                                onSelectMood = { mood -> playMoodOrStationQuery(mood.title, mood.query) }
+                            )
+                        }
+
+                        // 6. MIXED FOR YOU (My Supermix, My Mix 02..06)
+                        val mixPool = (personalAlgoFeed.quickPicksForYou + personalAlgoFeed.moreLikeTopArtist + personalAlgoFeed.listenAgainTracks + chartTracks)
+                            .distinctBy { "${it.artist}|${it.title}" }
+                        if (mixPool.isNotEmpty()) {
+                            item(key = "home_mixed_for_you") {
+                                Spacer(Modifier.height(22.dp))
+                                BounzeMixedForYouSection(
+                                    tracks = mixPool,
+                                    onPlayMix = { list ->
+                                        list.firstOrNull()?.let { first ->
+                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
+                                        }
+                                    }
+                                )
+                            }
+                        }
+
+                        // 7. JUMP BACK IN — 2x3 NEO-BRUTALIST COMPACT BENTO GRID
                         val jumpBackPool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks)
                             .distinctBy { "${it.artist}|${it.title}" }
                             .take(6)
                         if (jumpBackPool.size >= 4) {
                             item(key = "home_jump_back_in_grid") {
-                                Spacer(Modifier.height(14.dp))
+                                Spacer(Modifier.height(20.dp))
+                                HubSectionTitle("Listen again")
+                                Spacer(Modifier.height(8.dp))
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
@@ -771,10 +886,10 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 1C. FEATURED ARTISTS SPOTLIGHT SHELF (Direct Tap into Apple-Wordmark Artist Profile)
+                        // 8. ARTISTS SPOTLIGHT SHELF (Direct Tap into Wordmark + Signature Artist Profile)
                         if (exploreArtists.isNotEmpty()) {
                             item(key = "home_artists_spotlight") {
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(20.dp))
                                 HubSectionTitle("Artists spotlight")
                                 Spacer(Modifier.height(8.dp))
                                 LazyRow(
@@ -829,107 +944,14 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 2. FEATURED FULL-BLEED EDITORIAL CAROUSEL
-                        item(key = "home_featured_carousel") {
-                            Spacer(Modifier.height(16.dp))
-                            val leadRecent = personalAlgoFeed.listenAgainTracks.firstOrNull()
-                                ?: localRecentTracks.firstOrNull()?.let { lt ->
-                                    YtMusicItem(
-                                        videoId = lt.id.removePrefix("yt_"),
-                                        title = lt.title,
-                                        artist = lt.artist,
-                                        album = lt.album,
-                                        durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
-                                        thumbnailUrl = lt.artUri.orEmpty(),
-                                        isVideo = false
-                                    )
-                                }
-                                ?: chartTracks.firstOrNull()
-                            BounzeHomeFeaturedEditorialCarousel(
-                                continueTrack = leadRecent,
-                                newReleaseAlbum = personalAlgoFeed.newReleasesForYou.firstOrNull() ?: exploreAlbums.firstOrNull(),
-                                topArtistName = personalAlgoFeed.topArtistSpotlightName,
-                                topArtistPicks = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou },
-                                quickPickTrack = personalAlgoFeed.quickPicksForYou.firstOrNull() ?: chartTracks.getOrNull(1),
-                                onOpenNowPlaying = onOpenNowPlaying,
-                                onPlayTrack = { tr ->
-                                    val pool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks).distinctBy { it.videoId }
-                                    (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
-                                },
-                                onOpenAlbum = { alb ->
-                                    returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb
-                                },
-                                onPlayTopArtistPicks = {
-                                    val list = personalAlgoFeed.moreLikeTopArtist.ifEmpty { personalAlgoFeed.quickPicksForYou }
-                                    list.firstOrNull()?.let { first ->
-                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
-                                    }
+                        // 9. BOUNZE STUDIO EXTRA SHELVES
+                        item(key = "home_editorial_extra_shelves") {
+                            Spacer(Modifier.height(18.dp))
+                            com.example.orng.ui.studio.BounzeEditorialHubExtraShelves(
+                                onTriggerSearchQuery = { queryText ->
+                                    playMoodOrStationQuery(queryText.take(24), queryText)
                                 }
                             )
-                        }
-
-                        // 3. RECENTS (Dense 4-Row Horizontal Pager - real listening history!)
-                        val recentsList = personalAlgoFeed.listenAgainTracks.ifEmpty {
-                            localRecentTracks.map { lt ->
-                                YtMusicItem(
-                                    videoId = lt.id.removePrefix("yt_"),
-                                    title = lt.title,
-                                    artist = lt.artist,
-                                    album = lt.album,
-                                    durationSec = (lt.durationMs / 1000L).coerceAtLeast(0L),
-                                    thumbnailUrl = lt.artUri.orEmpty(),
-                                    isVideo = false
-                                )
-                            }
-                        }.ifEmpty { chartTracks.take(12) }
-
-                        if (recentsList.isNotEmpty()) {
-                            item(key = "home_recents_4row") {
-                                Spacer(Modifier.height(22.dp))
-                                BounzeDenseFourRowTrackPager(
-                                    title = "Recents",
-                                    tracks = recentsList,
-                                    onPlayTrack = { tr, list ->
-                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, list) ?: onPlayAudio(tr))
-                                    },
-                                    onMoreTrack = { selectedTrackSheet = it }
-                                )
-                            }
-                        }
-
-                        // 4. EXPLORE > AND RADIO > CLEAN DRILL-DOWN ROWS
-                        item(key = "home_explore_radio_rows") {
-                            Spacer(Modifier.height(14.dp))
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                BounzeHomeQuickNavRow(icon = Icons.Rounded.GridView, label = "Explore") { showExploreDrillDown = true }
-                                BounzeHomeQuickNavRow(icon = Icons.Rounded.Radio, label = "Radio") { showRadioDrillDown = true }
-                            }
-                        }
-
-                        // 5. FIND YOUR MOOD (28 Geometric Vector Mood Cards + Show All)
-                        item(key = "home_find_your_mood") {
-                            Spacer(Modifier.height(14.dp))
-                            BounzeFindYourMoodRail(
-                                onShowAllMoods = { showAllMoodsDialog = true },
-                                onSelectMood = { mood -> playMoodOrStationQuery(mood.title, mood.query) }
-                            )
-                        }
-
-                        // 6. MIXED FOR YOU (My Supermix, My Mix 02..06)
-                        val mixPool = (personalAlgoFeed.quickPicksForYou + personalAlgoFeed.moreLikeTopArtist + personalAlgoFeed.listenAgainTracks + chartTracks)
-                            .distinctBy { "${it.artist}|${it.title}" }
-                        if (mixPool.isNotEmpty()) {
-                            item(key = "home_mixed_for_you") {
-                                Spacer(Modifier.height(22.dp))
-                                BounzeMixedForYouSection(
-                                    tracks = mixPool,
-                                    onPlayMix = { list ->
-                                        list.firstOrNull()?.let { first ->
-                                            (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(first, list) ?: onPlayAudio(first))
-                                        }
-                                    }
-                                )
-                            }
                         }
 
                         // 7. YOUR REAL PLAYLISTS SHOWCASE (Synced YouTube Music, Spotify, Apple Music, Custom)

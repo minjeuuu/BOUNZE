@@ -447,6 +447,9 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             if (playNext) playNextInQueue(queuedEntity) else addToQueue(queuedEntity)
             showToast(if (playNext) "Playing next: ${item.title}" else "Added to queue: ${item.title}")
         }
+        com.example.orng.online.BounzeSmartQueueBridge.onAutoplayModeChanged = { newMode ->
+            refreshStreamAutoplayForMode(newMode)
+        }
 
         StreamPlaybackModeController.lockAudioOnly()
 
@@ -1173,27 +1176,123 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     private val streamAutoplayPlayedIds = mutableSetOf<String>()
     private var lastAutoplayTrackId: String = ""
     private var lastAutoplayWallMs: Long = 0L
+    private val autoplayModeStash = mutableMapOf<String, List<YtMusicItem>>()
+    private var lastAutoplayModeKey: String = "FAMILIAR"
 
     /**
-     * Discovers nonstop similar tracks for a streamed song using YouTube Music's real Radio Mix (`RDAMVM<vid>`)
-     * + official YouTube Music catalog songs fallback so playback never stops after 1 track
+     * Instantly re-ranks or swaps the upcoming Autoplay tail when toggling between FAMILIAR and DISCOVERY
+     * (mirrors ReChord's SessionQueue.autoplayModeStash + refreshAutoplayMode).
+     */
+    fun refreshStreamAutoplayForMode(targetMode: String) {
+        val normalizedMode = targetMode.uppercase(Locale.US)
+        val prevMode = lastAutoplayModeKey
+        com.example.orng.online.BounzeSmartQueueBridge.activeAutoDjMode = normalizedMode
+        lastAutoplayModeKey = normalizedMode
+
+        val session = _nativeStreamSession.value
+        val curTrack = _playback.value.currentTrack
+        val curVid = curTrack?.id?.removePrefix("yt_").orEmpty().ifBlank {
+            session.streamQueue.getOrNull(session.streamQueueIndex)?.videoId.orEmpty()
+        }
+        if (curVid.isBlank() || curTrack == null) return
+
+        val curIdx = session.streamQueue.indexOfFirst { it.videoId == curVid }
+            .takeIf { it >= 0 } ?: session.streamQueueIndex.coerceIn(0, session.streamQueue.lastIndex.coerceAtLeast(0))
+
+        // Stash previous mode's upcoming autoplay tail so switching back is instant
+        if (prevMode != normalizedMode && curIdx in 0 until session.streamQueue.lastIndex) {
+            val prevTail = session.streamQueue.subList(curIdx + 1, session.streamQueue.size).toList()
+            if (prevTail.isNotEmpty()) autoplayModeStash[prevMode] = prevTail
+        }
+
+        val prefix = if (session.streamQueue.isNotEmpty()) {
+            session.streamQueue.take((curIdx + 1).coerceAtMost(session.streamQueue.size))
+        } else {
+            listOf(
+                YtMusicItem(
+                    videoId = curVid,
+                    title = curTrack.title,
+                    artist = curTrack.artist,
+                    album = curTrack.album,
+                    durationSec = (curTrack.durationMs / 1000L).coerceAtLeast(0L),
+                    thumbnailUrl = curTrack.artUri.orEmpty(),
+                    isVideo = false
+                )
+            )
+        }
+
+        val stashedTail = autoplayModeStash.remove(normalizedMode)
+            ?.filter { it.videoId != curVid && it.videoId !in streamAutoplayPlayedIds }
+            .orEmpty()
+        if (stashedTail.size >= 5) {
+            val merged = (prefix + stashedTail).distinctBy { it.videoId }.takeLast(45)
+            val updatedIdx = merged.indexOfFirst { it.videoId == curVid }.coerceAtLeast(0)
+            _nativeStreamSession.value = session.copy(streamQueue = merged, streamQueueIndex = updatedIdx)
+            syncStreamQueueIntoPlaybackUi(activeVideoId = curVid)
+            merged.getOrNull(updatedIdx + 1)?.let { prefetchStreamForVideoId(it.videoId) }
+            showToast("AutoPlay switched to ${if (normalizedMode == "DISCOVERY") "Discovery" else "Familiar"}")
+            return
+        }
+
+        val myToken = playbackRequestToken.get()
+        viewModelScope.launch(safeCoroutineHandler) {
+            val exclude = prefix.mapTo(mutableSetOf()) { it.videoId }.apply { addAll(streamAutoplayPlayedIds) }
+            val discovered = discoverNonstopSimilarStreamTracks(
+                seedVideoId = curVid,
+                seedTitle = curTrack.title,
+                seedArtist = curTrack.artist,
+                seedGenre = curTrack.genre,
+                excludeVideoIds = exclude,
+                modeOverride = normalizedMode
+            )
+            if (discovered.isEmpty() || myToken != playbackRequestToken.get()) return@launch
+            val latest = _nativeStreamSession.value
+            val latestCurIdx = latest.streamQueue.indexOfFirst { it.videoId == curVid }
+            val latestPrefix = if (latestCurIdx >= 0) latest.streamQueue.take(latestCurIdx + 1) else prefix
+            val merged = (latestPrefix + discovered).distinctBy { it.videoId }.takeLast(45)
+            val updatedIdx = merged.indexOfFirst { it.videoId == curVid }.coerceAtLeast(0)
+            _nativeStreamSession.value = latest.copy(streamQueue = merged, streamQueueIndex = updatedIdx)
+            syncStreamQueueIntoPlaybackUi(activeVideoId = curVid)
+            merged.getOrNull(updatedIdx + 1)?.let { prefetchStreamForVideoId(it.videoId) }
+            showToast("AutoPlay: ${if (normalizedMode == "DISCOVERY") "Discovery" else "Familiar"} (${discovered.size} tracks)")
+        }
+    }
+
+    /**
+     * ReChord-grade Smart Autoplay Engine for BOTH Familiar & Discovery modes:
+     * Combines YouTube Music's live neural Radio Mix (`RDAMVM<vid>`), Personal Taste DNA & Session Feedback,
+     * Deezer sister-artist neighborhoods, anti-junk filtering, mode-specific comparators, and strict
+     * anti-back-to-back artist diversity interleaving.
      */
     private suspend fun discoverNonstopSimilarStreamTracks(
         seedVideoId: String,
         seedTitle: String,
         seedArtist: String,
         seedGenre: String,
-        excludeVideoIds: Set<String>
+        excludeVideoIds: Set<String>,
+        modeOverride: String? = null
     ): List<YtMusicItem> = withContext(Dispatchers.IO) {
         val curTitleLow = seedTitle.trim().lowercase(Locale.US)
         val cleanArtist = seedArtist
             .replace(" - Topic", "", ignoreCase = true)
             .replace("VEVO", "", ignoreCase = true)
             .trim()
+        val activeMode = (modeOverride ?: com.example.orng.online.BounzeSmartQueueBridge.activeAutoDjMode)
+            .uppercase(Locale.US)
+
+        // Hydrate SessionTasteFeedback from real listening history + current track engagement
+        val historyRecords = com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.getTastePlayHistory(getApplication())
+        com.example.orng.online.BounzeSessionTasteFeedback.hydrateFromHistory(historyRecords)
+        com.example.orng.online.BounzeSessionTasteFeedback.recordEngagement(seedVideoId, cleanArtist, weight = 1)
+
+        val knownTrackIds = historyRecords.mapNotNull { it.videoId.takeIf { id -> id.length == 11 } }.toMutableSet()
+        val knownArtistKeys = historyRecords.mapTo(mutableSetOf()) {
+            com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(it.artist)
+        }.filterTo(mutableSetOf()) { it.length >= 2 }
+
         val rawCandidates = mutableListOf<YtMusicItem>()
 
         // 1. Primary (ReChord Autoplay Algorithm): Direct YouTube Music Radio Mix (`RDAMVM<videoId>`)
-        //    returns YouTube Music's real neural Watch-Next radio graph for the active track!
         if (seedVideoId.length == 11) {
             val (_, rdMixItems) = runCatching {
                 withTimeoutOrNull(4_800L) {
@@ -1203,9 +1302,9 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             rawCandidates.addAll(rdMixItems)
         }
 
-        // 2. Blend with BOUNZE Personal Taste & Same-Vibe Graph (familiar history + sister artists)
+        // 2. Blend with BOUNZE Personal Taste & Multi-Graph Vibe Bundle (Familiar history + Deezer Sister Artists)
         val smartBundle = runCatching {
-            withTimeoutOrNull(4_500L) {
+            withTimeoutOrNull(4_800L) {
                 com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.buildSmartQueueRecommendations(
                     context = getApplication(),
                     seedVideoId = seedVideoId,
@@ -1216,16 +1315,15 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
         }.getOrNull()
         if (smartBundle != null) {
-            val mode = com.example.orng.online.BounzeSmartQueueBridge.activeAutoDjMode
-            val prioritized = when (mode) {
-                "FAMILIAR" -> smartBundle.familiarTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item }
+            val prioritized = when (activeMode) {
+                "FAMILIAR" -> smartBundle.familiarTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item }
                 "DISCOVERY" -> smartBundle.discoveryTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item }
-                else -> smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item }
+                else -> smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item } + smartBundle.familiarTracks.map { it.item }
             }
             rawCandidates.addAll(prioritized)
         }
 
-        if (rawCandidates.size < 8 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
+        if (rawCandidates.size < 10 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
             val artistOfficial = runCatching {
                 withTimeoutOrNull(3_800L) {
                     YouTubeCatalogService.searchOfficialSongs(cleanArtist, maxItems = 15)
@@ -1234,45 +1332,92 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             rawCandidates.addAll(artistOfficial)
         }
 
-        // 3. ReChord Anti-Junk Filter (strip 1-hour loops, sped-up, slowed, reactions, karaoke unless seed has them)
-        val junkTags = listOf("1 hour", "10 hour", "sped up", "slowed", "nightcore", "reaction", "interview", "podcast", "karaoke", "instrumental", "8d audio")
-        val filtered = rawCandidates
-            .distinctBy { it.videoId.ifBlank { "${it.artist.lowercase(Locale.US)}|${it.title.lowercase(Locale.US)}" } }
+        // 3. ReChord Anti-Junk + Taste Feedback Filter (strips skipped/disliked/cooled artists & low-quality loops)
+        val junkTags = listOf(
+            "1 hour", "10 hour", "sped up", "slowed", "nightcore", "reaction",
+            "interview", "podcast", "karaoke", "instrumental", "8d audio", "full album"
+        )
+        val seenRecordingKeys = mutableSetOf("${com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(cleanArtist)}|$curTitleLow")
+        val eligible = rawCandidates
             .filter { cand ->
                 val tLow = cand.title.trim().lowercase(Locale.US)
+                val aKey = com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(cand.artist)
+                val recKey = "$aKey|$tLow"
                 val junkHit = junkTags.any { tag -> tLow.contains(tag) && !curTitleLow.contains(tag) }
-                cand.videoId.isNotBlank() &&
+                val valid = cand.videoId.isNotBlank() &&
                     cand.videoId != seedVideoId &&
                     cand.videoId !in excludeVideoIds &&
+                    !com.example.orng.online.BounzeSessionTasteFeedback.isDisliked(cand.videoId) &&
+                    !com.example.orng.online.BounzeSessionTasteFeedback.isSkipped(cand.videoId) &&
+                    !com.example.orng.online.BounzeSessionTasteFeedback.isArtistCooled(cand.artist) &&
                     tLow != curTitleLow &&
-                    !junkHit
+                    !junkHit &&
+                    seenRecordingKeys.add(recKey)
+                valid
             }
             .map { it.copy(isVideo = false) }
+            .take(32)
 
-        // 4. ReChord Smart Artist Diversity Re-Ranker:
-        //    Prevents back-to-back same-artist repeats and caps any single artist to max 2 per 15-track window
+        // 4. ReChord Exact Mode Comparators (FAMILIAR vs DISCOVERY vs SAME_VIBE)
+        val ranked = eligible.withIndex().sortedWith(
+            when (activeMode) {
+                "FAMILIAR" -> compareBy<IndexedValue<YtMusicItem>>(
+                    {
+                        val aKey = com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(it.value.artist)
+                        val isKnown = it.value.videoId in knownTrackIds ||
+                            com.example.orng.online.BounzeSessionTasteFeedback.isKnownTrack(it.value.videoId) ||
+                            aKey in knownArtistKeys
+                        !isKnown
+                    },
+                    { -com.example.orng.online.BounzeSessionTasteFeedback.artistAffinity(it.value.artist) },
+                    { it.value.album.isBlank() },
+                    { it.index }
+                )
+                "DISCOVERY" -> compareBy<IndexedValue<YtMusicItem>>(
+                    {
+                        it.value.videoId in knownTrackIds ||
+                            com.example.orng.online.BounzeSessionTasteFeedback.isKnownTrack(it.value.videoId)
+                    },
+                    {
+                        val aKey = com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(it.value.artist)
+                        aKey in knownArtistKeys
+                    },
+                    { it.value.album.isBlank() },
+                    { it.index }
+                )
+                else -> compareBy<IndexedValue<YtMusicItem>>(
+                    { it.value.album.isBlank() },
+                    { it.index }
+                )
+            }
+        ).map { it.value }
+
+        // 5. ReChord Anti-Back-to-Back Artist Interleaver (never repeats same artist consecutively; caps max 2 per tail)
         val diverse = mutableListOf<YtMusicItem>()
-        val overflow = mutableListOf<YtMusicItem>()
+        val deferred = mutableListOf<YtMusicItem>()
         val artistCounts = mutableMapOf<String, Int>()
-        var lastArtistKey = cleanArtist.lowercase(Locale.US)
-        for (item in filtered) {
-            val aKey = item.artist
-                .replace(" - Topic", "", ignoreCase = true)
-                .replace("VEVO", "", ignoreCase = true)
-                .trim()
-                .lowercase(Locale.US)
+        var prevArtist = com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(cleanArtist)
+        for (item in ranked) {
+            val aKey = com.example.orng.online.BounzeSessionTasteFeedback.primaryArtistKey(item.artist)
             val count = artistCounts[aKey] ?: 0
-            if (aKey.isNotBlank() && (aKey == lastArtistKey || count >= 2)) {
-                overflow.add(item)
+            if (aKey.isNotBlank() && (aKey == prevArtist || count >= 2)) {
+                deferred.add(item)
             } else {
                 diverse.add(item)
                 if (aKey.isNotBlank()) {
                     artistCounts[aKey] = count + 1
-                    lastArtistKey = aKey
+                    prevArtist = aKey
                 }
             }
+            if (diverse.size >= 18) break
         }
-        (diverse + overflow).take(18)
+        if (diverse.size < 18) {
+            for (item in deferred) {
+                diverse.add(item)
+                if (diverse.size >= 18) break
+            }
+        }
+        diverse.take(18)
     }
 
     /**

@@ -120,34 +120,50 @@ object BounzeTransparentLogoProcessor {
         bmpCache[cacheKey]?.let { return@withContext it }
         if (rejectedCache.containsKey(cacheKey)) return@withContext null
 
+        val candidateUrls = buildList {
+            add(clean)
+            if (clean.contains("upload.wikimedia.org/wikipedia/", ignoreCase = true) && clean.contains("/960px-")) {
+                add(clean.replace("/960px-", "/500px-"))
+            }
+        }
+
         val processed = runCatching {
-            var conn: HttpURLConnection? = null
-            val rawBmp = try {
-                conn = (URL(clean).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 5000
-                    readTimeout = 6500
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile) AppleWebKit/537.36")
-                }
-                if (conn.responseCode !in 200..299) null
-                else {
-                    val opts = BitmapFactory.Options().apply {
-                        inPreferredConfig = Bitmap.Config.ARGB_8888
+            var rawBmp: Bitmap? = null
+            for (targetUrl in candidateUrls) {
+                var conn: HttpURLConnection? = null
+                rawBmp = try {
+                    conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 5000
+                        readTimeout = 6500
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "BOUNZE/1.3.0 (Android; https://github.com/minjeuuu/BOUNZE)")
                     }
-                    conn.inputStream.use { BitmapFactory.decodeStream(it, null, opts) }
+                    if (conn.responseCode !in 200..299) null
+                    else {
+                        val opts = BitmapFactory.Options().apply {
+                            inPreferredConfig = Bitmap.Config.ARGB_8888
+                        }
+                        conn.inputStream.use { BitmapFactory.decodeStream(it, null, opts) }
+                    }
+                } finally {
+                    conn?.disconnect()
                 }
-            } finally {
-                conn?.disconnect()
-            } ?: return@runCatching null
+                if (rawBmp != null) break
+            }
+            val decoded = rawBmp ?: return@runCatching null
 
             try {
-                val studioMatted = com.example.orng.ui.studio.BounzeUniversalLogoMattingEngine.matteAndRefineLogoBitmap(
-                    source = rawBmp,
-                    ensureLightInkForDarkBg = forceWhiteInk
-                )
-                processLogoBitmap(studioMatted, forceWhiteInk) ?: studioMatted
+                if (forceWhiteInk) {
+                    applySignatureInkWhitePass(decoded)
+                } else {
+                    val studioMatted = com.example.orng.ui.studio.BounzeUniversalLogoMattingEngine.matteAndRefineLogoBitmap(
+                        source = decoded,
+                        ensureLightInkForDarkBg = false
+                    )
+                    processLogoBitmap(studioMatted, false) ?: studioMatted
+                }
             } finally {
-                rawBmp.recycle()
+                decoded.recycle()
             }
         }.getOrNull()
 
@@ -163,11 +179,78 @@ object BounzeTransparentLogoProcessor {
         }
     }
 
+    /**
+     * Turns a scanned signature (dark ink on white paper) OR transparent dark ink strokes
+     * into crisp luminous white strokes on full transparency, matching ReChord's SignatureInk.
+     */
+    private fun applySignatureInkWhitePass(src: Bitmap): Bitmap {
+        val sw = src.width.coerceAtLeast(1)
+        val sh = src.height.coerceAtLeast(1)
+        val maxDim = 1200
+        val working = if (sw > maxDim || sh > maxDim) {
+            val scale = maxDim.toFloat() / max(sw, sh).toFloat()
+            Bitmap.createScaledBitmap(
+                src,
+                (sw * scale).toInt().coerceAtLeast(8),
+                (sh * scale).toInt().coerceAtLeast(8),
+                true
+            )
+        } else {
+            src.copy(Bitmap.Config.ARGB_8888, true)
+        }
+        val w = working.width
+        val h = working.height
+        val px = IntArray(w * h)
+        working.getPixels(px, 0, w, 0, 0, w, h)
+
+        var transparentCount = 0
+        var paperCount = 0
+        for (p in px) {
+            val a = (p ushr 24) and 0xFF
+            if (a < 24) {
+                transparentCount++
+            } else {
+                val r = ((p ushr 16) and 0xFF) / 255f
+                val g = ((p ushr 8) and 0xFF) / 255f
+                val b = (p and 0xFF) / 255f
+                val lum = 0.299f * r + 0.587f * g + 0.114f * b
+                if (lum >= 0.90f) paperCount++
+            }
+        }
+        val isTransparentSource = transparentCount.toFloat() / px.size.coerceAtLeast(1) >= 0.25f
+        val isWhitePaperScan = paperCount.toFloat() / px.size.coerceAtLeast(1) >= 0.50f
+
+        for (i in px.indices) {
+            val p = px[i]
+            val inAlpha = ((p ushr 24) and 0xFF) / 255f
+            if (inAlpha <= 0.02f) {
+                px[i] = 0
+                continue
+            }
+            val r = ((p ushr 16) and 0xFF) / 255f
+            val g = ((p ushr 8) and 0xFF) / 255f
+            val b = (p and 0xFF) / 255f
+            val lum = 0.299f * r + 0.587f * g + 0.114f * b
+
+            if (isWhitePaperScan && !isTransparentSource) {
+                val darkness = (1f - lum).coerceIn(0f, 1f)
+                val outAlpha = (darkness * inAlpha * 255f).toInt().coerceIn(0, 255)
+                px[i] = if (outAlpha < 8) 0 else (outAlpha shl 24) or 0x00FFFFFF
+            } else {
+                // Already transparent PNG/SVG-PNG: tint strokes cleanly to pure white while preserving alpha
+                val outAlpha = (inAlpha * 255f).toInt().coerceIn(0, 255)
+                px[i] = (outAlpha shl 24) or 0x00FFFFFF
+            }
+        }
+        working.setPixels(px, 0, w, 0, 0, w, h)
+        return working
+    }
+
     private fun processLogoBitmap(src: Bitmap, forceWhiteInk: Boolean): Bitmap? {
         val sw = src.width
         val sh = src.height
-        // Reject tiny/blurry low-res logos immediately so artist headers always stay razor-sharp
-        if (sw < 220 || sh < 44) return null
+        // Reject only tiny broken icon fragments; keep crisp panoramic artist wordmarks & signatures
+        if (sw < 64 || sh < 18) return null
 
         val maxDim = 1600
         val working = if (sw > maxDim || sh > maxDim) {
@@ -358,8 +441,9 @@ private fun ensureUncroppedLogoUrl(raw: String): String {
     val clean = raw.trim().replace("http://", "https://")
     if (clean.isBlank()) return ""
     return when {
-        clean.contains("mzstatic.com", ignoreCase = true) ->
-            clean.replace(Regex("/\\d+x\\d+[^/]*$"), "/2400x2400bb.png")
+        clean.contains("upload.wikimedia.org/wikipedia/", ignoreCase = true) &&
+            clean.substringBefore("?").endsWith(".svg", ignoreCase = true) ->
+            BounzeNativeMusicSourceAddonsEngine.toRenderableWikimediaPngUrl(clean, widthPx = 960)
         clean.contains("wikia.nocookie.net", ignoreCase = true) ->
             clean.replace(Regex("/scale-to-width-down/\\d+"), "")
         else -> clean

@@ -1070,7 +1070,10 @@ fun BounzeStudioCleanQueueScreen(
                             .background(if (sel) Color(0xFFCCFF00) else Color.Transparent)
                             .clickable {
                                 activeTab = id
-                                if (id != "UP_NEXT") BounzeSmartQueueBridge.activeAutoDjMode = id
+                                if (id != "UP_NEXT") {
+                                    BounzeSmartQueueBridge.activeAutoDjMode = id
+                                    BounzeSmartQueueBridge.onAutoplayModeChanged?.invoke(id)
+                                }
                             }
                             .padding(vertical = 6.dp)
                     ) {
@@ -1099,10 +1102,11 @@ fun BounzeStudioCleanQueueScreen(
             )
         }
 
-        // 2. Clean AutoPlay Row
+        // 2. Clean AutoPlay Row with Live Familiar / Discovery Switch (mirrors ReChord Queue Autoplay)
+        var liveAutoplayMode by remember { mutableStateOf(BounzeSmartQueueBridge.activeAutoDjMode.ifBlank { "FAMILIAR" }) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 6.dp)
@@ -1111,14 +1115,14 @@ fun BounzeStudioCleanQueueScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text("AutoPlay", color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black)
                 Text(
-                    text = when (activeTab) {
-                        "FAMILIAR" -> "Familiar favorites matching this vibe"
-                        "DISCOVERY" -> "Fresh discoveries matching this vibe"
+                    text = when (if (activeTab == "UP_NEXT") liveAutoplayMode else activeTab) {
+                        "FAMILIAR" -> "Familiar favorites & known artists first"
+                        "DISCOVERY" -> "Fresh unheard songs & new artists first"
                         else -> "Similar music, selected to play next"
                     },
                     color = bc.inkMuted,
                     fontFamily = tokens.bodyFont,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1140,14 +1144,44 @@ fun BounzeStudioCleanQueueScreen(
                     }
                 }
             } else {
-                Icon(
-                    imageVector = Icons.Rounded.PlaylistAdd,
-                    contentDescription = "Manage Queue",
-                    tint = bc.ink,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier
-                        .size(24.dp)
-                        .clickable(onClick = onOpenQueueManage)
-                )
+                        .clip(CircleShape)
+                        .background(bc.surface)
+                        .border(1.8.dp, bc.border, CircleShape)
+                        .padding(2.dp)
+                ) {
+                    listOf("FAMILIAR" to "Familiar", "DISCOVERY" to "Discovery").forEach { (mKey, mLabel) ->
+                        val isModeActive = liveAutoplayMode == mKey
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        isModeActive && mKey == "FAMILIAR" -> Color(0xFFFF9DE2)
+                                        isModeActive && mKey == "DISCOVERY" -> Color(0xFF7CD4FF)
+                                        else -> Color.Transparent
+                                    }
+                                )
+                                .clickable {
+                                    liveAutoplayMode = mKey
+                                    BounzeSmartQueueBridge.activeAutoDjMode = mKey
+                                    BounzeSmartQueueBridge.onAutoplayModeChanged?.invoke(mKey)
+                                }
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = mLabel,
+                                color = if (isModeActive) Color(0xFF111114) else bc.inkMuted,
+                                fontFamily = tokens.monoFont,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+                }
             }
         }
 
