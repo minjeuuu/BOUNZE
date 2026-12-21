@@ -647,31 +647,39 @@ fun BounzeStudioScreen(
                         )
                     }
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    BounzeSeekbarStyle.entries.forEach { sb ->
-                        val active = activeSeekbarId == sb.id
-                        val bg = if (active) tokens.accent else tokens.cardElevated
-                        val fg = BounzeContrastGuard.ensureReadable(
-                            if (active) Color(0xFF0E0E12) else tokens.ink,
-                            bg,
-                        )
-                        BounzeBrutalCard(
-                            onClick = { AppSettings.setBounzeSeekbarStyle(sb.id) },
-                            background = bg,
-                            borderColor = if (active) Color(0xFF0E0E12) else tokens.border,
-                            shadowOffset = 2.dp,
-                            cornerRadius = 8.dp,
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BounzeSeekbarStyle.entries.chunked(2).forEach { pair ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = sb.label,
-                                color = fg,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            )
+                            pair.forEach { sb ->
+                                val active = activeSeekbarId == sb.id
+                                val bg = if (active) tokens.accent else tokens.cardElevated
+                                val fg = BounzeContrastGuard.ensureReadable(
+                                    if (active) Color(0xFF0E0E12) else tokens.ink,
+                                    bg,
+                                )
+                                BounzeBrutalCard(
+                                    onClick = { AppSettings.setBounzeSeekbarStyle(sb.id) },
+                                    background = bg,
+                                    borderColor = if (active) Color(0xFF0E0E12) else tokens.border,
+                                    shadowOffset = 2.dp,
+                                    cornerRadius = 8.dp,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        text = sb.label,
+                                        color = fg,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
