@@ -783,7 +783,7 @@ fun BounzeStreamingPlatformsDialog(
                                         }
                                     }
                                 } else {
-                                    items(syncSnap.playlists, key = { "svpl_${it.service.id}_${it.id}" }) { pl ->
+                                    itemsIndexed(syncSnap.playlists, key = { i, it -> "svpl_${it.service.id}_${it.id}_$i" }) { _, pl ->
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),

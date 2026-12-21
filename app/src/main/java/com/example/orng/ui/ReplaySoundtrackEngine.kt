@@ -74,7 +74,7 @@ class ReplaySoundtrackEngine(private val context: Context) {
 
         val hookStartMs = when {
             track.durationMs > 75_000L -> ((track.durationMs * 0.34).toLong() + (slideIndex % 3) * 4_500L)
-                .coerceIn(18_000L, track.durationMs - 25_000L)
+                .coerceIn(18_000L, (track.durationMs - 25_000L).coerceAtLeast(18_000L))
             track.durationMs > 28_000L -> (track.durationMs * 0.25).toLong()
             else -> 0L
         }

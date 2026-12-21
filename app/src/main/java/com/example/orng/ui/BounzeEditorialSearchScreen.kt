@@ -1144,7 +1144,7 @@ fun BounzePerfectedSearchTabScreen(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                items(topPlayedLocal, key = { "jump_${it.id}" }) { trk ->
+                                itemsIndexed(topPlayedLocal, key = { i, it -> "jump_${it.id}_$i" }) { _, trk ->
                                     Column(
                                         modifier = Modifier
                                             .width(138.dp)
@@ -1771,7 +1771,7 @@ fun BounzePerfectedSearchTabScreen(
 
                     // ARTISTS ONLY TAB
                     if (activeFilter == EditorialSearchFilter.ARTISTS) {
-                        items(onlineArtists, key = { "only_a_${it.browseId}_${it.name}" }) { art ->
+                        itemsIndexed(onlineArtists, key = { i, it -> "only_a_${it.browseId}_${it.name}_$i" }) { _, art ->
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1835,7 +1835,7 @@ fun BounzePerfectedSearchTabScreen(
                     // VIDEOS ONLY TAB
                     if (activeFilter == EditorialSearchFilter.VIDEOS) {
                         val vids = onlineVideos.ifEmpty { onlineResults }
-                        items(vids, key = { "only_v_${it.videoId}" }) { vid ->
+                        itemsIndexed(vids, key = { i, it -> "only_v_${it.videoId}_$i" }) { _, vid ->
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1887,7 +1887,7 @@ fun BounzePerfectedSearchTabScreen(
                                 }
                             }
                         } else {
-                            items(matchingLocalSongs, key = { "only_loc_${it.id}" }) { trk ->
+                            itemsIndexed(matchingLocalSongs, key = { i, it -> "only_loc_${it.id}_$i" }) { _, trk ->
                                 EditorialLocalTrackRow(
                                     track = trk,
                                     isPlaying = trk.id == currentTrackId,
@@ -1907,7 +1907,7 @@ fun BounzePerfectedSearchTabScreen(
                                 }
                             }
                         } else {
-                            items(matchingLyricHits, key = { "only_lyr_${it.first.id}" }) { (trk, line) ->
+                            itemsIndexed(matchingLyricHits, key = { i, it -> "only_lyr_${it.first.id}_$i" }) { _, (trk, line) ->
                                 EditorialLyricMatchRow(trk, line, trimmedQuery) {
                                     onPlayTrack(trk, matchingLocalSongs.ifEmpty { listOf(trk) })
                                 }

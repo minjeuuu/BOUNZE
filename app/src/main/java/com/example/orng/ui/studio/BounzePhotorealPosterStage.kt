@@ -512,15 +512,18 @@ internal fun posterTimedWords(line: StudioLyricLine, nextStartMs: Long?): List<P
             } else if (parts.size == 1) {
                 listOf(PosterTimedWord(parts[0], start, end))
             } else {
-                val totalSpan = (end - start).toDouble()
+                val safeEnd = end.coerceAtLeast(start + 2L)
+                val totalSpan = (safeEnd - start).toDouble()
                 val weights = parts.map { it.length + 1.5 }
                 val totalWeight = weights.sum().coerceAtLeast(1.0)
                 var cursor = start.toDouble()
                 parts.mapIndexed { idx, part ->
-                    val partStart = if (idx == 0) start else cursor.toLong().coerceIn(start, end - 1L)
+                    val maxPartStart = (safeEnd - 1L).coerceAtLeast(start)
+                    val partStart = if (idx == 0) start else cursor.toLong().coerceIn(start, maxPartStart)
                     val len = (totalSpan * weights[idx] / totalWeight).coerceAtLeast(1.0)
                     cursor += len
-                    val partEnd = if (idx == parts.lastIndex) end else cursor.toLong().coerceIn(partStart + 1L, end)
+                    val minPartEnd = (partStart + 1L).coerceAtMost(safeEnd)
+                    val partEnd = if (idx == parts.lastIndex) safeEnd else cursor.toLong().coerceIn(minPartEnd, safeEnd)
                     PosterTimedWord(part, partStart, partEnd)
                 }
             }

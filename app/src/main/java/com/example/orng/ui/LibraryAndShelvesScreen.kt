@@ -3746,7 +3746,7 @@ private fun LazyListScope.RenderTracksByViewMode(
             tracks.map { it.discNumber.substringBefore('/').filter(Char::isDigit).toIntOrNull() ?: 1 }
         } else emptyList()
         val hasMultiDisc = discByIndex.distinct().size > 1
-        itemsIndexed(tracks, key = { _, t -> t.id }) { idx, track ->
+        itemsIndexed(tracks, key = { i, t -> "${t.id}_$i" }) { idx, track ->
             val hasLrc = lyricsByTrack[track.id]?.lrcText?.isNotBlank() == true
             val discNum = discByIndex.getOrNull(idx) ?: 1
             val showDiscBanner = hasMultiDisc && (idx == 0 || discByIndex.getOrNull(idx - 1) != discNum)

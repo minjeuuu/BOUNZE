@@ -879,10 +879,12 @@ fun SeekbarStyleMiniPreview(
                 for (i in 0 until dots) {
                     val cx = i * step
                     val lit = cx <= splitX
+                    val dotPad = 4.dp.toPx()
+                    val dotMaxX = (w - dotPad).coerceAtLeast(dotPad)
                     drawCircle(
                         color = if (lit) activeColor else trackColor,
                         radius = if (lit) 3.6.dp.toPx() else 2.6.dp.toPx(),
-                        center = Offset(cx.coerceIn(4.dp.toPx(), w - 4.dp.toPx()), cy)
+                        center = Offset(cx.coerceIn(dotPad, dotMaxX), cy)
                     )
                 }
             }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -354,7 +355,7 @@ fun BounzeLiveAlgorithmShelfSection(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(shelf.cards, key = { "shc_${shelf.title}_${it.kind}_${it.id}" }) { card ->
+                itemsIndexed(shelf.cards, key = { i, it -> "shc_${shelf.title}_${it.kind}_${it.id}_$i" }) { _, card ->
                     BounzeHomeAlgoCardTile(
                         card = card,
                         onClick = {
@@ -564,7 +565,7 @@ fun BounzeYourArtistsRailSection(
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(artists, key = { "ya_${it.browseId}_${it.name}" }) { art ->
+            itemsIndexed(artists, key = { i, it -> "ya_${it.browseId}_${it.name}_$i" }) { _, art ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier

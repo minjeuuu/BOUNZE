@@ -201,7 +201,7 @@ fun BounzeImmersiveLyricsReader(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                itemsIndexed(lines, key = { _, item -> item.id }) { idx, line ->
+                itemsIndexed(lines, key = { i, item -> "${item.id}_$i" }) { idx, line ->
                     val isActive = idx == activeLineIndex
                     val isSelected = idx in selectedIndices
 
@@ -645,7 +645,7 @@ fun BounzeEditorialQueueSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
         ) {
-            itemsIndexed(items, key = { _, it -> it.id }) { _, entry ->
+            itemsIndexed(items, key = { i, it -> "${it.id}_$i" }) { _, entry ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier

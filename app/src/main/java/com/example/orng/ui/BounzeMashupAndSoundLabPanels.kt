@@ -92,9 +92,11 @@ fun BounzeAutoMashupPanel() {
     var playheadProgress by remember { mutableFloatStateOf(0f) }
 
     fun rebuild(aIdx: Int = trackAIndex, bIdx: Int = trackBIndex, style: MashupStylePreset = selectedStyle) {
+        if (catalog.isEmpty()) return
+        val maxIdx = catalog.lastIndex.coerceAtLeast(0)
         val next = BounzeMashupStudioEngine.generateAutoMashup(
-            catalog[aIdx.coerceIn(0, catalog.lastIndex)],
-            catalog[bIdx.coerceIn(0, catalog.lastIndex)],
+            catalog[aIdx.coerceIn(0, maxIdx)],
+            catalog[bIdx.coerceIn(0, maxIdx)],
             style,
         )
         plan = next

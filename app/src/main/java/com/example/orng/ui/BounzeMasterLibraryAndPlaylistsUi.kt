@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -253,7 +254,7 @@ fun BounzeMasterPlaylistsCarousel(
             }
 
             // 4. All Real Synced & Custom Playlists
-            items(playlists, key = { "mpl_${it.service.id}_${it.id}" }) { pl ->
+            itemsIndexed(playlists, key = { i, it -> "mpl_${it.service.id}_${it.id}_$i" }) { _, pl ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(154.dp).clickable { onOpenPlaylist(pl) }) {
                     Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(end = 3.dp, bottom = 3.dp)) {
                         Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(RoundedCornerShape(18.dp)).background(tokens.shadowColor))
@@ -297,7 +298,7 @@ fun BounzeLibraryArtistsAndSubscriptionsSection(
                 Text("${artists.size}", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(artists, key = { "lib_art_${it.browseId}_${it.name}" }) { art ->
+                itemsIndexed(artists, key = { i, it -> "lib_art_${it.browseId}_${it.name}_$i" }) { _, art ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(134.dp).clickable { onOpenArtist(art) }) {
                         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(tokens.palette.surface2).border(2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))) {
                             val img = YouTubeCatalogService.upgradeArtworkUrl(art.thumbnailUrl, 500, portraitFocus = true)
@@ -320,7 +321,7 @@ fun BounzeLibraryArtistsAndSubscriptionsSection(
                 Text("${subscriptions.size}", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(subscriptions, key = { "lib_sub_${it.browseId}_${it.name}" }) { art ->
+                itemsIndexed(subscriptions, key = { i, it -> "lib_sub_${it.browseId}_${it.name}_$i" }) { _, art ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(122.dp).clickable { onOpenArtist(art) }) {
                         Box(Modifier.size(112.dp).clip(CircleShape).background(tokens.palette.surface2).border(2.dp, tokens.palette.borderColor, CircleShape)) {
                             val img = YouTubeCatalogService.upgradeArtworkUrl(art.thumbnailUrl, 500, portraitFocus = true)

@@ -884,7 +884,7 @@ private fun renderLyricStoryBitmap(
 ): Bitmap {
     val w = aspect.outW
     val h = aspect.outH
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     val c = AndroidCanvas(bmp)
     val inkDark = android.graphics.Color.parseColor("#111111")
     val displayTf = runCatching { ResourcesCompat.getFont(context, R.font.archivo_black) }.getOrNull()

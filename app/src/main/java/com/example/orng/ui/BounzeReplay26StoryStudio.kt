@@ -748,7 +748,7 @@ private fun saveReplay26CardToGallery(
     return runCatching {
         val w = 1080
         val h = 1920
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = AndroidCanvas(bmp)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, h.toFloat(), bgTop.toArgb(), bgBot.toArgb(), Shader.TileMode.CLAMP)

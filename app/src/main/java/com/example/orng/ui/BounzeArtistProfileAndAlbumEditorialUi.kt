@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -748,7 +749,7 @@ fun BounzeEditorialArtistProfileScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            items(state.relatedUnitsAndMembers, key = { it.id }) { link ->
+                            itemsIndexed(state.relatedUnitsAndMembers, key = { i, it -> "rel_${it.id}_$i" }) { _, link ->
                                 Column(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
@@ -826,7 +827,7 @@ private fun ArtistReleaseRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        items(releases, key = { it.id }) { rel ->
+        itemsIndexed(releases, key = { i, it -> "alb_${it.id}_$i" }) { _, rel ->
             Column(
                 modifier = Modifier
                     .width(148.dp)

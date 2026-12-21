@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -442,7 +443,7 @@ fun BounzeInteractiveEpgGrid(
             .background(Color(0xFF111116))
             .padding(12.dp)
     ) {
-        items(rows, key = { it.channelId }) { row ->
+        itemsIndexed(rows, key = { i, it -> "ch_${it.channelId}_$i" }) { _, row ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()

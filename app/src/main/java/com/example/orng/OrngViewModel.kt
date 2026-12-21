@@ -561,7 +561,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             settings.collect { s ->
                 ambientEngine.updateLevels(
                     AmbientLevels(
@@ -576,7 +576,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             tracks.collect { list ->
                 val cur = _playback.value
                 val mcActive = mediaController?.let { mc -> mc.isPlaying || mc.mediaItemCount > 0 } == true
@@ -630,7 +630,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     updateArtTintForTrack(startTrack)
                     syncControllerQueue(restoredQueue, startIndex, autoPlay = false)
                     if (clampedPos > 1_000L) {
-                        viewModelScope.launch {
+                        viewModelScope.launch(safeCoroutineHandler) {
                             delay(240L)
                             runCatching { mediaController?.seekTo(clampedPos) }
                         }
@@ -640,7 +640,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         // 45 ms (~22 Hz) playback clock for low-latency synced lyrics, waveform tracking & atomic 5s checkpoint persistence
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             var lastPersistWallMs = 0L
             while (true) {
                 delay(if (_playback.value.isPlaying) 16L else 160L)
@@ -809,7 +809,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         if (videoId.isBlank() || videoId.startsWith("search_")) return
         if (getCachedResolvedStreams(videoId) != null) return
         streamPrefetchJob?.cancel()
-        streamPrefetchJob = viewModelScope.launch(Dispatchers.IO) {
+        streamPrefetchJob = viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             val resolved = withTimeoutOrNull(7500L) { YouTubeMusicService.resolveStreams(videoId) }
             if (resolved != null) {
                 cacheResolvedStreams(resolved)
@@ -996,7 +996,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             openVideo = false
         )
         if (exactPos > 1_200L) {
-            viewModelScope.launch {
+            viewModelScope.launch(safeCoroutineHandler) {
                 delay(900L)
                 if (_playback.value.currentTrack?.id == "yt_$currentVid") {
                     seekTo(exactPos)
@@ -1043,7 +1043,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     private fun startIcyMetadataPolling(streamUrl: String) {
         com.example.orng.lyrics.LiveRadioLyricsBus.clearIfDifferentStream(streamUrl)
         icyPollJob?.cancel()
-        icyPollJob = viewModelScope.launch {
+        icyPollJob = viewModelScope.launch(safeCoroutineHandler) {
             val probe = BounzeOnlineService.probeStreamHealth(streamUrl)
             _nativeStreamSession.value = _nativeStreamSession.value.copy(streamHealth = probe)
             var lastMatchedSongKey = ""
@@ -1373,7 +1373,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                                 stopIcyMetadataPolling()
                             }
                             StreamPlaybackModeController.applyToPlayer(controller)
-                            viewModelScope.launch {
+                            viewModelScope.launch(safeCoroutineHandler) {
                                 prefs.update { it.copy(activeTrackId = track.id) }
                                 if (track.isLocalFile) {
                                     db.trackDao().upsertTrack(
@@ -1514,7 +1514,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val items = validTracks.map { t -> buildSmartTrackMediaItem(t) }
         if (items.isEmpty()) return
 
-        val clampedIdx = startIndex.coerceIn(0, items.lastIndex)
+        val clampedIdx = startIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
         val targetItem = items[clampedIdx]
         val currentItem = mc.currentMediaItem
         val sameMediaAlreadyLoaded = !forceReload &&
@@ -1645,7 +1645,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         updateArtTintForTrack(track)
         ensureOnlineLyricsForTrack(track)
         autoEnrichTrackCreditsSilently(track)
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(activeTrackId = track.id) }
             track.eqPresetId?.let { applyNamedEqPreset(it) }
         }
@@ -1659,7 +1659,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         if (localMatch != null) {
             detected.syncedLyrics?.let { lrc ->
                 if (lrc.lrcText.isNotBlank()) {
-                    viewModelScope.launch {
+                    viewModelScope.launch(safeCoroutineHandler) {
                         persistThreeLineLyricsForTrack(
                             trackId = localMatch.id,
                             lrcText = lrc.lrcText,
@@ -1777,7 +1777,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearImageCache() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             runCatching {
                 getApplication<Application>().cacheDir.listFiles()?.forEach { it.deleteRecursively() }
             }
@@ -1879,7 +1879,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             OrngPlaybackService.karaokeProcessor.setMode(mode)
         }
         val activeModeName = mode?.name ?: OrngPlaybackService.karaokeProcessor.getConfig().mode.name
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     karaokeStrength = clamped,
@@ -1892,7 +1892,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun applyKaraokePreset(preset: KaraokeStudioPreset) {
         OrngPlaybackService.karaokeProcessor.applyPreset(preset, keepStrength = false)
         val cfg = OrngPlaybackService.karaokeProcessor.getConfig()
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     karaokeStrength = cfg.strength,
@@ -1911,7 +1911,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun applyDspStudioPreset(preset: DspStudioPreset) {
         OrngPlaybackService.dspProcessor.applyStudioPreset(preset)
         val cfg = OrngPlaybackService.dspProcessor.getConfig()
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     eqEnabled = true,
@@ -1959,7 +1959,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun batchTagFolderMood(folderLabel: String, moodTag: String) {
         val matching = tracks.value.filter { it.folderLabel == folderLabel }
         if (matching.isEmpty()) return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             matching.forEach { t ->
                 val existing = t.moodTags.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                 val merged = (existing + moodTag).distinct().joinToString(", ")
@@ -2003,7 +2003,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val modes = RepeatModeState.entries
         val cur = runCatching { RepeatModeState.valueOf(settings.value.repeatMode) }.getOrDefault(RepeatModeState.ALL)
         val next = modes[(modes.indexOf(cur) + 1) % modes.size]
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(repeatMode = next.name) }
             mediaController?.let { applyRepeatAndShuffle(it) }
         }
@@ -2014,7 +2014,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val modes = ShuffleModeState.entries
         val cur = runCatching { ShuffleModeState.valueOf(settings.value.shuffleMode) }.getOrDefault(ShuffleModeState.OFF)
         val next = modes[(modes.indexOf(cur) + 1) % modes.size]
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(shuffleMode = next.name) }
             mediaController?.let { applyRepeatAndShuffle(it) }
         }
@@ -2042,7 +2042,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPlaybackSpeed(speed: Float, pitchPreserve: Boolean = settings.value.pitchPreserve) {
         val sp = speed.coerceIn(0.25f, 3.0f)
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(playbackSpeed = sp, pitchPreserve = pitchPreserve) }
             mediaController?.let { applySpeedAndPitch(it, sp, pitchPreserve, settings.value.pitchShiftSemitones) }
         }
@@ -2050,7 +2050,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPitchShiftSemitones(semitones: Float) {
         val st = semitones.coerceIn(-12f, 12f)
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(pitchShiftSemitones = st) }
             mediaController?.let { applySpeedAndPitch(it, settings.value.playbackSpeed, settings.value.pitchPreserve, st) }
         }
@@ -2058,7 +2058,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setReverbEffect(preset: String, wet: Float) {
         val clamped = wet.coerceIn(0f, 1f)
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     reverbPreset = if (clamped <= 0.01f) "Off" else preset.ifBlank { "Hall" },
@@ -2069,7 +2069,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun applyEffectsPreset(presetKey: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             when (presetKey) {
                 "SLOWED_REVERB" -> {
                     prefs.update {
@@ -2129,7 +2129,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun applyVibePreset(name: String) {
         val preset = EqPresets.vibePresets.firstOrNull { it.name == name } ?: return
         val eq = EqPresets.builtIn.firstOrNull { it.name == preset.eqPresetName } ?: EqPresets.builtIn.first()
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     playbackSpeed = preset.speed,
@@ -2150,7 +2150,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun applyNamedEqPreset(name: String) {
         val builtin = EqPresets.builtIn.firstOrNull { it.name == name }
         if (builtin != null) {
-            viewModelScope.launch {
+            viewModelScope.launch(safeCoroutineHandler) {
                 prefs.update {
                     it.copy(
                         eqPresetName = builtin.name,
@@ -2162,7 +2162,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val custom = customEqPresets.value.firstOrNull { it.name == name } ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update {
                 it.copy(
                     eqPresetName = custom.name,
@@ -2176,7 +2176,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun saveCustomEqPreset(name: String) {
         if (name.isBlank()) return
         val s = settings.value
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().upsertEqPreset(
                 CustomEqPresetEntity(
                     id = "eq_${UUID.randomUUID().toString().take(8)}",
@@ -2191,7 +2191,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteCustomEqPreset(id: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().deleteEqPreset(id)
             showToast("Deleted custom EQ profile")
         }
@@ -2200,7 +2200,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun renameCustomEqPreset(preset: CustomEqPresetEntity, newName: String) {
         val clean = newName.trim()
         if (clean.isBlank()) return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().upsertEqPreset(preset.copy(name = clean))
             if (settings.value.eqPresetName == preset.name) {
                 prefs.update { it.copy(eqPresetName = clean) }
@@ -2210,7 +2210,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun duplicateCustomEqPreset(preset: CustomEqPresetEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val copyName = "${preset.name} Copy"
             db.customizationDao().upsertEqPreset(
                 preset.copy(
@@ -2223,7 +2223,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importCustomEqPresetJson(rawJson: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             runCatching {
                 val obj = org.json.JSONObject(rawJson.trim())
                 val name = obj.optString("name", "Imported Profile").trim().ifBlank { "Imported Profile" }
@@ -2252,7 +2252,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun applyEqBandsDirect(name: String, preampDb: Float, bands: List<Float>) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val normalized = List(10) { idx -> bands.getOrElse(idx) { 0f }.coerceIn(-12f, 12f) }
             prefs.update {
                 it.copy(
@@ -2267,7 +2267,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun assignEqToCurrentTrack() {
         val track = _playback.value.currentTrack ?: return
         val presetName = settings.value.eqPresetName
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             if (track.isLocalFile) {
                 db.trackDao().upsertTrack(track.copy(eqPresetId = presetName))
             }
@@ -2277,7 +2277,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTrackBpm(trackId: String, bpm: Int) {
         val cleanBpm = bpm.coerceIn(40, 240)
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val target = tracks.value.firstOrNull { it.id == trackId } ?: _playback.value.currentTrack ?: return@launch
             val updated = target.copy(bpm = cleanBpm)
             if (updated.isLocalFile) {
@@ -2364,7 +2364,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             (effectiveVid.isNotBlank() && q.videoId == effectiveVid) ||
                 (q.title.trim().lowercase(Locale.US) == normActiveTitle && normActiveTitle.isNotBlank())
         }.let { found ->
-            if (found >= 0) found else session.streamQueueIndex.coerceIn(0, streamList.lastIndex)
+            if (found >= 0) found else session.streamQueueIndex.coerceIn(0, streamList.lastIndex.coerceAtLeast(0))
         }
 
         val uiQueue = streamList.mapIndexed { idx, q ->
@@ -2397,7 +2397,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         _playback.value = _playback.value.copy(
             currentTrack = resolvedActive,
             queue = uiQueue,
-            queueIndex = matchedIdx.coerceIn(0, uiQueue.lastIndex),
+            queueIndex = matchedIdx.coerceIn(0, uiQueue.lastIndex.coerceAtLeast(0)),
             durationMs = if (resolvedActive.durationMs > 0L) resolvedActive.durationMs else _playback.value.durationMs
         )
     }
@@ -2421,7 +2421,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
-        val safeIdx = startIndex.coerceIn(0, items.lastIndex)
+        val safeIdx = startIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
         _nativeStreamSession.value = _nativeStreamSession.value.copy(
             streamQueue = items,
             streamQueueIndex = safeIdx
@@ -3226,7 +3226,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         // Lock onto the exact pasted videoId & resolve its real title/artist first so version routing never replaces it
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val preResolved = withTimeoutOrNull(6_000L) {
                 YouTubeMusicService.resolveStreams(vid, requireVideo = openVideo)
             }?.also { cacheResolvedStreams(it) }
@@ -3276,7 +3276,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun cleanDuplicateAndBrokenTracks() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val all = db.trackDao().getAllTracksOnce()
             val seenKeys = mutableSetOf<String>()
             var removed = 0
@@ -3296,7 +3296,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun downloadYouTubeMedia(item: YtMusicItem, downloadVideo: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             showToast(if (downloadVideo) "Downloading video '${item.title}'..." else "Downloading audio '${item.title}'...")
             val isLockedExactVideo = com.example.orng.online.ExactVideoSelectionLock.isLocked(item.videoId)
             val official = withTimeoutOrNull(3000L) {
@@ -3354,7 +3354,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val vid = overrideVideoId?.takeIf { it.isNotBlank() }
             ?: track.id.takeIf { it.startsWith("yt_") }?.removePrefix("yt_")
         if (vid.isNullOrBlank()) {
-            viewModelScope.launch {
+            viewModelScope.launch(safeCoroutineHandler) {
                 val found = YouTubeMusicService.findVideoIdForTrack(track.title, track.artist)
                 if (found != null) {
                     downloadYouTubeMedia(found, downloadVideo)
@@ -3406,7 +3406,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             folderLabel = "Offline Downloads"
         )
         // Hydrate saved offline .lrc & translation sidecars immediately so synced lyrics work 100% offline
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             val (offlineLrc, offlineTr) = OfflineMediaDownloader.readOfflineLyrics(context, dl.videoId)
             if (offlineLrc.isNotBlank()) {
                 runCatching {
@@ -3650,7 +3650,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun generatePronunciationForCurrentTrack() {
         val track = _playback.value.currentTrack ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(track.id)
             if (existing == null || existing.lrcText.isBlank()) {
                 showToast("Load lyrics first to generate pronunciation")
@@ -3703,7 +3703,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val track = _playback.value.currentTrack ?: return
         val resolvedLang = targetLang.ifBlank { "en" }
         lyricsTranslationJob?.cancel()
-        lyricsTranslationJob = viewModelScope.launch {
+        lyricsTranslationJob = viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(track.id)
             if (existing == null || existing.lrcText.isBlank()) {
                 showToast("Load lyrics first to translate")
@@ -3750,7 +3750,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateEqBand(index: Int, dbVal: Float) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val list = parseFloatList(settings.value.eqBandsJson, 10).toMutableList()
             if (index in list.indices) list[index] = dbVal.coerceIn(-12f, 12f)
             prefs.update { it.copy(eqPresetName = "Custom", eqBandsJson = encodeFloatList(list)) }
@@ -3760,7 +3760,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (OrngSettingsState) -> OrngSettingsState) {
         val next = transform(settings.value)
         _optimisticSettings.value = next
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { next }
             _optimisticSettings.value = null
             launch { pushWidgets() }
@@ -3795,7 +3795,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         overlay: DecorativeOverlay
     ) {
         val id = "custom_theme_${UUID.randomUUID().toString().take(8)}"
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().upsertCustomTheme(
                 CustomThemeEntity(
                     id = id,
@@ -3819,7 +3819,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun updateArtTintForTrack(track: TrackEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             var activeTrack = track
             // Automatically upgrade legacy low-res 512px cached local covers to native lossless HD covers
             if (track.isLocalFile && !track.uriString.isBlank() &&
@@ -3911,7 +3911,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun runAutoDiscovery(showFeedback: Boolean = true) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             try {
                 val granted = checkAudioPermission()
                 _hasAudioPermission.value = granted
@@ -3942,7 +3942,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importFiles(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             try {
                 val (added, skipped) = importer.importDocumentUris(uris) { prog ->
                     _importProgress.value = prog
@@ -3957,7 +3957,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importFolder(treeUri: Uri) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existingTrees = parseUnlockedSet(settings.value.savedSafTreeUrisJson)
             val nextTrees = (existingTrees + treeUri.toString()).toList()
             prefs.update { it.copy(savedSafTreeUrisJson = Json.encodeToString(nextTrees)) }
@@ -3971,7 +3971,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun scanDeviceMusic() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             try {
                 _hasAudioPermission.value = checkAudioPermission()
                 val curSettings = settings.value
@@ -3994,7 +3994,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateTrackMetadata(updated: TrackEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             if (updated.isLocalFile) {
                 db.trackDao().upsertTrack(updated)
             }
@@ -4023,7 +4023,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         if (!needsCredits) return
         if (!autoEnrichedCreditTrackIds.add(track.id)) return
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             runCatching {
                 val cachedDesc = if (ytVid.length == 11) getCachedResolvedStreams(ytVid)?.description.orEmpty() else ""
                 val credits = BounzeOnlineService.fetchExtendedTrackCredits(
@@ -4090,7 +4090,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun enrichTrackCreditsOnline(track: TrackEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             showToast("Looking up full credits for ${track.title}...")
             val ytVid = track.id.removePrefix("yt_").takeIf { it.length == 11 }.orEmpty()
             val cachedDesc = if (ytVid.length == 11) getCachedResolvedStreams(ytVid)?.description.orEmpty() else ""
@@ -4136,7 +4136,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleDislike(trackId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val current = parseUnlockedSet(settings.value.dislikedTrackIdsJson)
             val next = if (current.contains(trackId)) current - trackId else current + trackId
             prefs.update { it.copy(dislikedTrackIdsJson = Json.encodeToString(next.toList())) }
@@ -4145,7 +4145,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteTrack(track: TrackEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val updatedBlocklist = _deletedTrackKeys.value + track.id + track.uriString
             _deletedTrackKeys.value = updatedBlocklist
             withContext(Dispatchers.IO) {
@@ -4206,7 +4206,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleLibraryCategory(category: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val current = runCatching {
                 Json.decodeFromString<List<String>>(settings.value.libraryVisibleCategoriesJson)
             }.getOrDefault(emptyList())
@@ -4220,7 +4220,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addTrackToPlaylist(playlistId: String, trackId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.playlistDao().getPlaylistRefsOnce().filter { it.playlistId == playlistId }
             if (existing.none { it.trackId == trackId }) {
                 db.playlistDao().upsertPlaylistTracks(
@@ -4233,7 +4233,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addBookmark(trackId: String, posMs: Long, note: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.bookmarkDao().upsertBookmark(
                 BookmarkEntity(
                     id = "bm_${UUID.randomUUID().toString().take(8)}",
@@ -4247,7 +4247,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveLyrics(trackId: String, lrcText: String, offsetMs: Long, isEnhanced: Boolean = lrcText.contains("<")) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(trackId)
             db.lyricsDao().upsertLyrics(
                 LyricsEntity(
@@ -4265,7 +4265,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun nudgeLyricsOffset(trackId: String, deltaMs: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(trackId) ?: return@launch
             val next = (existing.offsetMs + deltaMs).coerceIn(-45_000L, 45_000L)
             db.lyricsDao().upsertLyrics(existing.copy(offsetMs = next))
@@ -4273,14 +4273,14 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setLyricsOffsetMs(trackId: String, offsetMs: Long) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(trackId) ?: return@launch
             db.lyricsDao().upsertLyrics(existing.copy(offsetMs = offsetMs.coerceIn(-45_000L, 45_000L)))
         }
     }
 
     fun shareLocalTrackWithLrc(track: TrackEntity, asBounzePack: Boolean = false) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val lyricsEnt = db.lyricsDao().getLyricsForTrack(track.id)
             val result = if (asBounzePack) {
                 com.example.orng.system.LocalTrackLrcSharer.sharePortableBounzePack(
@@ -4307,7 +4307,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         pack: com.example.orng.system.ImportedBounzePack,
         playImmediately: Boolean = true
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val durationMs = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 runCatching {
                     val mmr = android.media.MediaMetadataRetriever()
@@ -4377,7 +4377,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         lrcText: String?,
         targetPosMs: Long
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val key = "${nowPlaying.trackId}|${nowPlaying.youtubeVideoId}|${streamUrl.orEmpty()}"
             val cur = _playback.value.currentTrack
             val isSameTrack = key == lastSyncedPartyTrackKey && cur != null
@@ -4461,7 +4461,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun enqueuePartyItem(item: com.example.orng.party.BounzePartyQueueItem) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = tracks.value.firstOrNull {
                 it.title.equals(item.title, ignoreCase = true) &&
                     it.artist.equals(item.artist, ignoreCase = true)
@@ -4497,25 +4497,25 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun completeWalkthrough() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(walkthroughCompleted = true) }
             triggerCartoonTransition("WELCOME TO BOUNZE")
         }
     }
 
     fun resetWalkthrough() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(walkthroughCompleted = false) }
         }
     }
 
     fun moveLibraryCategory(category: String, delta: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val current = runCatching {
                 Json.decodeFromString<List<String>>(settings.value.libraryVisibleCategoriesJson)
             }.getOrDefault(emptyList()).toMutableList()
             val idx = current.indexOf(category)
-            val target = (idx + delta).coerceIn(0, current.lastIndex)
+            val target = (idx + delta).coerceIn(0, current.lastIndex.coerceAtLeast(0))
             if (idx >= 0 && idx != target) {
                 val item = current.removeAt(idx)
                 current.add(target, item)
@@ -4526,7 +4526,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun ensureOnlineLyricsForTrack(track: TrackEntity) {
         if (track.id.startsWith("stream_")) return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val existing = db.lyricsDao().getLyricsForTrack(track.id)
             if (existing != null && existing.lrcText.isNotBlank()) {
                 val targetLang = settings.value.lyricsTranslationTargetLang.ifBlank { "en" }
@@ -4565,7 +4565,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         silent: Boolean = false
     ) {
         lyricsFetchJob?.cancel()
-        lyricsFetchJob = viewModelScope.launch {
+        lyricsFetchJob = viewModelScope.launch(safeCoroutineHandler) {
             val icyNow = _nativeStreamSession.value.radioNowPlaying
             val (queryTitle, queryArtist) = if (track.id.startsWith("stream_") && customTitle.isNullOrBlank()) {
                 val exact = icyNow?.let {
@@ -4638,7 +4638,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun createPlaylist(name: String, trackIds: List<String>, isSmart: Boolean = false, rulesJson: String = "") {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val pid = "pl_${UUID.randomUUID().toString().take(8)}"
             db.playlistDao().upsertPlaylist(
                 PlaylistEntity(
@@ -4660,14 +4660,14 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun moveShelfItem(item: ShelfItemEntity, targetShelfId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.shelfDao().upsertShelfItem(item.copy(shelfId = targetShelfId))
             showToast("Moved ${item.title}")
         }
     }
 
     fun autoSortShelfItems(mode: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val items = shelfItems.value
             val sorted = when (mode) {
                 "artist" -> items.sortedBy { it.artist.lowercase() }
@@ -4681,7 +4681,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun unlockOrToggleDecor(decor: ShelfDecorEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.shelfDao().upsertDecorItem(decor.copy(isUnlocked = !decor.isUnlocked))
             showToast(if (!decor.isUnlocked) "Added ${decor.label} to shelf" else "Removed ${decor.label} from shelf")
         }
@@ -4693,7 +4693,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveVisualizerFavorite(name: String) {
         val c = _visualizerConfig.value
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().upsertVisualizerPreset(
                 VisualizerPresetEntity(
                     id = "vis_${UUID.randomUUID().toString().take(8)}",
@@ -4715,7 +4715,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectCompanionBuddy(buddyId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val cur = companionState.value
             db.companionDao().upsertCompanion(cur.copy(selectedBuddy = buddyId))
             pushWidgets()
@@ -4723,14 +4723,14 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setCompanionPlacement(mode: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val cur = companionState.value
             db.companionDao().upsertCompanion(cur.copy(placementMode = mode))
         }
     }
 
     fun toggleIdleChatter() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val cur = companionState.value
             db.companionDao().upsertCompanion(cur.copy(idleChatterEnabled = !cur.idleChatterEnabled))
         }
@@ -4738,7 +4738,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onPetCompanion() {
         companionManager.onPet()
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val cur = companionState.value
             db.companionDao().upsertCompanion(cur.copy(totalPets = cur.totalPets + 1))
         }
@@ -4750,7 +4750,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val equipped = parseUnlockedSet(cur.equippedAccessoriesJson).toMutableSet()
         if (!unlocked.contains(itemId)) {
             spendCoins(cost, "Bought wardrobe: $name") {
-                viewModelScope.launch {
+                viewModelScope.launch(safeCoroutineHandler) {
                     val latest = db.companionDao().getCompanionOnce() ?: cur
                     val nextUnlocked = unlocked + itemId
                     equipped.add(itemId)
@@ -4764,7 +4764,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             }
         } else {
             if (equipped.contains(itemId)) equipped.remove(itemId) else equipped.add(itemId)
-            viewModelScope.launch {
+            viewModelScope.launch(safeCoroutineHandler) {
                 db.companionDao().upsertCompanion(
                     cur.copy(equippedAccessoriesJson = Json.encodeToString(equipped.toList()))
                 )
@@ -4773,7 +4773,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun recordArcadeResult(gameId: String, trackId: String?, score: Int, accuracy: Float, grade: String, coinsWon: Int = 0) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.arcadeAndStatsDao().insertArcadeScore(
                 ArcadeScoreEntity(
                     id = "arc_${UUID.randomUUID().toString().take(8)}",
@@ -4794,7 +4794,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             showToast("Today's Daily Quest already completed!")
             return
         }
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             prefs.update { it.copy(dailyQuestClaimedDay = today) }
             showToast("Daily Listening Streak logged!")
         }
@@ -4820,7 +4820,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun spendCoins(cost: Int, reason: String, onSuccess: () -> Unit) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             onSuccess()
         }
     }
@@ -4831,7 +4831,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             _playback.value = _playback.value.copy(sleepRemainingSec = 0)
             return
         }
-        sleepJob = viewModelScope.launch {
+        sleepJob = viewModelScope.launch(safeCoroutineHandler) {
             var rem = minutes * 60
             val origVol = _playback.value.volume
             while (rem > 0) {
@@ -4869,7 +4869,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         if (_playback.value.pomodoroRunning) {
             pomodoroJob?.cancel()
             _playback.value = _playback.value.copy(pomodoroRunning = false)
-            viewModelScope.launch { pushWidgets() }
+            viewModelScope.launch(safeCoroutineHandler) { pushWidgets() }
         } else {
             val startRem = _playback.value.pomodoroRemainingSec.coerceAtLeast(1)
             val endRealtimeMs = android.os.SystemClock.elapsedRealtime() + startRem * 1000L
@@ -4878,7 +4878,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 pomodoroTotalSec = _playback.value.pomodoroTotalSec.coerceAtLeast(startRem)
             )
             pomodoroJob?.cancel()
-            pomodoroJob = viewModelScope.launch {
+            pomodoroJob = viewModelScope.launch(safeCoroutineHandler) {
                 while (isActive) {
                     val leftSec = (((endRealtimeMs - android.os.SystemClock.elapsedRealtime()) + 499L) / 1000L).toInt().coerceAtLeast(0)
                     if (leftSec != _playback.value.pomodoroRemainingSec) {
@@ -4904,18 +4904,18 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun resetPomodoro(minutes: Int = settings.value.pomodoroMinutes) {
         pomodoroJob?.cancel()
         val safeMins = minutes.coerceIn(1, 180)
-        viewModelScope.launch { prefs.update { it.copy(pomodoroMinutes = safeMins) } }
+        viewModelScope.launch(safeCoroutineHandler) { prefs.update { it.copy(pomodoroMinutes = safeMins) } }
         _playback.value = _playback.value.copy(
             pomodoroRunning = false,
             pomodoroRemainingSec = safeMins * 60,
             pomodoroTotalSec = safeMins * 60
         )
-        viewModelScope.launch { pushWidgets() }
+        viewModelScope.launch(safeCoroutineHandler) { pushWidgets() }
     }
 
     fun exportWavTrim(destUri: Uri, startMs: Long, endMs: Long) {
         val track = _playback.value.currentTrack ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val res = WavTrimmerExporter.exportTrimmedWav(context, Uri.parse(track.uriString), destUri, startMs, endMs)
             showToast(res.getOrElse { it.message ?: "Export failed" })
         }
@@ -4925,7 +4925,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         val track = _playback.value.currentTrack ?: return
         val palette = activePalette.value
         val grid = settings.value.gridPaperEnabled
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val bmp = withContext(Dispatchers.Default) {
                 LyricCardExporter.renderLyricCardBitmap(lines, track.title, track.artist, palette, grid)
             }
@@ -4935,7 +4935,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importTtBluescreensFont(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + safeCoroutineHandler) {
             runCatching {
                 val dir = File(context.filesDir, "fonts").apply { mkdirs() }
                 val dest = File(dir, "tt_bluescreens.ttf")
@@ -4958,28 +4958,28 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun exportBackupJson(uri: Uri) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val res = backupManager.exportJsonToUri(uri, settings.value)
             showToast(res.getOrElse { it.message ?: "Backup failed" })
         }
     }
 
     fun exportBackupZip(uri: Uri) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val res = backupManager.exportZipToUri(uri, settings.value)
             showToast(res.getOrElse { it.message ?: "ZIP backup failed" })
         }
     }
 
     fun importBackup(uri: Uri) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             val res = backupManager.importFromUri(uri)
             showToast(res.getOrElse { it.message ?: "Restore failed" })
         }
     }
 
     fun wipeProfile() {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             _deletedTrackKeys.value = emptySet()
             withContext(Dispatchers.IO) { runCatching { deletedBlocklistFile.delete() } }
             backupManager.wipeAllData()
@@ -4996,7 +4996,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveWidgetLayout(layout: WidgetLayoutEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(safeCoroutineHandler) {
             db.customizationDao().upsertWidgetLayout(layout)
             pushWidgets()
             showToast("Saved widget preset: ${layout.name}")

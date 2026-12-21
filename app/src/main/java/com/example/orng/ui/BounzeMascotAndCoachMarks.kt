@@ -3118,19 +3118,24 @@ fun BounzeCoachMarkOverlay(
 
         // Draw Spotlight Ring around the exact real UI target + Exact Hand-Drawn Curved Bezier Arrow
         Canvas(modifier = Modifier.fillMaxSize()) {
+            if (size.width < 48f || size.height < 48f) return@Canvas
             val lime = Color(0xFFCCFF00)
             val pink = Color(0xFFFF9DE2)
             val stroke = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
             if (anchorRect != null) {
                 val pad = 6.dp.toPx()
+                val maxSpotX = (size.width - 15f).coerceAtLeast(3f)
+                val maxSpotY = (size.height - 15f).coerceAtLeast(3f)
                 val spotTopLeft = Offset(
-                    (anchorRect.left - pad).coerceIn(3f, size.width - 12f),
-                    (anchorRect.top - pad).coerceIn(3f, size.height - 12f)
+                    (anchorRect.left - pad).coerceIn(3f, maxSpotX),
+                    (anchorRect.top - pad).coerceIn(3f, maxSpotY)
                 )
+                val maxSpotW = (size.width - spotTopLeft.x - 3f).coerceAtLeast(12f)
+                val maxSpotH = (size.height - spotTopLeft.y - 3f).coerceAtLeast(12f)
                 val spotSize = Size(
-                    (anchorRect.width + pad * 2f).coerceIn(12f, size.width - spotTopLeft.x - 3f),
-                    (anchorRect.height + pad * 2f).coerceIn(12f, size.height - spotTopLeft.y - 3f)
+                    (anchorRect.width + pad * 2f).coerceIn(12f, maxSpotW),
+                    (anchorRect.height + pad * 2f).coerceIn(12f, maxSpotH)
                 )
                 drawRoundRect(
                     color = lime.copy(alpha = 0.18f),
@@ -3151,13 +3156,17 @@ fun BounzeCoachMarkOverlay(
                 val cardIsActuallyAbove = cardBottomPx <= spotTopLeft.y + 4f
 
                 if (cardIsActuallyBelow || cardIsActuallyAbove) {
+                    val minStartX = size.width * 0.18f
+                    val maxStartX = (size.width * 0.82f).coerceAtLeast(minStartX)
                     val startPt = Offset(
                         x = (size.width * 0.5f + (anchorRect.center.x - size.width * 0.5f) * 0.45f)
-                            .coerceIn(size.width * 0.18f, size.width * 0.82f),
+                            .coerceIn(minStartX, maxStartX),
                         y = if (cardIsActuallyBelow) (cardTopPx - 6.dp.toPx()) else (cardBottomPx + 6.dp.toPx())
                     )
+                    val edgePad = 18.dp.toPx()
+                    val maxEndX = (size.width - edgePad).coerceAtLeast(edgePad)
                     val endPt = Offset(
-                        x = (spotTopLeft.x + spotSize.width * 0.5f).coerceIn(18.dp.toPx(), size.width - 18.dp.toPx()),
+                        x = (spotTopLeft.x + spotSize.width * 0.5f).coerceIn(edgePad, maxEndX),
                         y = if (cardIsActuallyBelow) (spotTopLeft.y + spotSize.height + 6.dp.toPx()) else (spotTopLeft.y - 6.dp.toPx())
                     )
                     val ctrlX = (startPt.x + endPt.x) * 0.5f + if (endPt.x >= startPt.x) -30.dp.toPx() else 30.dp.toPx()
@@ -3296,7 +3305,7 @@ fun BounzeCoachMarkOverlay(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                             steps.indices.forEach { idx ->
-                                val isCur = idx == (currentStepNumber - 1).coerceIn(0, steps.lastIndex)
+                                val isCur = idx == (currentStepNumber - 1).coerceIn(0, steps.lastIndex.coerceAtLeast(0))
                                 Box(
                                     modifier = Modifier
                                         .size(if (isCur) 9.dp else 6.dp)

@@ -340,6 +340,73 @@ fun BounzeExpandableAboutArtistDialog(
 ) {
     val tokens = LocalOrngTokens.current
     var bioExpanded by remember { mutableStateOf(false) }
+    var liveBio by remember(artistName, biography) { mutableStateOf(biography) }
+    var liveOrigin by remember(artistName, originCountry) { mutableStateOf(originCountry) }
+    var liveFormed by remember(artistName, formedYear) { mutableStateOf(formedYear) }
+    var liveGenres by remember(artistName, genres) { mutableStateOf(genres) }
+
+    androidx.compose.runtime.LaunchedEffect(artistName) {
+        if (artistName.length < 2) return@LaunchedEffect
+        if (liveBio.length >= 60 && liveOrigin.isNotBlank() && liveFormed.isNotBlank() && liveGenres.isNotEmpty()) return@LaunchedEffect
+        val fetched = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            var fBio = liveBio
+            var fOrigin = liveOrigin
+            var fFormed = liveFormed
+            var fGenres = liveGenres
+            runCatching {
+                val enc = java.net.URLEncoder.encode(artistName.trim().replace(' ', '_'), "UTF-8")
+                val conn = (java.net.URL("https://en.wikipedia.org/api/rest_v1/page/summary/$enc").openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 6000
+                    setRequestProperty("User-Agent", "Bounze/1.3.0 (Android)")
+                }
+                if (conn.responseCode in 200..299) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val obj = org.json.JSONObject(body)
+                    val extract = obj.optString("extract").trim()
+                    if (extract.length >= 60 && fBio.length < 60) fBio = extract
+                }
+                conn.disconnect()
+            }
+            runCatching {
+                val quoted = "\"${artistName.trim()}\""
+                val q = java.net.URLEncoder.encode(quoted, "UTF-8")
+                val conn = (java.net.URL("https://musicbrainz.org/ws/2/artist/?query=artist:$q&fmt=json&limit=2").openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 6000
+                    setRequestProperty("User-Agent", "Bounze/1.3.0 (Android; https://github.com/minjeuuu/BOUNZE)")
+                }
+                if (conn.responseCode in 200..299) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val artists = org.json.JSONObject(body).optJSONArray("artists")
+                    if (artists != null && artists.length() > 0) {
+                        val best = artists.getJSONObject(0)
+                        val beginArea = best.optJSONObject("begin-area")?.optString("name").orEmpty()
+                        val area = best.optJSONObject("area")?.optString("name").orEmpty()
+                        val loc = listOf(beginArea, area).filter { it.isNotBlank() }.distinct().joinToString(", ")
+                        if (loc.isNotBlank() && fOrigin.isBlank()) fOrigin = loc
+                        val yr = best.optJSONObject("life-span")?.optString("begin").orEmpty().take(4)
+                        if (yr.length == 4 && fFormed.isBlank()) fFormed = yr
+                        val tags = best.optJSONArray("tags")
+                        if (tags != null && tags.length() > 0 && fGenres.isEmpty()) {
+                            val parsed = (0 until minOf(tags.length(), 6)).mapNotNull { i ->
+                                tags.optJSONObject(i)?.optString("name")?.trim()?.takeIf { it.isNotBlank() }
+                                    ?.replaceFirstChar { ch -> ch.uppercase() }
+                            }
+                            if (parsed.isNotEmpty()) fGenres = parsed
+                        }
+                    }
+                }
+                conn.disconnect()
+            }
+            listOf(fBio, fOrigin, fFormed, fGenres)
+        }
+        liveBio = fetched[0] as String
+        liveOrigin = fetched[1] as String
+        liveFormed = fetched[2] as String
+        @Suppress("UNCHECKED_CAST")
+        liveGenres = fetched[3] as List<String>
+    }
 
     BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
@@ -454,13 +521,13 @@ fun BounzeExpandableAboutArtistDialog(
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
-                    if (originCountry.isNotBlank() || formedYear.isNotBlank()) {
+                    if (liveOrigin.isNotBlank() || liveFormed.isNotBlank()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            if (originCountry.isNotBlank()) {
-                                DossierMetricTile("HOMETOWN / ORIGIN", originCountry, Modifier.weight(1f))
+                            if (liveOrigin.isNotBlank()) {
+                                DossierMetricTile("HOMETOWN / ORIGIN", liveOrigin, Modifier.weight(1f))
                             }
-                            if (formedYear.isNotBlank()) {
-                                DossierMetricTile("FORMED / DEBUT", formedYear, Modifier.weight(1f))
+                            if (liveFormed.isNotBlank()) {
+                                DossierMetricTile("FORMED / DEBUT", liveFormed, Modifier.weight(1f))
                             }
                         }
                     }
@@ -491,7 +558,7 @@ fun BounzeExpandableAboutArtistDialog(
                             )
                         }
                         Text(
-                            text = biography.ifBlank { "$artistName is featured in the BOUNZE! catalog with verified releases, high-resolution artwork, and synced lyrics." },
+                            text = liveBio.ifBlank { "$artistName is featured in the BOUNZE! catalog with verified releases, high-resolution artwork, and synced lyrics." },
                             color = Color(0xFFE2E8F0),
                             fontFamily = tokens.bodyFont,
                             fontSize = 13.5.sp,
@@ -509,11 +576,11 @@ fun BounzeExpandableAboutArtistDialog(
                     }
 
                     // Genres
-                    if (genres.isNotEmpty()) {
+                    if (liveGenres.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("GENRES & STYLE", color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                genres.distinct().take(10).forEach { g ->
+                                liveGenres.distinct().take(10).forEach { g ->
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
