@@ -251,13 +251,13 @@ object BounzeOfflineDownloadAndTaggerEngine {
         }
     }
 
-    fun exportToM3u8(playlistTitle: String, tracks: List<TrackEntity>): String = buildString {
+    fun exportToM3u8(playlistTitle: String, tracks: List<ParsedPlaylistEntry>): String = buildString {
         appendLine("#EXTM3U")
         appendLine("#PLAYLIST:$playlistTitle")
         tracks.forEach { t ->
-            val sec = (t.durationMs / 1000L).coerceAtLeast(0L)
+            val sec = t.durationSec.coerceAtLeast(0L)
             appendLine("#EXTINF:$sec,${t.artist} - ${t.title}")
-            appendLine(t.uriString)
+            appendLine(t.location)
         }
     }
 }

@@ -143,9 +143,23 @@ object BounzeGlobalBroadcastSuperDirectory {
         return "https://epgshare01.online/epgshare01/epg_ripper_${cc}1.xml.gz"
     }
 
+    private fun fetchJsonText(urlStr: String): String? = runCatching {
+        val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 9000
+            readTimeout = 10000
+            setRequestProperty("User-Agent", "BOUNZE-Broadcast/1.3.0")
+        }
+        try {
+            if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().use { it.readText() } else null
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrNull()
+
     /** Fetches live SomaFM channels directly from `https://somafm.com/channels.json`. */
     suspend fun fetchSomaFmDirectory(): List<LiveRadioDirectoryEntry> = withContext(Dispatchers.IO) {
-        val body = BounzeUltimateMusicAndLyricsProvidersHub.cachedHttpGet("https://somafm.com/channels.json") ?: return@withContext emptyList()
+        val body = fetchJsonText("https://somafm.com/channels.json") ?: return@withContext emptyList()
         runCatching {
             val arr = JSONObject(body).optJSONArray("channels") ?: return@runCatching emptyList()
             val out = mutableListOf<LiveRadioDirectoryEntry>()
@@ -175,7 +189,7 @@ object BounzeGlobalBroadcastSuperDirectory {
 
     /** Fetches live NTS Radio channels 1 & 2 + live show titles from `https://www.nts.live/api/v2/live`. */
     suspend fun fetchNtsLiveChannels(): List<LiveRadioDirectoryEntry> = withContext(Dispatchers.IO) {
-        val body = BounzeUltimateMusicAndLyricsProvidersHub.cachedHttpGet("https://www.nts.live/api/v2/live") ?: return@withContext emptyList()
+        val body = fetchJsonText("https://www.nts.live/api/v2/live") ?: return@withContext emptyList()
         runCatching {
             val results = JSONObject(body).optJSONArray("results") ?: return@runCatching emptyList()
             val out = mutableListOf<LiveRadioDirectoryEntry>()
@@ -208,7 +222,7 @@ object BounzeGlobalBroadcastSuperDirectory {
     /** Fetches Hi-Res FLAC & lossless streams dynamically from Radio Browser's global index. */
     suspend fun fetchLosslessFlacRadioStations(limit: Int = 40): List<LiveRadioDirectoryEntry> = withContext(Dispatchers.IO) {
         val url = "https://de1.api.radio-browser.info/json/stations/search?codec=FLAC&hidebroken=true&order=votes&reverse=true&limit=$limit"
-        val body = BounzeUltimateMusicAndLyricsProvidersHub.cachedHttpGet(url) ?: return@withContext emptyList()
+        val body = fetchJsonText(url) ?: return@withContext emptyList()
         runCatching {
             val arr = JSONArray(body)
             val out = mutableListOf<LiveRadioDirectoryEntry>()

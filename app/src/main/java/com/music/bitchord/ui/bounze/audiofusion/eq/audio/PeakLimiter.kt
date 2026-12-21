@@ -162,6 +162,9 @@ class PeakLimiter {
         minSize = 0
     }
 
+    private fun toPcm(sample: Double): Short =
+        (sample.coerceIn(-1.0, 1.0) * 32767.0).toInt().toShort()
+
     // what's in the delay comes out exactly as the double path would round it, so the switch can't be heard
     private fun doublesToPcm() {
         val pcm = ByteBuffer.wrap(pcmDelay).order(ByteOrder.nativeOrder())

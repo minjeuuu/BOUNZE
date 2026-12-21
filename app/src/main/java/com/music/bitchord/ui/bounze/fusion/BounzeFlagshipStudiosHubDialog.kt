@@ -193,7 +193,7 @@ fun BounzeFlagshipStudiosHubDialog(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(tokens.background)
+                .background(tokens.canvas)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -559,7 +559,7 @@ private fun AutoEqAndWorldLanguagesPanel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf(0 to "60+ AUTOEQ HEADPHONES", 1 to "${BounzeWorldLanguagesAndTransliterationRegistry.totalLanguageCount} LANGUAGES").forEach { (i, lbl) ->
+            listOf(0 to "60+ AUTOEQ HEADPHONES", 1 to "${BounzeWorldLanguagesAndTransliterationRegistry.totalCount} LANGUAGES").forEach { (i, lbl) ->
                 val sel = tab == i
                 Box(
                     contentAlignment = Alignment.Center,
@@ -601,7 +601,7 @@ private fun AutoEqAndWorldLanguagesPanel() {
         }
 
         if (tab == 0) {
-            val profiles = remember(query) { BounzeAutoEqMasterDatabase.search(query) }
+            val profiles = remember(query) { BounzeAutoEqMasterDatabaseAndDspRack.search(query) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                 itemsIndexed(profiles, key = { idx, p -> "aeq_${idx}_${p.id}" }) { _, p ->
                     Column(
@@ -615,7 +615,7 @@ private fun AutoEqAndWorldLanguagesPanel() {
                     ) {
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("${p.brand} ${p.model}", color = tokens.ink, fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            Text(p.formFactor, color = tokens.accent, fontFamily = orngTokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp)
+                            Text(p.category, color = tokens.accent, fontFamily = orngTokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp)
                         }
                         Text(
                             text = "Preamp ${p.preampDb} dB | ${p.bands.joinToString("  ") { "${it.freqHz.toInt()}Hz:${if (it.gainDb >= 0) "+" else ""}${it.gainDb}" }}",

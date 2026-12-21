@@ -1,13 +1,14 @@
 package com.music.bitchord.ui.bounze.audiofusion.ui.utils
 
 import android.app.Activity
+import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 
 // a phone on its side is always wider than this, a phone held upright never is, and every tablet is
 private const val WideMinWidthDp = 600
@@ -69,7 +70,10 @@ object WindowTurning {
 // holds the window one way round while active (the recap upright, the video sideways), then hands it back to the setting
 @Composable
 fun HoldOrientation(orientation: Int, active: Boolean) {
-    val activity = LocalActivity.current ?: return
+    val ctx = LocalContext.current
+    val activity = generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<Activity>()
+        .firstOrNull() ?: return
     // a tv never turns, and asking it to only confuses its launcher
     if (isTvLayout()) return
     DisposableEffect(activity, orientation, active) {
