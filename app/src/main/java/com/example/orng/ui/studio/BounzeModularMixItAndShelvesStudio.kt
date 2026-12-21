@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -249,7 +250,7 @@ fun BounzeSmartDiscoveryShelvesRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),
         ) {
-            items(shelves, key = { it.id }) { shelf ->
+            itemsIndexed(shelves, key = { idx, shelf -> "mshelf_${idx}_${shelf.id}" }) { _, shelf ->
                 val art = shelf.tracks.firstOrNull { !it.artUri.isNullOrBlank() }?.artUri
                 Box(modifier = Modifier.width(214.dp).padding(end = 4.dp, bottom = 4.dp)) {
                     Box(

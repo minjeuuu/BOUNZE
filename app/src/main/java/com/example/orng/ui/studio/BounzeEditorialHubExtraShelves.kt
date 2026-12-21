@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,7 +152,7 @@ fun BounzeEditorialHubExtraShelves(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(BounzeEditorialHubCatalog.moodChips, key = { it.id }) { chip ->
+                itemsIndexed(BounzeEditorialHubCatalog.moodChips, key = { idx, chip -> "mood_${idx}_${chip.id}" }) { _, chip ->
                     val sel = selectedMoodId == chip.id
                     Box(
                         modifier = Modifier
@@ -197,7 +198,7 @@ fun BounzeEditorialHubExtraShelves(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(windowTaste, key = { it.key }) { entry ->
+                    itemsIndexed(windowTaste, key = { idx, entry -> "wt_${idx}_${entry.key}" }) { _, entry ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -243,7 +244,7 @@ fun BounzeEditorialHubExtraShelves(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(BounzeEditorialHubCatalog.countryCharts, key = { it.code }) { chart ->
+                itemsIndexed(BounzeEditorialHubCatalog.countryCharts, key = { idx, chart -> "cc_${idx}_${chart.code}" }) { _, chart ->
                     val sel = selectedChartCode == chart.code
                     Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
                         Box(
@@ -289,7 +290,7 @@ fun BounzeEditorialHubExtraShelves(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(BounzeEditorialHubCatalog.archivalSpotlights, key = { it.id }) { card ->
+                itemsIndexed(BounzeEditorialHubCatalog.archivalSpotlights, key = { idx, card -> "arch_${idx}_${card.id}" }) { _, card ->
                     Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
                         Box(
                             modifier = Modifier

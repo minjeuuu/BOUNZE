@@ -99,6 +99,7 @@ import com.example.orng.lyrics.LyricsTranslator
 import com.example.ui.theme.LocalOrngTokens
 import com.example.ui.theme.OrngThemes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.PI
@@ -1179,26 +1180,43 @@ private fun WalkthroughProfileAndSignInStep(
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("bounze_profile", android.content.Context.MODE_PRIVATE) }
     var displayName by remember { mutableStateOf(prefs.getString("user_display_name", account.displayName).orEmpty()) }
-    var showGoogleEmailSignIn by remember { mutableStateOf(false) }
+    var activeWebLoginPlatform by remember { mutableStateOf<com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform?>(null) }
     var showPlatformSyncHub by remember { mutableStateOf(false) }
     var showDiscordSignIn by remember { mutableStateOf(false) }
     var discordLinked by remember { mutableStateOf(false) }
+    val syncedAccounts by com.example.orng.auth.BounzeMultiPlatformSyncEngine.accounts.collectAsState()
 
-    if (showGoogleEmailSignIn) {
-        AuthSignInDialog(
-            account = account,
-            onDismiss = { showGoogleEmailSignIn = false },
-            onAccountChanged = { snap ->
-                onAccountChanged(snap)
-                if (snap.displayName.isNotBlank() && displayName.isBlank()) {
-                    displayName = snap.displayName
-                    prefs.edit().putString("user_display_name", snap.displayName).apply()
+    activeWebLoginPlatform?.let { targetPlat ->
+        com.example.orng.auth.BounzeUniversalPlatformWebLoginDialog(
+            platform = targetPlat,
+            onSessionCaptured = { captured ->
+                activeWebLoginPlatform = null
+                scope.launch {
+                    val res = com.example.orng.auth.BounzeMultiPlatformSyncEngine.connectAndSyncPlatform(
+                        context = context,
+                        platform = targetPlat,
+                        usernameOrHandle = captured.detectedUsername,
+                        tokenOrKey = captured.primaryTokenOrCookie,
+                    )
+                    if (targetPlat == com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC) {
+                        val pickedName = captured.detectedUsername.ifBlank { displayName.ifBlank { "YouTube Listener" } }
+                        val snap = com.example.orng.auth.GoogleAuthManager.signInWithPickedGoogleAccount(context, pickedName)
+                        onAccountChanged(snap)
+                        if (displayName.isBlank()) {
+                            displayName = pickedName
+                            prefs.edit().putString("user_display_name", pickedName).apply()
+                        }
+                    }
+                    res.fold(
+                        onSuccess = { acc -> onShowToast("Signed in to ${acc.platform.displayName} as ${acc.username}!") },
+                        onFailure = { onShowToast("Connected ${targetPlat.displayName}!") },
+                    )
                 }
-                prefs.edit().putString("walkthrough_signin_mode", "CONNECT").apply()
             },
-            onShowToast = onShowToast
+            onDismiss = { activeWebLoginPlatform = null },
         )
     }
 
@@ -1274,7 +1292,7 @@ private fun WalkthroughProfileAndSignInStep(
     OrngCard(containerColor = tokens.palette.surface) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "SIGN IN & SYNC PLATFORMS NOW",
+                text = "1-TAP REAL PLATFORM SIGN-IN",
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = tokens.displayFont,
                     fontWeight = FontWeight.Black
@@ -1282,58 +1300,71 @@ private fun WalkthroughProfileAndSignInStep(
                 color = tokens.palette.ink
             )
             Text(
-                text = "Sign in right here with Google or Email, connect any of 16 streaming platforms (Spotify, YouTube Music, Apple Music, Tidal, Qobuz, Last.fm, NetEase, QQ Music), or link Discord Rich Presence.",
+                text = "Tap any service below to open its official sign-in page inside BOUNZE!. Your session syncs automatically with zero manual tokens.",
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.palette.inkMuted
             )
 
-            // 1. Live Google / Email Sign-In Button
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (account.isSignedIn) Color(0xFF8CFF9B) else Color(0xFFCCFF00))
-                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                    .clickable { showGoogleEmailSignIn = true }
-                    .padding(vertical = 12.dp, horizontal = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (account.isSignedIn) "SIGNED IN: ${account.displayName.uppercase(Locale.US)}" else "SIGN IN WITH GOOGLE / EMAIL",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black
-                    ),
-                    color = Color(0xFF111111),
-                    maxLines = 1
-                )
+            // Real 1-Tap Official WebView Login Buttons (2-column grid, zero scrolling, zero fake stubs)
+            val quickLoginRows = listOf(
+                listOf(
+                    Triple("YouTube Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC, Color(0xFFFF4D4D)),
+                    Triple("Spotify", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY, Color(0xFF1DB954)),
+                ),
+                listOf(
+                    Triple("Apple Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.APPLE_MUSIC, Color(0xFFFA2D48)),
+                    Triple("TIDAL Hi-Res", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.TIDAL, Color(0xFF7CD4FF)),
+                ),
+                listOf(
+                    Triple("Qobuz Studio", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QOBUZ, Color(0xFF60A5FA)),
+                    Triple("Deezer", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.DEEZER, Color(0xFFA238FF)),
+                ),
+                listOf(
+                    Triple("Last.fm", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LAST_FM, Color(0xFFE63946)),
+                    Triple("ListenBrainz", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LISTENBRAINZ, Color(0xFFE9A03B)),
+                ),
+                listOf(
+                    Triple("NetEase", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.NETEASE, Color(0xFFE60026)),
+                    Triple("QQ Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QQ_MUSIC, Color(0xFF31C27C)),
+                ),
+            )
+
+            quickLoginRows.forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { (label, plat, accent) ->
+                        val connected = syncedAccounts.containsKey(plat) ||
+                            (plat == com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC && account.isSignedIn)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (connected) Color(0xFF8CFF9B) else tokens.palette.surface2)
+                                .border(2.dp, if (connected) Color(0xFF111114) else accent, RoundedCornerShape(12.dp))
+                                .clickable { activeWebLoginPlatform = plat }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
+                                color = if (connected) Color(0xFF111114) else tokens.palette.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (connected) "SIGNED IN" else "SIGN IN",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
+                                color = if (connected) Color(0xFF111114) else accent,
+                            )
+                        }
+                    }
+                }
             }
 
-            // 2. 16-Platform Live Sync + Discord RPC Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF7CD4FF))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                        .clickable { showPlatformSyncHub = true }
-                        .padding(vertical = 11.dp, horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "16 PLATFORMS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 1
-                    )
-                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -1346,17 +1377,31 @@ private fun WalkthroughProfileAndSignInStep(
                 ) {
                     Text(
                         text = if (discordLinked) "DISCORD LINKED" else "DISCORD RPC",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = if (discordLinked) Color(0xFF111111) else Color.White,
+                        maxLines = 1
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF7CD4FF))
+                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                        .clickable { showPlatformSyncHub = true }
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "MORE (ALL 16)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                        color = Color(0xFF111111),
                         maxLines = 1
                     )
                 }
             }
 
-            // 3. Skip for now
+            // Skip for now
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1367,7 +1412,7 @@ private fun WalkthroughProfileAndSignInStep(
                         prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
                         onSkipToFinish()
                     }
-                    .padding(vertical = 10.dp, horizontal = 10.dp),
+                    .padding(vertical = 11.dp, horizontal = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

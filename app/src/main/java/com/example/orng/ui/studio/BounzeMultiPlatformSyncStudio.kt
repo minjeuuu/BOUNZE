@@ -3,7 +3,6 @@ package com.example.orng.ui.studio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,15 +16,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,18 +49,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.orng.auth.BounzeMultiPlatformSyncEngine
-import com.example.orng.auth.BounzeSpotifyEdgeToEdgeLoginDialog
+import com.example.orng.auth.BounzeUniversalPlatformWebLoginDialog
+import com.example.orng.auth.BounzeUniversalPlatformWebLoginSpec
 import com.example.orng.ui.BounzeFullBleedDialog
 import com.example.orng.ui.BrutalModalTopHeader
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.coroutines.launch
 
 /**
- * Interactive 16-Platform Real API Account & Library Synchronization Studio.
+ * Interactive 16-Platform Real Account & Library Sync Studio.
  *
- * Lets listeners authenticate and pull live profile metadata, playlists, liked tracks, and scrobble
- * histories from YouTube Music, Spotify, Apple Music, TIDAL, Qobuz, Deezer, SoundCloud, Last.fm,
- * ListenBrainz, NetEase, QQ Music, JioSaavn, OpenSubsonic/Navidrome, Jellyfin, Plex, and Audiobookshelf.
+ * Uses a clean vertical 2-column grid (zero horizontal clutter) and launches real official
+ * in-app WebView login for all 12 web streaming/scrobbling services with automatic cookie/token
+ * capture, plus live server login for Navidrome, Jellyfin, Plex, and Audiobookshelf.
  */
 @Composable
 fun BounzeMultiPlatformSyncDialog(
@@ -74,23 +73,43 @@ fun BounzeMultiPlatformSyncDialog(
     val scope = rememberCoroutineScope()
     val accounts by BounzeMultiPlatformSyncEngine.accounts.collectAsState()
 
-    var selectedPlatform by remember { mutableStateOf(BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY) }
+    var selectedPlatform by remember { mutableStateOf(BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC) }
     var usernameInput by remember { mutableStateOf("") }
     var tokenInput by remember { mutableStateOf("") }
     var serverInput by remember { mutableStateOf("") }
+    var showAdvancedManual by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var statusBanner by remember { mutableStateOf("Select any of the 16 platforms below to link and sync.") }
-    var showSpotifyWebLogin by remember { mutableStateOf(false) }
+    var statusBanner by remember { mutableStateOf("Tap any platform below for 1-tap official sign-in and live sync.") }
+    var webLoginTarget by remember { mutableStateOf<BounzeMultiPlatformSyncEngine.SyncPlatform?>(null) }
 
-    if (showSpotifyWebLogin) {
-        BounzeSpotifyEdgeToEdgeLoginDialog(
-            onSpDcCaptured = { spDc ->
-                showSpotifyWebLogin = false
-                tokenInput = spDc
-                statusBanner = "Captured Spotify session! Tap VERIFY & LIVE SYNC."
-                onShowToast("Spotify web session captured")
+    webLoginTarget?.let { targetPlat ->
+        BounzeUniversalPlatformWebLoginDialog(
+            platform = targetPlat,
+            onSessionCaptured = { captured ->
+                webLoginTarget = null
+                busy = true
+                statusBanner = "Syncing live ${targetPlat.displayName} account..."
+                scope.launch {
+                    val res = BounzeMultiPlatformSyncEngine.connectAndSyncPlatform(
+                        context = context,
+                        platform = targetPlat,
+                        usernameOrHandle = captured.detectedUsername,
+                        tokenOrKey = captured.primaryTokenOrCookie,
+                    )
+                    busy = false
+                    res.fold(
+                        onSuccess = { acc ->
+                            statusBanner = "Signed in to ${acc.platform.displayName} as ${acc.username}"
+                            onShowToast(statusBanner)
+                        },
+                        onFailure = { err ->
+                            statusBanner = err.message ?: "Session saved"
+                            onShowToast(statusBanner)
+                        },
+                    )
+                }
             },
-            onDismiss = { showSpotifyWebLogin = false },
+            onDismiss = { webLoginTarget = null },
         )
     }
 
@@ -103,23 +122,24 @@ fun BounzeMultiPlatformSyncDialog(
         usernameInput = existing?.username.orEmpty()
         tokenInput = existing?.accessToken.orEmpty()
         serverInput = existing?.serverUrl.orEmpty()
+        showAdvancedManual = selectedPlatform.authKind == "SERVER_AUTH"
     }
 
     BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        compactCardMaxWidth = 600.dp,
+        compactCardMaxWidth = 620.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(tokens.palette.surface)
+                .background(tokens.palette.bg)
                 .navigationBarsPadding()
                 .imePadding(),
         ) {
             BrutalModalTopHeader(
-                title = "MULTI-PLATFORM SYNC HUB",
-                subtitle = "${accounts.size} OF 16 PLATFORMS CONNECTED LIVE",
-                headerBg = Color(0xFF7CD4FF),
+                title = "REAL PLATFORM SIGN-IN & SYNC",
+                subtitle = "${accounts.size} OF 16 PLATFORMS SIGNED IN LIVE",
+                headerBg = Color(0xFFCCFF00),
                 onClose = onDismiss,
             )
             Column(
@@ -130,64 +150,18 @@ fun BounzeMultiPlatformSyncDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
             ) {
-
-                // Horizontal 16-platform picker strip
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                ) {
-                    BounzeMultiPlatformSyncEngine.SyncPlatform.values().forEach { plat ->
-                        val active = plat == selectedPlatform
-                        val linked = accounts.containsKey(plat)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    when {
-                                        active -> Color(0xFFCCFF00)
-                                        linked -> Color(0xFF8CFF9B).copy(alpha = 0.25f)
-                                        else -> tokens.palette.surface2
-                                    },
-                                )
-                                .border(
-                                    width = if (active) 2.2.dp else 1.5.dp,
-                                    color = if (linked && !active) Color(0xFF4ADE80) else tokens.palette.borderColor,
-                                    shape = RoundedCornerShape(10.dp),
-                                )
-                                .clickable { selectedPlatform = plat }
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                        ) {
-                            if (linked) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = "Linked",
-                                    tint = if (active) Color(0xFF111114) else Color(0xFF22C55E),
-                                    modifier = Modifier.size(13.dp),
-                                )
-                            }
-                            Text(
-                                text = plat.displayName,
-                                color = if (active) Color(0xFF111114) else tokens.palette.ink,
-                                fontFamily = tokens.monoFont,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                            )
-                        }
-                    }
-                }
-
-                // Active platform auth & sync panel
+                // Active platform primary 1-tap official sign-in card
                 val activeAcc = accounts[selectedPlatform]
+                val webCfg = remember(selectedPlatform) { BounzeUniversalPlatformWebLoginSpec.configFor(selectedPlatform) }
+
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tokens.palette.surface2)
-                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                        .padding(12.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(tokens.palette.surface)
+                        .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -195,94 +169,127 @@ fun BounzeMultiPlatformSyncDialog(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(selectedPlatform.displayName, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             Text(
-                                text = "Auth: ${selectedPlatform.authKind} | Playlists: ${if (selectedPlatform.supportsPlaylistSync) "YES" else "NO"} | Scrobble: ${if (selectedPlatform.supportsScrobbleSync) "YES" else "NO"}",
-                                color = tokens.palette.inkMuted,
-                                fontFamily = tokens.monoFont,
-                                fontSize = 9.sp,
+                                text = selectedPlatform.displayName,
+                                color = tokens.palette.ink,
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 18.sp,
+                            )
+                            Text(
+                                text = activeAcc?.let { "Connected as ${it.username}" }
+                                    ?: (webCfg?.shortHint ?: "Connect your self-hosted audio server"),
+                                color = if (activeAcc != null) Color(0xFF22C55E) else tokens.palette.inkMuted,
+                                fontSize = 12.sp,
+                                fontWeight = if (activeAcc != null) FontWeight.Bold else FontWeight.Normal,
                             )
                         }
                         if (activeAcc != null) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFFF5E5B).copy(alpha = 0.2f))
-                                    .border(1.5.dp, Color(0xFFFF5E5B), RoundedCornerShape(8.dp))
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(Color(0xFFFF5E5B).copy(alpha = 0.16f))
+                                    .border(1.5.dp, Color(0xFFFF5E5B), RoundedCornerShape(9.dp))
                                     .clickable {
                                         BounzeMultiPlatformSyncEngine.disconnectPlatform(context, selectedPlatform)
-                                        statusBanner = "Disconnected ${selectedPlatform.displayName}."
-                                        onShowToast("Disconnected ${selectedPlatform.displayName}")
+                                        statusBanner = "Signed out of ${selectedPlatform.displayName}."
+                                        onShowToast(statusBanner)
                                     },
                             ) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Disconnect", tint = Color(0xFFFF5E5B), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Disconnect", tint = Color(0xFFFF5E5B), modifier = Modifier.size(17.dp))
                             }
                         }
                     }
 
-                    SyncInputField(
-                        label = "USERNAME / HANDLE / USER ID",
-                        value = usernameInput,
-                        placeholder = when (selectedPlatform) {
-                            BounzeMultiPlatformSyncEngine.SyncPlatform.LAST_FM -> "Last.fm username..."
-                            BounzeMultiPlatformSyncEngine.SyncPlatform.LISTENBRAINZ -> "ListenBrainz username..."
-                            BounzeMultiPlatformSyncEngine.SyncPlatform.DEEZER -> "Deezer user ID or handle..."
-                            else -> "Account handle or email..."
-                        },
-                        onValueChange = { usernameInput = it },
-                    )
-
-                    SyncInputField(
-                        label = when (selectedPlatform.authKind) {
-                            "COOKIE_SESSION" -> "SESSION COOKIE (MUSIC_U / UIN / SP_DC)"
-                            "API_KEY_USER" -> "API KEY (OPTIONAL FOR PUBLIC PROFILES)"
-                            "SERVER_AUTH" -> "PASSWORD OR API TOKEN"
-                            else -> "OAUTH BEARER ACCESS TOKEN"
-                        },
-                        value = tokenInput,
-                        placeholder = "Paste token, cookie, or server API key...",
-                        onValueChange = { tokenInput = it },
-                    )
-
-                    if (selectedPlatform.authKind == "SERVER_AUTH") {
-                        SyncInputField(
-                            label = "SELF-HOSTED SERVER URL",
-                            value = serverInput,
-                            placeholder = "https://music.yourdomain.com",
-                            onValueChange = { serverInput = it },
-                        )
-                    }
-
-                    if (selectedPlatform == BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY) {
+                    // 1-TAP REAL IN-APP OFFICIAL WEB LOGIN BUTTON (for all 12 web platforms!)
+                    if (webCfg != null) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF1DB954))
-                                .border(2.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
-                                .clickable { showSpotifyWebLogin = true }
-                                .padding(vertical = 10.dp),
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFCCFF00))
+                                .border(2.2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                                .clickable(enabled = !busy) { webLoginTarget = selectedPlatform }
+                                .padding(vertical = 13.dp, horizontal = 12.dp),
                         ) {
-                            Icon(Icons.Rounded.Language, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(16.dp))
-                            Text("1-TAP IN-APP SPOTIFY WEB LOGIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                            if (busy) {
+                                CircularProgressIndicator(color = Color(0xFF111114), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                            } else {
+                                Icon(Icons.Rounded.Language, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
+                            }
+                            Text(
+                                text = if (activeAcc != null) "RE-SIGN IN TO ${selectedPlatform.displayName.uppercase()}" else "SIGN IN WITH ${selectedPlatform.displayName.uppercase()}",
+                                color = Color(0xFF111114),
+                                fontFamily = tokens.monoFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                            )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    // Expandable manual credentials / self-hosted server form
+                    if (selectedPlatform.authKind != "SERVER_AUTH") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(tokens.palette.surface2)
+                                .clickable { showAdvancedManual = !showAdvancedManual }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                        ) {
+                            Text(
+                                text = "MANUAL USERNAME / TOKEN (OPTIONAL)",
+                                color = tokens.palette.inkMuted,
+                                fontFamily = tokens.monoFont,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Icon(
+                                imageVector = if (showAdvancedManual) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                contentDescription = null,
+                                tint = tokens.palette.inkMuted,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+
+                    if (showAdvancedManual || selectedPlatform.authKind == "SERVER_AUTH") {
+                        if (selectedPlatform.authKind == "SERVER_AUTH") {
+                            SyncInputField(
+                                label = "SERVER URL",
+                                value = serverInput,
+                                placeholder = "https://music.yourdomain.com",
+                                onValueChange = { serverInput = it },
+                            )
+                        }
+                        SyncInputField(
+                            label = "USERNAME / HANDLE",
+                            value = usernameInput,
+                            placeholder = "Your ${selectedPlatform.displayName} username...",
+                            onValueChange = { usernameInput = it },
+                        )
+                        SyncInputField(
+                            label = if (selectedPlatform.authKind == "SERVER_AUTH") "PASSWORD / API KEY" else "TOKEN / COOKIE (OPTIONAL)",
+                            value = tokenInput,
+                            placeholder = "Password or API token...",
+                            onValueChange = { tokenInput = it },
+                        )
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFCCFF00))
+                                .background(Color(0xFF7CD4FF))
                                 .border(2.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
                                 .clickable(enabled = !busy) {
                                     busy = true
-                                    statusBanner = "Verifying & syncing ${selectedPlatform.displayName}..."
+                                    statusBanner = "Connecting ${selectedPlatform.displayName}..."
                                     scope.launch {
                                         val res = BounzeMultiPlatformSyncEngine.connectAndSyncPlatform(
                                             context = context,
@@ -298,7 +305,7 @@ fun BounzeMultiPlatformSyncDialog(
                                                 onShowToast(statusBanner)
                                             },
                                             onFailure = { err ->
-                                                statusBanner = err.message ?: "Sync failed"
+                                                statusBanner = err.message ?: "Connection failed"
                                                 onShowToast(statusBanner)
                                             },
                                         )
@@ -306,54 +313,112 @@ fun BounzeMultiPlatformSyncDialog(
                                 }
                                 .padding(vertical = 10.dp),
                         ) {
-                            if (busy) {
-                                CircularProgressIndicator(color = Color(0xFF111114), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                            } else {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.Sync, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(16.dp))
-                                    Text("VERIFY & LIVE SYNC", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.Sync, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(16.dp))
+                                Text("CONNECT & SYNC", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
                             }
                         }
                     }
 
-                    if (activeAcc != null) {
-                        Spacer(Modifier.height(2.dp))
+                    if (activeAcc != null && activeAcc.syncedPlaylists.isNotEmpty()) {
                         Text(
-                            text = "Connected as ${activeAcc.username} | ${activeAcc.lastStatusMessage}",
-                            color = Color(0xFF22C55E),
-                            fontFamily = tokens.monoFont,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = "Synced Playlists: " + activeAcc.syncedPlaylists.take(5).joinToString(", ") { "${it.title} (${it.trackCount})" },
+                            color = tokens.palette.inkMuted,
+                            fontSize = 11.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (activeAcc.syncedPlaylists.isNotEmpty()) {
-                            Text(
-                                text = "Playlists: " + activeAcc.syncedPlaylists.take(5).joinToString(", ") { "${it.title} (${it.trackCount})" },
-                                color = tokens.palette.inkMuted,
-                                fontSize = 10.5.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (activeAcc.syncedLikedSeeds.isNotEmpty()) {
-                            Text(
-                                text = "Recent Seeds: " + activeAcc.syncedLikedSeeds.take(4).joinToString(", ") { "${it.title} - ${it.artist}" },
-                                color = tokens.palette.inkMuted,
-                                fontSize = 10.5.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                     }
                 }
 
-                // Status console bar
+                // Clean 2-column vertical platform grid (ZERO horizontal scrolling!)
+                Text(
+                    text = "ALL 16 PLATFORMS (TAP TO SIGN IN)",
+                    color = tokens.palette.inkMuted,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                )
+
+                val allPlats = remember { BounzeMultiPlatformSyncEngine.SyncPlatform.values().toList() }
+                allPlats.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { plat ->
+                            val isSel = plat == selectedPlatform
+                            val isLinked = accounts.containsKey(plat)
+                            val hasWeb = BounzeUniversalPlatformWebLoginSpec.configFor(plat) != null
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(
+                                        when {
+                                            isSel -> Color(0xFFCCFF00)
+                                            isLinked -> Color(0xFF8CFF9B).copy(alpha = 0.22f)
+                                            else -> tokens.palette.surface
+                                        },
+                                    )
+                                    .border(
+                                        width = if (isSel) 2.2.dp else 1.5.dp,
+                                        color = if (isLinked && !isSel) Color(0xFF22C55E) else tokens.palette.borderColor,
+                                        shape = RoundedCornerShape(13.dp),
+                                    )
+                                    .clickable {
+                                        selectedPlatform = plat
+                                        if (hasWeb && !isLinked) {
+                                            webLoginTarget = plat
+                                        }
+                                    }
+                                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = plat.displayName,
+                                        color = if (isSel) Color(0xFF111114) else tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (isLinked) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CheckCircle,
+                                            contentDescription = "Connected",
+                                            tint = if (isSel) Color(0xFF111114) else Color(0xFF22C55E),
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = when {
+                                        isLinked -> "SIGNED IN"
+                                        hasWeb -> "1-TAP WEB LOGIN"
+                                        else -> "SERVER LOGIN"
+                                    },
+                                    color = if (isSel) Color(0xFF111114).copy(alpha = 0.72f) else tokens.palette.inkMuted,
+                                    fontFamily = tokens.monoFont,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF0A0D12))
-                        .border(1.6.dp, Color(0xFF283044), RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0E121B))
+                        .border(1.5.dp, Color(0xFF2B354C), RoundedCornerShape(10.dp))
                         .padding(10.dp),
                 ) {
                     Text(
@@ -382,10 +447,10 @@ private fun SyncInputField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(tokens.palette.surface)
-                .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .clip(RoundedCornerShape(9.dp))
+                .background(tokens.palette.surface2)
+                .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                .padding(horizontal = 11.dp, vertical = 9.dp),
         ) {
             if (value.isEmpty()) {
                 Text(placeholder, color = tokens.palette.inkMuted.copy(alpha = 0.6f), fontSize = 12.sp)

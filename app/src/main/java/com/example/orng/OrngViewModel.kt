@@ -454,28 +454,30 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             stopBackgroundPlaybackForVideo()
         }
 
-        ContextCompat.registerReceiver(
-            context,
-            widgetCommandReceiver,
-            IntentFilter(WidgetCommandBus.ACTION_ORNG_WIDGET_CMD),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                widgetCommandReceiver,
+                IntentFilter(WidgetCommandBus.ACTION_ORNG_WIDGET_CMD),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
 
         viewModelScope.launch(safeCoroutineHandler) {
-            com.example.orng.social.BounzeSocialAndScrobbleEngine.initialize(context)
-            DemoLibraryGenerator.ensureInitialized(db, context)
+            runCatching { com.example.orng.social.BounzeSocialAndScrobbleEngine.initialize(context) }
+            runCatching { DemoLibraryGenerator.ensureInitialized(db, context) }
             runCatching {
                 db.trackDao().getAllTracksOnce()
                     .filter { !it.isLocalFile || TrackSanitizer.isGarbageTrack(it) }
                     .forEach { db.trackDao().deleteTrack(it.id) }
             }
-            OfflineMediaDownloader.refreshDownloads(context)
-            loadPronunciationCacheFromDisk()
-            connectMediaController()
+            runCatching { OfflineMediaDownloader.refreshDownloads(context) }
+            runCatching { loadPronunciationCacheFromDisk() }
+            runCatching { connectMediaController() }
             if (settings.value.autoScanOnLaunch) {
-                runAutoDiscovery(showFeedback = false)
+                runCatching { runAutoDiscovery(showFeedback = false) }
             }
-            healWeakCachedTranslationsInBackground()
+            runCatching { healWeakCachedTranslationsInBackground() }
         }
 
         viewModelScope.launch(safeCoroutineHandler) {

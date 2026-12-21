@@ -461,12 +461,12 @@ class OrngPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         activeServiceInstance = this
-        ensureNotificationChannel()
-        ensureNotificationIcons()
-        registerAudioRoutingReceiver()
-        initWifiLock()
-        AudioPcmTapBus.ensureRegistered()
-        BounzeStudioMasteringEngine.init(applicationContext)
+        runCatching { ensureNotificationChannel() }
+        runCatching { ensureNotificationIcons() }
+        runCatching { registerAudioRoutingReceiver() }
+        runCatching { initWifiLock() }
+        runCatching { AudioPcmTapBus.ensureRegistered() }
+        runCatching { BounzeStudioMasteringEngine.init(applicationContext) }
         if (false) SmartwatchDisplayBridge.initialize(applicationContext) {
             serviceScope.launch {
                 pushArtworkToSessionAndNotification()

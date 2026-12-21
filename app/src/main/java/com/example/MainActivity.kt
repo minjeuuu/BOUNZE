@@ -502,7 +502,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        BounzeMasterIntegration.initialize(applicationContext)
+        runCatching { BounzeMasterIntegration.initialize(applicationContext) }
         runCatching { com.example.orng.online.BounzeAppleEditorialCatalog.attach(applicationContext) }
         runCatching { com.example.orng.auth.BounzeMultiPlatformSyncEngine.loadSavedAccounts(applicationContext) }
         runCatching { com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.startMonitoring(applicationContext) }
@@ -536,22 +536,24 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.example.orng.audio.BounzeGlobalEqualizerEngine.initialize(applicationContext) }
         }
-        enableEdgeToEdge()
-        syncDeviceVolumeFromSystem()
+        runCatching { enableEdgeToEdge() }
+        runCatching { syncDeviceVolumeFromSystem() }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    1001
-                )
+            runCatching {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED
+                ) {
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        1001
+                    )
+                }
             }
         }
 
-        handleIncomingIntent(intent)
+        runCatching { handleIncomingIntent(intent) }
 
         setContent {
             val vmResult = remember { runCatching { viewModel } }
@@ -587,12 +589,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
-                    ContextCompat.registerReceiver(
-                        this@MainActivity,
-                        receiver,
-                        filter,
-                        ContextCompat.RECEIVER_NOT_EXPORTED
-                    )
+                    runCatching {
+                        ContextCompat.registerReceiver(
+                            this@MainActivity,
+                            receiver,
+                            filter,
+                            ContextCompat.RECEIVER_NOT_EXPORTED
+                        )
+                    }
                     onDispose {
                         runCatching { unregisterReceiver(receiver) }
                     }
@@ -646,26 +650,30 @@ private fun RetroMuseRootApp(
     val hostActivity = remember(context) { context as? Activity }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { runCatching { CredentialManager.create(context) }.getOrNull() }
 
     LaunchedEffect(Unit) {
-        if (!account.isSignedIn) {
-            GoogleAuthManager.attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = { snap -> onAccountChanged(snap) },
-                onUnauthenticated = {},
-                scope = scope
-            )
-        }
-        if (BounzeAppIconManager.isAutoTimeThemeEnabled(context)) {
-            val hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            val timeTheme = when (hr) {
-                in 6..16 -> "acid_lime_brutal"
-                in 17..19 -> "brodish_cream_poster"
-                else -> "poweramp_dark_pro"
+        if (!account.isSignedIn && credentialManager != null) {
+            runCatching {
+                GoogleAuthManager.attemptAutoSignIn(
+                    context = context,
+                    credentialManager = credentialManager,
+                    onAuthSuccess = { snap -> onAccountChanged(snap) },
+                    onUnauthenticated = {},
+                    scope = scope
+                )
             }
-            vm.selectTheme(timeTheme)
+        }
+        runCatching {
+            if (BounzeAppIconManager.isAutoTimeThemeEnabled(context)) {
+                val hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                val timeTheme = when (hr) {
+                    in 6..16 -> "acid_lime_brutal"
+                    in 17..19 -> "brodish_cream_poster"
+                    else -> "poweramp_dark_pro"
+                }
+                vm.selectTheme(timeTheme)
+            }
         }
     }
 

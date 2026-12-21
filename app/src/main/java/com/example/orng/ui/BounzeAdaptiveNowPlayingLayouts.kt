@@ -184,8 +184,10 @@ private fun deriveRichStagePaletteFromSeed(seedColor: Color, vividHint: Color? =
 @Composable
 fun rememberDynamicNowPlayingPalette(track: TrackEntity?): DynamicNowPlayingPalette {
     val context = LocalContext.current
+    val tokens = LocalOrngTokens.current
+    val themePal = tokens.palette
     val initialSeed = remember(track?.id, track?.artSeedColorHex) {
-        parseColorHexOrNull(track?.artSeedColorHex) ?: Color(0xFF2E3548)
+        parseColorHexOrNull(track?.artSeedColorHex) ?: themePal.bg
     }
     val initialAccent = remember(track?.id, track?.artAccentColorHex) {
         parseColorHexOrNull(track?.artAccentColorHex)
@@ -215,13 +217,32 @@ fun rememberDynamicNowPlayingPalette(track: TrackEntity?): DynamicNowPlayingPale
         }
     }
 
-    val animTop by animateColorAsState(extracted.canvasTop, tween(420), label = "np_top")
-    val animBot by animateColorAsState(extracted.canvasBottom, tween(420), label = "np_bot")
-    val animSurf by animateColorAsState(extracted.surfaceTint, tween(420), label = "np_surf")
-    val animBord by animateColorAsState(extracted.surfaceBorder, tween(420), label = "np_bord")
-    val animAcc by animateColorAsState(extracted.accent, tween(420), label = "np_acc")
-    val animInk by animateColorAsState(extracted.primaryInk, tween(420), label = "np_ink")
-    val animMut by animateColorAsState(extracted.mutedInk, tween(420), label = "np_mut")
+    // Apply the user's active BOUNZE! theme directly to the editorial Now Playing layout:
+    // Light/Paper BOUNZE! themes stay crisp & luminous with strong Neo-Brutalist ink;
+    // Dark BOUNZE! themes blend the album's hue cleanly into the active BOUNZE! dark surface.
+    val targetTop = if (!themePal.isDark) {
+        themePal.bg
+    } else {
+        lerp(themePal.bg, extracted.canvasTop, 0.42f)
+    }
+    val targetBot = if (!themePal.isDark) {
+        themePal.surface2
+    } else {
+        lerp(themePal.bg, extracted.canvasBottom, 0.55f)
+    }
+    val targetSurf = if (!themePal.isDark) themePal.surface else lerp(themePal.surface, extracted.surfaceTint, 0.25f)
+    val targetBord = themePal.borderColor
+    val targetAcc = if (!themePal.isDark) themePal.ink else themePal.accent
+    val targetInk = themePal.ink
+    val targetMut = themePal.inkMuted
+
+    val animTop by animateColorAsState(targetTop, tween(380), label = "np_top")
+    val animBot by animateColorAsState(targetBot, tween(380), label = "np_bot")
+    val animSurf by animateColorAsState(targetSurf, tween(380), label = "np_surf")
+    val animBord by animateColorAsState(targetBord, tween(380), label = "np_bord")
+    val animAcc by animateColorAsState(targetAcc, tween(380), label = "np_acc")
+    val animInk by animateColorAsState(targetInk, tween(380), label = "np_ink")
+    val animMut by animateColorAsState(targetMut, tween(380), label = "np_mut")
 
     return DynamicNowPlayingPalette(animTop, animBot, animSurf, animBord, animAcc, animInk, animMut)
 }
@@ -1557,7 +1578,7 @@ fun BounzeStudioConsoleAndGalleryLayout(
             .background(Brush.verticalGradient(listOf(pal.canvasTop, pal.canvasBottom)))
             .statusBarsPadding()
     ) {
-        // Minimal Floating Top Bar (Drag Handle Center | Stage Switcher Right)
+        // Minimal editorial top bar styled in active BOUNZE! theme
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Box(
                 modifier = Modifier
@@ -1565,19 +1586,20 @@ fun BounzeStudioConsoleAndGalleryLayout(
                     .width(38.dp)
                     .height(4.5.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.36f))
+                    .background(pal.mutedInk.copy(alpha = 0.45f))
                     .clickable(onClick = onCollapse)
             )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .size(34.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(pal.surfaceTint)
+                    .border(1.8.dp, pal.surfaceBorder, CircleShape)
                     .bouncyClick(onClick = onOpenStageGrid)
             ) {
-                Icon(Icons.Rounded.GridView, contentDescription = "Switch Layout", tint = pal.accent, modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.GridView, contentDescription = "Switch Layout", tint = pal.primaryInk, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -1606,15 +1628,30 @@ fun BounzeStudioConsoleAndGalleryLayout(
                 }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(if (track.isFavorite) pal.accent else pal.surfaceTint).bouncyClick(onClick = onToggleFavorite)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (track.isFavorite) tokens.palette.accent else pal.surfaceTint)
+                        .border(1.8.dp, pal.surfaceBorder, CircleShape)
+                        .bouncyClick(onClick = onToggleFavorite)
                 ) {
-                    Icon(if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, contentDescription = "Favorite", tint = if (track.isFavorite) Color(0xFF111114) else pal.accent, modifier = Modifier.size(19.dp))
+                    Icon(
+                        if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Favorite",
+                        tint = if (track.isFavorite) tokens.palette.onAccent else pal.primaryInk,
+                        modifier = Modifier.size(19.dp)
+                    )
                 }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(pal.surfaceTint).bouncyClick(onClick = onOpenTrackMenu)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(pal.surfaceTint)
+                        .border(1.8.dp, pal.surfaceBorder, CircleShape)
+                        .bouncyClick(onClick = onOpenTrackMenu)
                 ) {
-                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = pal.accent, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = pal.primaryInk, modifier = Modifier.size(20.dp))
                 }
             }
 

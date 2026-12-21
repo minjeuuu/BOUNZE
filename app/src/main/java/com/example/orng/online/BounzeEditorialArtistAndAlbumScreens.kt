@@ -59,10 +59,12 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
@@ -1135,58 +1137,56 @@ fun BounzePerfectedArtistProfileScreen(
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
 
-                            // Tactile BOUNZE Play & Shuffle buttons with clean Apple Music proportions
+                            // Editorial 3-button Artist Action Row dressed in active BOUNZE! theme
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .widthIn(max = 520.dp)
                                     .padding(horizontal = 20.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                // Left: Shuffle 52dp circle
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(46.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(BounzeLime)
-                                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                                        .clickable(enabled = allSongs.isNotEmpty()) {
-                                            allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) }
-                                        }
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
-                                    Text(
-                                        text = "PLAY",
-                                        color = BounzeInkDark,
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(46.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(BounzeSky)
-                                        .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                        .size(52.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.surface)
+                                        .border(2.dp, tokens.palette.borderColor, CircleShape)
                                         .clickable(enabled = allSongs.isNotEmpty()) {
                                             val shuffled = allSongs.shuffled()
                                             shuffled.firstOrNull()?.let { onPlayTrack(it, shuffled) }
                                         }
                                 ) {
-                                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = BounzeInkDark, modifier = Modifier.size(19.dp))
-                                    Text(
-                                        text = "SHUFFLE",
-                                        color = BounzeInkDark,
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
+                                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
+                                }
+
+                                // Center: Iconic 70dp Play circle in active BOUNZE! accent
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(70.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.accent)
+                                        .border(2.6.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable(enabled = allSongs.isNotEmpty()) {
+                                            allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) }
+                                        }
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.onAccent, modifier = Modifier.size(38.dp))
+                                }
+
+                                // Right: About / Artist Dossier 52dp circle
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.surface)
+                                        .border(2.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable { showAboutArtistModal = true }
+                                ) {
+                                    Icon(Icons.Rounded.Info, contentDescription = "About Artist", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
                                 }
                             }
                         }
@@ -1343,7 +1343,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    items(studioAlbums, key = { "alb_${it.browseId}" }) { alb ->
+                                    itemsIndexed(studioAlbums, key = { idx, alb -> "alb_${idx}_${alb.browseId}_${alb.title}" }) { _, alb ->
                                         BounzeReleaseCard(alb, avatarUrl) { onOpenAlbum(alb) }
                                     }
                                 }
@@ -1364,7 +1364,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    items(epsList, key = { "ep_${it.browseId}" }) { ep ->
+                                    itemsIndexed(epsList, key = { idx, ep -> "ep_${idx}_${ep.browseId}_${ep.title}" }) { _, ep ->
                                         BounzeReleaseCard(ep, avatarUrl) { onOpenAlbum(ep) }
                                     }
                                 }
@@ -1385,7 +1385,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    items(singles, key = { "sng_${it.browseId}" }) { sng ->
+                                    itemsIndexed(singles, key = { idx, sng -> "sng_${idx}_${sng.browseId}_${sng.title}" }) { _, sng ->
                                         BounzeReleaseCard(sng, avatarUrl) { onOpenAlbum(sng) }
                                     }
                                 }
@@ -1406,7 +1406,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    items(compilationsAndLive, key = { "cmp_${it.browseId}" }) { cmp ->
+                                    itemsIndexed(compilationsAndLive, key = { idx, cmp -> "cmp_${idx}_${cmp.browseId}_${cmp.title}" }) { _, cmp ->
                                         BounzeReleaseCard(cmp, avatarUrl) { onOpenAlbum(cmp) }
                                     }
                                 }
@@ -1427,7 +1427,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    items(videos.take(10), key = { "vid_${it.videoId}" }) { vid ->
+                                    itemsIndexed(videos.take(10), key = { idx, vid -> "vid_${idx}_${vid.videoId}" }) { _, vid ->
                                         Column(
                                             modifier = Modifier
                                                 .width(228.dp)
@@ -1586,7 +1586,7 @@ fun BounzePerfectedArtistProfileScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    items(related.take(12), key = { "rel_${it.browseId}_${it.name}" }) { rel ->
+                                    itemsIndexed(related.take(12), key = { idx, rel -> "rel_${idx}_${rel.browseId}_${rel.name}" }) { _, rel ->
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier
@@ -1785,7 +1785,7 @@ fun BounzePerfectedArtistProfileScreen(
                                 onValueChange = { catalogFilter = it }
                             )
                         }
-                        items(filteredReleases.chunked(if (isTablet) 4 else 2), key = { chunk -> "row_${chunk.first().browseId}" }) { rowItems ->
+                        itemsIndexed(filteredReleases.chunked(if (isTablet) 4 else 2), key = { idx, chunk -> "row_${idx}_${chunk.firstOrNull()?.browseId.orEmpty()}" }) { _, rowItems ->
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 modifier = Modifier
@@ -1810,7 +1810,7 @@ fun BounzePerfectedArtistProfileScreen(
                     }
 
                     "VIDEOS" -> {
-                        items(videos, key = { "allvid_${it.videoId}" }) { vid ->
+                        itemsIndexed(videos, key = { idx, vid -> "allvid_${idx}_${vid.videoId}" }) { _, vid ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2207,7 +2207,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             .fillMaxWidth()
                             .padding(top = statusTop + 60.dp, bottom = 18.dp, start = 20.dp, end = 20.dp)
                     ) {
-                        val coverSize = if (isTablet) 284.dp else 248.dp
+                        val coverSize = if (isTablet) 310.dp else 276.dp
                         Box(
                             modifier = Modifier
                                 .size(coverSize + 5.dp)
@@ -2314,44 +2314,62 @@ fun BounzePerfectedAlbumDetailScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
+                        // Editorial Release Action Row: [Shuffle 50dp] [PLAY accent pill] [Info/Videos 50dp]
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .widthIn(max = 500.dp)
+                                .widthIn(max = 420.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(BounzeLime)
-                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                                    .clickable(enabled = tracks.isNotEmpty()) {
-                                        tracks.firstOrNull()?.let { onPlayTrack(it, tracks) }
-                                    }
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
-                                Text("PLAY", color = BounzeInkDark, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(BounzeSky)
-                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.palette.surface)
+                                    .border(2.dp, tokens.palette.borderColor, CircleShape)
                                     .clickable(enabled = tracks.isNotEmpty()) {
                                         val shuffled = tracks.shuffled()
                                         shuffled.firstOrNull()?.let { onPlayTrack(it, shuffled) }
                                     }
                             ) {
-                                Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = BounzeInkDark, modifier = Modifier.size(19.dp))
-                                Text("SHUFFLE", color = BounzeInkDark, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = tokens.palette.ink, modifier = Modifier.size(21.dp))
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tokens.palette.accent)
+                                    .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                    .clickable(enabled = tracks.isNotEmpty()) {
+                                        tracks.firstOrNull()?.let { onPlayTrack(it, tracks) }
+                                    }
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.onAccent, modifier = Modifier.size(24.dp))
+                                Text("PLAY", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                            }
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.palette.surface)
+                                    .border(2.dp, tokens.palette.borderColor, CircleShape)
+                                    .clickable {
+                                        val firstVid = videos.firstOrNull()
+                                        if (firstVid != null) onPlayVideo(firstVid) else notesExpanded = !notesExpanded
+                                    }
+                            ) {
+                                Icon(
+                                    imageVector = if (videos.isNotEmpty()) Icons.Rounded.OndemandVideo else Icons.Rounded.Info,
+                                    contentDescription = "Videos or Notes",
+                                    tint = tokens.palette.ink,
+                                    modifier = Modifier.size(21.dp)
+                                )
                             }
                         }
 
@@ -2428,7 +2446,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            items(otherVersions, key = { "oth_ver_${it.browseId}_${it.title}" }) { ver ->
+                            itemsIndexed(otherVersions, key = { idx, ver -> "oth_ver_${idx}_${ver.browseId}_${ver.title}" }) { _, ver ->
                                 BounzeReleaseCard(
                                     album = ver,
                                     fallbackArt = albumCover,
@@ -2450,7 +2468,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            items(moreByArtist, key = { "more_art_${it.browseId}_${it.title}" }) { sib ->
+                            itemsIndexed(moreByArtist, key = { idx, sib -> "more_art_${idx}_${sib.browseId}_${sib.title}" }) { _, sib ->
                                 BounzeReleaseCard(
                                     album = sib,
                                     fallbackArt = albumCover,
@@ -2472,7 +2490,7 @@ fun BounzePerfectedAlbumDetailScreen(
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            items(videos.take(10), key = { "alb_vid_${it.videoId}" }) { vid ->
+                            itemsIndexed(videos.take(10), key = { idx, vid -> "alb_vid_${idx}_${vid.videoId}" }) { _, vid ->
                                 Column(
                                     modifier = Modifier
                                         .width(228.dp)

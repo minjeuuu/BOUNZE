@@ -781,7 +781,7 @@ fun BounzeAppleMusicHubScreen(
                                     contentPadding = PaddingValues(horizontal = 20.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    items(exploreArtists.take(12), key = { "home_art_${it.browseId}_${it.name}" }) { art ->
+                                    itemsIndexed(exploreArtists.take(12), key = { idx, art -> "home_art_${idx}_${art.browseId}_${art.name}" }) { _, art ->
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -792,7 +792,7 @@ fun BounzeAppleMusicHubScreen(
                                                     .size(76.dp)
                                                     .clip(CircleShape)
                                                     .background(tokens.palette.surface2)
-                                                    .border(2.2.dp, HubBounzeLime, CircleShape)
+                                                    .border(2.2.dp, tokens.palette.accent, CircleShape)
                                             ) {
                                                 val img = YouTubeCatalogService.upgradeArtworkUrl(art.thumbnailUrl, 360)
                                                 if (img.startsWith("http")) {
@@ -962,7 +962,7 @@ fun BounzeAppleMusicHubScreen(
 
                         // 9. LIVE YOUTUBE MUSIC ALGORITHM SHELVES (when signed in)
                         if (personalAlgoFeed.liveShelves.isNotEmpty()) {
-                            items(personalAlgoFeed.liveShelves, key = { "live_shelf_${it.title}" }) { shelf ->
+                            itemsIndexed(personalAlgoFeed.liveShelves, key = { idx, sh -> "live_shelf_${idx}_${sh.title}" }) { _, shelf ->
                                 Spacer(Modifier.height(22.dp))
                                 BounzeLiveAlgorithmShelfSection(
                                     shelf = shelf,
@@ -1006,7 +1006,7 @@ fun BounzeAppleMusicHubScreen(
                                 HubSectionTitle("Albums for you")
                                 Spacer(Modifier.height(10.dp))
                                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    items(albumsForYou.take(14), key = { "afu_${it.browseId}_${it.title}" }) { alb ->
+                                    itemsIndexed(albumsForYou.take(14), key = { idx, alb -> "afu_${idx}_${alb.browseId}_${alb.title}" }) { _, alb ->
                                         Column(modifier = Modifier.width(148.dp).clickable { returnToArtist = null; activeArtistDetail = null; activeAlbumDetail = alb }) {
                                             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(tokens.palette.surface2).border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))) {
                                                 val art = YouTubeCatalogService.upgradeArtworkUrl(alb.thumbnailUrl, 600)
@@ -1070,7 +1070,7 @@ fun BounzeAppleMusicHubScreen(
 
                             ExploreCategoryTab.ALBUMS -> {
                                 val aCols = if (isTablet) 4 else 2
-                                items(exploreAlbums.chunked(aCols), key = { "ea_${it.first().browseId}" }) { row ->
+                                itemsIndexed(exploreAlbums.chunked(aCols), key = { idx, r -> "ea_${idx}_${r.firstOrNull()?.browseId.orEmpty()}" }) { _, row ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                                         modifier = Modifier
@@ -1112,7 +1112,7 @@ fun BounzeAppleMusicHubScreen(
 
                             ExploreCategoryTab.ARTISTS -> {
                                 val arCols = if (isTablet) 4 else 2
-                                items(exploreArtists.chunked(arCols), key = { "ear_${it.first().name}" }) { row ->
+                                itemsIndexed(exploreArtists.chunked(arCols), key = { idx, r -> "ear_${idx}_${r.firstOrNull()?.name.orEmpty()}" }) { _, row ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                                         modifier = Modifier
@@ -1150,7 +1150,7 @@ fun BounzeAppleMusicHubScreen(
                             }
 
                             ExploreCategoryTab.PLAYLISTS -> {
-                                items(editorialMixCards, key = { "ep_${it.title}" }) { mix ->
+                                itemsIndexed(editorialMixCards, key = { idx, mix -> "ep_${idx}_${mix.title}" }) { _, mix ->
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1182,7 +1182,7 @@ fun BounzeAppleMusicHubScreen(
                             }
 
                             ExploreCategoryTab.VIDEOS -> {
-                                items(exploreVideos, key = { "ev_${it.videoId}" }) { vid ->
+                                itemsIndexed(exploreVideos, key = { idx, vid -> "ev_${idx}_${vid.videoId}" }) { _, vid ->
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1409,7 +1409,7 @@ fun BounzeAppleMusicHubScreen(
                                     Spacer(modifier = Modifier.height(10.dp))
                                 }
                                 val pCols = if (isTablet) 4 else 2
-                                items(connectedServices.playlists.chunked(pCols), key = { "pl_row_${it.first().id}" }) { row ->
+                                itemsIndexed(connectedServices.playlists.chunked(pCols), key = { idx, r -> "pl_row_${idx}_${r.firstOrNull()?.id.orEmpty()}" }) { _, row ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                                         modifier = Modifier
@@ -1456,7 +1456,7 @@ fun BounzeAppleMusicHubScreen(
                                     }
                                 }
                             } else {
-                                items(offlineDownloads, key = { "off_${it.videoId}_${it.isVideo}" }) { dl ->
+                                itemsIndexed(offlineDownloads, key = { idx, dl -> "off_${idx}_${dl.videoId}_${dl.isVideo}" }) { _, dl ->
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1747,7 +1747,10 @@ fun BounzeAppleMusicHubScreen(
                 StreamArtistDetailScreen(
                     artist = art,
                     onBack = { activeArtistDetail = null },
-                    onPlayTrack = { track, list -> if (list.size > 1 && com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue != null) com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue!!.invoke(track, list) else onPlayAudio(track) },
+                    onPlayTrack = { track, list ->
+                        val bridge = com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue
+                        if (list.size > 1 && bridge != null) bridge.invoke(track, list) else onPlayAudio(track)
+                    },
                     onOpenAlbum = { alb ->
                         returnToArtist = art
                         activeArtistDetail = null
@@ -1771,7 +1774,10 @@ fun BounzeAppleMusicHubScreen(
                         }
                     },
                     onOpenNowPlaying = onOpenNowPlaying,
-                    onPlayTrack = { track, list -> if (list.size > 1 && com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue != null) com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue!!.invoke(track, list) else onPlayAudio(track) },
+                    onPlayTrack = { track, list ->
+                        val bridge = com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue
+                        if (list.size > 1 && bridge != null) bridge.invoke(track, list) else onPlayAudio(track)
+                    },
                     onPlayVideo = { vid -> onWatchVideo(vid.copy(isVideo = true)) },
                     onOpenArtist = { art -> openArtistPage(art) },
                     onLongPressTrack = { tr -> selectedTrackSheet = tr }

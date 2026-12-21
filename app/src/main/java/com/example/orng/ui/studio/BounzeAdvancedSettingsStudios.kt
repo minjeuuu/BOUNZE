@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -427,7 +428,7 @@ private fun WebDavNasLibraryPanel(
             item {
                 Text("DISCOVERED NAS TRACKS (${scannedTracks.size})", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
-            items(scannedTracks.take(40), key = { it.url }) { tr ->
+            itemsIndexed(scannedTracks.take(40), key = { idx, tr -> "nas_${idx}_${tr.url}" }) { _, tr ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -544,7 +545,7 @@ private fun HiResDacAndDsdPanel(context: Context, onShowToast: (String) -> Unit)
         item {
             Text("VERIFIED HI-RES DAC & DAP PROFILES (${BounzeAudiophileDspAndDsdSuite.BounzeAudiophileDacProfiles.knownProfiles.size})", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
         }
-        items(BounzeAudiophileDspAndDsdSuite.BounzeAudiophileDacProfiles.knownProfiles, key = { it.brand }) { prof ->
+        itemsIndexed(BounzeAudiophileDspAndDsdSuite.BounzeAudiophileDacProfiles.knownProfiles, key = { idx, prof -> "dac_${idx}_${prof.brand}" }) { _, prof ->
             Column(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
@@ -717,7 +718,7 @@ private fun WorldLanguagesPickerPanel(
         Text("SHOWING ${results.size} OF $totalCount LANGUAGES", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-            items(results, key = { it.isoCode }) { lang ->
+            itemsIndexed(results, key = { idx, lang -> "lang_${idx}_${lang.isoCode}" }) { _, lang ->
                 val isSelected = lang.isoCode.equals(activeCode, ignoreCase = true)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

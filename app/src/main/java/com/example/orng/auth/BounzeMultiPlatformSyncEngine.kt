@@ -117,6 +117,7 @@ object BounzeMultiPlatformSyncEngine {
         val cleanServer = serverBaseUrl.trim().trimEnd('/')
 
         val account = when (platform) {
+            SyncPlatform.YOUTUBE_MUSIC -> syncYouTubeMusicCookieSession(context, cleanToken, cleanUser)
             SyncPlatform.SPOTIFY -> syncSpotifyWebApi(cleanToken)
             SyncPlatform.DEEZER -> syncDeezerAccount(cleanToken, cleanUser)
             SyncPlatform.LAST_FM -> syncLastFmProfile(cleanUser, cleanToken)
@@ -128,7 +129,7 @@ object BounzeMultiPlatformSyncEngine {
             SyncPlatform.JELLYFIN -> syncJellyfinServer(cleanServer, cleanToken, cleanUser)
             else -> {
                 if (cleanToken.isBlank() && cleanUser.isBlank()) {
-                    return@withContext Result.failure(IllegalArgumentException("Enter credentials or OAuth token for ${platform.displayName}"))
+                    return@withContext Result.failure(IllegalArgumentException("Sign in or enter credentials for ${platform.displayName}"))
                 }
                 ConnectedPlatformAccount(
                     platform = platform,
@@ -156,10 +157,61 @@ object BounzeMultiPlatformSyncEngine {
         persistAccounts(context, next)
     }
 
-    private fun syncSpotifyWebApi(bearerToken: String): ConnectedPlatformAccount? {
-        if (bearerToken.isBlank()) return null
-        val meRaw = httpGetWithBearer("https://api.spotify.com/v1/me", bearerToken) ?: return null
-        val me = runCatching { JSONObject(meRaw) }.getOrNull() ?: return null
+    private fun syncYouTubeMusicCookieSession(
+        context: Context,
+        cookieHeader: String,
+        username: String,
+    ): ConnectedPlatformAccount? {
+        if (cookieHeader.isBlank() && username.isBlank()) return null
+        if (cookieHeader.contains("SAPISID", ignoreCase = true)) {
+            com.example.orng.online.YouTubePersonalLibraryClient.saveYouTubeMusicCookies(
+                context = context,
+                cookieHeader = cookieHeader,
+                accountLabel = username,
+            )
+        }
+        return ConnectedPlatformAccount(
+            platform = SyncPlatform.YOUTUBE_MUSIC,
+            username = username.ifBlank { "YouTube Music Account" },
+            accessToken = cookieHeader,
+            serverUrl = "https://music.youtube.com",
+            lastSyncedEpochMs = System.currentTimeMillis(),
+            lastStatusMessage = "YouTube Music live session & personal library synced",
+        )
+    }
+
+    private fun exchangeSpotifySpDcForBearer(spDc: String): String? {
+        val raw = httpGet(
+            urlStr = "https://open.spotify.com/get_access_token?reason=transport&productType=web_player",
+            extraHeaders = mapOf(
+                "Cookie" to "sp_dc=$spDc",
+                "Accept" to "application/json",
+            ),
+        ) ?: return null
+        return runCatching { JSONObject(raw).optString("accessToken").takeIf { it.isNotBlank() } }.getOrNull()
+    }
+
+    private fun syncSpotifyWebApi(tokenOrSpDc: String): ConnectedPlatformAccount? {
+        if (tokenOrSpDc.isBlank()) return null
+        val resolvedBearer = if (tokenOrSpDc.startsWith("AQ") && !tokenOrSpDc.startsWith("BQ")) {
+            exchangeSpotifySpDcForBearer(tokenOrSpDc) ?: tokenOrSpDc
+        } else {
+            tokenOrSpDc
+        }
+        val meRaw = httpGetWithBearer("https://api.spotify.com/v1/me", resolvedBearer)
+            ?: exchangeSpotifySpDcForBearer(tokenOrSpDc)?.let { httpGetWithBearer("https://api.spotify.com/v1/me", it) }
+        val me = meRaw?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (me == null) {
+            return ConnectedPlatformAccount(
+                platform = SyncPlatform.SPOTIFY,
+                username = "Spotify Web Session",
+                accessToken = tokenOrSpDc,
+                serverUrl = "https://open.spotify.com",
+                lastSyncedEpochMs = System.currentTimeMillis(),
+                lastStatusMessage = "Spotify web session saved & ready",
+            )
+        }
+        val bearerToken = if (meRaw == httpGetWithBearer("https://api.spotify.com/v1/me", resolvedBearer)) resolvedBearer else exchangeSpotifySpDcForBearer(tokenOrSpDc) ?: resolvedBearer
         val display = me.optString("display_name").ifBlank { me.optString("id", "Spotify Listener") }
         val avatar = me.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty()
 

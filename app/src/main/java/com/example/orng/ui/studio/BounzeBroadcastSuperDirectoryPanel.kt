@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -129,7 +130,7 @@ fun BounzeBroadcastSuperDirectoryDialog(
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                            items(flacStations, key = { it.id }) { st ->
+                            itemsIndexed(flacStations, key = { idx, st -> "flac_${idx}_${st.id}" }) { _, st ->
                                 BroadcastRadioStationRow(st = st, accent = Color(0xFF7CD4FF)) {
                                     onPlayLiveStream(st.name, st.streamUrl, st.genre.ifBlank { "Lossless FLAC Radio" })
                                     onShowToast("Tuning FLAC stream: ${st.name}")
@@ -145,7 +146,7 @@ fun BounzeBroadcastSuperDirectoryDialog(
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                            items(indieStations, key = { it.id }) { st ->
+                            itemsIndexed(indieStations, key = { idx, st -> "indie_${idx}_${st.id}" }) { _, st ->
                                 BroadcastRadioStationRow(st = st, accent = Color(0xFFFF9DE2)) {
                                     onPlayLiveStream(st.name, st.streamUrl, st.genre.ifBlank { st.sourceDirectory })
                                     onShowToast("Tuning live broadcast: ${st.name}")
@@ -177,7 +178,7 @@ fun BounzeBroadcastSuperDirectoryDialog(
                         else BounzeGlobalBroadcastSuperDirectory.tvDirectoryFeeds.filter { it.regionOrCategory.equals(tvRegionFilter, true) }
                     }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                        items(feeds, key = { it.id }) { feed ->
+                        itemsIndexed(feeds, key = { idx, feed -> "tvfeed_${idx}_${feed.id}" }) { _, feed ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
