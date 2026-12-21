@@ -185,7 +185,7 @@ object BounzeWebDavNasLibraryEngine {
         val normReq = requestedPath.trimEnd('/')
         val out = mutableListOf<WebDavEntry>()
 
-        for (i in 0 until responses.length()) {
+        for (i in 0 until responses.length) {
             val el = responses.item(i) as? Element ?: continue
             val hrefRaw = el.getElementsByTagNameNS("*", "href").item(0)?.textContent?.trim().orEmpty()
             if (hrefRaw.isBlank()) continue

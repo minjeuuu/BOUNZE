@@ -212,7 +212,7 @@ private fun DrawScope.drawTokyoSkylineEq(phase: Float, bass: Float, mid: Float) 
     val bars = 14
     val bw = size.width / bars
     for (i in 0 until bars) {
-        val hFrac = (0.22f + 0.62f * abs(sin(phase * 1.2 + i * 0.65f)) * (0.6f + if (i % 2 == 0) bass else mid)).coerceIn(0.18f, 0.86f)
+        val hFrac = (0.22f + 0.62f * abs(sin(phase * 1.2f + i * 0.65f)) * (0.6f + if (i % 2 == 0) bass else mid)).coerceIn(0.18f, 0.86f)
         val bh = size.height * hFrac
         val col = if (i % 3 == 0) Color(0xFF7CD4FF) else if (i % 3 == 1) Color(0xFFFF76B8) else Color(0xFFCCFF00)
         drawRect(Color(0xFF11131E), Offset(i * bw + 3f, size.height - bh), Size(bw - 6f, bh))

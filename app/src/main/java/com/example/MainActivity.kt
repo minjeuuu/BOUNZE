@@ -1362,8 +1362,8 @@ private fun RetroMuseRootApp(
                 if (!settings.walkthroughCompleted) {
                     LaunchWalkthroughScreen(
                         settings = settings,
-                        account = googleAccount,
-                        onAccountChanged = { snap -> googleAccount = snap },
+                        account = account,
+                        onAccountChanged = onAccountChanged,
                         onShowToast = { msg -> vm.showToast(msg) },
                         onUpdateSettings = { vm.updateSettings(it) },
                         onSelectTheme = { vm.selectTheme(it) },

@@ -100,8 +100,9 @@ object BounzeUnifiedCanvasAndSignatureEngine {
         val key = "trk|${normalizeForMatch(title)}|${normalizeForMatch(artist)}|${normalizeForMatch(album.orEmpty())}"
         synchronized(canvasCache) { canvasCache[key] }?.let { return@withContext it.value }
 
-        val appleUrl = runCatching {
-            BounzeAppleEditorialCatalog.song(title, artist)?.motionUrl
+        val appleUrl: String? = runCatching {
+            val targetAlbum = album?.takeIf { it.isNotBlank() } ?: title
+            BounzeAppleEditorialCatalog.album(targetAlbum, artist)?.motionUrl
                 ?.takeIf { it.startsWith("http") }
         }.getOrNull()
         val resolved = if (appleUrl != null) {
