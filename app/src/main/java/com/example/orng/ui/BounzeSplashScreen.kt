@@ -190,13 +190,13 @@ fun BounzeSplashScreen(
         launch {
             delay(280L)
             splashMood = BounzyMood.DJ_SCRATCH
-            delay(300L)
+            delay(460L)
             splashMood = BounzyMood.WINK_GUIDE
         }
         launch {
-            barFill.animateTo(1f, tween(920, easing = FastOutSlowInEasing))
+            barFill.animateTo(1f, tween(1550, easing = FastOutSlowInEasing))
         }
-        delay(1080L)
+        delay(1750L)
         completeSplash()
     }
 
@@ -238,6 +238,33 @@ fun BounzeSplashScreen(
                     end = Offset(w * reveal, h * 0.56f),
                     strokeWidth = 3.5.dp.toPx()
                 )
+                // Accent Sky & Magenta Neo-Brutal corner bars + 16-bar live bouncing studio spectrum!
+                drawRect(
+                    color = Color(0xFF7CD4FF),
+                    topLeft = Offset(0f, h * 0.56f),
+                    size = Size(w * 0.34f * reveal, 10.dp.toPx())
+                )
+                drawRect(
+                    color = Color(0xFFFF4D9E),
+                    topLeft = Offset(w * 0.34f * reveal, h * 0.56f),
+                    size = Size(w * 0.66f * reveal, 10.dp.toPx())
+                )
+                val barCount = 16
+                val barTotalW = w * 0.78f
+                val barStartX = (w - barTotalW) * 0.5f
+                val barGap = 4.dp.toPx()
+                val singleBarW = (barTotalW - barGap * (barCount - 1)) / barCount
+                val baseY = h * 0.556f
+                for (b in 0 until barCount) {
+                    val wave = kotlin.math.abs(kotlin.math.sin((b * 0.62f + mascotBeat * 3.4f).toDouble())).toFloat()
+                    val barH = (12.dp.toPx() + wave * 54.dp.toPx()) * reveal
+                    val bx = barStartX + b * (singleBarW + barGap)
+                    drawRect(
+                        color = if (b % 3 == 0) Color(0xFF111111) else if (b % 3 == 1) Color(0xFFFF4D9E) else Color(0xFF7CD4FF),
+                        topLeft = Offset(bx, baseY - barH),
+                        size = Size(singleBarW, barH)
+                    )
+                }
                 // Concentric beat-wave rings behind mascot centerpiece
                 val centerPt = Offset(w * 0.5f, h * 0.44f)
                 val baseR = minOf(w, h) * 0.24f
@@ -413,35 +440,68 @@ fun BounzeSplashScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(26.dp))
 
-                // Monumental baseline-clipped BOUNZE! wordmark
-                Box(modifier = Modifier.clipToBounds()) {
-                    Text(
-                        text = "BOUNZE!",
-                        style = MaterialTheme.typography.displayLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = if (isTablet) 64.sp else 52.sp,
-                            letterSpacing = (-1.6).sp
-                        ),
-                        color = Color(0xFFFAF8F2),
-                        modifier = Modifier.graphicsLayer {
-                            translationY = titleRise.value * 72f
-                            alpha = (1f - titleRise.value * 0.85f).coerceIn(0f, 1f)
-                        }
+                // Staggered kinetic letter-by-letter bouncing BOUNZE! wordmark with hard shadow
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clipToBounds()
+                ) {
+                    val letters = "BOUNZE!"
+                    val letterColors = listOf(
+                        Color(0xFFFAF8F2),
+                        Color(0xFFCCFF00),
+                        Color(0xFFFAF8F2),
+                        Color(0xFF7CD4FF),
+                        Color(0xFFFAF8F2),
+                        Color(0xFFFF9DE2),
+                        Color(0xFFFFD84D)
                     )
+                    letters.forEachIndexed { idx, ch ->
+                        val phaseWave = kotlin.math.sin((mascotBeat * Math.PI * 2.0 + idx * 0.55)).toFloat()
+                        Box {
+                            Text(
+                                text = ch.toString(),
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFamily = tokens.displayFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = if (isTablet) 66.sp else 54.sp
+                                ),
+                                color = Color(0xFF000000),
+                                modifier = Modifier
+                                    .offset(x = 4.dp, y = 4.dp)
+                                    .graphicsLayer {
+                                        translationY = titleRise.value * (64f + idx * 14f) + phaseWave * 4.5f
+                                        alpha = (1f - titleRise.value * 0.85f).coerceIn(0f, 1f)
+                                    }
+                            )
+                            Text(
+                                text = ch.toString(),
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFamily = tokens.displayFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = if (isTablet) 66.sp else 54.sp
+                                ),
+                                color = letterColors[idx % letterColors.size],
+                                modifier = Modifier.graphicsLayer {
+                                    translationY = titleRise.value * (64f + idx * 14f) + phaseWave * 4.5f
+                                    alpha = (1f - titleRise.value * 0.85f).coerceIn(0f, 1f)
+                                }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "PLAY  |  SYNC  |  COLLECT",
+                    text = "PLAY  |  SYNC  |  COLLECT  |  STUDIO",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,
-                        letterSpacing = 3.sp,
-                        fontSize = 11.sp
+                        letterSpacing = 2.6.sp,
+                        fontSize = 10.5.sp
                     ),
                     color = Color(0xFFCCFF00),
                     modifier = Modifier.graphicsLayer {
@@ -515,7 +575,7 @@ fun BounzeCreatorSignatureCard(modifier: Modifier = Modifier) {
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "MATTHEW CORPUZ",
+                    text = "MADE BY MATTHEW CORPUZ",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = tokens.displayFont,
                         fontWeight = FontWeight.Black,

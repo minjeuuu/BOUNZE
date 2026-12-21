@@ -1146,9 +1146,7 @@ private fun RetroMuseRootApp(
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
         val audioGranted = ContextCompat.checkSelfPermission(context, audioPerm) == PackageManager.PERMISSION_GRANTED
-        val imagesGranted = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-        if (audioGranted && imagesGranted) {
+        if (audioGranted) {
             vm.scanDeviceMusic()
         } else {
             val perms = buildList {
@@ -1158,7 +1156,9 @@ private fun RetroMuseRootApp(
                     add(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }.toTypedArray()
-            mediaPermLauncher.launch(perms)
+            runCatching { mediaPermLauncher.launch(perms) }.onFailure {
+                vm.showToast("Could not request audio permission; use Sync Folder instead")
+            }
         }
     }
 
@@ -1362,6 +1362,9 @@ private fun RetroMuseRootApp(
                 if (!settings.walkthroughCompleted) {
                     LaunchWalkthroughScreen(
                         settings = settings,
+                        account = googleAccount,
+                        onAccountChanged = { snap -> googleAccount = snap },
+                        onShowToast = { msg -> vm.showToast(msg) },
                         onUpdateSettings = { vm.updateSettings(it) },
                         onSelectTheme = { vm.selectTheme(it) },
                         onFinishWalkthrough = {

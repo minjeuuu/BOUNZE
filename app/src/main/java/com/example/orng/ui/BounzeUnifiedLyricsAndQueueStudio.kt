@@ -756,6 +756,18 @@ fun BounzeStudioFullLyricsScreen(
                         val l3 = item.line3Translation.ifBlank { healedTranslations[idx].orEmpty() }
                         val showLine3 = showTranslation && l3.isNotBlank()
 
+                        val parsedLine = parsedLyrics.lines.getOrNull(idx)
+                        val prevTsMs = if (idx > 0) parsedLyrics.lines.getOrNull(idx - 1)?.timestampMs ?: 0L else 0L
+                        val showInterlude = isActive && ((idx == 0 && tsMs >= 4500L && playback.positionMs < tsMs - 800L) || (idx > 0 && tsMs - prevTsMs >= 7500L && playback.positionMs < tsMs - 1000L))
+                        val hasTrueWords = parsedLine != null && parsedLine.words.isNotEmpty()
+
+                        if (showInterlude) {
+                            com.example.orng.ui.studio.BounzeLyricsInterludeDots(
+                                activeColor = if (bc.isDark) Color(0xFFCCFF00) else bc.ink,
+                                isPlaying = playback.isPlaying
+                            )
+                        }
+
                         Column(
                             verticalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier
@@ -771,7 +783,34 @@ fun BounzeStudioFullLyricsScreen(
                                     if (tsMs > 0L) onSeekLyricLine(tsMs)
                                 }
                         ) {
-                            if (isActive && playerActiveLinePlan != null) {
+                            if (isActive && hasTrueWords && parsedLine != null) {
+                                val nextLineTs = parsedLyrics.lines.getOrNull(idx + 1)?.timestampMs ?: (tsMs + 4200L)
+                                val universalWords = parsedLine.words.mapIndexed { wIdx, lw ->
+                                    val wEnd = lw.endTimestampMs.takeIf { it > lw.timestampMs }
+                                        ?: parsedLine.words.getOrNull(wIdx + 1)?.timestampMs
+                                        ?: nextLineTs
+                                    com.example.orng.lyrics.UniversalLyricWord(
+                                        startMs = lw.timestampMs,
+                                        endMs = wEnd.coerceAtLeast(lw.timestampMs + 120L),
+                                        text = lw.text
+                                    )
+                                }
+                                com.example.orng.ui.studio.BounzeSyllableGlowLyricLine(
+                                    line = com.example.orng.lyrics.UniversalLyricLine(
+                                        startTimeMs = tsMs,
+                                        text = item.line1Original,
+                                        words = universalWords,
+                                        endTimeMs = nextLineTs
+                                    ),
+                                    positionMs = playback.positionMs + offsetMs,
+                                    isActive = true,
+                                    isPast = false,
+                                    accentColor = if (bc.isDark) Color(0xFFCCFF00) else bc.ink,
+                                    activeInk = bc.ink,
+                                    inactiveInk = bc.inkMuted.copy(alpha = 0.52f),
+                                    onSeekMs = { seekTarget -> if (seekTarget > 0L) onSeekLyricLine(seekTarget) }
+                                )
+                            } else if (isActive && playerActiveLinePlan != null) {
                                 VoiceSyncedSyllableLine(
                                     plan = playerActiveLinePlan,
                                     fallbackText = item.line1Original,

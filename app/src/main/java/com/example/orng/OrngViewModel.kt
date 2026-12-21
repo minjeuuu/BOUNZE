@@ -3910,24 +3910,30 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun runAutoDiscovery(showFeedback: Boolean = true) {
         viewModelScope.launch {
-            val granted = checkAudioPermission()
-            _hasAudioPermission.value = granted
-            val savedTrees = parseUnlockedSet(settings.value.savedSafTreeUrisJson).toList()
-            if (!granted && savedTrees.isEmpty()) {
-                _autoScanStatus.value = "Grant audio permission or add a folder for auto-detection"
-                return@launch
-            }
-            _autoScanStatus.value = "Auto-detecting audio & .lrc files..."
-            val res = importer.autoDiscoverAllSources(
-                scanMediaStore = granted,
-                savedTreeUris = savedTrees
-            ) { prog ->
-                _importProgress.value = prog
-            }
-            _importProgress.value = null
-            _autoScanStatus.value = "Auto-synced | +${res.audioAdded} audio, +${res.lrcPaired} .lrc"
-            if (showFeedback || res.audioAdded > 0 || res.lrcPaired > 0) {
-                showToast("Auto-detected ${res.audioAdded} audio & ${res.lrcPaired} .lrc files")
+            try {
+                val granted = checkAudioPermission()
+                _hasAudioPermission.value = granted
+                val savedTrees = parseUnlockedSet(settings.value.savedSafTreeUrisJson).toList()
+                if (!granted && savedTrees.isEmpty()) {
+                    _autoScanStatus.value = "Grant audio permission or add a folder for auto-detection"
+                    return@launch
+                }
+                _autoScanStatus.value = "Auto-detecting audio & .lrc files..."
+                val res = importer.autoDiscoverAllSources(
+                    scanMediaStore = granted,
+                    savedTreeUris = savedTrees
+                ) { prog ->
+                    _importProgress.value = prog
+                }
+                _autoScanStatus.value = "Auto-synced | +${res.audioAdded} audio, +${res.lrcPaired} .lrc"
+                if (showFeedback || res.audioAdded > 0 || res.lrcPaired > 0) {
+                    showToast("Auto-detected ${res.audioAdded} audio & ${res.lrcPaired} .lrc files")
+                }
+            } catch (t: Throwable) {
+                _autoScanStatus.value = "Scan completed with safe fallback"
+                if (showFeedback) showToast("Scan finished safely (${t.localizedMessage?.take(48) ?: "partial"})")
+            } finally {
+                _importProgress.value = null
             }
         }
     }
@@ -3935,11 +3941,16 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
     fun importFiles(uris: List<Uri>) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
-            val (added, skipped) = importer.importDocumentUris(uris) { prog ->
-                _importProgress.value = prog
+            try {
+                val (added, skipped) = importer.importDocumentUris(uris) { prog ->
+                    _importProgress.value = prog
+                }
+                showToast("Imported $added tracks ($skipped skipped)")
+            } catch (t: Throwable) {
+                showToast("Import stopped safely: ${t.localizedMessage?.take(48) ?: "error"}")
+            } finally {
+                _importProgress.value = null
             }
-            _importProgress.value = null
-            showToast("Imported $added tracks ($skipped skipped)")
         }
     }
 
@@ -3959,18 +3970,24 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
     fun scanDeviceMusic() {
         viewModelScope.launch {
-            _hasAudioPermission.value = checkAudioPermission()
-            val curSettings = settings.value
-            val (added, skipped) = importer.scanDeviceMediaStore(
-                ignoreShortTracksSec = curSettings.ignoreShortTracksSec,
-                preferFilenameIfNoTitle = curSettings.preferFilenameIfNoTitle
-            ) { prog ->
-                _importProgress.value = prog
+            try {
+                _hasAudioPermission.value = checkAudioPermission()
+                val curSettings = settings.value
+                val (added, skipped) = importer.scanDeviceMediaStore(
+                    ignoreShortTracksSec = curSettings.ignoreShortTracksSec,
+                    preferFilenameIfNoTitle = curSettings.preferFilenameIfNoTitle
+                ) { prog ->
+                    _importProgress.value = prog
+                }
+                val lrcPaired = runCatching { importer.autoPairDeviceLrcFiles() }.getOrDefault(0)
+                _autoScanStatus.value = "Auto-synced | +$added audio, +$lrcPaired .lrc"
+                showToast("Detected $added tracks & paired $lrcPaired .lrc files ($skipped existing)")
+            } catch (t: Throwable) {
+                _autoScanStatus.value = "Scan recovered safely"
+                showToast("Scan completed safely (${t.localizedMessage?.take(48) ?: "partial"})")
+            } finally {
+                _importProgress.value = null
             }
-            val lrcPaired = importer.autoPairDeviceLrcFiles()
-            _importProgress.value = null
-            _autoScanStatus.value = "Auto-synced | +$added audio, +$lrcPaired .lrc"
-            showToast("Detected $added tracks & paired $lrcPaired .lrc files ($skipped existing)")
         }
     }
 

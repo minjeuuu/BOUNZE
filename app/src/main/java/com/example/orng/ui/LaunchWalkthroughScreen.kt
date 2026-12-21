@@ -109,6 +109,9 @@ import kotlin.math.sin
 @Composable
 fun LaunchWalkthroughScreen(
     settings: OrngSettingsState,
+    account: com.example.orng.auth.GoogleAccountSnapshot = com.example.orng.auth.GoogleAccountSnapshot(),
+    onAccountChanged: (com.example.orng.auth.GoogleAccountSnapshot) -> Unit = {},
+    onShowToast: (String) -> Unit = {},
     onUpdateSettings: ((OrngSettingsState) -> OrngSettingsState) -> Unit,
     onSelectTheme: (String) -> Unit,
     onFinishWalkthrough: () -> Unit
@@ -346,6 +349,9 @@ fun LaunchWalkthroughScreen(
                             onUpdateSettings = onUpdateSettings
                         )
                         5 -> WalkthroughProfileAndSignInStep(
+                            account = account,
+                            onAccountChanged = onAccountChanged,
+                            onShowToast = onShowToast,
                             onSkipToFinish = { step = 6 }
                         )
                         else -> WalkthroughReadyStep(
@@ -649,9 +655,9 @@ private fun WalkthroughWelcomeStep(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         val pillars = listOf(
-            Triple("Hi-Res Audio & Studio Karaoke", "10-band EQ, 24dB/oct phase-coherent vocal remover, reverb & speed control", BrutalStickerKind.BOOMBOX to Color(0xFFCCFF00)),
-            Triple("Synced Bilingual Lyrics", "10 live lyric sources with side-by-side original script, pronunciation & translation", BrutalStickerKind.STARBURST to Color(0xFF7CD4FF)),
-            Triple("28 Stages & 15 Home Widgets", "Vinyl, Cassette, iPod Click-Wheel, Photocard & exact home widgets", BrutalStickerKind.VINYL_MINI to Color(0xFFFF9DE2))
+            Triple("Hi-Res Audio, 105+ AutoEQ & Offline Studio Packs", "10-band EQ, 2048-pt Karaoke vocal remover, USB-C DAC 100-pt Fidelity & 40 48kHz Studio Packs", BrutalStickerKind.BOOMBOX to Color(0xFFCCFF00)),
+            Triple("47+ Live Syllable Lyric & Translation Sources", "TTML/YRC/KRC/QRC word-by-word sync with side-by-side original script, romanization & translation", BrutalStickerKind.STARBURST to Color(0xFF7CD4FF)),
+            Triple("38+ Stage Styles, 48 Art Prints & 36 Home Widgets", "Photoreal Vinyl, Tape Deck, Poster, Discman, MiniDisc, iPod, 15 BOUNZE! Arcade Games & 36 Widgets", BrutalStickerKind.VINYL_MINI to Color(0xFFFF9DE2))
         )
         pillars.forEach { (title, desc, badge) ->
             OrngCard(containerColor = tokens.palette.surface) {
@@ -1166,13 +1172,56 @@ private fun WalkthroughLyricsStep(
 
 @Composable
 private fun WalkthroughProfileAndSignInStep(
+    account: com.example.orng.auth.GoogleAccountSnapshot,
+    onAccountChanged: (com.example.orng.auth.GoogleAccountSnapshot) -> Unit,
+    onShowToast: (String) -> Unit,
     onSkipToFinish: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bounze_profile", android.content.Context.MODE_PRIVATE) }
-    var displayName by remember { mutableStateOf(prefs.getString("user_display_name", "").orEmpty()) }
-    var signInChoice by remember { mutableStateOf(prefs.getString("walkthrough_signin_mode", "SKIP").orEmpty()) }
+    var displayName by remember { mutableStateOf(prefs.getString("user_display_name", account.displayName).orEmpty()) }
+    var showGoogleEmailSignIn by remember { mutableStateOf(false) }
+    var showPlatformSyncHub by remember { mutableStateOf(false) }
+    var showDiscordSignIn by remember { mutableStateOf(false) }
+    var discordLinked by remember { mutableStateOf(false) }
+
+    if (showGoogleEmailSignIn) {
+        AuthSignInDialog(
+            account = account,
+            onDismiss = { showGoogleEmailSignIn = false },
+            onAccountChanged = { snap ->
+                onAccountChanged(snap)
+                if (snap.displayName.isNotBlank() && displayName.isBlank()) {
+                    displayName = snap.displayName
+                    prefs.edit().putString("user_display_name", snap.displayName).apply()
+                }
+                prefs.edit().putString("walkthrough_signin_mode", "CONNECT").apply()
+            },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showPlatformSyncHub) {
+        com.example.orng.ui.studio.BounzeMultiPlatformSyncDialog(
+            onDismiss = { showPlatformSyncHub = false },
+            onShowToast = onShowToast
+        )
+    }
+
+    if (showDiscordSignIn) {
+        com.example.orng.auth.BounzeDiscordEdgeToEdgeLoginDialog(
+            onTokenCaptured = { tok ->
+                showDiscordSignIn = false
+                discordLinked = true
+                com.example.orng.social.BounzeSocialAndScrobbleEngine.updateScrobbleConfig(context) {
+                    it.copy(discordRpcEnabled = true, discordUserToken = tok.trim().trim('"'))
+                }
+                onShowToast("Discord Rich Presence connected!")
+            },
+            onDismiss = { showDiscordSignIn = false }
+        )
+    }
 
     OrngCard(containerColor = Color(0xFFCCFF00)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1225,7 +1274,7 @@ private fun WalkthroughProfileAndSignInStep(
     OrngCard(containerColor = tokens.palette.surface) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "SIGN IN OR SKIP FOR NOW",
+                text = "SIGN IN & SYNC PLATFORMS NOW",
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = tokens.displayFont,
                     fontWeight = FontWeight.Black
@@ -1233,34 +1282,55 @@ private fun WalkthroughProfileAndSignInStep(
                 color = tokens.palette.ink
             )
             Text(
-                text = "Link YouTube Music, Spotify, Last.fm, or Discord to sync playlists, library, and live presence, or skip and connect anytime in the Music Hub.",
+                text = "Sign in right here with Google or Email, connect any of 16 streaming platforms (Spotify, YouTube Music, Apple Music, Tidal, Qobuz, Last.fm, NetEase, QQ Music), or link Discord Rich Presence.",
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.palette.inkMuted
             )
+
+            // 1. Live Google / Email Sign-In Button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (account.isSignedIn) Color(0xFF8CFF9B) else Color(0xFFCCFF00))
+                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                    .clickable { showGoogleEmailSignIn = true }
+                    .padding(vertical = 12.dp, horizontal = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (account.isSignedIn) "SIGNED IN: ${account.displayName.uppercase(Locale.US)}" else "SIGN IN WITH GOOGLE / EMAIL",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = Color(0xFF111111),
+                    maxLines = 1
+                )
+            }
+
+            // 2. 16-Platform Live Sync + Discord RPC Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (signInChoice == "CONNECT") Color(0xFF7CD4FF) else tokens.palette.surface2)
-                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable {
-                            signInChoice = "CONNECT"
-                            prefs.edit().putString("walkthrough_signin_mode", "CONNECT").apply()
-                        }
-                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                        .background(Color(0xFF7CD4FF))
+                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                        .clickable { showPlatformSyncHub = true }
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "CONNECT IN HUB",
+                        text = "16 PLATFORMS",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black
                         ),
-                        color = if (signInChoice == "CONNECT") Color(0xFF111111) else tokens.palette.ink,
+                        color = Color(0xFF111111),
                         maxLines = 1
                     )
                 }
@@ -1268,26 +1338,47 @@ private fun WalkthroughProfileAndSignInStep(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (signInChoice == "SKIP") Color(0xFFFFD84D) else tokens.palette.surface2)
-                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable {
-                            signInChoice = "SKIP"
-                            prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
-                            onSkipToFinish()
-                        }
-                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                        .background(if (discordLinked) Color(0xFF8CFF9B) else Color(0xFF5865F2))
+                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                        .clickable { showDiscordSignIn = true }
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "SKIP FOR NOW",
+                        text = if (discordLinked) "DISCORD LINKED" else "DISCORD RPC",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black
                         ),
-                        color = if (signInChoice == "SKIP") Color(0xFF111111) else tokens.palette.ink,
+                        color = if (discordLinked) Color(0xFF111111) else Color.White,
                         maxLines = 1
                     )
                 }
+            }
+
+            // 3. Skip for now
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.palette.surface2)
+                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                    .clickable {
+                        prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
+                        onSkipToFinish()
+                    }
+                    .padding(vertical = 10.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "SKIP FOR NOW",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = tokens.palette.ink,
+                    maxLines = 1
+                )
             }
         }
     }

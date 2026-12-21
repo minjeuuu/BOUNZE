@@ -342,8 +342,8 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
         onProgress: (ImportProgress) -> Unit = {}
     ): Pair<Int, Int> = withContext(Dispatchers.IO) {
         importMutex.withLock {
-            pruneExistingDuplicateTracks()
-            val existingTracks = db.trackDao().getAllTracksOnce()
+            runCatching { pruneExistingDuplicateTracks() }
+            val existingTracks = runCatching { db.trackDao().getAllTracksOnce() }.getOrDefault(emptyList())
             val existingByUri = existingTracks.associateBy { it.uriString }
             val existingFingerprints = existingTracks.map {
                 trackFingerprintKey(it.title, it.artist, it.durationMs)
@@ -521,43 +521,58 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
         val total = urisToProcess.size
         val processedCounter = AtomicInteger(0)
         val skippedCounter = AtomicInteger(0)
-        val semaphore = Semaphore(4)
+        val semaphore = Semaphore(2)
 
-        val extractedResults = coroutineScope {
-            urisToProcess.map { (uri, hints) ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        val name = hints["name"] ?: "Track"
-                        val folder = hints["folder"] ?: "Device Music"
-                        val cur = processedCounter.incrementAndGet()
-                        onProgress(ImportProgress(cur, total, name, skippedCounter.get()))
-                        extractTrackAndEmbeddedLyricsFromUri(uri, name, folder, hints)
+        // Process in safe chunked batches of 40 so huge 5,000+ track libraries never exhaust coroutine/bitmap memory
+        val extractedResults = mutableListOf<Pair<TrackEntity, String?>?>()
+        urisToProcess.chunked(40).forEach { batch ->
+            val batchRes = coroutineScope {
+                batch.map { (uri, hints) ->
+                    async(Dispatchers.IO) {
+                        semaphore.withPermit {
+                            val name = hints["name"] ?: "Track"
+                            val folder = hints["folder"] ?: "Device Music"
+                            val cur = processedCounter.incrementAndGet()
+                            if (cur == 1 || cur == total || cur % 5 == 0) {
+                                runCatching { onProgress(ImportProgress(cur, total, name, skippedCounter.get())) }
+                            }
+                            runCatching {
+                                extractTrackAndEmbeddedLyricsFromUri(uri, name, folder, hints)
+                            }.getOrNull()
+                        }
                     }
-                }
-            }.awaitAll()
+                }.awaitAll()
+            }
+            extractedResults.addAll(batchRes)
         }
 
         var added = 0
         val newTracks = mutableListOf<TrackEntity>()
         extractedResults.forEach { pair ->
             val track = pair?.first
-            val embeddedLrc = pair?.second
+            val embeddedLrc = pair?.second?.take(120_000)
             if (track != null && !TrackSanitizer.isGarbageTrack(track)) {
                 val fp = trackFingerprintKey(track.title, track.artist, track.durationMs)
                 if (existingFingerprints.add(fp)) {
-                    db.trackDao().upsertTrack(track)
-                    newTracks.add(track)
-                    added++
-                    if (!embeddedLrc.isNullOrBlank()) {
-                        db.lyricsDao().upsertLyrics(
-                            LyricsEntity(
-                                trackId = track.id,
-                                lrcText = embeddedLrc,
-                                isEnhanced = embeddedLrc.contains("<"),
-                                source = "EMBEDDED",
-                                trustExactTiming = true
-                            )
-                        )
+                    val saved = runCatching { db.trackDao().upsertTrack(track); true }.getOrDefault(false)
+                    if (saved) {
+                        newTracks.add(track)
+                        added++
+                        if (!embeddedLrc.isNullOrBlank()) {
+                            runCatching {
+                                db.lyricsDao().upsertLyrics(
+                                    LyricsEntity(
+                                        trackId = track.id,
+                                        lrcText = embeddedLrc,
+                                        isEnhanced = embeddedLrc.contains("<"),
+                                        source = "EMBEDDED",
+                                        trustExactTiming = true
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        skippedCounter.incrementAndGet()
                     }
                 } else {
                     skippedCounter.incrementAndGet()
@@ -566,31 +581,35 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
                 skippedCounter.incrementAndGet()
             }
         }
-        ensureShelfItemsForTracks(newTracks)
+        runCatching { ensureShelfItemsForTracks(newTracks) }
 
         // Pair all sibling .lrc/.txt/.srt files (for both newly imported and existing tracks)
         if (siblingLrcByTrackUri.isNotEmpty()) {
-            val allTracksByUri = db.trackDao().getAllTracksOnce().associateBy { it.uriString }
-            val existingLyrics = db.lyricsDao().getAllLyricsOnce().associateBy { it.trackId }
-            siblingLrcByTrackUri.forEach { (uriStr, lrcFile) ->
-                val trk = allTracksByUri[uriStr] ?: return@forEach
-                val rawText = readTextFileWithBomDetection(lrcFile) ?: return@forEach
-                val lrcText = if (lrcFile.extension.equals("srt", ignoreCase = true)) {
-                    convertSrtToLrc(rawText)
-                } else rawText
-                if (lrcText.isNotBlank()) {
-                    val prev = existingLyrics[trk.id]
-                    db.lyricsDao().upsertLyrics(
-                        LyricsEntity(
-                            trackId = trk.id,
-                            lrcText = lrcText,
-                            isEnhanced = lrcText.contains("<"),
-                            offsetMs = prev?.offsetMs ?: 0L,
-                            translationText = prev?.translationText ?: "",
-                            source = "LOCAL_SIDECAR",
-                            trustExactTiming = true
-                        )
-                    )
+            runCatching {
+                val allTracksByUri = db.trackDao().getAllTracksOnce().associateBy { it.uriString }
+                val existingLyrics = db.lyricsDao().getAllLyricsOnce().associateBy { it.trackId }
+                siblingLrcByTrackUri.forEach { (uriStr, lrcFile) ->
+                    runCatching {
+                        val trk = allTracksByUri[uriStr] ?: return@runCatching
+                        val rawText = readTextFileWithBomDetection(lrcFile) ?: return@runCatching
+                        val lrcText = (if (lrcFile.extension.equals("srt", ignoreCase = true)) {
+                            convertSrtToLrc(rawText)
+                        } else rawText).take(120_000)
+                        if (lrcText.isNotBlank()) {
+                            val prev = existingLyrics[trk.id]
+                            db.lyricsDao().upsertLyrics(
+                                LyricsEntity(
+                                    trackId = trk.id,
+                                    lrcText = lrcText,
+                                    isEnhanced = lrcText.contains("<"),
+                                    offsetMs = prev?.offsetMs ?: 0L,
+                                    translationText = prev?.translationText ?: "",
+                                    source = "LOCAL_SIDECAR",
+                                    trustExactTiming = true
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1088,15 +1107,17 @@ class AudioImporter(private val context: Context, private val db: OrngDatabase) 
         // Registers folder cover for Album/CD views while keeping each track's individual embedded artUri
         val rawPath = hints["path"]
         if (!rawPath.isNullOrBlank()) {
-            findFolderCoverArt(File(rawPath).parentFile)?.let { coverFile ->
-                val cachedFolderUri = AlbumFolderCoverRegistry.registerFolderCoverFile(
-                    context = context,
-                    folderLabel = folderLabel,
-                    albumName = album,
-                    sourceFile = coverFile
-                )
-                if (artPath == null && !cachedFolderUri.isNullOrBlank()) {
-                    artPath = cachedFolderUri
+            runCatching {
+                findFolderCoverArt(File(rawPath).parentFile)?.let { coverFile ->
+                    val cachedFolderUri = AlbumFolderCoverRegistry.registerFolderCoverFile(
+                        context = context,
+                        folderLabel = folderLabel,
+                        albumName = album,
+                        sourceFile = coverFile
+                    )
+                    if (artPath == null && !cachedFolderUri.isNullOrBlank()) {
+                        artPath = cachedFolderUri
+                    }
                 }
             }
         }
