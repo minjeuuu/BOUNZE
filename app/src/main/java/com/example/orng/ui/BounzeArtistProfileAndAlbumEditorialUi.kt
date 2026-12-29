@@ -826,7 +826,7 @@ fun BounzeEditorialArtistProfileScreen(
                             editorialBio = state.editorialBio.orEmpty(),
                             originOrGenre = state.relatedUnitsAndMembers.firstOrNull()?.relationRole.orEmpty(),
                             activeYears = state.albums.mapNotNull { it.originalYear.takeIf { y -> y.isNotBlank() } }.minOrNull()?.let { "$it - Present" }.orEmpty(),
-                            monthlyListenersLabel = state.subtitleMeta.ifBlank { "" },
+                            monthlyListenersLabel = "${state.albums.size + state.singlesAndEps.size} releases",
                             accentColor = state.accentColor
                         )
                         Box(
@@ -1116,7 +1116,7 @@ fun BounzeAlbumReleaseDossierFooter(
         Spacer(modifier = Modifier.height(10.dp))
         com.example.orng.ui.studio.BounzeEditorialAlbumCreditsDossierCard(
             albumTitle = dossier.albumTitle,
-            artistName = dossier.artistName,
+            artistName = dossier.recordLabel?.ifBlank { dossier.releaseType } ?: dossier.releaseType,
             releaseDate = dossier.originalFirstReleaseDate.ifBlank { dossier.editionYear.orEmpty() },
             recordLabel = dossier.recordLabel.orEmpty(),
             composers = "",

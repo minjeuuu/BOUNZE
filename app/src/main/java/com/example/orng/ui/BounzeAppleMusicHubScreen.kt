@@ -683,7 +683,7 @@ fun BounzeAppleMusicHubScreen(
                                 ?: chartTracks.firstOrNull()
                             com.example.orng.ui.studio.BounzeEditorialHubHeroSpotlight(
                                 greeting = greetingLabel,
-                                listenerName = account.displayName.ifBlank { "Listener" },
+                                listenerName = googleAccount.displayName.ifBlank { "Listener" },
                                 featuredTitle = spotTrack?.title ?: "Your Mix",
                                 featuredArtist = spotTrack?.artist ?: "BOUNZE!",
                                 featuredSubtitle = spotTrack?.album?.ifBlank { "Picked for you" } ?: "Picked for you",
@@ -699,7 +699,7 @@ fun BounzeAppleMusicHubScreen(
                                         (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
                                     }
                                 },
-                                onOpenQuickSearch = { selectSection(HubSectionTab.SEARCH) },
+                                onOpenQuickSearch = { showExploreDrillDown = true },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                             )
                         }
@@ -1701,7 +1701,7 @@ fun BounzeAppleMusicHubScreen(
                 val finalTitle = plTitle.ifBlank { "My BOUNZE! Mix" }
                 BounzeMultiServicePlaylistEngine.createUserPlaylist(context, finalTitle)
                 if (isPublicProfile) {
-                    com.example.orng.social.BounzeSocialProfileAndChatEngine.publishPublicPlaylist(
+                    com.example.orng.social.BounzeSocialEngine.publishPublicPlaylist(
                         context = context,
                         title = finalTitle,
                         trackCount = trackIds.size,

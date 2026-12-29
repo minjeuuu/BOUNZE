@@ -355,7 +355,7 @@ private fun contrastRatio(a: Color, b: Color): Float {
     return (l1 + 0.05f) / (l2 + 0.05f)
 }
 
-internal fun ensureReadableInk(preferred: Color, surface: Color, minRatio: Float = 4.6f): Color {
+private fun ensureReadableInk(preferred: Color, surface: Color, minRatio: Float = 4.6f): Color {
     if (contrastRatio(preferred, surface) >= minRatio) return preferred
     val lightInk = Color(0xFFF7F7FA)
     val darkInk = Color(0xFF101114)

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.orng.auth.BounzeConnectedPlatformStreamBridge
 import com.example.orng.auth.BounzeMultiPlatformSyncEngine
 import com.example.orng.auth.BounzeUniversalPlatformWebLoginDialog
 import com.example.orng.auth.BounzeUniversalPlatformWebLoginSpec
@@ -72,6 +73,8 @@ fun BounzeMultiPlatformSyncDialog(
     val tokens = LocalOrngTokens.current
     val scope = rememberCoroutineScope()
     val accounts by BounzeMultiPlatformSyncEngine.accounts.collectAsState()
+    val fullBundles by BounzeConnectedPlatformStreamBridge.bundlesByPlatform.collectAsState()
+    val activeSyncing by BounzeConnectedPlatformStreamBridge.activeSyncPlatforms.collectAsState()
 
     var selectedPlatform by remember { mutableStateOf(BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC) }
     var usernameInput by remember { mutableStateOf("") }
@@ -96,10 +99,20 @@ fun BounzeMultiPlatformSyncDialog(
                         usernameOrHandle = captured.detectedUsername,
                         tokenOrKey = captured.primaryTokenOrCookie,
                     )
+                    val fullSync = runCatching {
+                        BounzeConnectedPlatformStreamBridge.syncFullPlatformAccount(
+                            context = context,
+                            platform = targetPlat,
+                            forceRefresh = true
+                        )
+                    }.getOrNull()?.getOrNull()
                     busy = false
                     res.fold(
                         onSuccess = { acc ->
-                            statusBanner = "Signed in to ${acc.platform.displayName} as ${acc.username}"
+                            val extraSummary = fullSync?.let {
+                                " · ${it.playlists.size} playlists, ${it.likedTracks.size} tracks"
+                            }.orEmpty()
+                            statusBanner = "Signed in to ${acc.platform.displayName} as ${acc.username}$extraSummary"
                             onShowToast(statusBanner)
                         },
                         onFailure = { err ->
@@ -115,6 +128,7 @@ fun BounzeMultiPlatformSyncDialog(
 
     LaunchedEffect(Unit) {
         BounzeMultiPlatformSyncEngine.loadSavedAccounts(context)
+        BounzeConnectedPlatformStreamBridge.loadCachedBundles(context)
     }
 
     LaunchedEffect(selectedPlatform, accounts) {
@@ -197,8 +211,11 @@ fun BounzeMultiPlatformSyncDialog(
                                             )
                                             if (r.isSuccess) syncedCount++
                                         }
+                                        val fullCount = runCatching {
+                                            BounzeConnectedPlatformStreamBridge.syncAllConnectedAccounts(context)
+                                        }.getOrDefault(0)
                                         busy = false
-                                        statusBanner = "Synced $syncedCount of ${accounts.size} connected platforms."
+                                        statusBanner = "Synced $syncedCount of ${accounts.size} accounts ($fullCount full libraries updated)."
                                         onShowToast(statusBanner)
                                     }
                                 }
@@ -386,13 +403,60 @@ fun BounzeMultiPlatformSyncDialog(
                         }
                     }
 
-                    if (activeAcc != null && activeAcc.syncedPlaylists.isNotEmpty()) {
+                    val liveBundle = fullBundles[selectedPlatform]
+                    val isSyncingThis = activeSyncing.contains(selectedPlatform)
+                    if (liveBundle != null && (liveBundle.playlists.isNotEmpty() || liveBundle.likedTracks.isNotEmpty() || liveBundle.recentlyPlayed.isNotEmpty())) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(tokens.palette.surface2)
+                                .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                        ) {
+                            Text(
+                                text = "${selectedPlatform.displayName.uppercase(java.util.Locale.US)} LIBRARY · ${liveBundle.playlists.size} PLAYLISTS · ${liveBundle.likedTracks.size} LIKED · ${liveBundle.recentlyPlayed.size} RECENT",
+                                color = tokens.palette.accent,
+                                fontFamily = tokens.monoFont,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (liveBundle.playlists.isNotEmpty()) {
+                                Text(
+                                    text = liveBundle.playlists.take(5).joinToString(" · ") { "${it.title} (${it.trackCount})" },
+                                    color = tokens.palette.ink,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (liveBundle.likedTracks.isNotEmpty()) {
+                                Text(
+                                    text = "Top library: " + liveBundle.likedTracks.take(4).joinToString(" · ") { "${it.title} — ${it.artist}" },
+                                    color = tokens.palette.inkMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    } else if (activeAcc != null && activeAcc.syncedPlaylists.isNotEmpty()) {
                         Text(
                             text = "Synced Playlists: " + activeAcc.syncedPlaylists.take(5).joinToString(", ") { "${it.title} (${it.trackCount})" },
                             color = tokens.palette.inkMuted,
                             fontSize = 11.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                    } else if (isSyncingThis) {
+                        Text(
+                            text = "Syncing full playlists & liked tracks...",
+                            color = tokens.palette.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }

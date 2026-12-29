@@ -842,7 +842,7 @@ fun CompanionAndArcadeScreen(
                                         onTogglePlay = onTogglePlay,
                                         onRecordScore = { _, s, acc, _ ->
                                             val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Circle Pop", currentTrack?.id, s, acc, grade, 0)
+                                            onRecordArcadeScore("BOUNZE! Circle Pop", currentTrack?.id, s, acc.toFloat(), grade, 0)
                                         },
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -854,7 +854,7 @@ fun CompanionAndArcadeScreen(
                                         onTogglePlay = onTogglePlay,
                                         onRecordScore = { _, s, acc, _ ->
                                             val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! MeloBeat", currentTrack?.id, s, acc, grade, 0)
+                                            onRecordArcadeScore("BOUNZE! MeloBeat", currentTrack?.id, s, acc.toFloat(), grade, 0)
                                         },
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -881,7 +881,7 @@ fun CompanionAndArcadeScreen(
                                         lyrics = lyrics,
                                         onRecordScore = { _, s, acc, _ ->
                                             val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Lyric Drop", null, s, acc, grade, 0)
+                                            onRecordArcadeScore("BOUNZE! Lyric Drop", null, s, acc.toFloat(), grade, 0)
                                         },
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -898,7 +898,7 @@ fun CompanionAndArcadeScreen(
                                         tracks = tracks,
                                         onRecordScore = { _, s, acc, _ ->
                                             val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Crate Flip", null, s, acc, grade, 0)
+                                            onRecordArcadeScore("BOUNZE! Crate Flip", null, s, acc.toFloat(), grade, 0)
                                         },
                                         modifier = Modifier.fillMaxSize()
                                     )

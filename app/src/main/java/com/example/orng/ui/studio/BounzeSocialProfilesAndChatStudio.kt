@@ -166,7 +166,7 @@ fun BounzeSocialProfilesAndChatScreen(
             peerProfile = state.profiles.firstOrNull { it.handle.equals(activeThread.peerHandle, true) },
             tracks = tracks,
             currentTrack = currentTrack,
-            syncStatus = state.relaySyncStatus,
+            syncStatus = state.relayStatusByThread[activeThread.id] ?: com.example.orng.social.BounzeRelaySyncStatus(),
             onBack = { activeChatThreadId = null },
             onOpenPeerProfile = {
                 inspectingProfileHandle = activeThread.peerHandle
@@ -327,14 +327,15 @@ fun BounzeSocialProfilesAndChatScreen(
                             .background(tokens.palette.accent)
                             .clickable {
                                 if (addFriendInput.isNotBlank()) {
-                                    val added = BounzeSocialEngine.addFriendByHandleOrCode(context, addFriendInput, addFriendDisplayName)
+                                    val addedRes = BounzeSocialEngine.addFriendByHandleOrCode(context, addFriendInput, addFriendDisplayName)
+                                    val added = addedRes.getOrNull()
                                     if (added != null) {
                                         onShowToast("Now following ${added.displayName} (${added.handle})")
                                         addFriendInput = ""
                                         addFriendDisplayName = ""
                                         showAddFriendModal = false
                                     } else {
-                                        onShowToast("Enter a valid @handle or profile code")
+                                        onShowToast(addedRes.exceptionOrNull()?.message ?: "Enter a valid @handle or profile code")
                                     }
                                 }
                             }

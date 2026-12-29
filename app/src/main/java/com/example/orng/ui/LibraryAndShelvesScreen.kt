@@ -3227,7 +3227,7 @@ fun LibraryAndShelvesScreen(
                 val finalTitle = title.ifBlank { "My BOUNZE! Mix" }
                 onCreatePlaylist(finalTitle, chosen, false, "")
                 if (isPublicProfile) {
-                    com.example.orng.social.BounzeSocialProfileAndChatEngine.publishPublicPlaylist(
+                    com.example.orng.social.BounzeSocialEngine.publishPublicPlaylist(
                         context = playlistCtx,
                         title = finalTitle,
                         trackCount = chosen.size,

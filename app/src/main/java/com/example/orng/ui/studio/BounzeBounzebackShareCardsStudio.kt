@@ -437,7 +437,7 @@ internal fun buildPosterSerial(
     return "BZ26-$tag-$a-$b"
 }
 
-internal fun contrastInkFor(background: Color): Color =
+private fun contrastInkFor(background: Color): Color =
     if (background.luminance() > 0.45f) Color(0xFF0E1015) else Color(0xFFF8FAFC)
 
 private fun blendColor(a: Color, b: Color, ratio: Float): Color {

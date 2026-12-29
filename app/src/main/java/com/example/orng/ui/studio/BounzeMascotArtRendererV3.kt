@@ -3715,6 +3715,7 @@ private fun DrawScope.drawBounzyV3ArmsAndForegroundProps(frame: BounzyV3FrameCon
             rightElbow = Offset(rightShoulder.x + u * 0.12f, rightShoulder.y - u * 0.05f)
         }
         BounzyArmPose.CONDUCT_BATON -> {
+            val swayCos = cos(frame.swayPhase)
             leftHand = Offset(leftShoulder.x - u * 0.13f, leftShoulder.y - u * 0.05f + swayCos * u * 0.05f)
             rightHand = Offset(rightShoulder.x + u * 0.14f + swaySin * u * 0.07f, rightShoulder.y - u * 0.14f + sin(frame.swayPhase * 2f) * u * 0.05f)
             leftElbow = Offset(leftShoulder.x - u * 0.10f, leftShoulder.y + u * 0.02f)
@@ -3739,6 +3740,7 @@ private fun DrawScope.drawBounzyV3ArmsAndForegroundProps(frame: BounzyV3FrameCon
             rightElbow = Offset(rightShoulder.x + u * 0.10f, rightShoulder.y + u * 0.03f)
         }
         BounzyArmPose.PAINT_BRUSH -> {
+            val swayCos = cos(frame.swayPhase)
             leftHand = Offset(leftShoulder.x - u * 0.12f, leftShoulder.y + u * 0.08f)
             rightHand = Offset(rightShoulder.x + u * 0.14f + swaySin * u * 0.05f, rightShoulder.y - u * 0.08f + swayCos * u * 0.04f)
             leftElbow = Offset(leftShoulder.x - u * 0.09f, leftShoulder.y + u * 0.04f)

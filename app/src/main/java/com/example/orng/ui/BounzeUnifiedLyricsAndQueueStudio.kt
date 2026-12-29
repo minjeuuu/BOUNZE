@@ -65,6 +65,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -487,6 +488,16 @@ fun BounzeStudioFullLyricsScreen(
     val view = LocalView.current
     val listState = rememberLazyListState()
     var showToolsTray by remember { mutableStateOf(false) }
+    val activeStageKey = remember(settings.nowPlayingStageMode, settings.activeSkinId) {
+        if (settings.nowPlayingStageMode.equals("SKIN", ignoreCase = true)) settings.activeSkinId
+        else settings.nowPlayingStageMode
+    }
+    var overrideStageTheme by remember(activeStageKey) {
+        mutableStateOf<com.example.orng.ui.studio.BounzeStageLyricsTheme?>(null)
+    }
+    val effectiveStageTheme = overrideStageTheme
+        ?: remember(activeStageKey) { com.example.orng.ui.studio.resolveStageLyricsThemeForStyle(activeStageKey) }
+    val liveLyricsTelemetry by com.example.orng.audio.AudioAnalysisBus.telemetry.collectAsState()
     var terminalLyricsMode by remember { mutableStateOf(false) }
     var motionPreset by remember { mutableStateOf(com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW) }
     val chorusStartsMs = remember(triLineBundle.items, parsedLyrics.lines) {
@@ -593,13 +604,14 @@ fun BounzeStudioFullLyricsScreen(
                         .border(1.4.dp, bc.border, CircleShape)
                         .bouncyClick {
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            val presets = com.example.orng.ui.studio.BounzeLyricMotionPreset.values()
-                            motionPreset = presets[(motionPreset.ordinal + 1) % presets.size]
+                            val themes = com.example.orng.ui.studio.BounzeStageLyricsTheme.entries
+                            val next = themes[(effectiveStageTheme.ordinal + 1) % themes.size]
+                            overrideStageTheme = next
                         }
                         .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = motionPreset.label,
+                        text = effectiveStageTheme.label,
                         color = bc.ink,
                         fontFamily = tokens.monoFont,
                         fontSize = 9.sp,
@@ -779,6 +791,40 @@ fun BounzeStudioFullLyricsScreen(
                         Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
                 }
+            } else if (parsedLyrics.lines.isNotEmpty()) {
+                val translatedByIdx = remember(triLineBundle.items, healedTranslations, showTranslation) {
+                    if (!showTranslation) emptyMap()
+                    else buildMap {
+                        triLineBundle.items.forEachIndexed { i, it ->
+                            val tr = (healedTranslations[i] ?: it.line3Translation).trim()
+                            if (tr.isNotBlank()) put(i, tr)
+                        }
+                    }
+                }
+                val romanizedByIdx = remember(triLineBundle.items, showPronunciation) {
+                    if (!showPronunciation) emptyMap()
+                    else buildMap {
+                        triLineBundle.items.forEachIndexed { i, it ->
+                            val rom = it.line2Pronunciation.trim()
+                            if (rom.isNotBlank()) put(i, rom)
+                        }
+                    }
+                }
+                com.example.orng.ui.studio.BounzeStageMatchedLyricsViewport(
+                    stageStyleId = activeStageKey,
+                    lines = parsedLyrics.lines,
+                    translatedByIndex = translatedByIdx,
+                    romanizedByIndex = romanizedByIdx,
+                    positionMs = (playback.positionMs + offsetMs).coerceAtLeast(0L),
+                    isPlaying = playback.isPlaying,
+                    telemetry = liveLyricsTelemetry,
+                    accentColor = tokens.palette.accent,
+                    isDarkStage = bc.isDark,
+                    overrideTheme = overrideStageTheme,
+                    onSeekToMs = onSeekLyricLine,
+                    onLongPressLine = { _, _ -> onOpenLyricStory() },
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 LazyColumn(
                     state = listState,

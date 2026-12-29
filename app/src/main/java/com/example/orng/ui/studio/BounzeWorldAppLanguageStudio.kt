@@ -189,7 +189,7 @@ object BounzeDynamicWorldLanguageEngine {
             pairs.map { (key, en) ->
                 async {
                     val tr = runCatching {
-                        LyricsTranslator.translateLineAsync(en, "en", norm)
+                        LyricsTranslator.translateSingleLine(en, "en", norm)
                     }.getOrDefault("").trim()
                     key to tr.ifBlank { en }
                 }

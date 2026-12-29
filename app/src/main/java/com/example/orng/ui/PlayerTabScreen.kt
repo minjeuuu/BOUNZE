@@ -1653,6 +1653,7 @@ fun PlayerTabScreen(
                 if (track != null && mode == "DECK" && !isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
                     PlayerLiveLyricAndSpecStrip(
                         track = track,
+                        stageStyleId = resolvedCastStageStyleId,
                         activeLyricLine = activeLyricLine,
                         firstTriLineFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
                         stageInk = stageInk,
@@ -6411,6 +6412,7 @@ private fun PlayerTabletSidePanel(
 @Composable
 private fun PlayerLiveLyricAndSpecStrip(
     track: TrackEntity,
+    stageStyleId: String = "ART",
     activeLyricLine: String,
     firstTriLineFallback: String,
     stageInk: Color,
@@ -6450,53 +6452,104 @@ private fun PlayerLiveLyricAndSpecStrip(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Single Clean Neo-Brutalist Live Lyric Preview Row (replaces both duplicates cleanly!)
+        // 1. Stage-Matched Distinct Inline Live Lyric Strip (unique typography, frame & accent per stage!)
         val lyricPreviewText = activeLyricLine.trim()
             .ifBlank { firstTriLineFallback }
-            .ifBlank { "Just the groove for now" }
+            .ifBlank { "Tap to open synced lyrics" }
+        val lyricTheme = remember(stageStyleId) {
+            com.example.orng.ui.studio.resolveStageLyricsThemeForStyle(stageStyleId)
+        }
+        val stripShape = when (lyricTheme) {
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> RoundedCornerShape(6.dp)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE -> RoundedCornerShape(4.dp)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.COLLECTIBLE_HALO -> RoundedCornerShape(999.dp)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> RoundedCornerShape(8.dp)
+            else -> RoundedCornerShape(14.dp)
+        }
+        val stripBg = when (lyricTheme) {
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> Color(0xFF142014)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> Color(0xFF1C1814)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES ->
+                if (tokens.palette.isDark) Color(0xFF1A1715) else Color(0xFFF6F1E5)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> Color(0xFF10131C)
+            else -> if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface
+        }
+        val stripTextColor = when (lyricTheme) {
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> Color(0xFFA8F56E)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> Color(0xFFFFD08A)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> Color(0xFFF8FAFC)
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES ->
+                if (tokens.palette.isDark) Color(0xFFF5EFE3) else Color(0xFF1E1A16)
+            else -> stageInk
+        }
+        val stripFont = when (lyricTheme) {
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> FontFamily.Serif
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO,
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> tokens.monoFont
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE,
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> tokens.displayFont
+            else -> tokens.bodyFont
+        }
+        val stripBadgeTag = when (lyricTheme) {
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> "LP"
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> "CrO2"
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> "LCD"
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE -> "ED"
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.COLLECTIBLE_HALO -> "HALO"
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> "LIVE"
+            else -> "SYNC"
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface)
-                .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                .clip(stripShape)
+                .background(stripBg)
+                .border(1.8.dp, if (lyricTheme == com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX) Color(0xFF4C7A34) else tokens.palette.borderColor, stripShape)
                 .bouncyClick { onOpenLyrics() }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 11.dp, vertical = 8.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(22.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFFCCFF00))
-                    .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                    .background(tokens.palette.accent)
+                    .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = Color(0xFF111111),
-                    modifier = Modifier.size(13.dp)
+                Text(
+                    text = stripBadgeTag,
+                    color = tokens.palette.onAccent,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1
                 )
             }
-            Text(
-                text = lyricPreviewText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = tokens.bodyFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp
-                ),
-                color = stageInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            AnimatedContent(
+                targetState = lyricPreviewText,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) },
+                label = "stage_matched_inline_lyric",
                 modifier = Modifier.weight(1f)
-            )
+            ) { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = stripFont,
+                        fontWeight = if (lyricTheme == com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE) FontWeight.Black else FontWeight.Bold,
+                        fontSize = 13.sp
+                    ),
+                    color = stripTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Open lyrics",
-                tint = stageMuted,
+                tint = stripTextColor.copy(alpha = 0.65f),
                 modifier = Modifier.size(18.dp)
             )
         }

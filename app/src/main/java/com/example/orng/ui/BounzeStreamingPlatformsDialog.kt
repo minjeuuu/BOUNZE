@@ -837,7 +837,7 @@ fun BounzeStreamingPlatformsDialog(
         }
     }
 
-    // Real Easy In-App WebView Sign-In Screen (Zero Token Pasting Required!)
+    // In-App WebView Sign-In Screen
     val targetSvc = signingInService
     if (targetSvc != null) {
         val alreadyLinked = syncSnap.connectedServices.contains(targetSvc) ||

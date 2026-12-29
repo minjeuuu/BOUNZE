@@ -194,7 +194,7 @@ fun AuthSignInDialog(
                     statusMessage = msg
                 }.onFailure { err ->
                     isError = true
-                    statusMessage = err.message ?: "Could not send magic link"
+                    statusMessage = err.message ?: "Could not send sign-in link"
                 }
             }
             return
@@ -1335,7 +1335,7 @@ private object BounzeEmailAuthEngine {
             GoogleAuthManager.httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     val raw = resp.body?.string().orEmpty()
-                    throw IllegalStateException(extractCloudError(raw, "Could not send magic link"))
+                    throw IllegalStateException(extractCloudError(raw, "Could not send sign-in link"))
                 }
                 "Magic sign-in link sent to $email! Tap the link on this device to sign in."
             }
