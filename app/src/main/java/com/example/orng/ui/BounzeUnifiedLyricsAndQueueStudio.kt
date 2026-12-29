@@ -734,16 +734,31 @@ fun BounzeStudioFullLyricsScreen(
                     itemsIndexed(triLineBundle.items, key = { idx, item -> "flyr_${idx}_${item.line1Original.hashCode()}" }) { idx, item ->
                         val isActive = idx == activeLyricIdx
                         val isPassed = activeLyricIdx >= 0 && idx < activeLyricIdx
+                        val distFromActive = if (activeLyricIdx < 0) 0 else kotlin.math.abs(idx - activeLyricIdx)
                         val tsMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: 0L
 
                         val lineScale by animateFloatAsState(
-                            targetValue = if (isActive) 1.0f else 0.94f,
-                            animationSpec = spring(dampingRatio = 0.70f, stiffness = 300f),
+                            targetValue = when {
+                                isActive -> 1.02f
+                                distFromActive == 1 -> 0.955f
+                                else -> 0.925f
+                            },
+                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 240f),
                             label = "lyr_scale_$idx"
                         )
+                        val lineLiftPx by animateFloatAsState(
+                            targetValue = if (isActive) -4f else 0f,
+                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
+                            label = "lyr_lift_$idx"
+                        )
                         val lineAlpha by animateFloatAsState(
-                            targetValue = if (isActive) 1.0f else if (isPassed) 0.42f else 0.34f,
-                            animationSpec = tween(220),
+                            targetValue = when {
+                                isActive -> 1.0f
+                                distFromActive == 1 -> if (isPassed) 0.48f else 0.56f
+                                distFromActive == 2 -> 0.34f
+                                else -> 0.22f
+                            },
+                            animationSpec = tween(260),
                             label = "lyr_alpha_$idx"
                         )
 
@@ -775,6 +790,7 @@ fun BounzeStudioFullLyricsScreen(
                                 .graphicsLayer {
                                     scaleX = lineScale
                                     scaleY = lineScale
+                                    translationY = lineLiftPx
                                     alpha = lineAlpha
                                     transformOrigin = TransformOrigin(0f, 0.5f)
                                 }

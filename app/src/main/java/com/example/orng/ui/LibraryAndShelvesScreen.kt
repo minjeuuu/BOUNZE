@@ -4401,6 +4401,7 @@ private fun ShelfLedgeWithBrackets(
                 )
             }
             if (unlockedDecorLabels.isNotEmpty()) {
+                val shelfTokens = LocalOrngTokens.current
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -4414,12 +4415,12 @@ private fun ShelfLedgeWithBrackets(
                                 .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                                 .background(
                                     when (i % 3) {
-                                        0 -> Color(0xFFCCFF00)
-                                        1 -> Color(0xFFFF9DE2)
-                                        else -> Color(0xFF7CD4FF)
+                                        0 -> shelfTokens.palette.accent
+                                        1 -> shelfTokens.palette.accent2
+                                        else -> shelfTokens.palette.surface2
                                     }
                                 )
-                                .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                .border(1.dp, shelfTokens.palette.borderColor.copy(alpha = 0.65f), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                         )
                     }
                 }
@@ -4861,14 +4862,14 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                                             .graphicsLayer { rotationZ = -90f }
                                     )
                                 }
-                                // Embossed gold/ink footer foil band
+                                // Embossed gold/accent footer foil band
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .padding(bottom = 10.dp)
                                         .fillMaxWidth()
                                         .height(3.dp)
-                                        .background(if (isNowPlayingBook) Color(0xFFCCFF00) else spineInk.copy(alpha = 0.45f))
+                                        .background(if (isNowPlayingBook) tokens.palette.accent else spineInk.copy(alpha = 0.45f))
                                 )
                             }
                         }

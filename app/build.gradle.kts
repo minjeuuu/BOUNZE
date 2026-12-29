@@ -21,7 +21,7 @@ android {
         applicationId = "dev.minjeuuu.bounze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 413
+        versionCode = 414
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -157,10 +157,6 @@ dependencies {
 
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
-
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play-services-auth)
-    implementation(libs.googleid)
 
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
