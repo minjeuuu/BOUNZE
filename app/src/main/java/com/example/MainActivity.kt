@@ -747,7 +747,14 @@ private fun RetroMuseRootApp(
         visibleLibraryCategoriesOrdered.toSet()
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(if (settings.startTabMode == "ONLINE_HUB") 1 else 0) }
+    var startTabApplied by remember { mutableStateOf(false) }
+    LaunchedEffect(settings.walkthroughCompleted, settings.startTabMode) {
+        if (settings.walkthroughCompleted && !startTabApplied) {
+            selectedTab = if (settings.startTabMode == "ONLINE_HUB") 1 else 0
+            startTabApplied = true
+        }
+    }
     var hubPrimaryTab by remember { mutableStateOf("HUB_HOME") }
     val hubCloudRepo = remember(context) { com.example.orng.auth.YouTubeCloudRepository(context) }
     val hubCloudSaved by remember(account.uid, account.isSignedIn) {
@@ -1176,13 +1183,20 @@ private fun RetroMuseRootApp(
         }
     }
 
-    val destinations = remember {
+    val appStrings = remember(settings.preferredAppLanguage) {
+        com.example.orng.ui.resolveBounzeLocalizedStrings(settings.preferredAppLanguage)
+    }
+    LaunchedEffect(settings.preferredAppLanguage) {
+        com.example.orng.ui.applyBounzeAppLocale(context, settings.preferredAppLanguage)
+    }
+
+    val destinations = remember(appStrings) {
         listOf(
-            NavDest("Library", RetroMuseIcons.NavLibraryGrid, "nav_library"),
-            NavDest("Hub", Icons.Rounded.OndemandVideo, "nav_hub"),
-            NavDest("Equalizer", RetroMuseIcons.NavEqualizerBars, "nav_dsp"),
-            NavDest("Search", RetroMuseIcons.NavSearchLens, "nav_search"),
-            NavDest("Menu", RetroMuseIcons.NavMenuBars, "nav_explore")
+            NavDest(appStrings.navLibrary, RetroMuseIcons.NavLibraryGrid, "nav_library"),
+            NavDest(appStrings.navHub, Icons.Rounded.OndemandVideo, "nav_hub"),
+            NavDest(appStrings.navEqualizer, RetroMuseIcons.NavEqualizerBars, "nav_dsp"),
+            NavDest(appStrings.navSearch, RetroMuseIcons.NavSearchLens, "nav_search"),
+            NavDest(appStrings.navExplore, RetroMuseIcons.NavMenuBars, "nav_explore")
         )
     }
 
@@ -1334,6 +1348,7 @@ private fun RetroMuseRootApp(
     }
 
     CompositionLocalProvider(
+        com.example.orng.ui.LocalBounzeStrings provides appStrings,
         LocalOrngVisualizerBackdropState provides visualizerBackdropState,
         com.example.orng.ui.LocalOpenBounzeDrop provides { trk ->
             bounzeDropTrack = trk ?: playback.currentTrack
@@ -1377,6 +1392,7 @@ private fun RetroMuseRootApp(
                         onSelectTheme = { vm.selectTheme(it) },
                         onFinishWalkthrough = {
                             playClickFeedback()
+                            selectedTab = if (settings.startTabMode == "ONLINE_HUB") 1 else 0
                             vm.completeWalkthrough()
                         }
                     )

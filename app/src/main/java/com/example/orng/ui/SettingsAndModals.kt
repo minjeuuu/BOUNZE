@@ -2708,21 +2708,21 @@ private fun LookAndFeelSettingsPage(
             checked = settings.keepScreenAwakeApp
         ) { on -> onUpdateSettings { it.copy(keepScreenAwakeApp = on) } }
         val localeCtx = LocalContext.current
+        val appStrings = LocalBounzeStrings.current
         NeoSettingChoiceBlock(
-            title = "App Language",
-            subtitle = "Applies native Android per-app locale immediately",
+            title = appStrings.startScreenLabel,
+            subtitle = "Choose whether Local Library or Online Hub opens first on launch",
             options = listOf(
-                "system" to "System",
-                "en" to "English",
-                "es" to "Espanol",
-                "fr" to "Francais",
-                "pt" to "Portugues",
-                "tl" to "Tagalog",
-                "ko" to "한국어",
-                "ja" to "日本語",
-                "zh-CN" to "简体中文",
-                "zh-TW" to "繁體中文"
+                "LIBRARY" to appStrings.startLibraryFirst,
+                "ONLINE_HUB" to appStrings.startOnlineFirst
             ),
+            selectedId = if (settings.startTabMode == "ONLINE_HUB") "ONLINE_HUB" else "LIBRARY",
+            onSelect = { mode -> onUpdateSettings { it.copy(startTabMode = mode) } }
+        )
+        NeoSettingChoiceBlock(
+            title = appStrings.appLanguageLabel,
+            subtitle = "Applies app-wide language and Android per-app locale immediately",
+            options = bounzeAppLanguageChoices,
             selectedId = settings.preferredAppLanguage.ifBlank { "system" },
             onSelect = { code ->
                 applyBounzeAppLocale(localeCtx, code)

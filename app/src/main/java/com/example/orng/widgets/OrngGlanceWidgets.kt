@@ -1177,65 +1177,16 @@ object BounzeWidgetArtRenderer {
         shadowOff: Float = 0f,
         shadowColor: Int = border
     ) {
-        if (shadowOff > 0f) {
-            val softOff = (shadowOff * 0.72f).coerceAtMost(7f)
-            val sr = RectF(rect.left + softOff, rect.top + softOff, rect.right + softOff, rect.bottom + softOff)
-            c.drawRoundRect(
-                sr, radius, radius,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = (shadowColor and 0x00FFFFFF) or 0x55000000
-                }
-            )
-        }
-        // Subtle editorial vertical depth gradient over card fill
-        val fillCol = Color(fill)
-        val fillLum = fillCol.luminance()
-        val topTint = if (fillLum > 0.45f) {
-            android.graphics.Color.argb(
-                android.graphics.Color.alpha(fill),
-                (android.graphics.Color.red(fill) + 6).coerceAtMost(255),
-                (android.graphics.Color.green(fill) + 6).coerceAtMost(255),
-                (android.graphics.Color.blue(fill) + 6).coerceAtMost(255),
-            )
-        } else {
-            android.graphics.Color.argb(
-                android.graphics.Color.alpha(fill),
-                (android.graphics.Color.red(fill) + 12).coerceAtMost(255),
-                (android.graphics.Color.green(fill) + 12).coerceAtMost(255),
-                (android.graphics.Color.blue(fill) + 14).coerceAtMost(255),
-            )
-        }
-        c.drawRoundRect(
-            rect, radius, radius,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(rect.left, rect.top, rect.left, rect.bottom, topTint, fill, Shader.TileMode.CLAMP)
-            }
+        BounzeWidgetPhotorealShaders.drawStudioElevationCard(
+            c = c,
+            rect = rect,
+            radius = radius,
+            baseFillArgb = fill,
+            borderArgb = border,
+            strokeWidthPx = strokeW.coerceAtMost(3.2f),
+            shadowOffsetPx = shadowOff,
+            accentTintArgb = shadowColor
         )
-        // Refined hairline inner highlight rim
-        if (rect.height() >= 24f && strokeW > 0f) {
-            val rimAlpha = if (fillLum > 0.45f) 0x55FFFFFF else 0x22FFFFFF
-            val inset = (strokeW * 0.65f).coerceAtLeast(1.2f)
-            val rimRect = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-            c.drawRoundRect(
-                rimRect, (radius - inset).coerceAtLeast(2f), (radius - inset).coerceAtLeast(2f),
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = rimAlpha
-                    style = Paint.Style.STROKE
-                    strokeWidth = 1.1f
-                }
-            )
-        }
-        if (strokeW > 0f) {
-            val refinedStroke = strokeW.coerceAtMost(3.4f)
-            c.drawRoundRect(
-                rect, radius, radius,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = border
-                    style = Paint.Style.STROKE
-                    strokeWidth = refinedStroke
-                }
-            )
-        }
     }
 
     private fun drawSubtleDotTexture(
@@ -1941,6 +1892,7 @@ object BounzeWidgetArtRenderer {
         val lcdH = (lcdTargetW * 0.75f).coerceIn(outer.height() * 0.36f, outer.height() * 0.44f)
         val bezelRect = RectF(outer.left + padX, outer.top + padTop, outer.right - padX, outer.top + padTop + lcdH)
         c.drawRoundRect(bezelRect, m.dp(8f), m.dp(8f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bezelDark })
+        BounzeWidgetPhotorealShaders.drawOpticalGlassGlare(c, bezelRect, m.dp(8f), 0.16f)
 
         val inset = m.dp(2.8f)
         val lcdRect = RectF(bezelRect.left + inset, bezelRect.top + inset, bezelRect.right - inset, bezelRect.bottom - inset)
@@ -2166,6 +2118,7 @@ object BounzeWidgetArtRenderer {
         val rot = if (st.isPlaying) (((st.revision * 28f) + (st.progressFrac * 720f)) % 360f) else 0f
 
         drawDetailedVinylDisc(c, cx, cy, discR, coral, cream, rot, m.dp(1.1f))
+        BounzeWidgetPhotorealShaders.drawSpunVinylSpecular(c, cx, cy, discR * 0.96f, discR * 0.36f, isOpticalCd = false)
 
         val armPivot = Pair(cx + discR * 0.88f, cy - discR * 0.76f)
         val armTip = Pair(cx + discR * (if (st.isPlaying) 0.54f else 0.80f), cy + discR * 0.24f)
@@ -2762,6 +2715,7 @@ object BounzeWidgetArtRenderer {
             null
         )
         c.drawCircle(cx, cy, discR, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = holo })
+        BounzeWidgetPhotorealShaders.drawSpunVinylSpecular(c, cx, cy, discR * 0.96f, discR * 0.32f, isOpticalCd = true)
 
         // Subtle metallic optical data-track rings
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -3153,6 +3107,14 @@ object BounzeWidgetArtRenderer {
         val chassis = 0xFF1F242D.toInt(); val alu = 0xFFE2E8F0.toInt(); val cyan = 0xFF7CD4FF.toInt(); val lime = 0xFFCCFF00.toInt(); val ink = 0xFF0E1015.toInt()
         val stroke = m.dp(2.2f); val sh = m.dp(3.5f); val outer = safeOuterRect(m, stroke, sh)
         drawBrutalCard(c, outer, m.cornerPx, chassis, cyan, stroke, shadowOff = sh, shadowColor = ink)
+        BounzeWidgetPhotorealShaders.drawBrushedMetalPlate(
+            c,
+            RectF(outer.left + m.dp(3f), outer.top + m.dp(3f), outer.right - m.dp(3f), outer.top + outer.height() * 0.56f),
+            m.dp(10f),
+            lightMetal = 0xFF333B4A.toInt(),
+            midMetal = 0xFF242A36.toInt(),
+            darkMetal = 0xFF191E28.toInt()
+        )
         drawSubtleDotTexture(c, outer, m.cornerPx, 0x167CD4FF, m.dp(10f))
         val pad = m.dp(12f)
         val reelR = min(m.dp(29f), outer.height() * 0.31f)

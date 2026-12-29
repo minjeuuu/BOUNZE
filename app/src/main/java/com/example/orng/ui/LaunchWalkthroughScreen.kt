@@ -593,21 +593,9 @@ private fun WalkthroughWelcomeStep(
         items = listOf("32-BIT FLOAT DSP", "12 WAVEFORM SEEKBARS", "15 HOME WIDGETS", "30+ LYRICS SOURCES", "12 ARCADE GAMES")
     )
 
-    // Native App Language Selector Grid right on Welcome Step
-    val nativeAppLanguages = remember {
-        listOf(
-            "system" to "System",
-            "en" to "English",
-            "es" to "Espanol",
-            "fr" to "Francais",
-            "pt" to "Portugues",
-            "tl" to "Tagalog",
-            "ko" to "한국어",
-            "ja" to "日本語",
-            "zh-CN" to "简体中文",
-            "zh-TW" to "繁體中文"
-        )
-    }
+    // Native App Language Selector Grid right on Welcome Step (all 29 languages!)
+    val nativeAppLanguages = bounzeAppLanguageChoices
+    val appStrings = LocalBounzeStrings.current
     OrngCard(containerColor = tokens.palette.surface) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -619,7 +607,7 @@ private fun WalkthroughWelcomeStep(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "APP LANGUAGE",
+                    text = appStrings.appLanguageLabel.uppercase(Locale.US),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = tokens.displayFont,
                         fontWeight = FontWeight.Black
@@ -628,8 +616,8 @@ private fun WalkthroughWelcomeStep(
                 )
                 OrngPillBadge(
                     text = nativeAppLanguages.firstOrNull { it.first == settings.preferredAppLanguage }?.second ?: "System",
-                    bgColor = Color(0xFFCCFF00),
-                    contentColor = Color(0xFF111111),
+                    bgColor = tokens.palette.accent,
+                    contentColor = tokens.palette.onAccent,
                     useMono = true
                 )
             }
@@ -642,13 +630,91 @@ private fun WalkthroughWelcomeStep(
                     NeoBrutalOptionPill(
                         label = label,
                         selected = settings.preferredAppLanguage == code,
-                        selectedColor = Color(0xFFCCFF00),
+                        selectedColor = tokens.palette.accent,
                         onClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             applyBounzeAppLocale(context, code)
                             onUpdateSettings { it.copy(preferredAppLanguage = code) }
                         }
                     )
+                }
+            }
+        }
+    }
+
+    // Starting Experience Chooser: Local Library First vs Online Hub First!
+    OrngCard(containerColor = tokens.palette.surface) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = appStrings.startScreenLabel.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = tokens.palette.ink
+                )
+                OrngPillBadge(
+                    text = if (settings.startTabMode == "ONLINE_HUB") "ONLINE HUB" else "LOCAL LIBRARY",
+                    bgColor = tokens.palette.accent2,
+                    contentColor = Color(0xFF111111),
+                    useMono = true
+                )
+            }
+            Text(
+                text = "Choose which home experience opens first every time you launch BOUNZE! You can switch anytime in Settings.",
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.palette.inkMuted
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val isLibraryFirst = settings.startTabMode != "ONLINE_HUB"
+                listOf(
+                    Triple("LIBRARY", appStrings.startLibraryFirst, "Lossless files, vinyl shelves, albums & folders"),
+                    Triple("ONLINE_HUB", appStrings.startOnlineFirst, "Streaming Hub, Quick Picks, Discover & Charts")
+                ).forEach { (modeId, modeTitle, modeDesc) ->
+                    val selected = (modeId == "LIBRARY" && isLibraryFirst) || (modeId == "ONLINE_HUB" && !isLibraryFirst)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) tokens.palette.accent else tokens.palette.surface2)
+                            .border(
+                                if (selected) 2.2.dp else 1.4.dp,
+                                tokens.palette.borderColor,
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                onUpdateSettings { it.copy(startTabMode = modeId) }
+                            }
+                            .padding(11.dp)
+                    ) {
+                        Text(
+                            text = modeTitle,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Black
+                            ),
+                            color = if (selected) tokens.palette.onAccent else tokens.palette.ink
+                        )
+                        Text(
+                            text = modeDesc,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) tokens.palette.onAccent.copy(alpha = 0.85f) else tokens.palette.inkMuted,
+                            lineHeight = 14.sp
+                        )
+                    }
                 }
             }
         }

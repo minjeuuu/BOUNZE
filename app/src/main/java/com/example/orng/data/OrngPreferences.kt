@@ -241,6 +241,7 @@ data class OrngSettingsState(
     val ambientTrain: Float = 0f,
     val ambientPinkNoise: Float = 0f,
     val preferredAppLanguage: String = "system",
+    val startTabMode: String = "LIBRARY",
     val lastQueueTrackIdsJson: String = "[]",
     val lastSecondaryQueueJson: String = "[]",
     val lastShuffleSeed: Long = 0L

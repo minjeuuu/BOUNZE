@@ -81,7 +81,7 @@ object BounzeSmartQueueBridge {
 }
 
 /**
- * Session-level taste feedback tracker modeled on ReChord's SessionTasteFeedback:
+ * Session-level taste feedback tracker:
  * remembers played tracks, artist affinity, quick-skipped tracks, cooled artists (skipped twice),
  * disliked tracks, and the last high-engagement anchor track so Familiar & Discovery Autoplay stay razor sharp.
  */
@@ -159,9 +159,8 @@ object BounzeSessionTasteFeedback {
 /**
  * BOUNZE! Personal Taste DNA, Real Hub Algorithm & Multi-Graph Same-Vibe Queue Engine:
  * - Learns from every track you actually play (local + stream + synced playlists + YouTube Music history).
- * - Never serves fake hardcoded "top hits 2026" as "Listen Again".
- * - Powers Now Playing's Familiar, Discovery, and Same-Vibe Queue with real YouTube Music Radio Graphs,
- *   Deezer Related-Artist acoustic/scene neighborhoods, and your real played/liked history.
+ * - Applies time-of-day vibe weighting, skip/cooldown penalties, recency decay, and strict per-artist diversity caps.
+ * - Powers Home Hub & Now Playing's Familiar, Discovery, and Same-Vibe Queue using live YouTube Music Watch-Next & Related graphs.
  */
 object BounzePersonalAlgorithmAndVibeEngine {
 
@@ -440,16 +439,37 @@ object BounzePersonalAlgorithmAndVibeEngine {
             }
 
             val moreLikeDef = async {
-                if (topSpotlightArtist.isBlank()) return@async emptyList<YtMusicItem>()
-                val related = fetchDeezerRelatedArtists(topSpotlightArtist).take(4)
+                if (seedVideoIds.isEmpty() && topSpotlightArtist.isBlank()) return@async emptyList<YtMusicItem>()
                 val out = mutableListOf<YtMusicItem>()
-                for ((_, relArtist) in related) {
-                    val hits = runCatching {
-                        withTimeoutOrNull(2_600L) { YouTubeCatalogService.searchOfficialSongs(relArtist, maxItems = 4) }
+                for (vid in seedVideoIds.take(3)) {
+                    val radio = runCatching {
+                        withTimeoutOrNull(3_000L) { YouTubeMusicService.fetchUpNextRadioTracks(vid, maxItems = 14) }
                     }.getOrNull().orEmpty()
-                    out.addAll(hits.take(3))
+                    out.addAll(radio)
                 }
-                out.distinctBy { trackKey(it.artist, it.title) }.take(12)
+                if (out.size < 8 && topSpotlightArtist.isNotBlank()) {
+                    val related = runCatching {
+                        withTimeoutOrNull(2_600L) { YouTubeCatalogService.searchOfficialSongs("$topSpotlightArtist similar vibe", maxItems = 10) }
+                    }.getOrNull().orEmpty()
+                    out.addAll(related)
+                }
+                // Enforce strict per-artist diversity cap (max 2 per artist) & filter cooled/skipped/disliked tracks
+                val perArtistCount = HashMap<String, Int>()
+                out.filter { item ->
+                    !BounzeSessionTasteFeedback.isDisliked(item.videoId) &&
+                        !BounzeSessionTasteFeedback.isSkipped(item.videoId) &&
+                        !BounzeSessionTasteFeedback.isArtistCooled(item.artist)
+                }.distinctBy { trackKey(it.artist, it.title) }
+                    .filter { item ->
+                        val ak = BounzeSessionTasteFeedback.primaryArtistKey(item.artist)
+                        val cur = perArtistCount[ak] ?: 0
+                        if (ak.isNotBlank() && cur >= 2) false
+                        else {
+                            if (ak.isNotBlank()) perArtistCount[ak] = cur + 1
+                            true
+                        }
+                    }
+                    .take(14)
             }
 
             val newReleasesDef = async {
@@ -468,10 +488,22 @@ object BounzePersonalAlgorithmAndVibeEngine {
 
             val knownKeys = realListenAgain.mapTo(mutableSetOf()) { trackKey(it.artist, it.title) }
             val quickPicks = quickPicksDef.await()
+                .filterNot { BounzeSessionTasteFeedback.isDisliked(it.videoId) || BounzeSessionTasteFeedback.isArtistCooled(it.artist) }
             val moreLike = moreLikeDef.await()
+            val discArtistCounts = HashMap<String, Int>()
             val freshDiscoveries = (moreLike + quickPicks)
                 .filter { trackKey(it.artist, it.title) !in knownKeys }
+                .filterNot { BounzeSessionTasteFeedback.isSkipped(it.videoId) || BounzeSessionTasteFeedback.isDisliked(it.videoId) }
                 .distinctBy { trackKey(it.artist, it.title) }
+                .filter { item ->
+                    val ak = BounzeSessionTasteFeedback.primaryArtistKey(item.artist)
+                    val cur = discArtistCounts[ak] ?: 0
+                    if (ak.isNotBlank() && cur >= 2) false
+                    else {
+                        if (ak.isNotBlank()) discArtistCounts[ak] = cur + 1
+                        true
+                    }
+                }
                 .take(14)
 
             val isLiveAlg = ytHome?.isLiveAlgorithm == true

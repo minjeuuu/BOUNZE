@@ -2,6 +2,7 @@ package com.example.orng.ui
 
 import android.content.Context
 import android.view.HapticFeedbackConstants
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -843,6 +844,10 @@ fun BounzeMascotCanvas(
 
     val tokens = LocalOrngTokens.current
     val isDarkMode = tokens.palette.isDark || forceLightRim
+    val liveBusTelemetry by com.example.orng.audio.AudioAnalysisBus.telemetry.collectAsState()
+    val effectiveBeatPulse = if (beatPulse > 0.001f) beatPulse else liveBusTelemetry.beatPulse
+    val effectiveVocalLevel = if (vocalLevel > 0.001f) vocalLevel else liveBusTelemetry.centerVocalEnergy.coerceAtLeast(0f)
+    val effectiveEnergy = if (energy != 0.5f) energy else liveBusTelemetry.overallEnergy.coerceIn(0.15f, 1f)
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -873,9 +878,9 @@ fun BounzeMascotCanvas(
             BounzyMood.LISTENING_VIBE -> unit * 0.075f
             else -> unit * 0.065f
         }
-        val liveBeatKick = beatPulse.coerceIn(0f, 1f)
-        val liveVocal = vocalLevel.coerceIn(0f, 1f)
-        val liveEnergy = energy.coerceIn(0f, 1f)
+        val liveBeatKick = effectiveBeatPulse.coerceIn(0f, 1f)
+        val liveVocal = effectiveVocalLevel.coerceIn(0f, 1f)
+        val liveEnergy = effectiveEnergy.coerceIn(0f, 1f)
         val danceRoutine = kotlin.math.abs(choreoSeed) % 5
         val isSadPersona = mood == BounzyMood.SAD_CRYING || mood == BounzyMood.EMOTIONAL_TEARS || mood == BounzyMood.HEARTBROKEN_RAIN
         val beatPunch = if (isSadPersona || mood == BounzyMood.SLEEPY_ZZZ || mood == BounzyMood.SLEEPY_CLOUD_DRIFT) 0f else liveBeatKick * unit * 0.045f
@@ -1183,6 +1188,30 @@ fun BounzeMascotCanvas(
                     size = Size(cupW, cupH),
                     cornerRadius = CornerRadius(unit * 0.05f, unit * 0.05f),
                     style = Stroke(width = strokeW * 0.85f)
+                )
+            }
+
+            // Live beat-reactive acoustic sound-wave ripples & floating sparkle glints around ear cups
+            if (liveBeatKick > 0.12f || liveEnergy > 0.35f) {
+                val waveAlpha = ((liveBeatKick * 0.65f) + (liveEnergy * 0.32f)).coerceIn(0.12f, 0.78f)
+                val waveExpand = (abs(rawWave) * 0.06f + liveBeatKick * 0.07f) * unit
+                drawArc(
+                    color = secondaryColor.copy(alpha = waveAlpha),
+                    startAngle = 140f,
+                    sweepAngle = 80f,
+                    useCenter = false,
+                    topLeft = Offset(bodyLeft - cupW * 1.45f - waveExpand, cupY - waveExpand * 0.5f),
+                    size = Size(cupW * 1.15f + waveExpand, cupH + waveExpand),
+                    style = Stroke(width = strokeW * 0.52f, cap = StrokeCap.Round)
+                )
+                drawArc(
+                    color = accentColor.copy(alpha = waveAlpha),
+                    startAngle = -40f,
+                    sweepAngle = 80f,
+                    useCenter = false,
+                    topLeft = Offset(bodyLeft + bodyW + cupW * 0.35f, cupY - waveExpand * 0.5f),
+                    size = Size(cupW * 1.15f + waveExpand, cupH + waveExpand),
+                    style = Stroke(width = strokeW * 0.52f, cap = StrokeCap.Round)
                 )
             }
 

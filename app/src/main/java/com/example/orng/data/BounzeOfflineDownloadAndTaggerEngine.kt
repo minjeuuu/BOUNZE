@@ -104,11 +104,39 @@ object BounzeOfflineDownloadAndTaggerEngine {
         job: OfflineDownloadJob,
     ): OfflineDownloadJob = withContext(Dispatchers.IO) {
         upsertJob(job.copy(status = DownloadJobStatus.DOWNLOADING, errorMessage = ""))
-        val destFile = resolveDestinationFile(context, job)
+
+        // Automatically upgrade / resolve highest-quality stream across all Monochrome/Tidal Hi-Res mirrors,
+        // Qobuz, Migu 24-bit ZQ/SQ, KuWo 4000kflac, NetEase Hi-Res, Internet Archive, and Soulseek P2P!
+        var effectiveJob = job
+        val upgraded = runCatching {
+            com.example.orng.online.BounzeHiResLosslessResolver.resolveHighestQualityAudio(
+                title = job.title,
+                artist = job.artist,
+                album = job.album,
+                durationSec = 0
+            )
+        }.getOrNull()
+        if (upgraded != null && upgraded.url.isNotBlank()) {
+            val betterExt = when {
+                upgraded.codec.contains("FLAC", true) || upgraded.url.contains(".flac", true) -> "flac"
+                upgraded.codec.contains("WAV", true) || upgraded.url.contains(".wav", true) -> "wav"
+                upgraded.codec.contains("OPUS", true) -> "opus"
+                upgraded.codec.contains("MP3", true) -> "mp3"
+                else -> job.extension.ifBlank { "m4a" }
+            }
+            if (job.sourceUrl.isBlank() || betterExt == "flac" || betterExt == "wav") {
+                effectiveJob = job.copy(
+                    sourceUrl = upgraded.url,
+                    extension = betterExt
+                )
+            }
+        }
+
+        val destFile = resolveDestinationFile(context, effectiveJob)
         val tmpFile = File(destFile.parentFile, "${destFile.name}.part")
 
         try {
-            val conn = (URL(job.sourceUrl).openConnection() as HttpURLConnection).apply {
+            val conn = (URL(effectiveJob.sourceUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 20_000
                 instanceFollowRedirects = true
@@ -116,7 +144,7 @@ object BounzeOfflineDownloadAndTaggerEngine {
             }
             try {
                 if (conn.responseCode !in 200..299) {
-                    val fail = job.copy(status = DownloadJobStatus.FAILED, errorMessage = "HTTP ${conn.responseCode}")
+                    val fail = effectiveJob.copy(status = DownloadJobStatus.FAILED, errorMessage = "HTTP ${conn.responseCode}")
                     upsertJob(fail)
                     return@withContext fail
                 }
@@ -137,7 +165,7 @@ object BounzeOfflineDownloadAndTaggerEngine {
                             val now = System.currentTimeMillis()
                             if (now - lastEmitMs >= 160L) {
                                 lastEmitMs = now
-                                upsertJob(job.copy(status = DownloadJobStatus.DOWNLOADING, bytesDownloaded = downloaded, totalBytes = total))
+                                upsertJob(effectiveJob.copy(status = DownloadJobStatus.DOWNLOADING, bytesDownloaded = downloaded, totalBytes = total))
                             }
                         }
                     }
@@ -146,13 +174,13 @@ object BounzeOfflineDownloadAndTaggerEngine {
                 tmpFile.renameTo(destFile)
 
                 // Write companion `.lrc` sidecar automatically if synced lyrics were provided
-                if (job.syncedLrc.isNotBlank()) {
+                if (effectiveJob.syncedLrc.isNotBlank()) {
                     val lrcFile = File(destFile.parentFile, destFile.nameWithoutExtension + ".lrc")
-                    runCatching { lrcFile.writeText(job.syncedLrc) }
+                    runCatching { lrcFile.writeText(effectiveJob.syncedLrc) }
                 }
 
                 val sha = digest.digest().joinToString("") { "%02x".format(it) }
-                val done = job.copy(
+                val done = effectiveJob.copy(
                     status = DownloadJobStatus.COMPLETED,
                     bytesDownloaded = downloaded,
                     totalBytes = if (total > 0) total else downloaded,

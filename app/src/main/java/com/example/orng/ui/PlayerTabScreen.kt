@@ -5532,7 +5532,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_RADIO" -> {
-                RetroRadioBrutalStage(
+                com.example.orng.ui.studio.BounzeStudioRetroRadioStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5542,17 +5542,21 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "REEL_TO_REEL" -> {
-                ReelToReelBrutalStage(
+                val progFrac = if (playback.durationMs > 0L) {
+                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+                } else 0.35f
+                com.example.orng.ui.studio.BounzeStudioReelToReelStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
+                    progressFraction = progFrac,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "BOOMBOX" -> {
-                BoomboxBrutalStage(
+                com.example.orng.ui.studio.BounzeStudioBoomboxStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5561,7 +5565,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DRUM_MACHINE" -> {
-                DrumMachineBrutalStage(
+                com.example.orng.ui.studio.BounzeStudioMpcDrumMachineStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5581,7 +5585,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HOLO_CARD" -> {
-                HolographicPhotocardStage(
+                com.example.orng.ui.studio.BounzeStudioHoloPhotocardStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5590,7 +5594,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "POLAROID" -> {
-                PolaroidInstantFilmStage(
+                com.example.orng.ui.studio.BounzeStudioPolaroidFilmStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5599,7 +5603,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HANDHELD_DMG" -> {
-                HandheldDotMatrixStage(
+                com.example.orng.ui.studio.BounzeStudioHandheldDmgStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5618,7 +5622,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "CLEAR_WALKMAN" -> {
-                ClearShellWalkmanStage(
+                com.example.orng.ui.studio.BounzeStudioClearWalkmanStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5694,7 +5698,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "SWISS_POSTER" -> {
-                SwissBrutalPosterStage(
+                com.example.orng.ui.studio.BounzeStudioSwissPosterStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5703,7 +5707,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "BAUHAUS_GRID" -> {
-                BauhausKineticGridStage(
+                com.example.orng.ui.studio.BounzeStudioBauhausGridStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5712,7 +5716,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RISO_PRINT" -> {
-                RisographHalftoneDeckStage(
+                com.example.orng.ui.studio.BounzeStudioRisographPrintStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5721,7 +5725,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DUAL_DJ" -> {
-                DualDjDeckStage(
+                com.example.orng.ui.studio.BounzeStudioDualDjDeckStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5731,7 +5735,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "NEON_JUKEBOX" -> {
-                NeonJukeboxStage(
+                com.example.orng.ui.studio.BounzeStudioNeonJukeboxStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5740,18 +5744,17 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "ZINE_POSTER" -> {
-                ZinePosterStage(
+                com.example.orng.ui.studio.BounzeStudioZineSpreadStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
-                    beatPulseBorderEnabled = false,
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "DOT_MATRIX_SCOPE" -> {
-                DotMatrixOscilloscopeStage(
+                com.example.orng.ui.studio.BounzeStudioDotMatrixScopeStage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     track = track,
@@ -5760,7 +5763,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_D3" -> {
-                RetroD3VisualizerStage(
+                com.example.orng.ui.studio.BounzeStudioRetroD3Stage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     trackTitle = track.title,

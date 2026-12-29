@@ -503,14 +503,16 @@ private fun WebDavNasLibraryPanel(
                                 statusMsg = "Testing WebDAV & byte-range seek..."
                                 scope.launch {
                                     val t0 = System.currentTimeMillis()
-                                    val cap = BounzeWebDavNasLibraryEngine.probeServerCapabilities(cfg)
+                                    val res = BounzeWebDavNasLibraryEngine.probeServerCapabilities(cfg)
+                                    val cap = res.getOrNull()
                                     val elapsedMs = (System.currentTimeMillis() - t0).coerceAtLeast(1L)
                                     busy = false
-                                    capabilityBadge = if (cap.supportsByteRangeSeek) "${elapsedMs}ms · RANGE OK" else "${elapsedMs}ms"
-                                    statusMsg = if (cap.reachable) {
-                                        "Connected (${elapsedMs}ms, ${if (cap.supportsByteRangeSeek) "Range Seek OK" else "Basic"}) · ${cap.rootEntryCount} root items."
+                                    if (cap != null && cap.reachable) {
+                                        capabilityBadge = if (cap.supportsByteRangeSeek) "${elapsedMs}ms · RANGE OK" else "${elapsedMs}ms"
+                                        statusMsg = "Connected (${elapsedMs}ms, ${if (cap.supportsByteRangeSeek) "Range Seek OK" else "Basic"}) · ${cap.rootEntryCount} root items · ${cap.serverBanner}"
                                     } else {
-                                        "Connection failed: ${cap.serverBanner.ifBlank { "Check URL & credentials" }}"
+                                        capabilityBadge = "OFFLINE"
+                                        statusMsg = "Connection failed: ${res.exceptionOrNull()?.message ?: "Check URL & credentials"}"
                                     }
                                     onShowToast(statusMsg)
                                 }

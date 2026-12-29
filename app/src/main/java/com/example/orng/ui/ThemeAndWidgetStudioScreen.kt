@@ -1154,68 +1154,13 @@ private fun WidgetStudioSection(
                     )
                 }
 
-                // Tactile Neo-Brutalist Home-Screen Preview Stage with interactive wallpaper switcher
-                val stageBgColor = when (previewBackdrop) {
-                    "DARK" -> Color(0xFF10131E)
-                    "ACID" -> Color(0xFFDFF799)
-                    "POP" -> Color(0xFFFFC2E8)
-                    else -> if (tokens.palette.isDark) Color(0xFF141824) else Color(0xFFE9E4F5)
-                }
-                val stageDotCol = if (previewBackdrop == "DARK" || (previewBackdrop == "GRID" && tokens.palette.isDark)) {
-                    Color.White.copy(alpha = 0.09f)
-                } else {
-                    Color(0xFF111111).copy(alpha = 0.10f)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(stageBgColor)
-                        .border(2.5.dp, tokens.palette.borderColor, RoundedCornerShape(20.dp))
-                ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        val step = 14.dp.toPx()
-                        var y = step
-                        while (y < size.height) {
-                            var x = step
-                            while (x < size.width) {
-                                drawCircle(stageDotCol, radius = 1.6.dp.toPx(), center = Offset(x, y))
-                                x += step
-                            }
-                            y += step
-                        }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OrngPillBadge(
-                                text = "HOME SCREEN PREVIEW | 1:1 LIVE",
-                                bgColor = Color(0xFF111111),
-                                contentColor = Color(0xFFCCFF00),
-                                useMono = true
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf("GRID" to Color(0xFFE9E4F5), "DARK" to Color(0xFF1A1D2B), "ACID" to Color(0xFFCCFF00), "POP" to Color(0xFFFF9DE2)).forEach { (bgId, sw) ->
-                                    Box(
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(CircleShape)
-                                            .background(sw)
-                                            .border(if (previewBackdrop == bgId) 2.4.dp else 1.4.dp, if (previewBackdrop == bgId) Color(0xFF111111) else Color(0xFF666666), CircleShape)
-                                            .clickable { previewBackdrop = bgId }
-                                    )
-                                }
-                            }
-                        }
+                // Interactive Samsung One UI 7 / 8 Home Screen + Lock Screen / Now Bar Preview Simulator
+                com.example.orng.ui.studio.BounzeOneUiWidgetPreviewStudio(
+                    widgetTitle = selectedSpec.title,
+                    widgetGridSize = selectedSpec.gridSize,
+                    playback = playback,
+                    activeLyricLine = activeLyricLine,
+                    widgetPreviewContent = {
                         WidgetLivePreviewCard(
                             widgetId = selectedWidgetId,
                             playback = playback,
@@ -1225,7 +1170,7 @@ private fun WidgetStudioSection(
                             showBadge = showBadge
                         )
                     }
-                }
+                )
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Widget Opacity", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)

@@ -221,10 +221,11 @@ fun DspAndToolsScreen(
                         defaultMood = BounzyMood.DJ_SCRATCH,
                         size = 42.dp
                     )
+                    val eqStrings = LocalBounzeStrings.current
                     val segs = listOf(
-                        Triple("EQ", "EQ", Icons.Rounded.Equalizer),
-                        Triple("EFFECTS", "Effects", Icons.Rounded.Tune),
-                        Triple("AMBIENT", "Focus", Icons.Rounded.Timer)
+                        Triple("EQ", eqStrings.eqTabMain, Icons.Rounded.Equalizer),
+                        Triple("EFFECTS", eqStrings.eqTabEffects, Icons.Rounded.Tune),
+                        Triple("AMBIENT", eqStrings.eqTabFocus, Icons.Rounded.Timer)
                     )
                     segs.forEach { (key, segLabel, icon) ->
                         val selected = activeSection == key

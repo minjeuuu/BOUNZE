@@ -808,7 +808,55 @@ fun BounzeAdaptiveNowPlayingDeckShell(
             }
         }
 
-        // ARCHITECTURE 6: IMMERSIVE STUDIO CONSOLE & GALLERY COLLECTIBLE DECK (All Posters, Photocard, Polaroid, 40 Art Boards, Radio, Boombox, Drum Pad, CRT, DMG, VU, DJ, Jukebox, Book, Coverflow, Y2K!)
+        // ARCHITECTURE 6: EDITORIAL PRINT & ART GALLERY DECK (Swiss Poster, Bauhaus Grid, Risograph, Zine, Photobook, Art Boards)
+        stageMode in setOf("SWISS_POSTER", "BAUHAUS_GRID", "RISO_PRINT", "ZINE_POSTER", "CARTOON") ||
+            (stageMode == "SKIN" && activeSkin == NowPlayingSkin.BOOK_SPREAD) -> {
+            BounzeEditorialGalleryPrintLayout(
+                pal = pal,
+                track = track,
+                playback = playback,
+                activeLyricLine = activeLyricLine,
+                firstLyricFallback = firstLyricFallback,
+                onCollapse = onCollapse,
+                onOpenStageGrid = onOpenStageGrid,
+                onOpenTrackMenu = onOpenTrackMenu,
+                onOpenSignalPath = onOpenSignalPath,
+                onOpenAudioOutput = onOpenAudioOutput,
+                onToggleFavorite = onToggleFavorite,
+                onPrev = onPrev,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onSeekMs = onSeekMs,
+                onVolumeChange = onVolumeChange,
+                onSelectMode = onSelectMode,
+                stageContent = stageContent
+            )
+        }
+
+        // ARCHITECTURE 7: COLLECTIBLE SHOWCASE DECK (3D Holo Photocard & Instant Polaroid Film)
+        stageMode in setOf("HOLO_CARD", "POLAROID") -> {
+            BounzeCollectibleShowcaseLayout(
+                pal = pal,
+                track = track,
+                playback = playback,
+                activeLyricLine = activeLyricLine,
+                firstLyricFallback = firstLyricFallback,
+                onCollapse = onCollapse,
+                onOpenStageGrid = onOpenStageGrid,
+                onOpenTrackMenu = onOpenTrackMenu,
+                onOpenSignalPath = onOpenSignalPath,
+                onOpenAudioOutput = onOpenAudioOutput,
+                onToggleFavorite = onToggleFavorite,
+                onPrev = onPrev,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onSeekMs = onSeekMs,
+                onSelectMode = onSelectMode,
+                stageContent = stageContent
+            )
+        }
+
+        // ARCHITECTURE 8: STUDIO RACKMOUNT HARDWARE CONSOLE (Radio, Boombox, MPC Drum Pad, Dual DJ, Neon Jukebox, CRT, DMG, VU, Coverflow, Y2K)
         else -> {
             BounzeStudioConsoleAndGalleryLayout(
                 pal = pal,
@@ -1704,6 +1752,380 @@ fun BounzeStudioConsoleAndGalleryLayout(
                 onOpenQueue = { onSelectMode("QUEUE") }
             )
         }
+    }
+}
+
+/**
+ * ARCHITECTURE 6: EDITORIAL PRINT & ART GALLERY LAYOUT
+ * Designed specifically for Swiss Poster, Bauhaus Grid, Risograph Print, Zine Spread, Photobook & Art Boards.
+ * Features centered architectural gallery plaque, hairline progress rail, and capsule transport bar.
+ */
+@Composable
+fun BounzeEditorialGalleryPrintLayout(
+    pal: DynamicNowPlayingPalette,
+    track: TrackEntity,
+    playback: PlaybackUiState,
+    activeLyricLine: String,
+    firstLyricFallback: String,
+    onCollapse: () -> Unit,
+    onOpenStageGrid: () -> Unit,
+    onOpenTrackMenu: () -> Unit,
+    onOpenSignalPath: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onPrev: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeekMs: (Long) -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onSelectMode: (String) -> Unit,
+    stageContent: @Composable () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val (_, qualityLbl) = remember(track.id, track.codec, track.sampleRateHz, track.bitDepth, track.bitrateKbps) {
+        buildSpecAndQuality(track)
+    }
+    val lyricPreview = activeLyricLine.trim().ifBlank { firstLyricFallback }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(pal.canvasTop, pal.canvasBottom)))
+            .statusBarsPadding()
+            .padding(horizontal = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(34.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(pal.mutedInk.copy(alpha = 0.45f))
+                    .clickable(onClick = onCollapse)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(pal.surfaceTint)
+                        .border(1.5.dp, pal.surfaceBorder, RoundedCornerShape(10.dp))
+                        .bouncyClick(onClick = onOpenStageGrid)
+                ) {
+                    Icon(Icons.Rounded.GridView, contentDescription = "Layouts", tint = pal.primaryInk, modifier = Modifier.size(17.dp))
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(pal.surfaceTint)
+                        .border(1.5.dp, pal.surfaceBorder, RoundedCornerShape(10.dp))
+                        .bouncyClick(onClick = onOpenTrackMenu)
+                ) {
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "Options", tint = pal.primaryInk, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = 4.dp)
+        ) {
+            stageContent()
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = track.title,
+                color = pal.primaryInk,
+                fontFamily = tokens.displayFont,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${track.artist}${if (track.album.isNotBlank()) " · ${track.album}" else ""}",
+                color = pal.mutedInk,
+                fontFamily = tokens.bodyFont,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (lyricPreview.isNotBlank()) {
+                Text(
+                    text = lyricPreview,
+                    color = pal.accent,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onSelectMode("LYRICS") }
+                )
+            }
+            BounzeCompactInlineScrubber(
+                positionMs = playback.positionMs,
+                durationMs = playback.durationMs,
+                centerQualityLabel = qualityLbl,
+                onClickQuality = onOpenSignalPath,
+                accentColor = pal.accent,
+                mutedTint = pal.mutedInk,
+                onSeekMs = onSeekMs
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(pal.surfaceTint)
+                    .border(1.6.dp, pal.surfaceBorder, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).clip(CircleShape).bouncyClick(onClick = onToggleFavorite)) {
+                    Icon(
+                        if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Favorite",
+                        tint = if (track.isFavorite) Color(0xFFFF4D8D) else pal.primaryInk,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).bouncyClick(onClick = onPrev)) {
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Prev", tint = pal.primaryInk, modifier = Modifier.size(28.dp))
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(pal.accent)
+                        .bouncyClick(onClick = onTogglePlay)
+                ) {
+                    Icon(
+                        if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = "Play/Pause",
+                        tint = Color(0xFF111114),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(CircleShape).bouncyClick(onClick = onNext)) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = pal.primaryInk, modifier = Modifier.size(28.dp))
+                }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).clip(CircleShape).bouncyClick { onSelectMode("QUEUE") }) {
+                    Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = pal.primaryInk, modifier = Modifier.size(20.dp))
+                }
+            }
+
+            BounzeScreenshotExactBottomFooter(
+                qualityLabel = null,
+                accentTint = pal.accent,
+                mutedTint = pal.mutedInk,
+                onClickQuality = onOpenSignalPath,
+                onOpenLyrics = { onSelectMode("LYRICS") },
+                onOpenAudioOutput = onOpenAudioOutput,
+                onOpenQueue = { onSelectMode("QUEUE") }
+            )
+        }
+    }
+}
+
+/**
+ * ARCHITECTURE 7: COLLECTIBLE SHOWCASE LAYOUT
+ * Ultra-spacious showcase tailored for 3D Holographic Photocard & Instant Polaroid Film,
+ * giving maximum tilt/flip room with a sleek floating lower collector console.
+ */
+@Composable
+fun BounzeCollectibleShowcaseLayout(
+    pal: DynamicNowPlayingPalette,
+    track: TrackEntity,
+    playback: PlaybackUiState,
+    activeLyricLine: String,
+    firstLyricFallback: String,
+    onCollapse: () -> Unit,
+    onOpenStageGrid: () -> Unit,
+    onOpenTrackMenu: () -> Unit,
+    onOpenSignalPath: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onPrev: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeekMs: (Long) -> Unit,
+    onSelectMode: (String) -> Unit,
+    stageContent: @Composable () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val (specSummary, qualityLbl) = remember(track.id, track.codec, track.sampleRateHz, track.bitDepth, track.bitrateKbps) {
+        buildSpecAndQuality(track)
+    }
+    val lyricLine = activeLyricLine.trim().ifBlank { firstLyricFallback }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(pal.canvasTop, pal.canvasBottom)))
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "DRAG TO TILT · TAP TO FLIP",
+                color = pal.mutedInk,
+                fontFamily = tokens.monoFont,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(onClick = onCollapse)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(pal.surfaceTint)
+                        .border(1.4.dp, pal.surfaceBorder, CircleShape)
+                        .bouncyClick(onClick = onOpenStageGrid)
+                ) {
+                    Icon(Icons.Rounded.GridView, contentDescription = "Layouts", tint = pal.primaryInk, modifier = Modifier.size(16.dp))
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(pal.surfaceTint)
+                        .border(1.4.dp, pal.surfaceBorder, CircleShape)
+                        .bouncyClick(onClick = onOpenTrackMenu)
+                ) {
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = pal.primaryInk, modifier = Modifier.size(17.dp))
+                }
+            }
+        }
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = 4.dp)
+        ) {
+            stageContent()
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(pal.surfaceTint.copy(alpha = 0.92f))
+                .border(1.5.dp, pal.surfaceBorder, RoundedCornerShape(24.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(track.title, color = pal.primaryInk, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (track.isFavorite) pal.accent else pal.canvasBottom.copy(alpha = 0.45f))
+                        .bouncyClick(onClick = onToggleFavorite)
+                ) {
+                    Icon(
+                        if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = "Favorite",
+                        tint = if (track.isFavorite) Color(0xFF111114) else pal.primaryInk,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            if (lyricLine.isNotBlank()) {
+                Text(
+                    text = lyricLine,
+                    color = pal.accent,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable { onSelectMode("LYRICS") }
+                )
+            }
+
+            BounzeCompactInlineScrubber(
+                positionMs = playback.positionMs,
+                durationMs = playback.durationMs,
+                centerQualityLabel = qualityLbl,
+                onClickQuality = onOpenSignalPath,
+                accentColor = pal.accent,
+                mutedTint = pal.mutedInk,
+                onSeekMs = onSeekMs
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp).clip(CircleShape).bouncyClick(onClick = onPrev)) {
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = pal.primaryInk, modifier = Modifier.size(30.dp))
+                }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp).clip(CircleShape).background(pal.accent).bouncyClick(onClick = onTogglePlay)) {
+                    Icon(if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = "Play/Pause", tint = Color(0xFF111114), modifier = Modifier.size(32.dp))
+                }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp).clip(CircleShape).bouncyClick(onClick = onNext)) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = pal.primaryInk, modifier = Modifier.size(30.dp))
+                }
+            }
+            Text(
+                text = specSummary,
+                color = pal.mutedInk,
+                fontFamily = tokens.monoFont,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath)
+            )
+        }
+
+        BounzeScreenshotExactBottomFooter(
+            qualityLabel = null,
+            accentTint = pal.accent,
+            mutedTint = pal.mutedInk,
+            onClickQuality = onOpenSignalPath,
+            onOpenLyrics = { onSelectMode("LYRICS") },
+            onOpenAudioOutput = onOpenAudioOutput,
+            onOpenQueue = { onSelectMode("QUEUE") }
+        )
     }
 }
 
