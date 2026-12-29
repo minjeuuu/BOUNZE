@@ -408,7 +408,7 @@ private fun WebDavNasLibraryPanel(
                 }.getOrDefault(false)
             }
             if (started) {
-                statusMsg = "Playing: ${tr.title} · ${tr.artist}"
+                statusMsg = "Playing: ${tr.title}${if (tr.artistGuess.isNotBlank()) " · ${tr.artistGuess}" else ""}"
                 if (!tr.sidecarLrcUrl.isNullOrBlank()) {
                     val lrc = BounzeWebDavNasLibraryEngine.fetchSidecarLrcText(cfg, tr.sidecarLrcUrl)
                     if (!lrc.isNullOrBlank()) {
@@ -428,7 +428,7 @@ private fun WebDavNasLibraryPanel(
         if (q.isBlank()) scannedTracks
         else scannedTracks.filter {
             it.title.lowercase(java.util.Locale.US).contains(q) ||
-                it.artist.lowercase(java.util.Locale.US).contains(q) ||
+                it.artistGuess.lowercase(java.util.Locale.US).contains(q) ||
                 it.folderAlbum.lowercase(java.util.Locale.US).contains(q)
         }
     }
@@ -502,14 +502,16 @@ private fun WebDavNasLibraryPanel(
                                 busy = true
                                 statusMsg = "Testing WebDAV & byte-range seek..."
                                 scope.launch {
+                                    val t0 = System.currentTimeMillis()
                                     val cap = BounzeWebDavNasLibraryEngine.probeServerCapabilities(cfg)
-                                    val res = BounzeWebDavNasLibraryEngine.testConnection(cfg)
+                                    val elapsedMs = (System.currentTimeMillis() - t0).coerceAtLeast(1L)
                                     busy = false
-                                    capabilityBadge = if (cap.supportsByteRanges) "${cap.latencyMs}ms · RANGE OK" else "${cap.latencyMs}ms"
-                                    statusMsg = res.fold(
-                                        onSuccess = { n -> "Connected (${cap.latencyMs}ms, ${if (cap.supportsByteRanges) "Range Seek OK" else "Basic"}) · $n root items." },
-                                        onFailure = { e -> "Connection failed: ${e.message ?: "Check URL & credentials"}" },
-                                    )
+                                    capabilityBadge = if (cap.supportsByteRangeSeek) "${elapsedMs}ms · RANGE OK" else "${elapsedMs}ms"
+                                    statusMsg = if (cap.reachable) {
+                                        "Connected (${elapsedMs}ms, ${if (cap.supportsByteRangeSeek) "Range Seek OK" else "Basic"}) · ${cap.rootEntryCount} root items."
+                                    } else {
+                                        "Connection failed: ${cap.serverBanner.ifBlank { "Check URL & credentials" }}"
+                                    }
                                     onShowToast(statusMsg)
                                 }
                             },
@@ -591,7 +593,7 @@ private fun WebDavNasLibraryPanel(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "${tr.artist} · ${tr.folderAlbum}",
+                            listOf(tr.artistGuess, tr.folderAlbum).filter { it.isNotBlank() }.joinToString(" · "),
                             color = if (isPlayingThis) tokens.palette.onAccent.copy(alpha = 0.80f) else tokens.palette.inkMuted,
                             fontSize = 11.sp,
                             maxLines = 1,

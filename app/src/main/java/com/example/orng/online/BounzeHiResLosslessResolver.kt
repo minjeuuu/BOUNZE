@@ -39,6 +39,14 @@ object BounzeHiResLosslessResolver {
     private val cache = ConcurrentHashMap<String, CacheEntry>()
 
     private val tidalHifiMirrors = listOf(
+        "https://tracks.monochrome.st",
+        "https://api.monochrome.st",
+        "https://tidal-api.geeked.wtf",
+        "https://singapore-1.monochrome.tf",
+        "https://frankfurt-1.monochrome.tf",
+        "https://ohio-1.monochrome.tf",
+        "https://hifi-one.spotisaver.net",
+        "https://hifi-two.spotisaver.net",
         "https://triton.squid.wtf",
         "https://tidal.401658.xyz",
         "https://hifi.401658.xyz",
@@ -51,7 +59,27 @@ object BounzeHiResLosslessResolver {
 
     private val qobuzHifiMirrors = listOf(
         "https://dab.yeet.su/api",
-        "https://qobuz.squid.wtf/api"
+        "https://qobuz.squid.wtf/api",
+        "https://qobuz-dll.foreyou.workers.dev/api"
+    )
+
+    private val miguHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36",
+        "Referer" to "https://m.music.migu.cn/",
+        "channel" to "0146921"
+    )
+
+    private val kuwoHeaders = mapOf(
+        "User-Agent" to BROWSER_UA,
+        "Referer" to "https://www.kuwo.cn/",
+        "csrf" to "1234567890",
+        "Cookie" to "kw_token=1234567890"
+    )
+
+    private val neteaseHeaders = mapOf(
+        "User-Agent" to BROWSER_UA,
+        "Referer" to "https://music.163.com/",
+        "Cookie" to "appver=1.5.0.75771;"
     )
 
     private val gdStudioSources = listOf("tidal", "qobuz", "netease", "kuwo", "joox")
@@ -121,15 +149,23 @@ object BounzeHiResLosslessResolver {
                 val tidalJob = async { runCatching { resolveFromTidalMirrors(query) }.getOrNull() }
                 val qobuzJob = async { runCatching { resolveFromQobuzMirrors(query) }.getOrNull() }
                 val gdLosslessJob = async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = false) }.getOrNull() }
+                val miguHiResJob = async { runCatching { resolveFromMiguHiRes(query) }.getOrNull() }
+                val kuwoHiResJob = async { runCatching { resolveFromKuwoHiRes(query) }.getOrNull() }
+                val neteaseHiResJob = async { runCatching { resolveFromNetEaseHiRes(query) }.getOrNull() }
                 val biliHiResJob = async { runCatching { resolveFromBilibiliHiResOrAtmos(query) }.getOrNull() }
                 val archiveFlacJob = async { runCatching { resolveFromInternetArchiveFlac(query) }.getOrNull() }
+                val slskJob = async { runCatching { BounzeSoulseekP2pBridge.resolveFromConfiguredSlskd(query) }.getOrNull() }
 
                 val candidates = listOfNotNull(
                     tidalJob.await(),
                     qobuzJob.await(),
                     gdLosslessJob.await(),
+                    miguHiResJob.await(),
+                    kuwoHiResJob.await(),
+                    neteaseHiResJob.await(),
                     biliHiResJob.await(),
-                    archiveFlacJob.await()
+                    archiveFlacJob.await(),
+                    slskJob.await()
                 )
                 candidates.maxByOrNull { fidelityRank(it) }
             }
@@ -773,6 +809,174 @@ object BounzeHiResLosslessResolver {
     ): JSONObject? {
         val text = httpGetText(urlStr, headers, timeoutMs) ?: return null
         return runCatching { JSONObject(text) }.getOrNull()
+    }
+
+    private fun resolveFromMiguHiRes(query: AudioResolutionQuery): ResolvedAudioStream? {
+        val term = "${query.artist} ${query.title}".trim()
+        if (term.isBlank()) return null
+        val url = "https://pd.musicapp.migu.cn/MIGUM3.0/v1.0/content/search_all.do?ua=Android_migu&version=5.0.1&text=${enc(term)}&pageNo=1&pageSize=8&searchSwitch=%7B%22song%22%3A1%7D"
+        val root = httpGetJson(url, headers = miguHeaders, timeoutMs = 2_400) ?: return null
+        val list = root.optJSONObject("songResultData")?.optJSONArray("result") ?: return null
+        for (i in 0 until minOf(list.length(), 6)) {
+            val s = list.optJSONObject(i) ?: continue
+            val name = s.optString("name")
+            val singersArr = s.optJSONArray("singers")
+            val artist = buildString {
+                if (singersArr != null) {
+                    for (j in 0 until singersArr.length()) {
+                        if (j > 0) append(", ")
+                        append(singersArr.optJSONObject(j)?.optString("name").orEmpty())
+                    }
+                }
+            }
+            val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                query = query,
+                candidateTitle = name,
+                candidateArtist = artist,
+                candidateDurationSec = 0L
+            )
+            if (score <= 0) continue
+            val cid = s.optString("copyrightId")
+            val contentId = s.optString("contentId")
+            if (cid.isBlank()) continue
+            for (tone in listOf("ZQ", "SQ", "HQ")) {
+                val dlUrl = "https://app.pd.nf.migu.cn/MIGUM3.0/v1.0/content/sub/listenSong.do?toneFlag=$tone&netType=00&copyrightId=$cid&contentId=$contentId&resourceType=2"
+                if (verifyPlayableFullAudio(dlUrl, miguHeaders)) {
+                    val isHiRes = tone == "ZQ"
+                    val isFlac = tone == "ZQ" || tone == "SQ"
+                    return ResolvedAudioStream(
+                        streamUrl = dlUrl,
+                        providerName = if (isHiRes) "Migu Hi-Res 24-bit" else if (isFlac) "Migu Lossless FLAC" else "Migu HQ",
+                        matchedTitle = name,
+                        matchedArtist = artist,
+                        durationSec = query.expectedDurationSec,
+                        bitrateKbps = if (isHiRes) 2100 else if (isFlac) 1000 else 320,
+                        mimeType = if (isFlac) "audio/flac" else "audio/mpeg",
+                        headers = miguHeaders,
+                        matchScore = score,
+                        sampleRateHz = if (isHiRes) 96000 else 44100,
+                        bitDepth = if (isHiRes) 24 else 16,
+                        channels = 2,
+                        codecLabel = if (isFlac) "FLAC" else "MP3"
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun resolveFromKuwoHiRes(query: AudioResolutionQuery): ResolvedAudioStream? {
+        val term = "${query.artist} ${query.title}".trim()
+        if (term.isBlank()) return null
+        val searchUrl = "http://www.kuwo.cn/api/www/search/searchMusicBykeyWord?key=${enc(term)}&pn=1&rn=8"
+        val root = httpGetJson(searchUrl, headers = kuwoHeaders, timeoutMs = 2_400) ?: return null
+        val list = root.optJSONObject("data")?.optJSONArray("list") ?: return null
+        for (i in 0 until minOf(list.length(), 6)) {
+            val it = list.optJSONObject(i) ?: continue
+            val rid = it.optString("rid")
+            val name = it.optString("name")
+            val artist = it.optString("artist")
+            val dur = it.optLong("duration", 0L)
+            if (rid.isBlank()) continue
+            val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                query = query,
+                candidateTitle = name,
+                candidateArtist = artist,
+                candidateDurationSec = dur
+            )
+            if (score <= 0) continue
+            for (br in listOf("4000kflac", "2000kflac", "320kmp3")) {
+                val playJson = httpGetJson(
+                    "http://www.kuwo.cn/api/v1/www/music/playUrl?mid=$rid&type=music&br=$br&httpsStatus=1",
+                    headers = kuwoHeaders,
+                    timeoutMs = 2_200
+                )
+                val pu = playJson?.optJSONObject("data")?.optString("url").orEmpty()
+                if (pu.startsWith("http") && verifyPlayableFullAudio(pu, kuwoHeaders)) {
+                    val isHiRes = br == "4000kflac"
+                    val isFlac = br.contains("flac")
+                    return ResolvedAudioStream(
+                        streamUrl = pu,
+                        providerName = if (isHiRes) "KuWo Hi-Res 24-bit" else if (isFlac) "KuWo Lossless FLAC" else "KuWo 320k",
+                        matchedTitle = name,
+                        matchedArtist = artist,
+                        durationSec = dur,
+                        bitrateKbps = if (isHiRes) 2100 else if (isFlac) 1000 else 320,
+                        mimeType = if (isFlac) "audio/flac" else "audio/mpeg",
+                        headers = kuwoHeaders,
+                        matchScore = score,
+                        sampleRateHz = if (isHiRes) 96000 else 44100,
+                        bitDepth = if (isHiRes) 24 else 16,
+                        channels = 2,
+                        codecLabel = if (isFlac) "FLAC" else "MP3"
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun resolveFromNetEaseHiRes(query: AudioResolutionQuery): ResolvedAudioStream? {
+        val term = "${query.artist} ${query.title}".trim()
+        if (term.isBlank()) return null
+        val root = httpGetJson(
+            "https://music.163.com/api/search/get?s=${enc(term)}&type=1&limit=6",
+            headers = neteaseHeaders,
+            timeoutMs = 2_400
+        ) ?: return null
+        val songs = root.optJSONObject("result")?.optJSONArray("songs") ?: return null
+        for (i in 0 until minOf(songs.length(), 5)) {
+            val s = songs.optJSONObject(i) ?: continue
+            val sid = s.optLong("id", 0L)
+            if (sid <= 0L) continue
+            val name = s.optString("name")
+            val dur = s.optLong("duration", 0L) / 1000L
+            val artArr = s.optJSONArray("artists")
+            val artist = buildString {
+                if (artArr != null) {
+                    for (j in 0 until artArr.length()) {
+                        if (j > 0) append(", ")
+                        append(artArr.optJSONObject(j)?.optString("name").orEmpty())
+                    }
+                }
+            }
+            val score = BounzeMultiSourceAudioResolver.scoreAndVerifyCandidate(
+                query = query,
+                candidateTitle = name,
+                candidateArtist = artist,
+                candidateDurationSec = dur
+            )
+            if (score <= 0) continue
+            for (lvl in listOf("hires", "lossless", "exhigh")) {
+                val playObj = httpGetJson(
+                    "https://music.163.com/api/song/enhance/player/url/v1?ids=[$sid]&level=$lvl&encodeType=flac",
+                    headers = neteaseHeaders,
+                    timeoutMs = 2_200
+                )
+                val entry = playObj?.optJSONArray("data")?.optJSONObject(0) ?: continue
+                val pu = entry.optString("url").replace("http://", "https://")
+                if (pu.startsWith("http") && verifyPlayableFullAudio(pu, neteaseHeaders)) {
+                    val isHiRes = lvl == "hires"
+                    val isFlac = lvl == "hires" || lvl == "lossless"
+                    return ResolvedAudioStream(
+                        streamUrl = pu,
+                        providerName = if (isHiRes) "NetEase Hi-Res" else if (isFlac) "NetEase Lossless FLAC" else "NetEase HQ",
+                        matchedTitle = name,
+                        matchedArtist = artist,
+                        durationSec = dur,
+                        bitrateKbps = if (isHiRes) 2000 else if (isFlac) 1000 else 320,
+                        mimeType = if (isFlac) "audio/flac" else "audio/mpeg",
+                        headers = neteaseHeaders,
+                        matchScore = score,
+                        sampleRateHz = if (isHiRes) 96000 else 44100,
+                        bitDepth = if (isHiRes) 24 else 16,
+                        channels = 2,
+                        codecLabel = if (isFlac) "FLAC" else "MP3"
+                    )
+                }
+            }
+        }
+        return null
     }
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")

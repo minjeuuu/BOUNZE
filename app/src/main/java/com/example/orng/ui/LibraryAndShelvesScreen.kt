@@ -775,7 +775,7 @@ fun LibraryAndShelvesScreen(
                                     mood = BounzyMood.VINYL_CRATE,
                                     accentColor = tokens.palette.accent,
                                     secondaryColor = tokens.palette.accent2,
-                                    beatPulse = if (playback.isPlaying) 0.50f else 0.16f,
+                                    beatPulse = if (isPlaying) 0.50f else 0.16f,
                                     modifier = Modifier.size(44.dp)
                                 )
                                 Column(
