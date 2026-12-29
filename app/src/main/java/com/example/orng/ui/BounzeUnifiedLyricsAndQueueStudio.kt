@@ -805,7 +805,7 @@ fun BounzeStudioFullLyricsScreen(
                     if (!showPronunciation) emptyMap()
                     else buildMap {
                         triLineBundle.items.forEachIndexed { i, it ->
-                            val rom = it.line2Pronunciation.trim()
+                            val rom = it.line2Secondary.trim()
                             if (rom.isNotBlank()) put(i, rom)
                         }
                     }

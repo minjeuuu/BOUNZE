@@ -6483,7 +6483,7 @@ private fun PlayerLiveLyricAndSpecStrip(
             else -> stageInk
         }
         val stripFont = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> FontFamily.Serif
+            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> androidx.compose.ui.text.font.FontFamily.Serif
             com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO,
             com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> tokens.monoFont
             com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE,
