@@ -264,12 +264,12 @@ fun BounzeUnifiedBottomTransportDeck(
             DeckCircleBtn(onClick = onPrev) {
                 Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = bc.ink, modifier = Modifier.size(22.dp))
             }
-            DeckCircleBtn(sizeDp = 50, bg = Color(0xFFCCFF00), borderColor = Color(0xFF111114), onClick = onTogglePlay) {
+            DeckCircleBtn(sizeDp = 52, bg = tokens.palette.accent, borderColor = tokens.palette.borderColor, onClick = onTogglePlay) {
                 Icon(
                     imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (playback.isPlaying) "Pause" else "Play",
-                    tint = Color(0xFF111114),
-                    modifier = Modifier.size(26.dp)
+                    tint = tokens.palette.onAccent,
+                    modifier = Modifier.size(27.dp)
                 )
             }
             DeckCircleBtn(onClick = onNext) {
@@ -277,14 +277,14 @@ fun BounzeUnifiedBottomTransportDeck(
             }
             val fav = track?.isFavorite == true
             DeckCircleBtn(
-                bg = if (fav) Color(0xFFFF9DE2) else bc.surface,
-                borderColor = if (fav) Color(0xFF111114) else bc.border,
+                bg = if (fav) tokens.palette.accent else bc.surface,
+                borderColor = if (fav) tokens.palette.borderColor else bc.border,
                 onClick = onToggleFavorite
             ) {
                 Icon(
                     imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = "Favorite",
-                    tint = if (fav) Color(0xFF111114) else bc.ink,
+                    tint = if (fav) tokens.palette.onAccent else bc.ink,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -339,15 +339,15 @@ fun BounzeUnifiedBottomTransportDeck(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (lyricsActive) Color(0xFFCCFF00) else bc.surface)
-                    .border(if (lyricsActive) 2.2.dp else 1.8.dp, bc.border, RoundedCornerShape(12.dp))
+                    .background(if (lyricsActive) tokens.palette.accent else bc.surface)
+                    .border(if (lyricsActive) 1.8.dp else 1.5.dp, bc.border, RoundedCornerShape(12.dp))
                     .bouncyClick { if (lyricsActive) onBackToDeck() else onOpenLyrics() }
             ) {
-                Icon(Icons.Rounded.Lyrics, contentDescription = "Lyrics", tint = if (lyricsActive) Color(0xFF111114) else bc.ink, modifier = Modifier.size(21.dp))
+                Icon(Icons.Rounded.Lyrics, contentDescription = "Lyrics", tint = if (lyricsActive) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(21.dp))
             }
 
             if (activeScreen == "QUEUE") {
-                // Segmented [Shuffle | Repeat | AutoPlay] Pill
+                // Segmented [Shuffle | Repeat | Output] Pill
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
@@ -355,7 +355,7 @@ fun BounzeUnifiedBottomTransportDeck(
                         .padding(horizontal = 14.dp)
                         .clip(CircleShape)
                         .background(bc.surface)
-                        .border(1.8.dp, bc.border, CircleShape)
+                        .border(1.6.dp, bc.border, CircleShape)
                         .padding(4.dp)
                 ) {
                     Box(
@@ -364,10 +364,10 @@ fun BounzeUnifiedBottomTransportDeck(
                             .weight(1f)
                             .height(34.dp)
                             .clip(CircleShape)
-                            .background(if (isShuffleOn) Color(0xFFCCFF00) else Color.Transparent)
+                            .background(if (isShuffleOn) tokens.palette.accent else Color.Transparent)
                             .bouncyClick(onClick = onCycleShuffle)
                     ) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (isShuffleOn) Color(0xFF111114) else bc.ink, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (isShuffleOn) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(18.dp))
                     }
                     val repOn = repeatMode != RepeatModeState.OFF
                     Box(
@@ -376,13 +376,13 @@ fun BounzeUnifiedBottomTransportDeck(
                             .weight(1f)
                             .height(34.dp)
                             .clip(CircleShape)
-                            .background(if (repOn) Color(0xFF7CD4FF) else Color.Transparent)
+                            .background(if (repOn) tokens.palette.accent else Color.Transparent)
                             .bouncyClick(onClick = onCycleRepeat)
                     ) {
                         Icon(
                             imageVector = if (repeatMode == RepeatModeState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                             contentDescription = "Repeat",
-                            tint = if (repOn) Color(0xFF111114) else bc.ink,
+                            tint = if (repOn) tokens.palette.onAccent else bc.ink,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -392,10 +392,10 @@ fun BounzeUnifiedBottomTransportDeck(
                             .weight(1f)
                             .height(34.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFFFE66D))
+                            .background(bc.surface2)
                             .bouncyClick(onClick = onOpenAudioOutput)
                     ) {
-                        Icon(Icons.Rounded.AllInclusive, contentDescription = "AutoPlay", tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.AllInclusive, contentDescription = "AutoPlay", tint = bc.ink, modifier = Modifier.size(18.dp))
                     }
                 }
             } else {
@@ -405,7 +405,7 @@ fun BounzeUnifiedBottomTransportDeck(
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(bc.surface)
-                        .border(1.8.dp, bc.border, RoundedCornerShape(12.dp))
+                        .border(1.5.dp, bc.border, RoundedCornerShape(12.dp))
                         .bouncyClick(onClick = onOpenAudioOutput)
                 ) {
                     Icon(outputIcon, contentDescription = "Audio Output", tint = bc.ink, modifier = Modifier.size(21.dp))
@@ -418,11 +418,11 @@ fun BounzeUnifiedBottomTransportDeck(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (queueActive) Color(0xFFCCFF00) else bc.surface)
-                    .border(if (queueActive) 2.2.dp else 1.8.dp, bc.border, RoundedCornerShape(12.dp))
+                    .background(if (queueActive) tokens.palette.accent else bc.surface)
+                    .border(if (queueActive) 1.8.dp else 1.5.dp, bc.border, RoundedCornerShape(12.dp))
                     .bouncyClick { if (queueActive) onBackToDeck() else onOpenQueue() }
             ) {
-                Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = if (queueActive) Color(0xFF111114) else bc.ink, modifier = Modifier.size(21.dp))
+                Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = if (queueActive) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(21.dp))
             }
         }
 
@@ -565,11 +565,11 @@ fun BounzeStudioFullLyricsScreen(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(if (showToolsTray) Color(0xFFCCFF00) else bc.surface)
-                        .border(1.8.dp, bc.border, CircleShape)
+                        .background(if (showToolsTray) tokens.palette.accent else bc.surface)
+                        .border(1.5.dp, bc.border, CircleShape)
                         .bouncyClick { showToolsTray = !showToolsTray }
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "Sync & Karaoke Tools", tint = if (showToolsTray) Color(0xFF111114) else bc.ink, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Tune, contentDescription = "Sync & Karaoke Tools", tint = if (showToolsTray) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(18.dp))
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -577,7 +577,7 @@ fun BounzeStudioFullLyricsScreen(
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(bc.surface)
-                        .border(1.8.dp, bc.border, CircleShape)
+                        .border(1.5.dp, bc.border, CircleShape)
                         .bouncyClick(onClick = onOpenLyricStory)
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = bc.ink, modifier = Modifier.size(17.dp))
@@ -585,7 +585,7 @@ fun BounzeStudioFullLyricsScreen(
             }
         }
 
-        // Collapsible Pro Tools Tray (Sync Offset + Karaoke Vocal Removal | 100% hidden until tapped)
+        // Collapsible Lyrics Tools Tray (Sync Offset + Vocal Remover)
         AnimatedVisibility(visible = showToolsTray) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -594,7 +594,7 @@ fun BounzeStudioFullLyricsScreen(
                     .padding(horizontal = 18.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(bc.surface)
-                    .border(2.dp, bc.border, RoundedCornerShape(14.dp))
+                    .border(1.6.dp, bc.border, RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
                 Row(
@@ -603,23 +603,23 @@ fun BounzeStudioFullLyricsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "SYNC OFFSET: ${if (offsetMs >= 0L) "+$offsetMs" else "$offsetMs"} ms",
+                        text = "Sync ${if (offsetMs >= 0L) "+$offsetMs" else "$offsetMs"} ms",
                         color = bc.ink,
-                        fontFamily = tokens.monoFont,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("-500" to -500L, "-100" to -100L, "0" to 0L, "+100" to 100L, "+500" to 500L).forEach { (lbl, delta) ->
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (delta == 0L) Color(0xFFCCFF00) else bc.surface2)
-                                    .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
+                                    .background(if (delta == 0L) tokens.palette.accent else bc.surface2)
+                                    .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
                                     .clickable { onAdjustSyncOffset(delta) }
                                     .padding(horizontal = 7.dp, vertical = 4.dp)
                             ) {
-                                Text(lbl, color = if (delta == 0L) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text(lbl, color = if (delta == 0L) tokens.palette.onAccent else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -631,24 +631,24 @@ fun BounzeStudioFullLyricsScreen(
                 ) {
                     val karaokeOn = settings.karaokeStrength > 0.05f
                     Text(
-                        text = if (karaokeOn) "2048-PT STFT VOCAL REMOVER: ${(settings.karaokeStrength * 100).toInt()}%" else "KARAOKE VOCAL REMOVER: OFF",
+                        text = if (karaokeOn) "Vocal Remover ${(settings.karaokeStrength * 100).toInt()}%" else "Vocal Remover",
                         color = bc.ink,
-                        fontFamily = tokens.monoFont,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Black
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("OFF" to 0f, "50%" to 0.50f, "85%" to 0.85f, "MAX" to 0.98f).forEach { (lbl, lvl) ->
+                        listOf("Off" to 0f, "50%" to 0.50f, "85%" to 0.85f, "Max" to 0.98f).forEach { (lbl, lvl) ->
                             val selectedLvl = kotlin.math.abs(settings.karaokeStrength - lvl) < 0.08f
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (selectedLvl) Color(0xFFFF9DE2) else bc.surface2)
-                                    .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
+                                    .background(if (selectedLvl) tokens.palette.accent else bc.surface2)
+                                    .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
                                     .clickable { onKaraokeChange(lvl) }
-                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Text(lbl, color = if (selectedLvl) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text(lbl, color = if (selectedLvl) tokens.palette.onAccent else bc.ink, fontFamily = tokens.bodyFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -663,28 +663,28 @@ fun BounzeStudioFullLyricsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFCCFF00))
-                                .border(1.4.dp, Color(0xFF111114), RoundedCornerShape(8.dp))
+                                .background(tokens.palette.accent)
+                                .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                                 .clickable {
                                     com.example.orng.ui.studio.BounzeChorusJumpDetector.nextChorusMs(chorusStartsMs, playback.positionMs)?.let(onSeekLyricLine)
                                 }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("JUMP TO CHORUS (${chorusStartsMs.size})", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            Text("Jump to Chorus", color = tokens.palette.onAccent, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (terminalLyricsMode) Color(0xFF39FF88) else bc.surface2)
-                            .border(1.4.dp, bc.border, RoundedCornerShape(8.dp))
+                            .background(if (terminalLyricsMode) tokens.palette.accent else bc.surface2)
+                            .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
                             .clickable { terminalLyricsMode = !terminalLyricsMode }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (terminalLyricsMode) "TERMINAL VIEW: ON" else "TERMINAL LYRICS", color = if (terminalLyricsMode) Color(0xFF111114) else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Text(if (terminalLyricsMode) "Mono View: On" else "Mono View", color = if (terminalLyricsMode) tokens.palette.onAccent else bc.ink, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -712,16 +712,16 @@ fun BounzeStudioFullLyricsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     modifier = Modifier.fillMaxSize().padding(32.dp)
                 ) {
-                    Text("No synced lyrics loaded yet", color = bc.ink, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("No synced lyrics yet", color = bc.ink, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black)
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color(0xFFCCFF00))
-                            .border(2.dp, Color(0xFF111114), CircleShape)
+                            .background(tokens.palette.accent)
+                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
                             .bouncyClick(onClick = onFetchLyrics)
-                            .padding(horizontal = 18.dp, vertical = 10.dp)
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text("FETCH LYRICS", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
                 }
             } else {
@@ -763,7 +763,7 @@ fun BounzeStudioFullLyricsScreen(
 
                         if (showInterlude) {
                             com.example.orng.ui.studio.BounzeLyricsInterludeDots(
-                                activeColor = if (bc.isDark) Color(0xFFCCFF00) else bc.ink,
+                                activeColor = bc.ink,
                                 isPlaying = playback.isPlaying
                             )
                         }
@@ -805,9 +805,9 @@ fun BounzeStudioFullLyricsScreen(
                                     positionMs = playback.positionMs + offsetMs,
                                     isActive = true,
                                     isPast = false,
-                                    accentColor = if (bc.isDark) Color(0xFFCCFF00) else bc.ink,
+                                    accentColor = bc.ink,
                                     activeInk = bc.ink,
-                                    inactiveInk = bc.inkMuted.copy(alpha = 0.52f),
+                                    inactiveInk = bc.inkMuted.copy(alpha = 0.45f),
                                     onSeekMs = { seekTarget -> if (seekTarget > 0L) onSeekLyricLine(seekTarget) }
                                 )
                             } else if (isActive && playerActiveLinePlan != null) {
@@ -818,20 +818,20 @@ fun BounzeStudioFullLyricsScreen(
                                     granularity = VoiceSyncGranularity.SYLLABLE,
                                     isActiveLine = true,
                                     isPassedLine = false,
-                                    fontSize = 27.sp,
-                                    activeColor = if (bc.isDark) Color(0xFFCCFF00) else bc.ink,
+                                    fontSize = 28.sp,
+                                    activeColor = bc.ink,
                                     sungColor = bc.ink,
-                                    upcomingColor = bc.inkMuted.copy(alpha = 0.55f),
+                                    upcomingColor = bc.inkMuted.copy(alpha = 0.48f),
                                     activePillBg = Color.Transparent,
-                                    activePillInk = if (bc.isDark) Color(0xFFCCFF00) else bc.ink
+                                    activePillInk = bc.ink
                                 )
                             } else {
                                 Text(
                                     text = item.line1Original,
                                     color = bc.ink,
                                     fontFamily = tokens.displayFont,
-                                    fontSize = 26.sp,
-                                    lineHeight = 32.sp,
+                                    fontSize = if (isActive) 28.sp else 25.sp,
+                                    lineHeight = if (isActive) 34.sp else 31.sp,
                                     fontWeight = if (isActive) FontWeight.Black else FontWeight.Bold
                                 )
                             }
@@ -839,23 +839,19 @@ fun BounzeStudioFullLyricsScreen(
                             if (showLine2) {
                                 Text(
                                     text = item.line2Secondary,
-                                    color = if (isActive) {
-                                        if (bc.isDark) Color(0xFF7CD4FF) else Color(0xFF0B4F9C)
-                                    } else bc.inkMuted,
+                                    color = if (isActive) bc.ink.copy(alpha = 0.80f) else bc.inkMuted.copy(alpha = 0.72f),
                                     fontFamily = tokens.bodyFont,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                             if (showLine3) {
                                 Text(
                                     text = l3,
-                                    color = if (isActive) {
-                                        if (bc.isDark) Color(0xFFFF9DE2) else Color(0xFF9D174D)
-                                    } else bc.inkMuted,
+                                    color = if (isActive) bc.ink.copy(alpha = 0.88f) else bc.inkMuted.copy(alpha = 0.72f),
                                     fontFamily = tokens.bodyFont,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
@@ -863,34 +859,38 @@ fun BounzeStudioFullLyricsScreen(
                 }
             }
 
-            // Floating Action Strip right at bottom of Lyrics Viewport (Globe | Lyrics by Provider | Translate)
+            // Soft Gradient Action Strip at bottom of Lyrics Viewport (Pronunciation | Provider | Translate)
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(tokens.palette.bg.copy(alpha = 0.94f))
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, dynPal.canvasBottom.copy(alpha = 0.86f), dynPal.canvasBottom)
+                        )
+                    )
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(if (showPronunciation) Color(0xFFCCFF00) else bc.surface)
-                        .border(1.8.dp, bc.border, CircleShape)
+                        .background(if (showPronunciation) tokens.palette.accent else bc.surface)
+                        .border(1.5.dp, bc.border, CircleShape)
                         .bouncyClick(onClick = onTogglePronunciationClick)
                 ) {
-                    Icon(Icons.Rounded.Language, contentDescription = "Pronunciation", tint = if (showPronunciation) Color(0xFF111114) else bc.ink, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Language, contentDescription = "Pronunciation", tint = if (showPronunciation) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(19.dp))
                 }
 
                 Text(
                     text = "Lyrics by $providerName",
                     color = bc.inkMuted,
                     fontFamily = tokens.bodyFont,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
                         .clip(CircleShape)
@@ -901,13 +901,13 @@ fun BounzeStudioFullLyricsScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(if (showTranslation) Color(0xFF7CD4FF) else bc.surface)
-                        .border(1.8.dp, bc.border, CircleShape)
+                        .background(if (showTranslation) tokens.palette.accent else bc.surface)
+                        .border(1.5.dp, bc.border, CircleShape)
                         .bouncyClick(onClick = onToggleTranslation)
                 ) {
-                    Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) Color(0xFF111114) else bc.ink, modifier = Modifier.size(19.dp))
+                    Icon(Icons.Rounded.Translate, contentDescription = "Translate", tint = if (showTranslation) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -1067,7 +1067,7 @@ fun BounzeStudioCleanQueueScreen(
                         modifier = Modifier
                             .weight(1f)
                             .clip(CircleShape)
-                            .background(if (sel) Color(0xFFCCFF00) else Color.Transparent)
+                            .background(if (sel) tokens.palette.accent else Color.Transparent)
                             .clickable {
                                 activeTab = id
                                 if (id != "UP_NEXT") {
@@ -1079,7 +1079,7 @@ fun BounzeStudioCleanQueueScreen(
                     ) {
                         Text(
                             text = lbl,
-                            color = if (sel) Color(0xFF111114) else bc.inkMuted,
+                            color = if (sel) tokens.palette.onAccent else bc.inkMuted,
                             fontFamily = tokens.bodyFont,
                             fontSize = 11.sp,
                             fontWeight = if (sel) FontWeight.Black else FontWeight.Bold,
@@ -1158,13 +1158,7 @@ fun BounzeStudioCleanQueueScreen(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isModeActive && mKey == "FAMILIAR" -> Color(0xFFFF9DE2)
-                                        isModeActive && mKey == "DISCOVERY" -> Color(0xFF7CD4FF)
-                                        else -> Color.Transparent
-                                    }
-                                )
+                                .background(if (isModeActive) tokens.palette.accent else Color.Transparent)
                                 .clickable {
                                     liveAutoplayMode = mKey
                                     BounzeSmartQueueBridge.activeAutoDjMode = mKey
@@ -1174,7 +1168,7 @@ fun BounzeStudioCleanQueueScreen(
                         ) {
                             Text(
                                 text = mLabel,
-                                color = if (isModeActive) Color(0xFF111114) else bc.inkMuted,
+                                color = if (isModeActive) tokens.palette.onAccent else bc.inkMuted,
                                 fontFamily = tokens.monoFont,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Black

@@ -410,13 +410,20 @@ fun BounzeExpandableAboutArtistDialog(
 
     BounzeFullBleedDialog(
         onDismissRequest = onDismiss,
-        lightStatusBarIcons = false,
+        lightStatusBarIcons = !tokens.palette.isDark,
     ) {
+        val cardBg = tokens.palette.bg
+        val tileBg = tokens.palette.surface
+        val tileBorder = tokens.palette.borderColor.copy(alpha = 0.55f)
+        val accentCol = tokens.palette.accent
+        val inkPrimary = tokens.palette.ink
+        val inkMuted = tokens.palette.inkMuted
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xCC090A0F))
+                .background(Color.Black.copy(alpha = 0.68f))
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .clickable(onClick = onDismiss)
@@ -427,12 +434,12 @@ fun BounzeExpandableAboutArtistDialog(
                     .fillMaxWidth()
                     .fillMaxHeight(0.88f)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF12141C))
-                    .border(2.6.dp, Color(0xFFCCFF00), RoundedCornerShape(24.dp))
+                    .background(cardBg)
+                    .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(24.dp))
                     .clickable(enabled = false, onClick = {})
                     .verticalScroll(rememberScrollState()),
             ) {
-                // Full-Bleed Editorial Artist Portrait Hero
+                // Full-Bleed Artist Portrait Hero
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -446,7 +453,7 @@ fun BounzeExpandableAboutArtistDialog(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        Box(Modifier.fillMaxSize().background(Color(0xFF1F2433)))
+                        Box(Modifier.fillMaxSize().background(tokens.palette.surface2))
                     }
                     Box(
                         modifier = Modifier
@@ -455,7 +462,8 @@ fun BounzeExpandableAboutArtistDialog(
                                 Brush.verticalGradient(
                                     0.0f to Color.Black.copy(alpha = 0.25f),
                                     0.55f to Color.Transparent,
-                                    1.0f to Color(0xFF12141C),
+                                    0.88f to cardBg.copy(alpha = 0.92f),
+                                    1.0f to cardBg,
                                 ),
                             ),
                     )
@@ -467,14 +475,14 @@ fun BounzeExpandableAboutArtistDialog(
                             .padding(14.dp)
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(Color(0xCC11131B))
-                            .border(1.8.dp, Color(0xFF475569), CircleShape)
+                            .background(Color(0xB811131B))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.28f), CircleShape)
                             .clickable(onClick = onDismiss),
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
 
-                    // Artist Wordmark or Bold Editorial Display Title at Bottom of Portrait
+                    // Artist Wordmark or Bold Display Title at Bottom of Portrait
                     Column(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
@@ -494,7 +502,7 @@ fun BounzeExpandableAboutArtistDialog(
                         } else {
                             Text(
                                 text = artistName,
-                                color = Color.White,
+                                color = inkPrimary,
                                 fontFamily = tokens.displayFont,
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.Black,
@@ -504,17 +512,17 @@ fun BounzeExpandableAboutArtistDialog(
                         }
                         if (monthlyListeners.isNotBlank()) {
                             Text(
-                                text = monthlyListeners.uppercase(Locale.US),
-                                color = Color(0xFFCCFF00),
+                                text = monthlyListeners,
+                                color = inkMuted,
                                 fontFamily = tokens.monoFont,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
                 }
 
-                // Editorial Dossier Metadata Grid
+                // Artist Metadata & Biography
                 Column(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier
@@ -524,71 +532,72 @@ fun BounzeExpandableAboutArtistDialog(
                     if (liveOrigin.isNotBlank() || liveFormed.isNotBlank()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             if (liveOrigin.isNotBlank()) {
-                                DossierMetricTile("HOMETOWN / ORIGIN", liveOrigin, Modifier.weight(1f))
+                                DossierMetricTile("ORIGIN", liveOrigin, Modifier.weight(1f))
                             }
                             if (liveFormed.isNotBlank()) {
-                                DossierMetricTile("FORMED / DEBUT", liveFormed, Modifier.weight(1f))
+                                DossierMetricTile("DEBUT", liveFormed, Modifier.weight(1f))
                             }
                         }
                     }
 
-                    // Expandable Biography Card (Apple Music Editorial Style)
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF1A1E2B))
-                            .border(1.8.dp, Color(0xFF333B52), RoundedCornerShape(16.dp))
-                            .clickable { bioExpanded = !bioExpanded }
-                            .animateContentSize(spring(dampingRatio = 0.78f, stiffness = 260f))
-                            .padding(14.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth(),
+                    if (liveBio.isNotBlank()) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(tileBg)
+                                .border(1.6.dp, tileBorder, RoundedCornerShape(16.dp))
+                                .clickable { bioExpanded = !bioExpanded }
+                                .animateContentSize(spring(dampingRatio = 0.78f, stiffness = 260f))
+                                .padding(14.dp),
                         ) {
-                            Text("ABOUT $artistName".uppercase(Locale.US), color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(
-                                imageVector = if (bioExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = "Expand",
-                                tint = Color(0xFFCCFF00),
-                                modifier = Modifier.size(20.dp),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("About", color = inkPrimary, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Icon(
+                                    imageVector = if (bioExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = "Expand",
+                                    tint = inkMuted,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Text(
+                                text = liveBio,
+                                color = inkPrimary.copy(alpha = 0.90f),
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 13.5.sp,
+                                lineHeight = 20.sp,
+                                maxLines = if (bioExpanded) Int.MAX_VALUE else 5,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = if (bioExpanded) "Show less" else "Read more",
+                                color = accentCol,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
-                        Text(
-                            text = liveBio.ifBlank { "$artistName is featured in the BOUNZE! catalog with verified releases, high-resolution artwork, and synced lyrics." },
-                            color = Color(0xFFE2E8F0),
-                            fontFamily = tokens.bodyFont,
-                            fontSize = 13.5.sp,
-                            lineHeight = 20.sp,
-                            maxLines = if (bioExpanded) Int.MAX_VALUE else 5,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = if (bioExpanded) "SHOW LESS" else "READ FULL STORY",
-                            color = Color(0xFF7CD4FF),
-                            fontFamily = tokens.monoFont,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                        )
                     }
 
                     // Genres
                     if (liveGenres.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("GENRES & STYLE", color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                            Text("Genres", color = inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 liveGenres.distinct().take(10).forEach { g ->
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF23283A))
-                                            .border(1.4.dp, Color(0xFF475569), RoundedCornerShape(8.dp))
+                                            .background(tileBg)
+                                            .border(1.3.dp, tileBorder, RoundedCornerShape(8.dp))
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                     ) {
-                                        Text(g, color = Color(0xFFFAF9F6), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(g, color = inkPrimary, fontFamily = tokens.bodyFont, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -598,42 +607,53 @@ fun BounzeExpandableAboutArtistDialog(
                     // Members / Lineup
                     if (members.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("MEMBERS & LINEUP", color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                            Text("Members", color = inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 members.distinct().take(16).forEach { m ->
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF1F2719))
-                                            .border(1.4.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp))
+                                            .background(tileBg)
+                                            .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                     ) {
-                                        Text(m, color = Color(0xFFCCFF00), fontFamily = tokens.displayFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(m, color = inkPrimary, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Authentic Artist Signature (if available)
+                    // Artist Signature (if available)
                     if (signatureUrl.startsWith("http")) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFF191D29))
-                                .border(1.4.dp, Color(0xFF333B52), RoundedCornerShape(14.dp))
-                                .padding(12.dp),
+                        val processedSig by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                            initialValue = null,
+                            key1 = signatureUrl,
+                            key2 = tokens.palette.isDark
                         ) {
-                            Text("AUTHENTIC SIGNATURE", color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                            AsyncImage(
-                                model = signatureUrl,
-                                contentDescription = "$artistName Signature",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth(0.65f).height(56.dp),
+                            value = com.example.orng.online.BounzeTransparentLogoProcessor.loadTransparentWordmark(
+                                rawUrl = signatureUrl,
+                                forceWhiteInk = tokens.palette.isDark
                             )
+                        }
+                        if (processedSig != null) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tileBg)
+                                    .border(1.4.dp, tileBorder, RoundedCornerShape(14.dp))
+                                    .padding(14.dp),
+                            ) {
+                                Image(
+                                    bitmap = processedSig!!,
+                                    contentDescription = "$artistName Signature",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth(0.60f).height(52.dp),
+                                )
+                            }
                         }
                     }
 
@@ -651,11 +671,11 @@ private fun DossierMetricTile(label: String, value: String, modifier: Modifier =
         verticalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF1A1E2B))
-            .border(1.6.dp, Color(0xFF333B52), RoundedCornerShape(12.dp))
+            .background(tokens.palette.surface)
+            .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
             .padding(11.dp),
     ) {
-        Text(label, color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
-        Text(value, color = Color(0xFFFAF9F6), fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

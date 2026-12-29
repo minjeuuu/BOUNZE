@@ -48,7 +48,7 @@ data class SmartQueueVibeBundle(
 
 data class RealPersonalHubAlgorithmFeed(
     val isLiveYouTubeAlgorithm: Boolean = false,
-    val algorithmLabel: String = "PERSONAL TASTE DNA",
+    val algorithmLabel: String = "For You",
     val liveShelves: List<YtHomeAlgorithmShelf> = emptyList(),
     val quickPicksForYou: List<YtMusicItem> = emptyList(),
     val listenAgainTracks: List<YtMusicItem> = emptyList(),
@@ -477,7 +477,7 @@ object BounzePersonalAlgorithmAndVibeEngine {
             val isLiveAlg = ytHome?.isLiveAlgorithm == true
             val label = when {
                 isLiveAlg -> "YOUTUBE MUSIC LIVE ALGORITHM"
-                realListenAgain.isNotEmpty() || topArtistNames.isNotEmpty() -> "PERSONAL TASTE DNA (${topArtistNames.size} ARTISTS)"
+                realListenAgain.isNotEmpty() || topArtistNames.isNotEmpty() -> "For You"
                 else -> "PLAY OR SIGN IN TO TRAIN YOUR ALGORITHM"
             }
 

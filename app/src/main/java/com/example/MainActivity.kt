@@ -3743,9 +3743,9 @@ private fun BounzeHubFloatingDock(
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
     val dockShape = RoundedCornerShape(28.dp)
-    val shadowDp = 4.dp
-    val dockBg = if (tokens.palette.isDark) Color(0xFF15161B) else Color(0xFF121216)
-    val dockBorder = if (tokens.palette.isDark) tokens.palette.borderColor else Color(0xFF0A0A0D)
+    val shadowDp = 3.dp
+    val dockBg = tokens.palette.surface
+    val dockBorder = tokens.palette.borderColor
 
     val hubTabs = listOf(
         Triple("HUB_HOME", "Home", Icons.Rounded.Home),
@@ -3761,58 +3761,50 @@ private fun BounzeHubFloatingDock(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Floating Bounze / Apple Music Capsule Pill: Home | Explore | Library
+        // Floating Capsule Pill: Home | Explore | Library
         Box(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .widthIn(max = 286.dp)
+                .widthIn(max = 296.dp)
                 .padding(end = shadowDp, bottom = shadowDp)
         ) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .offset(x = shadowDp, y = shadowDp)
-                    .background(
-                        if (tokens.palette.isDark) tokens.palette.accent.copy(alpha = 0.72f) else Color(0xFF000000),
-                        dockShape
-                    )
+                    .background(tokens.shadowColor, dockShape)
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(dockShape)
                     .background(dockBg, dockShape)
-                    .border(2.4.dp, dockBorder, dockShape)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .border(2.dp, dockBorder, dockShape)
+                    .padding(horizontal = 5.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 hubTabs.forEachIndexed { idx, (tabId, label, icon) ->
                     val selected = activeHubTab == tabId
                     val pillScale by animateFloatAsState(
-                        targetValue = if (selected) 1.04f else 0.96f,
+                        targetValue = if (selected) 1.02f else 0.98f,
                         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
                         label = "hub_dock_scale_$idx"
                     )
-                    val activeFill = when (tabId) {
-                        "HUB_HOME" -> Color(0xFFCCFF00)
-                        "HUB_EXPLORE" -> Color(0xFF7CD4FF)
-                        else -> Color(0xFF8CFF9B)
-                    }
                     val itemShape = RoundedCornerShape(22.dp)
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .height(44.dp)
                             .graphicsLayer {
                                 scaleX = pillScale
                                 scaleY = pillScale
                             }
                             .clip(itemShape)
-                            .background(if (selected) activeFill else Color.Transparent, itemShape)
+                            .background(if (selected) tokens.palette.accent else Color.Transparent, itemShape)
                             .then(
                                 if (selected) {
-                                    Modifier.border(2.dp, Color(0xFFFFFFFF).copy(alpha = 0.85f), itemShape)
+                                    Modifier.border(1.5.dp, tokens.palette.borderColor, itemShape)
                                 } else Modifier
                             )
                             .combinedClickable(
@@ -3826,16 +3818,25 @@ private fun BounzeHubFloatingDock(
                                 }
                             )
                             .testTag("Bounze_dock_${tabId.lowercase(Locale.US)}"),
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
-                            tint = if (selected) Color(0xFF111111) else Color(0xFFC2C6D4),
-                            modifier = Modifier.size(20.dp)
+                            tint = if (selected) tokens.palette.onAccent else tokens.palette.inkMuted,
+                            modifier = Modifier.size(19.dp)
                         )
-                        
+                        if (selected) {
+                            Text(
+                                text = label,
+                                color = tokens.palette.onAccent,
+                                fontFamily = tokens.displayFont,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

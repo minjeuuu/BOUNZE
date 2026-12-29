@@ -1464,7 +1464,7 @@ private fun IpodClassicSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    var photorealStudioMode by remember { mutableStateOf(true) }
+    var photorealStudioMode by remember { mutableStateOf(false) }
     if (photorealStudioMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             com.example.orng.ui.studio.BounzePhotorealIpodClassicStage(
@@ -2499,7 +2499,7 @@ private fun CassetteDeckSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    var photorealStudioMode by remember { mutableStateOf(true) }
+    var photorealStudioMode by remember { mutableStateOf(false) }
     if (photorealStudioMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             com.example.orng.ui.studio.BounzePhotorealCassetteStage(
@@ -2846,7 +2846,7 @@ private fun CdDiscmanSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    var photorealStudioMode by remember { mutableStateOf(true) }
+    var photorealStudioMode by remember { mutableStateOf(false) }
     if (photorealStudioMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             com.example.orng.ui.studio.BounzePhotorealCdDiscmanStage(
@@ -3083,7 +3083,7 @@ private fun MiniDiscSkin(
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    var photorealStudioMode by remember { mutableStateOf(true) }
+    var photorealStudioMode by remember { mutableStateOf(false) }
     if (photorealStudioMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             com.example.orng.ui.studio.BounzePhotorealMiniDiscStage(

@@ -2973,8 +2973,8 @@ fun BounzeCoachMarkOverlay(
     val density = LocalDensity.current
 
     val effectiveNonce = replayNonce + BounzeCoachMarkStore.globalResetCounter.intValue
-    // Strictly show guide arrows only on first visit | never re-show on subsequent app startups
-    if (effectiveNonce == 0 && BounzeCoachMarkStore.hasSeen(context, screenId)) return
+    // Show interactive arrow guides only when explicitly triggered by the user from Guides / Settings
+    if (effectiveNonce == 0) return
 
     var dismissedKeys by remember(screenId, effectiveNonce) { mutableStateOf(emptySet<String>()) }
     var screenDoneLocally by remember(screenId, effectiveNonce) { mutableStateOf(false) }

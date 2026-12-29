@@ -6616,7 +6616,7 @@ private fun PlayerBottomDockBar(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .offset(x = 3.dp, y = 3.dp)
+                    .offset(x = 2.dp, y = 2.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(tokens.shadowColor)
             )
@@ -6625,9 +6625,9 @@ private fun PlayerBottomDockBar(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(tokens.palette.surface)
-                    .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(5.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val dockItems = listOf(
@@ -6642,11 +6642,11 @@ private fun PlayerBottomDockBar(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(40.dp)
                             .coachAnchor("coach_player_dock_${key.lowercase()}")
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(if (active) Color(0xFFCCFF00) else Color.Transparent)
-                            .then(if (active) Modifier.border(2.dp, Color(0xFF111111), RoundedCornerShape(11.dp)) else Modifier)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (active) tokens.palette.accent else Color.Transparent)
+                            .then(if (active) Modifier.border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp)) else Modifier)
                             .bouncyClick { onSelectTab(key) }
                             .testTag("np_dock_${key.lowercase()}"),
                         contentAlignment = Alignment.Center
@@ -6654,8 +6654,8 @@ private fun PlayerBottomDockBar(
                         Icon(
                             imageVector = icon,
                             contentDescription = cd,
-                            tint = if (active) Color(0xFF111111) else stageInk,
-                            modifier = Modifier.size(21.dp)
+                            tint = if (active) tokens.palette.onAccent else stageInk,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

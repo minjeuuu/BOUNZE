@@ -1100,9 +1100,9 @@ fun SettingsFullScreen(
                 "equalizer eq parametric graphic tone bass treble frequency ramp limiter auto assign"
             ),
             SettingsCategorySpec(
-                "AI_PACKS", "AI & DSP Packs", "Offline karaoke, VAD, chords, globe", "6 packs",
-                Icons.Rounded.CloudDownload, Color(0xFFCCFF00),
-                "ai packs downloadable onnx karaoke mdx roformer silero vad chord opencc globe offline"
+                "AI_PACKS", "Audio Modules", "Vocal removal, voice sync, chords, globe", "6 modules",
+                Icons.Rounded.CloudDownload, Color(0xFF7CD4FF),
+                "audio modules downloadable karaoke vocal isolation voice sync chord globe offline"
             ),
             SettingsCategorySpec(
                 "VISUALIZATION", "Visuals", "Spectrum layer, 120 FPS", "5 opts",
@@ -2855,7 +2855,7 @@ private fun AudioEngineSettingsPage(
     }
     val nyquistLabel = if (settings.sampleRateHz == 0) hwInfo.first else "${(settings.sampleRateHz / 2000f)} kHz"
 
-    SettingsGroupCard("Live Hardware & DSP Telemetry", Color(0xFFCCFF00)) {
+    SettingsGroupCard("Audio Signal & Output", tokens.palette.accent) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoMiniMetricCell("LATENCY", estLatencyMs, Modifier.weight(1f))
             InfoMiniMetricCell("DYN RANGE", estDynamicRangeDb, Modifier.weight(1f))
@@ -4434,16 +4434,16 @@ private fun AiPacksSettingsPage() {
         it.status == com.example.orng.audio.AiPackInstallStatus.INSTALLED
     }
 
-    SettingsGroupCard("On-Demand AI & DSP Model Packs", Color(0xFFCCFF00)) {
+    SettingsGroupCard("Offline Audio Modules", tokens.palette.accent) {
         Text(
-            text = "$installedCount / ${com.example.orng.audio.BounzeAiPackManager.catalog.size} packs installed. Download studio neural karaoke, voice sync, chord detection, script conversion, and HD 3D globe packs on demand with resumable HTTP mirrors.",
+            text = "$installedCount / ${com.example.orng.audio.BounzeAiPackManager.catalog.size} modules installed. Optional downloads for vocal isolation, lyric timing, chord detection, script conversion, and globe maps.",
             style = MaterialTheme.typography.bodySmall,
             color = tokens.palette.inkMuted
         )
         NeoBrutalOptionPill(
-            label = "DOWNLOAD ALL RECOMMENDED PACKS",
+            label = "DOWNLOAD RECOMMENDED MODULES",
             selected = true,
-            selectedColor = Color(0xFFCCFF00),
+            selectedColor = tokens.palette.accent,
             onClick = {
                 com.example.orng.audio.BounzeAiPackManager.catalog.take(3).forEach { pack ->
                     val st = stateById[pack.id]?.status ?: com.example.orng.audio.AiPackInstallStatus.NOT_INSTALLED

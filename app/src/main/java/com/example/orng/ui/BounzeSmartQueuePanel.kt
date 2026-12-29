@@ -126,10 +126,10 @@ fun BounzeSmartQueueStudioPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             listOf(
-                Triple("UP_NEXT", "UP NEXT (${queue.size})", Color(0xFFCCFF00)),
-                Triple("FAMILIAR", "FAMILIAR", Color(0xFFFF9DE2)),
-                Triple("DISCOVERY", "DISCOVERY", Color(0xFF7CD4FF)),
-                Triple("SAME_VIBE", "VIBE MIX", Color(0xFFFFE66D))
+                Triple("UP_NEXT", "Up Next (${queue.size})", tokens.palette.accent),
+                Triple("FAMILIAR", "Familiar", tokens.palette.accent),
+                Triple("DISCOVERY", "Discovery", tokens.palette.accent),
+                Triple("SAME_VIBE", "Mix", tokens.palette.accent)
             ).forEach { (id, lbl, col) ->
                 val active = queueTab == id
                 Box(
@@ -137,7 +137,7 @@ fun BounzeSmartQueueStudioPanel(
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (active) col else tokens.palette.surface)
-                        .border(if (active) 2.2.dp else 1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                        .border(if (active) 1.8.dp else 1.2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
                         .bouncyClick {
                             queueTab = id
                             if (id != "UP_NEXT") {
@@ -151,11 +151,11 @@ fun BounzeSmartQueueStudioPanel(
                     Text(
                         text = lbl,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
+                            fontFamily = tokens.bodyFont,
                             fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp
+                            fontSize = 10.sp
                         ),
-                        color = if (active) Color(0xFF111111) else tokens.palette.ink,
+                        color = if (active) tokens.palette.onAccent else tokens.palette.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -163,7 +163,7 @@ fun BounzeSmartQueueStudioPanel(
             }
         }
 
-        // Vibe Context & Quick Play Mix Strip for FAMILIAR / DISCOVERY / SAME_VIBE
+        // Queue context strip for Familiar / Discovery / Mix
         if (queueTab != "UP_NEXT" && curTrack != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -171,33 +171,33 @@ fun BounzeSmartQueueStudioPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(Color(0xFF121520))
-                    .border(1.8.dp, Color(0xFFCCFF00), RoundedCornerShape(13.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.palette.surface)
+                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(18.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (queueTab) {
-                            "FAMILIAR" -> "FAMILIAR | SAME VIBE AS ${curTrack.title.uppercase(Locale.US)}"
-                            "DISCOVERY" -> "FRESH DISCOVERY | TUNED TO ${curTrack.artist.uppercase(Locale.US)}"
-                            else -> "SEAMLESS SAME-VIBE AUTO-DJ"
+                            "FAMILIAR" -> "Familiar picks"
+                            "DISCOVERY" -> "Fresh discoveries"
+                            else -> "Similar mix"
                         },
-                        color = Color.White,
-                        fontFamily = tokens.monoFont,
-                        fontSize = 9.5.sp,
+                        color = tokens.palette.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val relSub = vibeBundle?.relatedArtistNames.orEmpty().take(3).joinToString(" | ")
+                    val relSub = vibeBundle?.relatedArtistNames.orEmpty().take(3).joinToString(", ")
                     Text(
-                        text = if (loadingVibe) "Analyzing sonic graph & your taste history..."
-                        else if (relSub.isNotBlank()) "Similar vibe: $relSub"
-                        else "${activeRecs.size} real vibe matches ready",
-                        color = Color(0xFFCBD5E1),
-                        fontSize = 11.sp,
+                        text = if (loadingVibe) "Finding similar tracks..."
+                        else if (relSub.isNotBlank()) "Similar to $relSub"
+                        else "${activeRecs.size} tracks ready",
+                        color = tokens.palette.inkMuted,
+                        fontSize = 11.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -206,15 +206,15 @@ fun BounzeSmartQueueStudioPanel(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0xFFCCFF00))
-                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                            .background(tokens.palette.accent)
+                            .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
                             .clickable {
                                 val list = activeRecs.map { it.item }
                                 BounzeSmartQueueBridge.onPlayVibeQueue?.invoke(list.first(), list)
                             }
-                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("PLAY", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                        Text("Play", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
                     }
                 }
                 Box(
@@ -222,13 +222,13 @@ fun BounzeSmartQueueStudioPanel(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF232736))
+                        .background(tokens.palette.surface2)
                         .clickable { refreshNonce++ }
                 ) {
                     if (loadingVibe) {
-                        CircularProgressIndicator(color = Color(0xFFCCFF00), strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                        CircularProgressIndicator(color = tokens.palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
                     } else {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh Vibe", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
                     }
                 }
             }

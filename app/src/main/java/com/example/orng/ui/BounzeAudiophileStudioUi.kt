@@ -139,7 +139,7 @@ fun BounzeAudiophileProLabDialog(
     val isLandscapeTablet = cfg.screenWidthDp >= 720 && cfg.screenWidthDp > cfg.screenHeightDp
 
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS", "ABX & HEAR", "AI PACKS", "GLOBAL EQ")
+    val tabs = listOf("AUTOEQ", "4-STEM & A-B", "HAPTICS", "ABX & HEAR", "MODULES", "GLOBAL EQ")
     val labScope = rememberCoroutineScope()
 
     var eqQuery by remember { mutableStateOf("") }
@@ -972,19 +972,19 @@ fun BounzeAudiophileProLabDialog(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        LabSectionCard(title = "ON-DEMAND AI & DSP PACKS", bg = Color(0xFFCCFF00)) {
+                        LabSectionCard(title = "OFFLINE AUDIO MODULES", bg = tokens.palette.surface) {
                             Text(
-                                text = "STORAGE: ${String.format(Locale.US, "%.1f MB", totalMb)} | ${aiPacks.count { it.status == AiPackInstallStatus.INSTALLED }} / ${aiPacks.size} READY | RAM ${String.format(Locale.US, "%.1f GB", mlThermal.availRamGb)} FREE (${mlThermal.thermalStatusLabel})",
+                                text = "STORAGE: ${String.format(Locale.US, "%.1f MB", totalMb)} | ${aiPacks.count { it.status == AiPackInstallStatus.INSTALLED }} / ${aiPacks.size} READY",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black
                                 ),
-                                color = Color(0xFF111111)
+                                color = tokens.palette.ink
                             )
                             Text(
-                                text = "Download studio vocal separation, offline forced lyric alignment, chord detection, and offline dictionary packs on demand.",
+                                text = "Download optional vocal separation, lyric timing, chord detection, and script dictionaries.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF111111)
+                                color = tokens.palette.inkMuted
                             )
                         }
 

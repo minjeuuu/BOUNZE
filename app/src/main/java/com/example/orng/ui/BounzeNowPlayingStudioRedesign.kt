@@ -125,15 +125,26 @@ fun BounzeNowPlayingStudioBackdrop(
     beatPulse: Float,
     modifier: Modifier = Modifier
 ) {
-    // Pure, crisp, opaque BOUNZE! Neo-Brutalist architectural canvas (ZERO blurred glass wash)
-    OrngBackdrop(modifier = modifier.fillMaxSize()) {}
+    val tokens = LocalOrngTokens.current
+    val dynPal = rememberDynamicNowPlayingPalette(track)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0.0f to dynPal.canvasTop,
+                    0.55f to tokens.palette.bg,
+                    1.0f to dynPal.canvasBottom
+                )
+            )
+    )
 }
 
 /**
- * Completely Redesigned Floating Neo-Brutalist Now Playing Top Header:
- * - Left: Tactile 41dp Collapse / Back actuator with offset shadow
- * - Center: Interactive Live Stage Pill (shows active stage style — tap to open Stage Studio!)
- * - Right: Streamlined Video + More tactile buttons (plus PiP / Queue / Split controls when relevant)
+ * Clean Minimal Now Playing Top Bar:
+ * - Left: crisp Collapse / Back chevron
+ * - Center: subtle tactile grab handle in DECK mode (zero stage-name pill!), section title only on sub-panels
+ * - Right: Stage Style picker icon + Video + More options (all harmonized with active theme)
  */
 @Composable
 fun BounzeRedesignedNowPlayingTopBar(
@@ -160,9 +171,6 @@ fun BounzeRedesignedNowPlayingTopBar(
 ) {
     val tokens = LocalOrngTokens.current
     var swipeDownY by remember { mutableFloatStateOf(0f) }
-    val stageTitle = remember(stageMode, activeSkinName) {
-        resolveStageFriendlyLabel(stageMode, activeSkinName)
-    }
 
     Column(
         modifier = Modifier
@@ -175,8 +183,8 @@ fun BounzeRedesignedNowPlayingTopBar(
             modifier = Modifier
                 .then(if (isTabletPlayer) Modifier.widthIn(max = 1480.dp) else Modifier)
                 .fillMaxWidth()
-                .padding(horizontal = if (isTabletPlayer) 24.dp else 16.dp, vertical = 8.dp)
-                .height(44.dp)
+                .padding(horizontal = if (isTabletPlayer) 24.dp else 16.dp, vertical = 6.dp)
+                .height(42.dp)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = { swipeDownY = 0f },
@@ -189,8 +197,8 @@ fun BounzeRedesignedNowPlayingTopBar(
                 }
         ) {
             StudioTopActuatorButton(
-                fillColor = tokens.palette.surface,
-                borderColor = tokens.palette.borderColor,
+                fillColor = tokens.palette.surface.copy(alpha = 0.88f),
+                borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                 onClick = { if (mode != "DECK") onBackToDeck() else onCollapse() },
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -205,68 +213,38 @@ fun BounzeRedesignedNowPlayingTopBar(
                 )
             }
 
-            val centerText = when (mode) {
-                "QUEUE" -> "UP NEXT ($queueSize)"
-                "EQ" -> "AUDIO EFFECTS"
-                "INFO" -> "TRACK INFO"
-                "VIDEO" -> "LIVE VIDEO"
-                else -> stageTitle
-            }
-            val isStagePillClickable = mode == "DECK"
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 56.dp)
-                    .padding(end = 2.dp, bottom = 2.dp)
-            ) {
+            if (mode == "DECK") {
+                // Clean Apple/BOUNZE subtle grab handle (zero stage-style name banner on top)
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 2.dp, y = 2.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(tokens.shadowColor)
+                        .align(Alignment.Center)
+                        .width(38.dp)
+                        .height(4.5.dp)
+                        .clip(CircleShape)
+                        .background(stageInk.copy(alpha = 0.28f))
+                        .bouncyClick { onCollapse() }
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (isStagePillClickable) tokens.palette.surface else Color(0xFF14161D))
-                        .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(999.dp))
-                        .then(
-                            if (isStagePillClickable) Modifier.bouncyClick { onOpenStageGrid() }
-                            else Modifier
-                        )
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                ) {
-                    if (isStagePillClickable) {
-                        Icon(
-                            imageVector = Icons.Rounded.GridView,
-                            contentDescription = null,
-                            tint = if (tokens.palette.isDark) Color(0xFFCCFF00) else Color(0xFF111111),
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
+            } else {
+                val centerText = when (mode) {
+                    "QUEUE" -> "Up Next ($queueSize)"
+                    "EQ" -> "Audio Effects"
+                    "INFO" -> "Track Info"
+                    "VIDEO" -> "Music Video"
+                    else -> ""
+                }
+                if (centerText.isNotBlank()) {
                     Text(
                         text = centerText,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = if (isStagePillClickable) tokens.bodyFont else tokens.displayFont,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = tokens.displayFont,
                             fontWeight = FontWeight.Black,
-                            fontSize = 12.sp,
-                            letterSpacing = if (isStagePillClickable) 0.2.sp else 0.8.sp
+                            fontSize = 15.sp
                         ),
-                        color = if (isStagePillClickable) stageInk else Color(0xFFCCFF00),
+                        color = stageInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center)
                     )
-                    if (isStagePillClickable) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = "Switch Stage Style",
-                            tint = tokens.palette.inkMuted,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
                 }
             }
 
@@ -278,12 +256,12 @@ fun BounzeRedesignedNowPlayingTopBar(
                 when (mode) {
                     "QUEUE" -> {
                         StudioTopActuatorButton(
-                            fillColor = Color(0xFFFFD84D),
-                            borderColor = Color(0xFF111111),
+                            fillColor = tokens.palette.surface,
+                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                             onClick = onOpenQueueManage,
                             modifier = Modifier.testTag("np_queue_manage_btn")
                         ) {
-                            Icon(Icons.Rounded.Reorder, contentDescription = "Manage Queue", tint = Color(0xFF111111), modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.Reorder, contentDescription = "Manage Queue", tint = stageInk, modifier = Modifier.size(19.dp))
                         }
                         StudioVideoToggleButton(
                             isVideoActive = false,
@@ -294,18 +272,18 @@ fun BounzeRedesignedNowPlayingTopBar(
 
                     "VIDEO" -> {
                         StudioTopActuatorButton(
-                            fillColor = Color(0xFFFFD84D),
-                            borderColor = Color(0xFF111111),
+                            fillColor = tokens.palette.surface,
+                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                             onClick = onEnterPip,
                             modifier = Modifier
                                 .coachAnchor("coach_video_pip")
                                 .testTag("np_video_pip_btn")
                         ) {
-                            Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = stageInk, modifier = Modifier.size(18.dp))
                         }
                         StudioTopActuatorButton(
                             fillColor = tokens.palette.surface,
-                            borderColor = tokens.palette.borderColor,
+                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                             onClick = onOpenTrackMenu,
                             modifier = Modifier.testTag("np_quick_tools_btn")
                         ) {
@@ -321,17 +299,25 @@ fun BounzeRedesignedNowPlayingTopBar(
                     else -> {
                         if (canOfferSplitDeck) {
                             StudioTopActuatorButton(
-                                fillColor = if (useTabletSplitDeck) Color(0xFFCCFF00) else tokens.palette.surface,
-                                borderColor = tokens.palette.borderColor,
+                                fillColor = if (useTabletSplitDeck) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.88f),
+                                borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                                 onClick = onToggleSplitDeck
                             ) {
                                 Icon(
                                     imageVector = if (useTabletSplitDeck) Icons.Rounded.ViewStream else Icons.Rounded.VerticalSplit,
                                     contentDescription = "Split Layout",
-                                    tint = if (useTabletSplitDeck) Color(0xFF111111) else stageInk,
+                                    tint = if (useTabletSplitDeck) tokens.palette.onAccent else stageInk,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
+                        }
+                        StudioTopActuatorButton(
+                            fillColor = tokens.palette.surface.copy(alpha = 0.88f),
+                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            onClick = onOpenStageGrid,
+                            modifier = Modifier.testTag("np_stage_layout_btn")
+                        ) {
+                            Icon(Icons.Rounded.GridView, contentDescription = "Now Playing Layouts", tint = stageInk, modifier = Modifier.size(18.dp))
                         }
                         StudioVideoToggleButton(
                             isVideoActive = videoSessionActive,
@@ -339,8 +325,8 @@ fun BounzeRedesignedNowPlayingTopBar(
                             onClick = onToggleVideo
                         )
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface,
-                            borderColor = tokens.palette.borderColor,
+                            fillColor = tokens.palette.surface.copy(alpha = 0.88f),
+                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
                             onClick = onOpenTrackMenu,
                             modifier = Modifier.testTag("np_quick_tools_btn")
                         ) {
@@ -354,8 +340,8 @@ fun BounzeRedesignedNowPlayingTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.2.dp)
-                    .background(tokens.palette.borderColor)
+                    .height(1.5.dp)
+                    .background(tokens.palette.borderColor.copy(alpha = 0.35f))
             )
         }
     }
@@ -369,30 +355,16 @@ private fun StudioTopActuatorButton(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val tokens = LocalOrngTokens.current
     Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(41.dp)
-            .padding(end = 2.dp, bottom = 2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 2.dp, y = 2.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tokens.shadowColor)
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(12.dp))
-                .background(fillColor)
-                .border(2.dp, borderColor, RoundedCornerShape(12.dp))
-                .bouncyClick(onClick = onClick),
-            content = content
-        )
-    }
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(fillColor)
+            .border(1.5.dp, borderColor, CircleShape)
+            .bouncyClick(onClick = onClick),
+        content = content
+    )
 }
 
 @Composable
@@ -401,30 +373,18 @@ private fun StudioVideoToggleButton(
     isPlaying: Boolean,
     onClick: () -> Unit
 ) {
+    val tokens = LocalOrngTokens.current
     StudioTopActuatorButton(
-        fillColor = if (isVideoActive) Color(0xFFFF4D9E) else Color(0xFF7CD4FF),
-        borderColor = Color(0xFF111111),
+        fillColor = if (isVideoActive) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.88f),
+        borderColor = if (isVideoActive) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.65f),
         onClick = onClick
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.Videocam,
-                contentDescription = if (isVideoActive) "Back to Audio" else "Watch Music Video",
-                tint = Color(0xFF111111),
-                modifier = Modifier.size(19.dp)
-            )
-            if (isPlaying || isVideoActive) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(if (isVideoActive) Color(0xFFCCFF00) else Color(0xFFFF3B5C))
-                        .border(1.dp, Color(0xFF111111), CircleShape)
-                )
-            }
-        }
+        Icon(
+            imageVector = Icons.Rounded.Videocam,
+            contentDescription = if (isVideoActive) "Back to Audio" else "Watch Music Video",
+            tint = if (isVideoActive) tokens.palette.onAccent else tokens.palette.ink,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -575,10 +535,10 @@ fun BounzeRedesignedTransportDeck(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (isShuffleOn) Color(0xFFCCFF00) else tokens.palette.surface.copy(alpha = 0.72f))
+                    .background(if (isShuffleOn) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.72f))
                     .border(
                         width = if (isShuffleOn) 2.dp else 1.4.dp,
-                        color = if (isShuffleOn) Color(0xFF111111) else tokens.palette.borderColor.copy(alpha = 0.45f),
+                        color = if (isShuffleOn) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.45f),
                         shape = RoundedCornerShape(12.dp)
                     )
                     .bouncyClick(onClick = onCycleShuffle)
@@ -586,19 +546,19 @@ fun BounzeRedesignedTransportDeck(
                 Icon(
                     Icons.Rounded.Shuffle,
                     contentDescription = "Shuffle",
-                    tint = if (isShuffleOn) Color(0xFF111111) else stageMuted,
+                    tint = if (isShuffleOn) tokens.palette.onAccent else stageMuted,
                     modifier = Modifier.size(20.dp)
                 )
             }
         }
 
         MachinedTransportCircleButton(
-            sizeDp = 56,
+            sizeDp = 54,
             fillBrush = Brush.verticalGradient(
                 listOf(tokens.palette.surface, tokens.palette.surface2)
             ),
             borderColor = tokens.palette.borderColor,
-            shadowDp = 3.5f,
+            shadowDp = 3f,
             onClick = onPrev,
             modifier = Modifier.testTag("np_prev_btn")
         ) {
@@ -606,17 +566,17 @@ fun BounzeRedesignedTransportDeck(
                 Icons.Rounded.SkipPrevious,
                 contentDescription = "Previous",
                 tint = stageInk,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(27.dp)
             )
         }
 
         MachinedTransportCircleButton(
-            sizeDp = (78 * playScale).toInt().coerceIn(74, 80),
+            sizeDp = (74 * playScale).toInt().coerceIn(70, 76),
             fillBrush = Brush.verticalGradient(
-                listOf(Color(0xFFD9FF3D), Color(0xFFCCFF00), Color(0xFFB3E600))
+                listOf(tokens.palette.accent, tokens.palette.accent)
             ),
-            borderColor = Color(0xFF111111),
-            shadowDp = 5f,
+            borderColor = tokens.palette.borderColor,
+            shadowDp = 4f,
             showMetallicRim = true,
             onClick = onTogglePlay,
             modifier = Modifier
@@ -626,18 +586,18 @@ fun BounzeRedesignedTransportDeck(
             Icon(
                 if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = Color(0xFF111111),
-                modifier = Modifier.size(37.dp)
+                tint = tokens.palette.onAccent,
+                modifier = Modifier.size(35.dp)
             )
         }
 
         MachinedTransportCircleButton(
-            sizeDp = 56,
+            sizeDp = 54,
             fillBrush = Brush.verticalGradient(
                 listOf(tokens.palette.surface, tokens.palette.surface2)
             ),
             borderColor = tokens.palette.borderColor,
-            shadowDp = 3.5f,
+            shadowDp = 3f,
             onClick = onNext,
             modifier = Modifier.testTag("np_next_btn")
         ) {
@@ -645,7 +605,7 @@ fun BounzeRedesignedTransportDeck(
                 Icons.Rounded.SkipNext,
                 contentDescription = "Next",
                 tint = stageInk,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(27.dp)
             )
         }
 
@@ -671,10 +631,10 @@ fun BounzeRedesignedTransportDeck(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (repeatActive) Color(0xFF7CD4FF) else tokens.palette.surface.copy(alpha = 0.72f))
+                    .background(if (repeatActive) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.72f))
                     .border(
                         width = if (repeatActive) 2.dp else 1.4.dp,
-                        color = if (repeatActive) Color(0xFF111111) else tokens.palette.borderColor.copy(alpha = 0.45f),
+                        color = if (repeatActive) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.45f),
                         shape = RoundedCornerShape(12.dp)
                     )
                     .bouncyClick(onClick = onCycleRepeat)
@@ -682,7 +642,7 @@ fun BounzeRedesignedTransportDeck(
                 Icon(
                     if (repeatMode == RepeatModeState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     contentDescription = "Repeat",
-                    tint = if (repeatActive) Color(0xFF111111) else stageMuted,
+                    tint = if (repeatActive) tokens.palette.onAccent else stageMuted,
                     modifier = Modifier.size(20.dp)
                 )
             }

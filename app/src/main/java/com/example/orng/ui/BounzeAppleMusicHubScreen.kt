@@ -475,14 +475,14 @@ fun BounzeAppleMusicHubScreen(
                                             modifier = Modifier
                                                 .fillMaxSize()
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .background(HubBounzeYellow)
-                                                .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
+                                                .background(tokens.palette.surface)
+                                                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                                                 .clickable { onExitHubToLocal() }
                                         ) {
                                             Icon(
                                                 Icons.AutoMirrored.Rounded.ArrowBack,
                                                 contentDescription = "Back",
-                                                tint = HubBounzeInkDark,
+                                                tint = tokens.palette.ink,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -491,22 +491,22 @@ fun BounzeAppleMusicHubScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         text = if (accountLabel.isNotBlank()) "$timeGreeting, ${accountLabel.substringBefore(" ").uppercase(Locale.US)}" else timeGreeting,
-                                        color = if (tokens.palette.isDark) HubBounzeLime else tokens.palette.inkMuted,
+                                        color = tokens.palette.inkMuted,
                                         fontFamily = tokens.monoFont,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Black,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.sp,
                                         maxLines = 1
                                     )
                                     Text(
                                         text = when (activeSection) {
-                                            HubSectionTab.HOME -> "Music Hub"
-                                            HubSectionTab.EXPLORE -> "Discover"
-                                            HubSectionTab.LIBRARY -> "Your Vault"
+                                            HubSectionTab.HOME -> "Home"
+                                            HubSectionTab.EXPLORE -> "Explore"
+                                            HubSectionTab.LIBRARY -> "Library"
                                         },
                                         color = tokens.palette.ink,
                                         fontFamily = tokens.displayFont,
-                                        fontSize = 29.sp,
+                                        fontSize = 30.sp,
                                         fontWeight = FontWeight.Black,
                                         letterSpacing = (-0.8).sp,
                                         maxLines = 1,
@@ -519,80 +519,66 @@ fun BounzeAppleMusicHubScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(modifier = Modifier.size(39.dp).padding(end = 2.dp, bottom = 2.dp)) {
-                                    Box(modifier = Modifier.matchParentSize().offset(x = 2.dp, y = 2.dp).clip(RoundedCornerShape(11.dp)).background(tokens.shadowColor))
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(HubBounzeLime)
-                                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
-                                            .clickable {
-                                                scope.launch {
-                                                    loadCatalogDiscovery(force = true)
-                                                    syncConnectedServices(force = true)
-                                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.surface)
+                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable {
+                                            scope.launch {
+                                                loadCatalogDiscovery(force = true)
+                                                syncConnectedServices(force = true)
                                             }
-                                    ) {
-                                        if (catalogRefreshing || serviceSyncLoading) {
-                                            CircularProgressIndicator(color = HubBounzeInkDark, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                                        } else {
-                                            Icon(Icons.Rounded.Refresh, contentDescription = "Sync", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
                                         }
+                                ) {
+                                    if (catalogRefreshing || serviceSyncLoading) {
+                                        CircularProgressIndicator(color = tokens.palette.ink, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                    } else {
+                                        Icon(Icons.Rounded.Refresh, contentDescription = "Sync", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
                                     }
                                 }
 
-                                Box(modifier = Modifier.height(39.dp).padding(end = 2.dp, bottom = 2.dp)) {
-                                    Box(modifier = Modifier.matchParentSize().offset(x = 2.dp, y = 2.dp).clip(RoundedCornerShape(11.dp)).background(tokens.shadowColor))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(if (connectedServiceCount > 0 || signedInFlag) HubBounzeSky else tokens.palette.surface)
-                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
-                                            .clickable { showSwitchAccountDialog = true }
-                                            .padding(horizontal = 10.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AccountCircle,
-                                            contentDescription = "Accounts & Platforms",
-                                            tint = if (connectedServiceCount > 0 || signedInFlag) HubBounzeInkDark else tokens.palette.ink,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = if (connectedServiceCount > 0) "$connectedServiceCount" else "SYNC",
-                                            color = if (connectedServiceCount > 0 || signedInFlag) HubBounzeInkDark else tokens.palette.ink,
-                                            fontFamily = tokens.monoFont,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .height(38.dp)
+                                        .clip(CircleShape)
+                                        .background(if (connectedServiceCount > 0 || signedInFlag) tokens.palette.accent else tokens.palette.surface)
+                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable { showSwitchAccountDialog = true }
+                                        .padding(horizontal = 11.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AccountCircle,
+                                        contentDescription = "Accounts & Platforms",
+                                        tint = if (connectedServiceCount > 0 || signedInFlag) tokens.palette.onAccent else tokens.palette.ink,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (connectedServiceCount > 0) "$connectedServiceCount" else "Sync",
+                                        color = if (connectedServiceCount > 0 || signedInFlag) tokens.palette.onAccent else tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Tactile Neo-Brutalist Segmented Tab Rail
-                        Box(modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .offset(x = 3.dp, y = 3.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(tokens.shadowColor)
-                            )
+                        // Show segmented tab rail only when not driven by the bottom floating dock
+                        if (externalPrimaryTab == null) {
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(15.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(tokens.palette.surface)
-                                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(15.dp))
-                                    .padding(5.dp)
+                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
+                                    .padding(4.dp)
                             ) {
                                 HubSectionTab.entries.forEach { tab ->
                                     val selected = activeSection == tab
@@ -600,20 +586,16 @@ fun BounzeAppleMusicHubScreen(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(if (selected) HubBounzeLime else Color.Transparent)
-                                            .then(
-                                                if (selected) Modifier.border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
-                                                else Modifier
-                                            )
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) tokens.palette.accent else Color.Transparent)
                                             .clickable { selectSection(tab) }
                                             .padding(vertical = 8.dp)
                                     ) {
                                         Text(
                                             text = tab.label,
-                                            color = if (selected) HubBounzeInkDark else tokens.palette.ink,
+                                            color = if (selected) tokens.palette.onAccent else tokens.palette.ink,
                                             fontFamily = tokens.displayFont,
-                                            fontSize = 13.5.sp,
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.Black
                                         )
                                     }
@@ -625,58 +607,51 @@ fun BounzeAppleMusicHubScreen(
 
                 when (activeSection) {
                     HubSectionTab.HOME -> {
-                        // 1. BOUNZEBACK '26 + 16-PLATFORM LIVE SYNC ACTION ROW
+                        // 1. BOUNZEBACK '26 + CONNECTED PLATFORMS COMPACT ACTION ROW
                         item(key = "home_replay26_pill") {
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                             ) {
-                                Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
-                                    Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(HubBounzeLime)
-                                            .border(2.2.dp, Color(0xFF111114), CircleShape)
-                                            .clickable { showReplay26Dialog = true }
-                                            .padding(horizontal = 16.dp, vertical = 9.dp)
-                                    ) {
-                                        Text(
-                                            text = "BOUNZEBACK '${replay26Snapshot.year % 100}",
-                                            color = HubBounzeInkDark,
-                                            fontFamily = tokens.displayFont,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Black,
-                                            letterSpacing = 0.6.sp
-                                        )
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Bounzeback", tint = HubBounzeInkDark, modifier = Modifier.size(18.dp))
-                                    }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.accent)
+                                        .border(1.8.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable { showReplay26Dialog = true }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "Bounzeback '${replay26Snapshot.year % 100}",
+                                        color = tokens.palette.onAccent,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Bounzeback", tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
                                 }
-                                Box(modifier = Modifier.padding(end = 3.dp, bottom = 3.dp)) {
-                                    Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).clip(CircleShape).background(tokens.shadowColor))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(HubBounzeSky)
-                                            .border(2.2.dp, Color(0xFF111114), CircleShape)
-                                            .clickable { showHubMultiPlatformSync = true }
-                                            .padding(horizontal = 13.dp, vertical = 9.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = HubBounzeInkDark, modifier = Modifier.size(16.dp))
-                                        Text(
-                                            text = "16 PLATFORMS",
-                                            color = HubBounzeInkDark,
-                                            fontFamily = tokens.monoFont,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(tokens.palette.surface)
+                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
+                                        .clickable { showHubMultiPlatformSync = true }
+                                        .padding(horizontal = 13.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
+                                    Text(
+                                        text = "Platforms",
+                                        color = tokens.palette.ink,
+                                        fontFamily = tokens.displayFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -944,15 +919,7 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 9. BOUNZE STUDIO EXTRA SHELVES
-                        item(key = "home_editorial_extra_shelves") {
-                            Spacer(Modifier.height(18.dp))
-                            com.example.orng.ui.studio.BounzeEditorialHubExtraShelves(
-                                onTriggerSearchQuery = { queryText ->
-                                    playMoodOrStationQuery(queryText.take(24), queryText)
-                                }
-                            )
-                        }
+                        // Keep Home clean and focused (no hardcoded demo spotlight shelves)
 
                         // 7. YOUR REAL PLAYLISTS SHOWCASE (Synced YouTube Music, Spotify, Apple Music, Custom)
                         if (connectedServices.playlists.isNotEmpty()) {

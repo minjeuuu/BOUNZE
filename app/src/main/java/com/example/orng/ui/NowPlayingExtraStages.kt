@@ -3101,7 +3101,7 @@ fun CrtMonitorBrutalStage(
 ) {
     var phosphorIdx by remember { mutableIntStateOf(0) }
     var lissajousMode by remember { mutableStateOf(false) }
-    var labScopeMode by remember { mutableStateOf(true) }
+    var labScopeMode by remember { mutableStateOf(false) }
     val phosphorColors = listOf(Color(0xFF4BE3B0) to "GREEN", Color(0xFFFFB84D) to "AMBER", Color(0xFF7CD4FF) to "CYAN", Color(0xFFF1F5F9) to "WHITE")
     val (phosphor, phosphorName) = phosphorColors[phosphorIdx % phosphorColors.size]
 
@@ -3633,7 +3633,7 @@ fun AnalogVuConsoleStage(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
-    var proRackMode by remember { mutableStateOf(true) }
+    var proRackMode by remember { mutableStateOf(false) }
     BounzeFullscreenExtraStagePlate(containerColor = Color(0xFF1E1F26), modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),

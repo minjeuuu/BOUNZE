@@ -231,11 +231,11 @@ fun BounzeVisualStageLayoutPickerDialog(
                             fontWeight = FontWeight.Black
                         )
                         Text(
-                            text = "${allChoices.size} FULLSCREEN STAGES | LIVE ART PREVIEW",
+                            text = "${allChoices.size} Now Playing styles",
                             color = tokens.palette.inkMuted,
-                            fontFamily = tokens.monoFont,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Black
+                            fontFamily = tokens.bodyFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
@@ -276,14 +276,14 @@ fun BounzeVisualStageLayoutPickerDialog(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (active) Color(0xFFCCFF00) else tokens.palette.surface2)
-                                    .border(if (active) 2.dp else 1.4.dp, tokens.palette.borderColor, CircleShape)
+                                    .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                    .border(if (active) 1.8.dp else 1.2.dp, tokens.palette.borderColor, CircleShape)
                                     .clickable { selectedCategory = cat }
                                     .padding(horizontal = 13.dp, vertical = 7.dp)
                             ) {
                                 Text(
                                     text = lbl,
-                                    color = if (active) Color(0xFF111114) else tokens.palette.ink,
+                                    color = if (active) tokens.palette.onAccent else tokens.palette.ink,
                                     fontFamily = tokens.displayFont,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Black
@@ -305,32 +305,32 @@ fun BounzeVisualStageLayoutPickerDialog(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFF7CD4FF))
-                                .border(1.8.dp, Color(0xFF111114), CircleShape)
+                                .background(tokens.palette.surface2)
+                                .border(1.6.dp, tokens.palette.borderColor, CircleShape)
                                 .clickable(onClick = onOpenSeekbars)
                                 .padding(horizontal = 12.dp, vertical = 9.dp)
                         ) {
-                            Icon(Icons.Rounded.LinearScale, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(15.dp))
-                            Text("Seekbars", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                            Icon(Icons.Rounded.LinearScale, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
+                            Text("Seekbars", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
 
                         if (pendingChoice.previewKind == "VINYL" || pendingChoice.previewKind == "REEL") {
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color(0xFFFF9DE2))
-                                    .border(1.8.dp, Color(0xFF111114), CircleShape)
+                                    .background(tokens.palette.surface2)
+                                    .border(1.6.dp, tokens.palette.borderColor, CircleShape)
                                     .clickable {
                                         if (pendingChoice.previewKind == "VINYL") showVinylStudio = true else showTapeStudio = true
                                     }
                                     .padding(horizontal = 11.dp, vertical = 9.dp)
                             ) {
                                 Text(
-                                    text = if (pendingChoice.previewKind == "VINYL") "Wax Studio" else "Reel Studio",
-                                    color = Color(0xFF111114),
+                                    text = if (pendingChoice.previewKind == "VINYL") "Wax Finish" else "Reel Finish",
+                                    color = tokens.palette.ink,
                                     fontFamily = tokens.displayFont,
                                     fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Black,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
@@ -341,7 +341,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(tokens.palette.surface2)
-                                .border(1.6.dp, tokens.palette.borderColor, CircleShape)
+                                .border(1.5.dp, tokens.palette.borderColor, CircleShape)
                                 .clickable(onClick = onDismiss)
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
@@ -351,8 +351,8 @@ fun BounzeVisualStageLayoutPickerDialog(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFFCCFF00))
-                                .border(2.dp, Color(0xFF111114), CircleShape)
+                                .background(tokens.palette.accent)
+                                .border(1.8.dp, tokens.palette.borderColor, CircleShape)
                                 .clickable {
                                     if (pendingChoice.stageMode == "SKIN" && pendingChoice.skinId != null) {
                                         onSelectSkin(pendingChoice.skinId!!)
@@ -367,7 +367,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                                 }
                                 .padding(horizontal = 20.dp, vertical = 10.dp)
                         ) {
-                            Text("Apply", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black)
+                            Text("Apply", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -413,7 +413,7 @@ private fun StageVisualMockupCard(
                 .matchParentSize()
                 .offset(x = 3.dp, y = 3.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(if (selected) Color(0xFFCCFF00) else Color(0xFF090A0E))
+                .background(if (selected) tokens.palette.accent else tokens.shadowColor)
         )
         Box(
             modifier = Modifier
@@ -421,8 +421,8 @@ private fun StageVisualMockupCard(
                 .clip(RoundedCornerShape(22.dp))
                 .background(cardBg)
                 .border(
-                    width = if (selected) 3.dp else 1.8.dp,
-                    color = if (selected) Color(0xFFCCFF00) else tokens.palette.borderColor,
+                    width = if (selected) 2.6.dp else 1.6.dp,
+                    color = if (selected) tokens.palette.accent else tokens.palette.borderColor,
                     shape = RoundedCornerShape(22.dp)
                 )
                 .clickable(onClick = onClick)
@@ -451,10 +451,10 @@ private fun StageVisualMockupCard(
                         .padding(10.dp)
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFCCFF00))
-                        .border(1.6.dp, Color(0xFF111114), CircleShape)
+                        .background(tokens.palette.accent)
+                        .border(1.5.dp, tokens.palette.borderColor, CircleShape)
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = Color(0xFF111114), modifier = Modifier.size(15.dp))
+                    Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = tokens.palette.onAccent, modifier = Modifier.size(15.dp))
                 }
             }
 
@@ -683,33 +683,71 @@ private fun MiniStageArtworkPreview(
                 }
             }
         }
-        "CD", "MINIDISC" -> {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B)))).padding(14.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(134.dp).clip(CircleShape).border(2.4.dp, Color(0xFFE2E8F0), CircleShape)) {
+        "CD" -> {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF283244), Color(0xFF141923)))).padding(14.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(134.dp).clip(CircleShape).border(2.2.dp, Color(0xFFE2E8F0), CircleShape)) {
                     ArtBox(Modifier.fillMaxSize())
                     Canvas(Modifier.fillMaxSize()) {
                         val c = Offset(size.width / 2f, size.height / 2f)
-                        drawCircle(Brush.sweepGradient(listOf(Color(0x447CD4FF), Color(0x44FF9DE2), Color(0x44CCFF00), Color(0x447CD4FF)), center = c))
+                        drawCircle(Brush.sweepGradient(listOf(Color(0x407CD4FF), Color(0x40FF9DE2), Color(0x40FFE66D), Color(0x407CD4FF)), center = c))
                         drawCircle(Color(0xFFE2E8F0), size.minDimension * 0.16f, c)
                         drawCircle(Color(0xFF0F172A), size.minDimension * 0.08f, c)
                     }
                 }
             }
         }
-        "PHOTOCARD", "POLAROID" -> {
-            Box(Modifier.fillMaxSize().background(Color(0xFF181A24)).padding(14.dp), contentAlignment = Alignment.Center) {
+        "MINIDISC" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF151924)).padding(14.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(128.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF1E293B))
+                        .border(2.dp, Color(0xFF94A3B8), RoundedCornerShape(10.dp))
+                ) {
+                    ArtBox(Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(6.dp)))
+                    // Brushed metal sliding shutter on the right side
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .width(34.dp)
+                            .align(Alignment.CenterEnd)
+                            .background(Brush.verticalGradient(listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFCBD5E1))))
+                            .border(1.2.dp, Color(0xFF334155))
+                    )
+                }
+            }
+        }
+        "PHOTOCARD" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF14161F)).padding(14.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .width(104.dp)
+                        .height(148.dp)
+                        .rotate(3f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(2.dp, Brush.linearGradient(listOf(accent, Color.White, accent)), RoundedCornerShape(14.dp))
+                ) {
+                    ArtBox(Modifier.fillMaxSize())
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent)))
+                    }
+                }
+            }
+        }
+        "POLAROID" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF181A22)).padding(14.dp), contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier
-                        .width(110.dp)
-                        .height(148.dp)
-                        .rotate(if (previewKind == "POLAROID") -4f else 3f)
-                        .clip(RoundedCornerShape(if (previewKind == "POLAROID") 6.dp else 12.dp))
-                        .background(if (previewKind == "POLAROID") Color(0xFFF6F2E8) else Color(0xFF1E2230))
-                        .border(2.dp, if (previewKind == "POLAROID") Color(0xFF111114) else accent, RoundedCornerShape(if (previewKind == "POLAROID") 6.dp else 12.dp))
-                        .padding(7.dp)
+                        .width(114.dp)
+                        .height(146.dp)
+                        .rotate(-4f)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFF6F2E8))
+                        .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(4.dp))
+                        .padding(start = 7.dp, end = 7.dp, top = 7.dp, bottom = 22.dp)
                 ) {
-                    ArtBox(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(4.dp)))
-                    Spacer(Modifier.height(14.dp))
+                    ArtBox(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(2.dp)))
                 }
             }
         }
@@ -724,60 +762,161 @@ private fun MiniStageArtworkPreview(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ReelFinishSwatch(
-                            appearance = tapeAppearance,
-                            palette = accent,
-                            modifier = Modifier.size(66.dp),
-                        )
-                        ReelFinishSwatch(
-                            appearance = tapeAppearance,
-                            palette = accent,
-                            modifier = Modifier.size(66.dp),
-                        )
+                        ReelFinishSwatch(appearance = tapeAppearance, palette = accent, modifier = Modifier.size(66.dp))
+                        ReelFinishSwatch(appearance = tapeAppearance, palette = accent, modifier = Modifier.size(66.dp))
                     }
-                    ArtBox(
-                        Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(1.8.dp, Color(0xFFCCFF00), RoundedCornerShape(8.dp)),
-                    )
+                    ArtBox(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).border(1.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp)))
                 }
             }
         }
-        "BOOMBOX", "DJ" -> {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF64748B)))).padding(12.dp), contentAlignment = Alignment.Center) {
+        "BOOMBOX" -> {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF334155), Color(0xFF1E293B)))).padding(10.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF475569)).border(1.8.dp, Color(0xFFCBD5E1), RoundedCornerShape(10.dp)).padding(8.dp)
+                ) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF1E293B)).border(2.dp, Color(0xFF94A3B8), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF64748B)))
+                    }
+                    ArtBox(Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).border(1.4.dp, Color(0xFF0F172A), RoundedCornerShape(6.dp)))
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF1E293B)).border(2.dp, Color(0xFF94A3B8), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF64748B)))
+                    }
+                }
+            }
+        }
+        "DJ" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF12151E)).padding(10.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        repeat(2) {
-                            Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0xFFE2E8F0)).border(2.dp, Color(0xFF111114), CircleShape), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(20.dp).clip(CircleShape).background(Color(0xFF1E293B)))
-                            }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFF1E2433)).border(2.dp, accent, CircleShape), contentAlignment = Alignment.Center) {
+                            ArtBox(Modifier.size(30.dp).clip(CircleShape))
+                        }
+                        Box(Modifier.width(12.dp).height(54.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF283044)))
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFF1E2433)).border(2.dp, accent, CircleShape), contentAlignment = Alignment.Center) {
+                            ArtBox(Modifier.size(30.dp).clip(CircleShape))
                         }
                     }
-                    ArtBox(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).border(1.6.dp, Color(0xFF111114), RoundedCornerShape(8.dp)))
+                    Box(Modifier.width(72.dp).height(6.dp).clip(CircleShape).background(Color(0xFF334155))) {
+                        Box(Modifier.width(18.dp).height(6.dp).align(Alignment.Center).clip(CircleShape).background(accent))
+                    }
                 }
             }
         }
-        "VU", "RADIO", "CRT", "DMG", "DRUM", "NEON", "SCOPE", "VISUALIZER", "RETRO_D3" -> {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0E111A)).padding(14.dp)) {
-                Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ArtBox(Modifier.size(58.dp).clip(RoundedCornerShape(10.dp)).border(1.6.dp, accent, RoundedCornerShape(10.dp)))
-                        Canvas(Modifier.weight(1f).height(52.dp)) {
-                            for (i in 0..7) {
-                                val bh = size.height * (0.3f + ((i * 37) % 70) / 100f)
-                                drawRoundRect(accent, Offset(i * (size.width / 8f), size.height - bh), Size(size.width / 11f, bh), CornerRadius(3f, 3f))
+        "VU" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF181512)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        repeat(2) {
+                            Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFE4A3)).border(1.8.dp, Color(0xFF475569), RoundedCornerShape(8.dp))) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawArc(Color(0xFF1E1B18), 205f, 130f, false, style = Stroke(2f), topLeft = Offset(size.width * 0.12f, size.height * 0.25f), size = Size(size.width * 0.76f, size.height * 1.1f))
+                                    drawLine(Color(0xFFD9261C), Offset(size.width * 0.5f, size.height * 0.92f), Offset(size.width * (if (it == 0) 0.72f else 0.64f), size.height * 0.26f), strokeWidth = 2.6f, cap = StrokeCap.Round)
+                                }
                             }
                         }
                     }
-                    Canvas(Modifier.fillMaxWidth().height(54.dp)) {
+                    ArtBox(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)))
+                }
+            }
+        }
+        "RADIO" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF2B2118)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1A1410)).border(1.5.dp, Color(0xFFD4A373), RoundedCornerShape(8.dp))) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            for (i in 1..11) {
+                                val x = size.width * (i / 12f)
+                                drawLine(Color(0xFFFDE68A), Offset(x, size.height * 0.3f), Offset(x, size.height * 0.72f), strokeWidth = 1.6f)
+                            }
+                            drawLine(Color(0xFFFF4D4D), Offset(size.width * 0.62f, 4f), Offset(size.width * 0.62f, size.height - 4f), strokeWidth = 3f)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        ArtBox(Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)))
+                        Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFFD4A373)).border(2.dp, Color(0xFF1A1410), CircleShape))
+                    }
+                }
+            }
+        }
+        "DRUM" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF191B22)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    repeat(3) { r ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            repeat(4) { c ->
+                                val lit = (r + c) % 3 == 0
+                                Box(Modifier.size(30.dp).clip(RoundedCornerShape(5.dp)).background(if (lit) accent else Color(0xFF2D3343)).border(1.2.dp, Color(0xFF0F1117), RoundedCornerShape(5.dp)))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "CRT" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF1C2026)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(126.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0B1410)).border(4.dp, Color(0xFF475569), RoundedCornerShape(22.dp))) {
+                    ArtBox(Modifier.fillMaxSize())
+                    Canvas(Modifier.fillMaxSize()) {
+                        var y = 0f
+                        while (y < size.height) {
+                            drawLine(Color.Black.copy(alpha = 0.25f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5f)
+                            y += 5f
+                        }
+                    }
+                }
+            }
+        }
+        "DMG" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFFD6D3C9)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.width(126.dp).height(86.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF475569)).padding(8.dp)) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)).background(Color(0xFF8BAC0F)), contentAlignment = Alignment.Center) {
+                            ArtBox(Modifier.size(56.dp).clip(RoundedCornerShape(3.dp)))
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.width(116.dp)) {
+                        Box(Modifier.size(22.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF1E293B)))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF9F1239)))
+                            Box(Modifier.size(16.dp).clip(CircleShape).background(Color(0xFF9F1239)))
+                        }
+                    }
+                }
+            }
+        }
+        "NEON" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF100A1C)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(124.dp).height(142.dp).clip(RoundedCornerShape(topStart = 62.dp, topEnd = 62.dp, bottomStart = 12.dp, bottomEnd = 12.dp)).background(Color(0xFF1B1230)).border(3.dp, accent, RoundedCornerShape(topStart = 62.dp, topEnd = 62.dp, bottomStart = 12.dp, bottomEnd = 12.dp)), contentAlignment = Alignment.Center) {
+                    ArtBox(Modifier.size(68.dp).clip(CircleShape).border(2.dp, Color(0xFFFFD84D), CircleShape))
+                }
+            }
+        }
+        "SCOPE", "VISUALIZER", "RETRO_D3" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF0C0F17)).padding(14.dp)) {
+                if (previewKind == "VISUALIZER") {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                        for (r in 1..4) drawCircle(accent.copy(alpha = 0.25f + r * 0.14f), size.minDimension * (0.11f * r), c, style = Stroke(2.4f))
+                    }
+                    ArtBox(Modifier.size(56.dp).align(Alignment.Center).clip(CircleShape).border(1.8.dp, accent, CircleShape))
+                } else if (previewKind == "RETRO_D3") {
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (i in 0..9) {
+                            val bh = size.height * (0.24f + ((i * 41) % 66) / 100f)
+                            drawRoundRect(accent, Offset(i * (size.width / 10f) + 2f, size.height - bh), Size(size.width / 13f, bh), CornerRadius(3f, 3f))
+                        }
+                    }
+                } else {
+                    Canvas(Modifier.fillMaxSize()) {
                         val p = Path()
-                        for (i in 0..24) {
-                            val x = (i / 24f) * size.width
-                            val y = size.height * 0.5f + kotlin.math.sin(i * 0.7f).toFloat() * size.height * 0.34f
+                        for (i in 0..32) {
+                            val x = (i / 32f) * size.width
+                            val y = size.height * 0.5f + kotlin.math.sin(i * 0.62f).toFloat() * size.height * 0.32f
                             if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
                         }
-                        drawPath(p, accent, style = Stroke(3.2f, cap = StrokeCap.Round))
+                        drawPath(p, accent, style = Stroke(3.4f, cap = StrokeCap.Round))
                     }
                 }
             }
@@ -796,11 +935,60 @@ private fun MiniStageArtworkPreview(
                 }
             }
         }
+        "BOOK" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF1E1B18)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Row(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF5F0E6)).border(1.8.dp, Color(0xFF111114), RoundedCornerShape(8.dp))) {
+                    ArtBox(Modifier.weight(1f).fillMaxHeight().padding(6.dp).clip(RoundedCornerShape(4.dp)))
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(Color(0xFFCBD5E1)))
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.fillMaxWidth(0.8f).height(6.dp).background(Color(0xFF111114)))
+                        Box(Modifier.fillMaxWidth(0.6f).height(4.dp).background(Color(0xFF64748B)))
+                        Box(Modifier.fillMaxWidth(0.9f).height(4.dp).background(Color(0xFF94A3B8)))
+                    }
+                }
+            }
+        }
+        "COVERFLOW" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFF12151E)).padding(10.dp), contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-18).dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF334155)).border(1.2.dp, Color(0xFF64748B), RoundedCornerShape(8.dp)))
+                    ArtBox(Modifier.size(106.dp).clip(RoundedCornerShape(10.dp)).border(2.dp, Color.White, RoundedCornerShape(10.dp)))
+                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF334155)).border(1.2.dp, Color(0xFF64748B), RoundedCornerShape(8.dp)))
+                }
+            }
+        }
+        "BAUHAUS" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFFF3ECDD)).padding(12.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(Color(0xFFD93829), size.minDimension * 0.34f, Offset(size.width * 0.78f, size.height * 0.24f))
+                    drawRect(Color(0xFF1E40AF), Offset(0f, size.height * 0.68f), Size(size.width * 0.45f, size.height * 0.32f))
+                }
+                ArtBox(Modifier.size(96.dp).align(Alignment.Center).clip(RoundedCornerShape(6.dp)).border(2.2.dp, Color(0xFF111114), RoundedCornerShape(6.dp)))
+            }
+        }
+        "RISO" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFFFAF5EA)).padding(12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(116.dp).offset(x = 5.dp, y = 5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF00B8D9)))
+                ArtBox(Modifier.size(116.dp).clip(RoundedCornerShape(6.dp)).border(2.dp, Color(0xFFFF48B0), RoundedCornerShape(6.dp)))
+            }
+        }
+        "ART" -> {
+            Box(Modifier.fillMaxSize().background(Color(0xFFF6F1E3)).padding(12.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawRect(Color(0xFFFFD84D), Offset(size.width * 0.08f, size.height * 0.12f), Size(size.width * 0.5f, size.height * 0.5f))
+                    drawCircle(Color(0xFFFF4D8D), size.minDimension * 0.22f, Offset(size.width * 0.76f, size.height * 0.72f))
+                    drawLine(Color(0xFF111114), Offset(0f, size.height * 0.85f), Offset(size.width, size.height * 0.18f), strokeWidth = 3.5f)
+                }
+                ArtBox(Modifier.size(84.dp).align(Alignment.Center).clip(RoundedCornerShape(8.dp)).border(2.2.dp, Color(0xFF111114), RoundedCornerShape(8.dp)))
+            }
+        }
         else -> {
-            Box(Modifier.fillMaxSize().background(Color(0xFFF3EFE6)).padding(14.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ArtBox(Modifier.size(116.dp).clip(RoundedCornerShape(8.dp)).border(2.dp, Color(0xFF111114), RoundedCornerShape(8.dp)))
-                    Box(Modifier.fillMaxWidth(0.7f).height(8.dp).clip(CircleShape).background(accent).border(1.2.dp, Color(0xFF111114), CircleShape))
+            // Swiss / Zine Editorial Grid Poster
+            Box(Modifier.fillMaxSize().background(Color(0xFFF5F1E6)).padding(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFF111114)))
+                    ArtBox(Modifier.size(106.dp).clip(RoundedCornerShape(4.dp)).border(2.dp, Color(0xFF111114), RoundedCornerShape(4.dp)))
+                    Box(Modifier.fillMaxWidth(0.75f).height(6.dp).background(accent))
                 }
             }
         }
