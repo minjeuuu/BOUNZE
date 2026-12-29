@@ -1292,41 +1292,57 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
         val rawCandidates = mutableListOf<YtMusicItem>()
 
-        // 1. Primary (ReChord Autoplay Algorithm): Direct YouTube Music Radio Mix (`RDAMVM<videoId>`)
+        // 1. Exact ReChord Autoplay Primary: Real YouTube Music Watch-Next Radio Mix (`RDAMVM<videoId>`)
         if (seedVideoId.length == 11) {
             val (_, rdMixItems) = runCatching {
-                withTimeoutOrNull(4_800L) {
+                withTimeoutOrNull(5_200L) {
                     YouTubeMusicService.fetchYouTubePlaylistItems("https://www.youtube.com/watch?v=$seedVideoId&list=RDAMVM$seedVideoId")
                 }
             }.getOrNull() ?: ("" to emptyList())
             rawCandidates.addAll(rdMixItems)
+
+            // 2. Exact ReChord Autoplay Secondary: YouTube Music `relatedSongs` ONLY if RDAMVM returned < 12 tracks
+            if (rawCandidates.size < 12) {
+                val ytRelated = runCatching {
+                    withTimeoutOrNull(4_500L) {
+                        YouTubeMusicService.fetchRelatedTracks(seedVideoId)
+                    }
+                }.getOrNull().orEmpty()
+                rawCandidates.addAll(ytRelated)
+            }
         }
 
-        // 2. Blend with BOUNZE Personal Taste & Multi-Graph Vibe Bundle (Familiar history + Deezer Sister Artists)
-        val smartBundle = runCatching {
-            withTimeoutOrNull(4_800L) {
-                com.example.orng.online.BounzePersonalAlgorithmAndVibeEngine.buildSmartQueueRecommendations(
-                    context = getApplication(),
-                    seedVideoId = seedVideoId,
-                    seedTitle = seedTitle,
-                    seedArtist = cleanArtist,
-                    seedGenre = seedGenre
-                )
+        // 3. Fallback ONLY when seed has no YouTube videoId (e.g. local file) or both radio endpoints returned empty
+        if (rawCandidates.isEmpty()) {
+            val resolvedSeedId = runCatching {
+                withTimeoutOrNull(3_800L) {
+                    YouTubeCatalogService.searchOfficialSongs("$cleanArtist $seedTitle", maxItems = 3)
+                        .firstOrNull()?.videoId
+                }
+            }.getOrNull().orEmpty()
+            if (resolvedSeedId.length == 11) {
+                val (_, rdMixItems) = runCatching {
+                    withTimeoutOrNull(4_800L) {
+                        YouTubeMusicService.fetchYouTubePlaylistItems("https://www.youtube.com/watch?v=$resolvedSeedId&list=RDAMVM$resolvedSeedId")
+                    }
+                }.getOrNull() ?: ("" to emptyList())
+                rawCandidates.addAll(rdMixItems)
+                if (rawCandidates.size < 10) {
+                    val ytRelated = runCatching {
+                        withTimeoutOrNull(4_200L) {
+                            YouTubeMusicService.fetchRelatedTracks(resolvedSeedId)
+                        }
+                    }.getOrNull().orEmpty()
+                    rawCandidates.addAll(ytRelated)
+                }
             }
-        }.getOrNull()
-        if (smartBundle != null) {
-            val prioritized = when (activeMode) {
-                "FAMILIAR" -> smartBundle.familiarTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item }
-                "DISCOVERY" -> smartBundle.discoveryTracks.map { it.item } + smartBundle.sameVibeMix.map { it.item }
-                else -> smartBundle.sameVibeMix.map { it.item } + smartBundle.discoveryTracks.map { it.item } + smartBundle.familiarTracks.map { it.item }
-            }
-            rawCandidates.addAll(prioritized)
         }
 
-        if (rawCandidates.size < 10 && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
+        // 4. Last-resort artist songs ONLY if YouTube Music radio & related both failed completely
+        if (rawCandidates.isEmpty() && cleanArtist.isNotBlank() && !cleanArtist.equals("YouTube Music", ignoreCase = true)) {
             val artistOfficial = runCatching {
                 withTimeoutOrNull(3_800L) {
-                    YouTubeCatalogService.searchOfficialSongs(cleanArtist, maxItems = 15)
+                    YouTubeCatalogService.searchOfficialSongs(cleanArtist, maxItems = 12)
                 }
             }.getOrNull().orEmpty()
             rawCandidates.addAll(artistOfficial)

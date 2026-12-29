@@ -1200,8 +1200,8 @@ fun BounzeStudioCleanQueueScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isCur) Color(0xFFCCFF00) else Color.Transparent)
-                                    .then(if (isCur) Modifier.border(1.8.dp, Color(0xFF111114), RoundedCornerShape(12.dp)) else Modifier)
+                                    .background(if (isCur) tokens.palette.accent else Color.Transparent)
+                                    .then(if (isCur) Modifier.border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp)) else Modifier)
                                     .clickable { onSelectTrack(qTrack) }
                                     .padding(horizontal = if (isCur) 8.dp else 2.dp, vertical = if (isCur) 6.dp else 3.dp)
                             ) {
@@ -1209,7 +1209,7 @@ fun BounzeStudioCleanQueueScreen(
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = qTrack.title,
-                                        color = if (isCur) Color(0xFF111114) else bc.ink,
+                                        color = if (isCur) tokens.palette.onAccent else bc.ink,
                                         fontFamily = tokens.displayFont,
                                         fontSize = 15.5.sp,
                                         fontWeight = FontWeight.Black,
@@ -1218,7 +1218,7 @@ fun BounzeStudioCleanQueueScreen(
                                     )
                                     Text(
                                         text = qTrack.artist,
-                                        color = if (isCur) Color(0xFF282B36) else bc.inkMuted,
+                                        color = if (isCur) tokens.palette.onAccent.copy(alpha = 0.80f) else bc.inkMuted,
                                         fontFamily = tokens.bodyFont,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
@@ -1229,7 +1229,7 @@ fun BounzeStudioCleanQueueScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.DragHandle,
                                     contentDescription = "Reorder",
-                                    tint = if (isCur) Color(0xFF111114) else bc.inkMuted,
+                                    tint = if (isCur) tokens.palette.onAccent else bc.inkMuted,
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clickable(onClick = onOpenQueueManage)
@@ -1239,13 +1239,13 @@ fun BounzeStudioCleanQueueScreen(
                     }
                 } else if (loadingVibe && activeRecs.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFFCCFF00))
+                        CircularProgressIndicator(color = tokens.palette.accent)
                     }
                 } else if (activeRecs.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            text = if (tab == "FAMILIAR") "Play a few more songs or sync your playlists to match familiar favorites to this vibe."
-                            else "Tap Refresh to find fresh discoveries matching this vibe.",
+                            text = if (tab == "FAMILIAR") "Play a few more songs so AutoPlay knows your favorites."
+                            else "Tap Refresh to load fresh AutoPlay picks.",
                             color = bc.inkMuted,
                             fontSize = 13.5.sp
                         )
@@ -1286,7 +1286,7 @@ fun BounzeStudioCleanQueueScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${tr.artist} | ${rec.reasonTag}", color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Box(
                                     contentAlignment = Alignment.Center,

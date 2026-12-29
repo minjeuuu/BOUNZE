@@ -563,10 +563,6 @@ object BounzePersonalAlgorithmAndVibeEngine {
                     }
                 }.getOrNull().orEmpty()
             }
-            val deezerVibeDef = async {
-                if (primaryArtistToken.isBlank()) Triple(emptyList<String>(), emptyList<Pair<String, String>>(), emptyList<Pair<String, String>>())
-                else fetchDeezerVibeNeighborhood(primaryArtistToken)
-            }
             val connectedSnapDef = async {
                 runCatching {
                     withTimeoutOrNull(2_500L) {
@@ -577,196 +573,99 @@ object BounzePersonalAlgorithmAndVibeEngine {
 
             val ytRelated = ytRelatedDef.await()
             val ytMix = ytMixDef.await()
-            val (relatedArtistNames, dzRadioPairs, dzRelatedArtistTopPairs) = deezerVibeDef.await()
             val connectedSnap = connectedSnapDef.await()
-
             val tasteHistory = getTastePlayHistory(context)
-            val relatedArtistNorms = relatedArtistNames.mapTo(mutableSetOf()) { normKey(it) }
-            val radioGraphKeys = (ytRelated + ytMix).mapTo(mutableSetOf()) { trackKey(it.artist, it.title) }
-            val radioGraphArtists = (ytRelated + ytMix).mapTo(mutableSetOf()) { normKey(it.artist.split(",", "&").firstOrNull().orEmpty()) }
+            BounzeSessionTasteFeedback.hydrateFromHistory(tasteHistory)
 
-            // Build user's REAL Familiar Universe (History + Liked + Synced Playlists + Local Library)
-            val familiarSourceMap = LinkedHashMap<String, Pair<YtMusicItem, Pair<Int, String>>>()
-            fun registerFamiliar(item: YtMusicItem, playCount: Int, originTag: String) {
-                val k = trackKey(item.artist, item.title)
-                if (k.length < 4 || k == sKey) return
-                val prev = familiarSourceMap[k]
-                if (prev == null || playCount > prev.second.first) {
-                    familiarSourceMap[k] = item to (playCount to originTag)
+            // Exact ReChord Autoplay Radio Pool: pure YouTube Music `RDAMVM` + `related` tracks (NO Deezer sister-artist dumps!)
+            val junkTags = listOf("full album", "1 hour", "10 hour", "sped up", "slowed", "nightcore", "reaction", "interview", "podcast", "behind the scenes")
+            val seedLow = cleanTitle.lowercase(Locale.US)
+            val seenRec = mutableSetOf(sKey)
+            val radioPool = (ytMix + ytRelated)
+                .filter { tr ->
+                    val k = trackKey(tr.artist, tr.title)
+                    val tLow = tr.title.lowercase(Locale.US)
+                    val isJunk = junkTags.any { tag -> tLow.contains(tag) && !seedLow.contains(tag) }
+                    tr.videoId.isNotBlank() &&
+                        tr.title.isNotBlank() &&
+                        !isJunk &&
+                        !BounzeSessionTasteFeedback.isDisliked(tr.videoId) &&
+                        !BounzeSessionTasteFeedback.isSkipped(tr.videoId) &&
+                        !BounzeSessionTasteFeedback.isArtistCooled(tr.artist) &&
+                        seenRec.add(k)
                 }
+                .map { it.copy(isVideo = false) }
+                .take(28)
+
+            val knownTrackIds = tasteHistory.mapNotNull { it.videoId.takeIf { id -> id.length == 11 } }.toMutableSet().apply {
+                connectedSnap?.likedTracks.orEmpty().forEach { if (it.videoId.length == 11) add(it.videoId) }
+                localLibraryPool.forEach { if (it.videoId.length == 11) add(it.videoId) }
             }
-            tasteHistory.forEach { r ->
-                registerFamiliar(
-                    YtMusicItem(
-                        videoId = r.videoId.ifBlank { "search_fam_${r.key.hashCode()}" },
-                        title = r.title,
-                        artist = r.artist,
-                        album = r.album,
-                        durationSec = r.durationSec,
-                        thumbnailUrl = r.thumbnailUrl,
-                        isVideo = false
-                    ),
-                    playCount = r.playCount,
-                    originTag = if (r.playCount >= 2) "PLAYED ${r.playCount}x" else "RECENTLY PLAYED"
-                )
-            }
-            connectedSnap?.likedTracks.orEmpty().forEach { tr ->
-                registerFamiliar(tr, playCount = 3, originTag = "LIKED MUSIC")
-            }
-            connectedSnap?.playlists.orEmpty().forEach { pl ->
-                pl.tracks.forEach { tr ->
-                    registerFamiliar(tr, playCount = 2, originTag = pl.title.take(18).uppercase(Locale.US))
-                }
-            }
-            localLibraryPool.forEach { tr ->
-                registerFamiliar(tr, playCount = 1, originTag = "YOUR LIBRARY")
-            }
+            val knownArtists = tasteHistory.mapTo(mutableSetOf()) { BounzeSessionTasteFeedback.primaryArtistKey(it.artist) }.apply {
+                connectedSnap?.subscribedArtists.orEmpty().forEach { add(BounzeSessionTasteFeedback.primaryArtistKey(it.name)) }
+                connectedSnap?.likedTracks.orEmpty().forEach { add(BounzeSessionTasteFeedback.primaryArtistKey(it.artist)) }
+            }.filterTo(mutableSetOf()) { it.length >= 2 }
 
-            // Score every Familiar candidate against the CURRENT song's real sonic vibe!
-            val familiarRanked = mutableListOf<SmartVibeTrackRecommendation>()
-            val familiarKeys = familiarSourceMap.keys.toSet()
-
-            for ((k, entry) in familiarSourceMap) {
-                val (item, meta) = entry
-                val (plays, originTag) = meta
-                val candArtistNorm = normKey(item.artist.split(",", "&", "feat.").firstOrNull().orEmpty())
-                val sameArtist = seedArtistNorm.length >= 2 && candArtistNorm == seedArtistNorm
-                val inRadioGraph = k in radioGraphKeys
-                val sisterArtist = candArtistNorm in relatedArtistNorms || candArtistNorm in radioGraphArtists
-                val sameScript = scriptFamily("${item.title} ${item.artist}") == seedScript
-
-                var score = plays.coerceAtMost(12) * 3
-                val vibeReason = when {
-                    inRadioGraph -> { score += 55; "$originTag · EXACT VIBE" }
-                    sameArtist -> { score += 46; "$originTag · SAME ARTIST" }
-                    sisterArtist -> { score += 40; "$originTag · SIMILAR VIBE" }
-                    sameScript -> { score += 16; "$originTag · SAME SCENE" }
-                    else -> { score += 4; originTag }
-                }
-                // Keep familiar picks tightly matched to the vibe whenever we have enough vibe-aligned matches
-                if (score >= 16) {
-                    familiarRanked.add(
-                        SmartVibeTrackRecommendation(
-                            item = item.copy(isVideo = false),
-                            bucket = "FAMILIAR",
-                            reasonTag = vibeReason,
-                            similarityScore = score
-                        )
-                    )
-                }
-            }
-
-            // Also promote any YouTube Music Radio tracks by artists the user already loves into Familiar!
-            val knownUserArtists = tasteHistory.mapTo(mutableSetOf()) { normKey(it.artist.split(",", "&").firstOrNull().orEmpty()) } +
-                connectedSnap?.subscribedArtists.orEmpty().mapTo(mutableSetOf()) { normKey(it.name) } +
-                connectedSnap?.likedTracks.orEmpty().mapTo(mutableSetOf()) { normKey(it.artist.split(",", "&").firstOrNull().orEmpty()) }
-
-            for (rt in (ytRelated + ytMix)) {
-                val k = trackKey(rt.artist, rt.title)
-                if (k == sKey || k in familiarKeys) continue
-                val aNorm = normKey(rt.artist.split(",", "&", "feat.").firstOrNull().orEmpty())
-                if (aNorm.length >= 2 && aNorm in knownUserArtists) {
-                    familiarRanked.add(
-                        SmartVibeTrackRecommendation(
-                            item = rt.copy(isVideo = false),
-                            bucket = "FAMILIAR",
-                            reasonTag = if (aNorm == seedArtistNorm) "SAME ARTIST · DEEP CUT" else "FAVORITE ARTIST · SAME VIBE",
-                            similarityScore = 44
-                        )
-                    )
-                }
-            }
-
-            val finalFamiliar = familiarRanked
-                .distinctBy { trackKey(it.item.artist, it.item.title) }
-                .sortedByDescending { it.similarityScore }
-                .take(20)
-            val usedFamiliarKeys = finalFamiliar.mapTo(mutableSetOf()) { trackKey(it.item.artist, it.item.title) }
-
-            // Build REAL Discovery (Fresh Same-Vibe Songs & Sister Artists you haven't played!)
-            val discoveryCandidates = mutableListOf<SmartVibeTrackRecommendation>()
-
-            fun isCleanSong(item: YtMusicItem): Boolean {
-                val low = item.title.lowercase(Locale.US)
-                if (low.contains("full album") || low.contains("1 hour") || low.contains("reaction") || low.contains("interview") || low.contains("behind the scenes")) {
-                    return false
-                }
-                return item.title.isNotBlank() && trackKey(item.artist, item.title) != sKey
-            }
-
-            // 1) Fresh gems directly from YouTube Music's live `next` Related & `RDAMVM` Radio Graph
-            (ytRelated + ytMix).forEachIndexed { idx, tr ->
-                val k = trackKey(tr.artist, tr.title)
-                if (!isCleanSong(tr) || k in familiarKeys || k in usedFamiliarKeys) return@forEachIndexed
-                val aNorm = normKey(tr.artist.split(",", "&", "feat.").firstOrNull().orEmpty())
-                val isSister = aNorm in relatedArtistNorms
-                val isSameArt = aNorm == seedArtistNorm
-                val baseScore = (82 - idx * 2).coerceAtLeast(36) + (if (isSister) 18 else 0) + (if (isSameArt) -6 else 8)
-                val reason = when {
-                    isSister -> "SIMILAR TO ${primaryArtistToken.uppercase(Locale.US)}"
-                    isSameArt -> "UNHEARD ${primaryArtistToken.uppercase(Locale.US)} TRACK"
-                    else -> "SAME VIBE RADIO MATCH"
-                }
-                discoveryCandidates.add(
-                    SmartVibeTrackRecommendation(
-                        item = tr.copy(isVideo = false),
-                        bucket = "DISCOVERY",
-                        reasonTag = reason,
-                        similarityScore = baseScore
-                    )
-                )
-            }
-
-            // 2) Resolve top Deezer Sister-Artist & Artist-Radio vibe matches to playable official tracks!
-            val extraPairs = (dzRelatedArtistTopPairs + dzRadioPairs)
-                .filter { (art, ttl) ->
-                    val k = trackKey(art, ttl)
-                    k != sKey && k !in familiarKeys && k !in usedFamiliarKeys
-                }
-                .distinctBy { (art, ttl) -> trackKey(art, ttl) }
-                .take(8)
-
-            val resolvedExtra = extraPairs.map { (art, ttl) ->
-                async {
-                    val hit = runCatching {
-                        withTimeoutOrNull(2_200L) {
-                            YouTubeCatalogService.searchOfficialSongs("$art $ttl", maxItems = 3).firstOrNull()
-                        }
-                    }.getOrNull()
-                    if (hit != null && isCleanSong(hit)) {
-                        SmartVibeTrackRecommendation(
-                            item = hit.copy(isVideo = false),
-                            bucket = "DISCOVERY",
-                            reasonTag = "SISTER ARTIST · SAME VIBE",
-                            similarityScore = 76
-                        )
-                    } else null
-                }
-            }.mapNotNull { it.await() }
-            discoveryCandidates.addAll(resolvedExtra)
-
-            // Cap max 2 songs per artist in Discovery so it stays super fresh and diverse!
-            val artistCounter = mutableMapOf<String, Int>()
-            val finalDiscovery = discoveryCandidates
-                .distinctBy { trackKey(it.item.artist, it.item.title) }
-                .sortedByDescending { it.similarityScore }
-                .filter { rec ->
-                    val ak = normKey(rec.item.artist.split(",", "&").firstOrNull().orEmpty())
-                    val c = artistCounter[ak] ?: 0
-                    if (c >= 2) false else {
-                        artistCounter[ak] = c + 1
-                        true
+            fun interleaveNoBackToBack(items: List<YtMusicItem>, limit: Int): List<YtMusicItem> {
+                val out = ArrayList<YtMusicItem>(limit)
+                val deferred = ArrayList<YtMusicItem>()
+                var prev = BounzeSessionTasteFeedback.primaryArtistKey(cleanArtist)
+                for (tr in items) {
+                    val a = BounzeSessionTasteFeedback.primaryArtistKey(tr.artist)
+                    if (a.isNotBlank() && a == prev) {
+                        deferred.add(tr)
+                    } else {
+                        out.add(tr)
+                        prev = a
+                        if (out.size == limit) break
                     }
                 }
-                .take(22)
+                if (out.size < limit) {
+                    for (tr in deferred) {
+                        out.add(tr)
+                        if (out.size == limit) break
+                    }
+                }
+                return out
+            }
 
-            // Build intelligent SAME VIBE Mix (alternating 1 Familiar comfort match + 2 Fresh Same-Vibe Discoveries!)
-            val sameVibe = mutableListOf<SmartVibeTrackRecommendation>()
-            var fi = 0; var di = 0
-            while ((fi < finalFamiliar.size || di < finalDiscovery.size) && sameVibe.size < 24) {
-                if (di < finalDiscovery.size) sameVibe.add(finalDiscovery[di++].copy(bucket = "SAME_VIBE"))
-                if (fi < finalFamiliar.size) sameVibe.add(finalFamiliar[fi++].copy(bucket = "SAME_VIBE"))
-                if (di < finalDiscovery.size) sameVibe.add(finalDiscovery[di++].copy(bucket = "SAME_VIBE"))
+            // ReChord exact FAMILIAR comparator over the real YouTube Music radio pool
+            val familiarOrdered = interleaveNoBackToBack(
+                radioPool.withIndex().sortedWith(
+                    compareBy<IndexedValue<YtMusicItem>>(
+                        {
+                            val aKey = BounzeSessionTasteFeedback.primaryArtistKey(it.value.artist)
+                            !(it.value.videoId in knownTrackIds || BounzeSessionTasteFeedback.isKnownTrack(it.value.videoId) || aKey in knownArtists)
+                        },
+                        { -BounzeSessionTasteFeedback.artistAffinity(it.value.artist) },
+                        { it.value.album.isBlank() },
+                        { it.index }
+                    )
+                ).map { it.value },
+                limit = 20
+            )
+
+            // ReChord exact DISCOVERY comparator over the real YouTube Music radio pool
+            val discoveryOrdered = interleaveNoBackToBack(
+                radioPool.withIndex().sortedWith(
+                    compareBy<IndexedValue<YtMusicItem>>(
+                        { it.value.videoId in knownTrackIds || BounzeSessionTasteFeedback.isKnownTrack(it.value.videoId) },
+                        { BounzeSessionTasteFeedback.primaryArtistKey(it.value.artist) in knownArtists },
+                        { it.value.album.isBlank() },
+                        { it.index }
+                    )
+                ).map { it.value },
+                limit = 20
+            )
+
+            val finalFamiliar = familiarOrdered.mapIndexed { idx, item ->
+                SmartVibeTrackRecommendation(item = item, bucket = "FAMILIAR", reasonTag = "", similarityScore = 95 - idx)
+            }
+            val finalDiscovery = discoveryOrdered.mapIndexed { idx, item ->
+                SmartVibeTrackRecommendation(item = item, bucket = "DISCOVERY", reasonTag = "", similarityScore = 95 - idx)
+            }
+            val sameVibe = interleaveNoBackToBack(radioPool, limit = 20).mapIndexed { idx, item ->
+                SmartVibeTrackRecommendation(item = item, bucket = "SAME_VIBE", reasonTag = "", similarityScore = 95 - idx)
             }
 
             val bundle = SmartQueueVibeBundle(
@@ -775,8 +674,8 @@ object BounzePersonalAlgorithmAndVibeEngine {
                 seedKey = sKey,
                 familiarTracks = finalFamiliar,
                 discoveryTracks = finalDiscovery,
-                sameVibeMix = sameVibe.distinctBy { trackKey(it.item.artist, it.item.title) },
-                relatedArtistNames = relatedArtistNames.take(10)
+                sameVibeMix = sameVibe,
+                relatedArtistNames = radioPool.map { it.artist }.distinct().take(6)
             )
             if (vibeCache.size > 40) vibeCache.clear()
             vibeCache[sKey] = now to bundle

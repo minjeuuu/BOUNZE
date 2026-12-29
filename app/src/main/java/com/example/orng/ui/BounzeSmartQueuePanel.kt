@@ -246,8 +246,8 @@ fun BounzeSmartQueueStudioPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isCur) Color(0xFFCCFF00) else tokens.palette.surface)
-                            .border(if (isCur) 2.4.dp else 1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                            .background(if (isCur) tokens.palette.accent else tokens.palette.surface)
+                            .border(if (isCur) 2.2.dp else 1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                             .clickable { onSelectTrack(qTrack) }
                             .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -256,7 +256,7 @@ fun BounzeSmartQueueStudioPanel(
                         Text(
                             text = "${idx + 1}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                            color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted,
+                            color = if (isCur) tokens.palette.onAccent else tokens.palette.inkMuted,
                             modifier = Modifier.width(22.dp)
                         )
                         GenerativeAlbumCover(track = qTrack, size = 44.dp, cornerRadius = 8.dp)
@@ -264,14 +264,14 @@ fun BounzeSmartQueueStudioPanel(
                             Text(
                                 qTrack.title,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
-                                color = if (isCur) Color(0xFF111111) else tokens.palette.ink,
+                                color = if (isCur) tokens.palette.onAccent else tokens.palette.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = qTrack.artist,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isCur) Color(0xFF222222) else tokens.palette.inkMuted,
+                                color = if (isCur) tokens.palette.onAccent.copy(alpha = 0.78f) else tokens.palette.inkMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -279,7 +279,7 @@ fun BounzeSmartQueueStudioPanel(
                         Text(
                             formatSmartDur((qTrack.durationMs / 1000L).coerceAtLeast(0L)),
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                            color = if (isCur) Color(0xFF111111) else tokens.palette.inkMuted
+                            color = if (isCur) tokens.palette.onAccent else tokens.palette.inkMuted
                         )
                     }
                 }
@@ -287,9 +287,9 @@ fun BounzeSmartQueueStudioPanel(
         } else if (loadingVibe && activeRecs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircularProgressIndicator(color = Color(0xFFCCFF00))
+                    CircularProgressIndicator(color = tokens.palette.accent)
                     Text(
-                        text = "Finding real ${queueTab.lowercase(Locale.US).replace('_', ' ')} tracks...",
+                        text = "Loading ${queueTab.lowercase(Locale.US).replace('_', ' ')} tracks...",
                         color = tokens.palette.inkMuted,
                         fontSize = 13.sp
                     )
@@ -299,19 +299,14 @@ fun BounzeSmartQueueStudioPanel(
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
                     text = if (queueTab == "FAMILIAR")
-                        "Play a few more songs or sync your playlists so BOUNZE can match your familiar favorites to this vibe."
+                        "Play a few more songs or sync your playlists so BOUNZE can match your familiar favorites."
                     else
-                        "Tap Refresh to discover fresh tracks matching this vibe.",
+                        "Tap Refresh to load fresh tracks.",
                     color = tokens.palette.inkMuted,
                     fontSize = 13.sp
                 )
             }
         } else {
-            val badgeBg = when (queueTab) {
-                "FAMILIAR" -> Color(0xFFFF9DE2)
-                "DISCOVERY" -> Color(0xFF7CD4FF)
-                else -> Color(0xFFFFE66D)
-            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().brutalElasticOverscroll(),
                 contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
@@ -375,22 +370,24 @@ fun BounzeSmartQueueStudioPanel(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(badgeBg)
-                                        .border(1.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
-                                        .padding(horizontal = 5.dp, vertical = 1.5.dp)
-                                ) {
-                                    Text(
-                                        text = rec.reasonTag,
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Color(0xFF111111),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                if (rec.reasonTag.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(tokens.palette.surface2)
+                                            .border(1.dp, tokens.palette.borderColor, RoundedCornerShape(5.dp))
+                                            .padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                    ) {
+                                        Text(
+                                            text = rec.reasonTag,
+                                            fontFamily = tokens.monoFont,
+                                            fontSize = 8.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = tokens.palette.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                             Box(
@@ -411,14 +408,14 @@ fun BounzeSmartQueueStudioPanel(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFCCFF00))
-                                    .border(1.5.dp, Color(0xFF111111), CircleShape)
+                                    .background(tokens.palette.accent)
+                                    .border(1.5.dp, tokens.palette.borderColor, CircleShape)
                                     .clickable {
                                         val fullList = activeRecs.map { it.item }
                                         BounzeSmartQueueBridge.onPlayVibeQueue?.invoke(tr, fullList)
                                     }
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play Now", tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play Now", tint = tokens.palette.onAccent, modifier = Modifier.size(18.dp))
                             }
                         }
                     }

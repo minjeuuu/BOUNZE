@@ -25,7 +25,7 @@ android {
         applicationId = "dev.minjeuuu.bounze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 411
+        versionCode = 412
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
