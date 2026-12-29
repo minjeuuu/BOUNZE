@@ -3,81 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BOUNZE! | Shared Audio &amp; Open Aux Link</title>
-  <meta name="description" content="Open this shared track, playlist, Ricochet transfer, or live Open Aux room directly in BOUNZE! for Android." />
-  <meta property="og:title" content="BOUNZE! | Shared Audio Experience" />
-  <meta property="og:description" content="Tap to listen live in BOUNZE! Hi-Res Audio, Syllable-Synced Lyrics, 4-Stem Karaoke &amp; Global Broadcasts." />
-  <meta property="og:type" content="website" />
+  <title>BOUNZE! · Listen Together</title>
+  <meta name="description" content="Open this shared song, album, artist, playlist, Open Aux room, or Ricochet transfer directly in BOUNZE!." />
+  <meta property="og:title" content="BOUNZE! · Shared Music &amp; Live Room" />
+  <meta property="og:description" content="Hi-Res Audio, Live Syllable Lyrics, Dual-Deck Mashup, USB-C DAC &amp; Open Aux Rooms." />
+  <meta property="og:type" content="music.song" />
   <meta property="og:site_name" content="BOUNZE!" />
   <meta property="og:url" content="https://minjeuuu.github.io/BOUNZE/share.html" />
   <meta property="og:image" content="https://minjeuuu.github.io/BOUNZE/social-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BOUNZE! | Shared Audio Experience" />
-  <meta name="twitter:description" content="Open directly inside BOUNZE! for Android." />
+  <meta name="twitter:title" content="BOUNZE! · Shared Music &amp; Live Room" />
+  <meta name="twitter:description" content="Tap to listen directly in BOUNZE!." />
   <meta name="twitter:image" content="https://minjeuuu.github.io/BOUNZE/social-preview.png" />
-  <meta name="theme-color" content="#CCFF00" />
+  <meta name="theme-color" content="#0B0F1A" />
   <link rel="icon" type="image/svg+xml" href="assets/bounze-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #090c14;
+      --surface: rgba(20, 25, 38, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --on-accent: #08101c;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-      background: #FAF8F0;
-      color: #111111;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background-image: linear-gradient(rgba(17,17,17,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,0.06) 1px, transparent 1px);
-      background-size: 28px 28px;
+      padding: 24px 18px;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .ambient-bg {
+      position: fixed;
+      inset: -40px;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.24), transparent 52%),
+        radial-gradient(circle at 80% 78%, rgba(167, 139, 250, 0.22), transparent 54%),
+        linear-gradient(180deg, #0b101d 0%, #070a12 100%);
+      background-size: cover;
+      background-position: center;
+      filter: blur(46px) saturate(1.35);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .ambient-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(8, 11, 19, 0.55) 0%, rgba(8, 11, 19, 0.84) 100%);
+      pointer-events: none;
     }
     .card {
+      position: relative;
+      z-index: 2;
       width: 100%;
-      max-width: 472px;
-      background: #FFFFFF;
-      border: 3px solid #111111;
-      border-radius: 24px;
-      box-shadow: 8px 8px 0 #111111;
+      max-width: 432px;
+      background: var(--surface);
+      backdrop-filter: blur(28px) saturate(1.4);
+      -webkit-backdrop-filter: blur(28px) saturate(1.4);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       overflow: hidden;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
-    .banner {
-      background: #CCFF00;
-      border-bottom: 3px solid #111111;
-      padding: 18px 20px;
+    .top-bar {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .banner img {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      border: 2.5px solid #111111;
-      background: #111111;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .tag {
-      display: inline-block;
-      background: #111111;
-      color: #CCFF00;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 900;
-      padding: 4px 9px;
-      border-radius: 7px;
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0f1422;
+    }
+    .brand-name {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #7dd3fc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
-    .body { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
     .art-wrap {
       display: none;
       width: 100%;
       aspect-ratio: 1 / 1;
-      max-height: 280px;
-      border: 3px solid #111111;
-      border-radius: 18px;
-      box-shadow: 5px 5px 0 #111111;
+      border-radius: 20px;
       overflow: hidden;
-      background: #141620;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      background: #101522;
     }
     .art-wrap img {
       width: 100%;
@@ -85,125 +144,177 @@
       object-fit: cover;
       display: block;
     }
-    h1 { font-size: 26px; font-weight: 900; line-height: 1.12; }
-    .sub { font-size: 15px; font-weight: 700; color: #3F3D4B; }
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    h1 {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 26px;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .sub {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.4;
+    }
     .room-row {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: #FF9DE2;
-      border: 2.5px solid #111111;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 14px;
-      padding: 10px 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 900;
-      font-size: 15px;
+      padding: 11px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
     }
     .copy-btn {
-      background: #111111;
-      color: #CCFF00;
+      background: var(--accent);
+      color: var(--on-accent);
       border: none;
       border-radius: 8px;
-      padding: 6px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 900;
+      padding: 6px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
       font-size: 11px;
       cursor: pointer;
     }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .btn {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       width: 100%;
       text-align: center;
       text-decoration: none;
-      font-weight: 900;
+      font-weight: 700;
       font-size: 15px;
       padding: 14px 16px;
       border-radius: 14px;
-      border: 2.5px solid #111111;
-      box-shadow: 4px 4px 0 #111111;
-      color: #111111;
-      background: #CCFF00;
-      transition: transform 0.12s ease;
+      transition: transform 0.14s ease, opacity 0.14s ease;
     }
-    .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111111; }
-    .btn-alt { background: #7CD4FF; }
-    .btn-ghost { background: #FAF8F0; }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.28);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--ink);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 8px;
+    }
     .foot {
-      border-top: 2px dashed #111111;
-      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 14px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 12px;
-      font-weight: 800;
-      color: #4E4A59;
+      color: var(--muted);
     }
-    .foot a { color: #111111; }
+    .foot a {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
+  <div id="ambientBg" class="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient-scrim" aria-hidden="true"></div>
+
   <main class="card">
-    <header class="banner">
-      <img src="assets/bounze-icon.svg" alt="BOUNZE! Icon" />
-      <div>
-        <span id="shareTypeBadge" class="tag">SHARED ON BOUNZE!</span>
-        <div style="font-weight:900;font-size:18px;margin-top:4px;">BOUNZE! Audio Studio</div>
+    <header class="top-bar">
+      <div class="brand">
+        <img src="assets/bounze-icon.svg" alt="BOUNZE!" />
+        <span class="brand-name">BOUNZE!</span>
       </div>
+      <span id="shareTypeBadge" class="pill"><span class="live-dot"></span><span>SHARED</span></span>
     </header>
-    <section class="body">
-      <div id="artWrap" class="art-wrap">
-        <img id="shareArtImg" alt="Album Artwork" />
-      </div>
+
+    <div id="artWrap" class="art-wrap">
+      <img id="shareArtImg" alt="Album Artwork" />
+    </div>
+
+    <div class="meta">
       <h1 id="shareTitle">Listen on BOUNZE!</h1>
-      <p id="shareArtist" class="sub">Hi-Res Audio, Live Lyrics &amp; Global Broadcasts for Android</p>
-      <div id="roomRow" class="room-row">
-        <span id="roomCodeText"></span>
-        <button id="copyRoomBtn" class="copy-btn" type="button">COPY</button>
-      </div>
-      <a id="openAppBtn" href="bounze://open" class="btn">Open in BOUNZE! App</a>
-      <a href="https://github.com/minjeuuu/BOUNZE/releases/latest" class="btn btn-alt">Download BOUNZE! APK</a>
+      <p id="shareArtist" class="sub">Hi-Res Audio, Live Synced Lyrics &amp; Dual-Deck Mashup Studio</p>
+    </div>
+
+    <div id="roomRow" class="room-row">
+      <span id="roomCodeText"></span>
+      <button id="copyRoomBtn" class="copy-btn" type="button">COPY</button>
+    </div>
+
+    <div class="actions">
+      <a id="openAppBtn" href="bounze://open" class="btn btn-primary">Open in BOUNZE!</a>
+      <a href="https://github.com/minjeuuu/BOUNZE/releases/latest" class="btn btn-secondary">Download BOUNZE!</a>
       <a href="index.html" class="btn btn-ghost">Explore Official Site</a>
-      <div class="foot">
-        <span>Made by Matthew Corpuz</span>
-        <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener">Support on Ko-fi</a>
-      </div>
-    </section>
+    </div>
+
+    <footer class="foot">
+      <span>Made by Matthew Corpuz</span>
+      <a href="https://ko-fi.com/minjeuuu" target="_blank" rel="noopener">Support on Ko-fi</a>
+    </footer>
   </main>
+
   <script>
     (function () {
       const p = new URLSearchParams(window.location.search);
       const type = (p.get('type') || 'track').toLowerCase();
       const title = p.get('title') || 'Shared Music Session';
-      const artist = p.get('artist') || 'Tap below to open directly inside BOUNZE!';
+      const artist = p.get('artist') || 'Tap below to listen directly in BOUNZE!';
       const room = p.get('room') || '';
       const art = p.get('art') || '';
 
       const badgeMap = {
-        openaux: 'OPEN AUX LIVE ROOM',
-        jam: 'OPEN AUX LIVE ROOM',
-        ricochet: 'RICOCHET P2P TRANSFER',
-        beam: 'RICOCHET P2P TRANSFER',
+        openaux: 'OPEN AUX ROOM',
+        jam: 'OPEN AUX ROOM',
+        ricochet: 'RICOCHET DROP',
+        beam: 'RICOCHET DROP',
         bounzeback: 'BOUNZEBACK STORY',
         pulse: 'BOUNZEBACK STORY',
-        playlist: 'SHARED PLAYLIST',
-        album: 'SHARED ALBUM',
-        artist: 'SHARED ARTIST',
-        track: 'SHARED TRACK'
+        playlist: 'PLAYLIST',
+        album: 'ALBUM',
+        artist: 'ARTIST',
+        track: 'TRACK'
       };
-      document.getElementById('shareTypeBadge').textContent = badgeMap[type] || 'SHARED ON BOUNZE!';
+      const badgeEl = document.getElementById('shareTypeBadge');
+      badgeEl.innerHTML = '<span class="live-dot"></span><span>' + (badgeMap[type] || 'SHARED') + '</span>';
       document.getElementById('shareTitle').textContent = title;
       document.getElementById('shareArtist').textContent = artist;
-      document.title = 'BOUNZE! | ' + title;
+      document.title = title + ' · BOUNZE!';
 
       if (art && /^https?:\/\//i.test(art)) {
         const img = document.getElementById('shareArtImg');
         img.src = art;
         document.getElementById('artWrap').style.display = 'block';
+        document.getElementById('ambientBg').style.backgroundImage = 'url("' + art.replace(/"/g, '') + '")';
       }
 
       if (room) {
         document.getElementById('roomRow').style.display = 'flex';
-        document.getElementById('roomCodeText').textContent = 'ROOM CODE: ' + room;
+        document.getElementById('roomCodeText').textContent = 'ROOM · ' + room;
         document.getElementById('copyRoomBtn').addEventListener('click', function () {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(room).then(function () {
