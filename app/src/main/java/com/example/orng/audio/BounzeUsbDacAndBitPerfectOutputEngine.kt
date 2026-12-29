@@ -1,6 +1,8 @@
 package com.example.orng.audio
 
 import android.content.Context
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -277,6 +279,153 @@ object BounzeUsbDacAndBitPerfectOutputEngine {
             dspOverheadNotes = dspNotes,
             recommendations = recs,
         )
+    }
+
+    data class ConnectedUsbDacInfo(
+        val deviceName: String,
+        val productName: String,
+        val manufacturerName: String,
+        val vendorId: Int,
+        val productId: Int,
+        val isUac2Capable: Boolean,
+        val hasPermission: Boolean
+    )
+
+    data class DapHardwareProfile(
+        val isDedicatedDap: Boolean,
+        val brandFamily: String,
+        val supportsDirectHiResPcm: Boolean,
+        val maxNativeRateHz: Int,
+        val supportsDsdDop: Boolean
+    )
+
+    data class PathFidelityDeduction(val label: String, val points: Int)
+
+    data class PathFidelityAssessment(
+        val score: Int,
+        val grade: String,
+        val bitPerfectVerified: Boolean,
+        val deductions: List<PathFidelityDeduction>,
+        val activeEffects: List<String>
+    )
+
+    /** Detects dedicated Android Hi-Res DAPs (HiBy, FiiO, Shanling, iBasso, Cayin, Sony Walkman, Astell&Kern, etc.). */
+    fun detectDedicatedDapHardware(): DapHardwareProfile {
+        val fingerprint = "${Build.MANUFACTURER} ${Build.BRAND} ${Build.MODEL} ${Build.DEVICE}".lowercase(Locale.US)
+        val matchedBrand = when {
+            "hiby" in fingerprint -> "HiBy DAP"
+            "fiio" in fingerprint -> "FiiO DAP"
+            "shanling" in fingerprint -> "Shanling DAP"
+            "ibasso" in fingerprint -> "iBasso DAP"
+            "cayin" in fingerprint -> "Cayin DAP"
+            "astell" in fingerprint || "iriver" in fingerprint -> "Astell&Kern DAP"
+            "nw-a" in fingerprint || "nw-zx" in fingerprint || "nw-wm" in fingerprint -> "Sony Walkman DAP"
+            "tempotec" in fingerprint -> "TempoTec DAP"
+            "hidizs" in fingerprint -> "Hidizs DAP"
+            "onkyo" in fingerprint || "pioneer" in fingerprint -> "Onkyo / Pioneer DAP"
+            else -> ""
+        }
+        return if (matchedBrand.isNotEmpty()) {
+            DapHardwareProfile(
+                isDedicatedDap = true,
+                brandFamily = matchedBrand,
+                supportsDirectHiResPcm = true,
+                maxNativeRateHz = 384_000,
+                supportsDsdDop = true
+            )
+        } else {
+            DapHardwareProfile(
+                isDedicatedDap = false,
+                brandFamily = Build.MANUFACTURER.ifBlank { "Android Device" },
+                supportsDirectHiResPcm = false,
+                maxNativeRateHz = _activeRoute.value.maxSampleRateHz,
+                supportsDsdDop = false
+            )
+        }
+    }
+
+    /** Enumerates physically attached USB Audio Class (UAC1/UAC2) DACs via Android UsbManager. */
+    fun inspectConnectedUsbAudioDacs(context: Context): List<ConnectedUsbDacInfo> {
+        val um = context.applicationContext.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return emptyList()
+        return runCatching {
+            um.deviceList.values.mapNotNull { dev ->
+                var hasAudioClass = dev.deviceClass == UsbConstants.USB_CLASS_AUDIO
+                var isUac2 = false
+                for (i in 0 until dev.interfaceCount) {
+                    val iface = dev.getInterface(i)
+                    if (iface.interfaceClass == UsbConstants.USB_CLASS_AUDIO) {
+                        hasAudioClass = true
+                        if (iface.interfaceProtocol >= 0x20) isUac2 = true
+                    }
+                }
+                if (!hasAudioClass) return@mapNotNull null
+                val prod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    dev.productName?.trim().orEmpty().ifBlank { "USB Audio DAC" }
+                } else "USB Audio DAC"
+                val mfr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    dev.manufacturerName?.trim().orEmpty()
+                } else ""
+                ConnectedUsbDacInfo(
+                    deviceName = dev.deviceName,
+                    productName = prod,
+                    manufacturerName = mfr,
+                    vendorId = dev.vendorId,
+                    productId = dev.productId,
+                    isUac2Capable = isUac2,
+                    hasPermission = runCatching { um.hasPermission(dev) }.getOrDefault(false)
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Exact signal-path fidelity assessor (avoids double-deducting Bluetooth PCM encoding
+     * and explicitly breaks down resampling, DSD-to-PCM conversion, and active DSP stages).
+     */
+    fun assessTransportFidelity(
+        routeKind: OutputRouteKind,
+        directTransportVerified: Boolean,
+        sourceRateHz: Int,
+        outputRateHz: Int,
+        sourceBits: Int,
+        outputBits: Int,
+        isDsd: Boolean = false,
+        dspBypassed: Boolean = false,
+        eqActive: Boolean = false,
+        spatialActive: Boolean = false,
+        vocalCutActive: Boolean = false,
+        loudnessActive: Boolean = false
+    ): PathFidelityAssessment {
+        val deductions = mutableListOf<PathFidelityDeduction>()
+        val isBt = routeKind == OutputRouteKind.BLUETOOTH_A2DP || routeKind == OutputRouteKind.BLUETOOTH_LE_AURACAST
+        if (isBt) {
+            deductions += PathFidelityDeduction("Bluetooth wireless codec re-encoding", 12)
+        } else if (!directTransportVerified && outputBits in 1 until sourceBits) {
+            deductions += PathFidelityDeduction("Output bit depth narrower than source PCM", 10)
+        }
+        if (isDsd) deductions += PathFidelityDeduction("DSD converted to PCM", 6)
+        if (sourceRateHz > 0 && outputRateHz > 0 && sourceRateHz != outputRateHz) {
+            deductions += PathFidelityDeduction(
+                "Resampled ${String.format(Locale.US, "%.1f", sourceRateHz / 1000f)} -> ${String.format(Locale.US, "%.1f", outputRateHz / 1000f)} kHz",
+                8
+            )
+        }
+        val activeEffects = if (dspBypassed) emptyList() else buildList {
+            if (loudnessActive) { add("Loudness"); deductions += PathFidelityDeduction("Loudness normalization", 4) }
+            if (eqActive) { add("Equalizer"); deductions += PathFidelityDeduction("Equalizer", 8) }
+            if (spatialActive) { add("Spatial"); deductions += PathFidelityDeduction("Spatial audio", 8) }
+            if (vocalCutActive) { add("Vocal Remover"); deductions += PathFidelityDeduction("Vocal remover", 8) }
+        }
+        val score = (100 - deductions.sumOf { it.points }).coerceIn(0, 100)
+        val verified = directTransportVerified && deductions.isEmpty() && activeEffects.isEmpty()
+        val grade = when {
+            verified -> "Bit-Perfect"
+            score >= 92 -> "Reference"
+            score >= 80 -> "High Fidelity"
+            score >= 65 -> "Good"
+            else -> "Modified"
+        }
+        return PathFidelityAssessment(score, grade, verified, deductions, activeEffects)
     }
 
     /** Builds optimal Android `AudioAttributes` configured for music playback & spatialization. */

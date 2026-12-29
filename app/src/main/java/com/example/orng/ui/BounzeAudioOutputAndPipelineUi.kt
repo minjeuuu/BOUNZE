@@ -340,9 +340,14 @@ fun BounzeTimelineAudioPipelineDialog(
     onDismiss: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
     val masterCfg by BounzeStudioMasteringEngine.config.collectAsState()
     val rackProfile by BounzePrecisionAudioRackState.profile.collectAsState()
     val liveTelemetry by AudioAnalysisBus.telemetry.collectAsState()
+    val dapProfile = remember { com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.detectDedicatedDapHardware() }
+    val usbDacs = remember(signalPath.outputDeviceName) {
+        com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.inspectConnectedUsbAudioDacs(context)
+    }
 
     var activeTab by remember { mutableIntStateOf(0) } // 0=Signal Path, 1=Spectrogram, 2=Scope & Meters
     var spectrogramPaletteIdx by remember { mutableIntStateOf(0) } // 0=Thermal, 1=Emerald, 2=Magma, 3=Theme
@@ -642,12 +647,18 @@ fun BounzeTimelineAudioPipelineDialog(
                                     PipelineTimelineNode(
                                         icon = Icons.Rounded.VolumeUp,
                                         sectionTitle = "OUTPUT DEVICE",
-                                        rows = listOf(
-                                            "Device" to signalPath.outputDeviceName,
-                                            "Route" to "${signalPath.outputTransport} (${signalPath.bluetoothCodecLabel})",
-                                            "Output PCM" to "${signalPath.outputBitDepth}-bit · ${outSr / 1000} kHz · $chText",
-                                            "Bit-Exact" to if (masterCfg.bitPerfectBypass && !isBt) "Direct PCM Bypass" else if (isBt) "Wireless (${signalPath.bluetoothCodecLabel})" else "Processed 64-Bit"
-                                        ),
+                                        rows = buildList {
+                                            add("Device" to signalPath.outputDeviceName)
+                                            if (dapProfile.isDedicatedDap) {
+                                                add("DAP Mode" to "${dapProfile.brandFamily} · Direct ${dapProfile.maxNativeRateHz / 1000} kHz${if (dapProfile.supportsDsdDop) " / DSD DoP" else ""}")
+                                            }
+                                            usbDacs.firstOrNull()?.let { dac ->
+                                                add("USB DAC" to "${dac.productName} (${if (dac.isUac2Capable) "UAC2 Hi-Res" else "UAC1"})")
+                                            }
+                                            add("Route" to "${signalPath.outputTransport} (${signalPath.bluetoothCodecLabel})")
+                                            add("Output PCM" to "${signalPath.outputBitDepth}-bit · ${outSr / 1000} kHz · $chText")
+                                            add("Bit-Exact" to if (masterCfg.bitPerfectBypass && !isBt) "Direct PCM Bypass" else if (isBt) "Wireless (${signalPath.bluetoothCodecLabel})" else "Processed 64-Bit")
+                                        },
                                         showBottomConnector = false
                                     )
                                 }

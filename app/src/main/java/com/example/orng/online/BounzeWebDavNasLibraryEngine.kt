@@ -55,7 +55,115 @@ object BounzeWebDavNasLibraryEngine {
         val coverUrl: String?,
         val sizeBytes: Long,
         val extension: String,
+        val artistGuess: String = "",
+        val sidecarLrcUrl: String? = null,
+        val trackNumber: Int = 0
     )
+
+    data class WebDavProbeSummary(
+        val reachable: Boolean,
+        val rootEntryCount: Int,
+        val supportsByteRangeSeek: Boolean,
+        val serverBanner: String
+    )
+
+    fun saveServerProfiles(context: Context, profiles: List<WebDavServerConfig>) {
+        val arr = org.json.JSONArray()
+        profiles.distinctBy { "${it.serverUrl.trimEnd('/')}|${it.rootPath}" }.take(12).forEach { cfg ->
+            arr.put(
+                org.json.JSONObject().apply {
+                    put("url", cfg.serverUrl.trim().trimEnd('/'))
+                    put("user", cfg.username.trim())
+                    put("pass", cfg.password)
+                    put("root", cfg.rootPath.trim().ifBlank { "/" })
+                    put("name", cfg.displayName.trim().ifBlank { "My NAS Library" })
+                }
+            )
+        }
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("profiles_json", arr.toString())
+            .apply()
+    }
+
+    fun loadServerProfiles(context: Context): List<WebDavServerConfig> {
+        val raw = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .getString("profiles_json", "").orEmpty()
+        val parsed = runCatching {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val u = o.optString("url").trim()
+                    if (u.startsWith("http://") || u.startsWith("https://")) {
+                        add(
+                            WebDavServerConfig(
+                                serverUrl = u,
+                                username = o.optString("user"),
+                                password = o.optString("pass"),
+                                rootPath = o.optString("root", "/"),
+                                displayName = o.optString("name", "NAS Library")
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+        if (parsed.isNotEmpty()) return parsed
+        val single = loadConfig(context)
+        return if (single.isConfigured) listOf(single) else emptyList()
+    }
+
+    suspend fun probeServerCapabilities(config: WebDavServerConfig): Result<WebDavProbeSummary> = withContext(Dispatchers.IO) {
+        if (!config.isConfigured) return@withContext Result.failure(IllegalArgumentException("Enter a valid WebDAV URL"))
+        runCatching {
+            val entries = propfind(config, config.rootPath, depth = 1)
+            val firstFile = entries.firstOrNull { !it.isDirectory }
+            var supportsRanges = true
+            var serverBanner = "WebDAV"
+            val probeUrl = firstFile?.fullUrl ?: "${config.serverUrl.trimEnd('/')}/${config.rootPath.trimStart('/')}"
+            val conn = (URL(probeUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                instanceFollowRedirects = true
+                buildAuthHeaders(config).forEach { (k, v) -> setRequestProperty(k, v) }
+            }
+            try {
+                conn.responseCode
+                val acceptRanges = conn.getHeaderField("Accept-Ranges").orEmpty()
+                if (acceptRanges.equals("none", ignoreCase = true)) supportsRanges = false
+                conn.getHeaderField("Server")?.takeIf { it.isNotBlank() }?.let { serverBanner = it }
+            } finally {
+                conn.disconnect()
+            }
+            WebDavProbeSummary(
+                reachable = true,
+                rootEntryCount = entries.size,
+                supportsByteRangeSeek = supportsRanges,
+                serverBanner = serverBanner
+            )
+        }
+    }
+
+    suspend fun fetchSidecarLrcText(config: WebDavServerConfig, lrcUrl: String): String? = withContext(Dispatchers.IO) {
+        if (!lrcUrl.startsWith("http")) return@withContext null
+        runCatching {
+            val conn = (URL(lrcUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5_000
+                readTimeout = 6_000
+                instanceFollowRedirects = true
+                buildAuthHeaders(config).forEach { (k, v) -> setRequestProperty(k, v) }
+            }
+            try {
+                if (conn.responseCode !in 200..299) null
+                else conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
 
     fun saveConfig(context: Context, config: WebDavServerConfig) {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
@@ -113,7 +221,12 @@ object BounzeWebDavNasLibraryEngine {
             if (!visited.add(path)) continue
             val entries = runCatching { propfind(config, path, depth = 1) }.getOrDefault(emptyList())
             val folderName = path.trimEnd('/').substringAfterLast('/').ifBlank { config.displayName }
+            val parentSegments = path.trim('/').split('/').filter { it.isNotBlank() }
+            val parentArtistGuess = if (parentSegments.size >= 2) parentSegments[parentSegments.lastIndex - 1] else ""
             val cover = entries.firstOrNull { !it.isDirectory && it.displayName.lowercase(Locale.ROOT) in COVER_FILENAMES }?.fullUrl
+            val lrcByStem = entries
+                .filter { !it.isDirectory && it.displayName.endsWith(".lrc", ignoreCase = true) }
+                .associate { it.displayName.substringBeforeLast('.').lowercase(Locale.ROOT) to it.fullUrl }
 
             for (e in entries) {
                 if (e.isDirectory) {
@@ -126,8 +239,11 @@ object BounzeWebDavNasLibraryEngine {
                 } else {
                     val ext = e.displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
                     if (ext in AUDIO_EXTENSIONS) {
-                        val cleanTitle = e.displayName.substringBeforeLast('.')
-                            .replace(Regex("^\\d{1,2}[\\s._-]+"), "")
+                        val stem = e.displayName.substringBeforeLast('.')
+                        val numMatch = Regex("""^(\d{1,3})[\s._-]+""").find(stem)
+                        val trackNum = numMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                        val cleanTitle = stem
+                            .replace(Regex("^\\d{1,3}[\\s._-]+"), "")
                             .trim()
                             .ifBlank { e.displayName }
                         found.add(
@@ -139,6 +255,9 @@ object BounzeWebDavNasLibraryEngine {
                                 coverUrl = cover,
                                 sizeBytes = e.contentLength,
                                 extension = ext.uppercase(Locale.ROOT),
+                                artistGuess = parentArtistGuess,
+                                sidecarLrcUrl = lrcByStem[stem.lowercase(Locale.ROOT)],
+                                trackNumber = trackNum
                             ),
                         )
                         if (found.size >= maxTracks) break
