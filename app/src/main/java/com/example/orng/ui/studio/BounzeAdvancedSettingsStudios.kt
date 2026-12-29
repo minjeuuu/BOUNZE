@@ -222,13 +222,13 @@ fun BounzeProSettingsControlDeckDialog(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (sel) Color(0xFFCCFF00) else tokens.palette.surface)
-                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                            .background(if (sel) tokens.palette.accent else tokens.palette.surface)
+                            .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
                             .clickable { activeTab = idx }
                             .padding(horizontal = 11.dp, vertical = 7.dp),
                     ) {
-                        Icon(icon, contentDescription = null, tint = if (sel) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(14.dp))
-                        Text(label, color = if (sel) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                        Icon(icon, contentDescription = null, tint = if (sel) tokens.palette.onAccent else tokens.palette.ink, modifier = Modifier.size(14.dp))
+                        Text(label, color = if (sel) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -342,26 +342,140 @@ private fun WebDavNasLibraryPanel(
 ) {
     val tokens = LocalOrngTokens.current
     val initial = remember { BounzeWebDavNasLibraryEngine.loadConfig(context) }
+    var profiles by remember { mutableStateOf(BounzeWebDavNasLibraryEngine.loadServerProfiles(context)) }
     var serverUrl by remember { mutableStateOf(initial.serverUrl) }
     var username by remember { mutableStateOf(initial.username) }
     var password by remember { mutableStateOf(initial.password) }
     var rootPath by remember { mutableStateOf(initial.rootPath) }
     var displayName by remember { mutableStateOf(initial.displayName) }
     var statusMsg by remember { mutableStateOf("Supports Nextcloud, Synology, QNAP, Jellyfin & Apache WebDAV over HTTPS.") }
+    var capabilityBadge by remember { mutableStateOf("") }
     var scannedTracks by remember { mutableStateOf<List<BounzeWebDavNasLibraryEngine.WebDavAudioTrack>>(emptyList()) }
+    var searchFilter by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var activeStreamUrl by remember { mutableStateOf<String?>(null) }
+    var activeLrcPreview by remember { mutableStateOf<String?>(null) }
+    val nasPlayerRef = remember { arrayOf<android.media.MediaPlayer?>(null) }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            runCatching { nasPlayerRef[0]?.stop() }
+            runCatching { nasPlayerRef[0]?.release() }
+            nasPlayerRef[0] = null
+        }
+    }
 
     fun currentCfg() = BounzeWebDavNasLibraryEngine.WebDavServerConfig(
-        serverUrl = serverUrl,
-        username = username,
+        serverUrl = serverUrl.trim(),
+        username = username.trim(),
         password = password,
-        rootPath = rootPath,
-        displayName = displayName,
+        rootPath = rootPath.trim().ifBlank { "/" },
+        displayName = displayName.trim().ifBlank { "Home NAS" },
     )
 
+    fun playNasTrack(tr: BounzeWebDavNasLibraryEngine.WebDavAudioTrack) {
+        val cfg = currentCfg()
+        if (activeStreamUrl == tr.url) {
+            runCatching { nasPlayerRef[0]?.stop() }
+            runCatching { nasPlayerRef[0]?.release() }
+            nasPlayerRef[0] = null
+            activeStreamUrl = null
+            activeLrcPreview = null
+            return
+        }
+        statusMsg = "Streaming ${tr.title} (${tr.extension})..."
+        activeStreamUrl = tr.url
+        activeLrcPreview = null
+        scope.launch {
+            val started = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    nasPlayerRef[0]?.stop()
+                    nasPlayerRef[0]?.release()
+                }
+                runCatching {
+                    val mp = android.media.MediaPlayer()
+                    mp.setAudioAttributes(
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    mp.setDataSource(context, android.net.Uri.parse(tr.url), BounzeWebDavNasLibraryEngine.buildAuthHeaders(cfg))
+                    mp.prepare()
+                    mp.start()
+                    nasPlayerRef[0] = mp
+                    true
+                }.getOrDefault(false)
+            }
+            if (started) {
+                statusMsg = "Playing: ${tr.title} · ${tr.artist}"
+                if (!tr.sidecarLrcUrl.isNullOrBlank()) {
+                    val lrc = BounzeWebDavNasLibraryEngine.fetchSidecarLrcText(cfg, tr.sidecarLrcUrl)
+                    if (!lrc.isNullOrBlank()) {
+                        activeLrcPreview = lrc.lines().filter { it.isNotBlank() }.take(4).joinToString("\n")
+                    }
+                }
+            } else {
+                activeStreamUrl = null
+                statusMsg = "Could not stream ${tr.title}. Check server HTTPS & credentials."
+                onShowToast(statusMsg)
+            }
+        }
+    }
+
+    val filteredTracks = remember(scannedTracks, searchFilter) {
+        val q = searchFilter.trim().lowercase(java.util.Locale.US)
+        if (q.isBlank()) scannedTracks
+        else scannedTracks.filter {
+            it.title.lowercase(java.util.Locale.US).contains(q) ||
+                it.artist.lowercase(java.util.Locale.US).contains(q) ||
+                it.folderAlbum.lowercase(java.util.Locale.US).contains(q)
+        }
+    }
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+        if (profiles.isNotEmpty()) {
+            item(key = "webdav_profiles") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                ) {
+                    profiles.forEach { p ->
+                        val active = p.serverUrl == serverUrl && p.rootPath == rootPath
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface)
+                                .border(1.3.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                .clickable {
+                                    serverUrl = p.serverUrl
+                                    username = p.username
+                                    password = p.password
+                                    rootPath = p.rootPath
+                                    displayName = p.displayName
+                                    BounzeWebDavNasLibraryEngine.saveConfig(context, p)
+                                    statusMsg = "Switched to ${p.displayName}"
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = p.displayName.ifBlank { p.serverUrl.take(18) },
+                                color = if (active) tokens.palette.onAccent else tokens.palette.ink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item {
-            StudioBrutalCard(title = "WEBDAV / HOME NAS SERVER", badge = "FLAC / DSD STREAM", accent = Color(0xFF7CD4FF)) {
+            StudioBrutalCard(
+                title = "WEBDAV & HOME NAS",
+                badge = capabilityBadge.ifBlank { "FLAC / DSD / LRC" },
+                accent = tokens.palette.accent,
+            ) {
                 StudioInputField("SERVER NAME", displayName, "My Home NAS") { displayName = it }
                 StudioInputField("WEBDAV HTTPS URL", serverUrl, "https://nas.example.com/remote.php/dav/files/me") { serverUrl = it }
                 StudioInputField("ROOT MUSIC FOLDER", rootPath, "/Music") { rootPath = it }
@@ -377,25 +491,30 @@ private fun WebDavNasLibraryPanel(
                             .weight(1f)
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFCCFF00))
-                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                            .background(tokens.palette.accent)
+                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                             .clickable(enabled = !busy) {
                                 val cfg = currentCfg()
                                 BounzeWebDavNasLibraryEngine.saveConfig(context, cfg)
+                                val updated = (profiles.filterNot { it.serverUrl == cfg.serverUrl && it.rootPath == cfg.rootPath } + cfg).takeLast(8)
+                                BounzeWebDavNasLibraryEngine.saveServerProfiles(context, updated)
+                                profiles = updated
                                 busy = true
-                                statusMsg = "Testing PROPFIND connection..."
+                                statusMsg = "Testing WebDAV & byte-range seek..."
                                 scope.launch {
+                                    val cap = BounzeWebDavNasLibraryEngine.probeServerCapabilities(cfg)
                                     val res = BounzeWebDavNasLibraryEngine.testConnection(cfg)
                                     busy = false
+                                    capabilityBadge = if (cap.supportsByteRanges) "${cap.latencyMs}ms · RANGE OK" else "${cap.latencyMs}ms"
                                     statusMsg = res.fold(
-                                        onSuccess = { n -> "Connected! Discovered $n root entries." },
+                                        onSuccess = { n -> "Connected (${cap.latencyMs}ms, ${if (cap.supportsByteRanges) "Range Seek OK" else "Basic"}) · $n root items." },
                                         onFailure = { e -> "Connection failed: ${e.message ?: "Check URL & credentials"}" },
                                     )
                                     onShowToast(statusMsg)
                                 }
                             },
                     ) {
-                        Text(if (busy) "CONNECTING..." else "SAVE & TEST", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                        Text(if (busy) "TESTING..." else "SAVE & TEST", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -403,47 +522,94 @@ private fun WebDavNasLibraryPanel(
                             .weight(1f)
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF7CD4FF))
-                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                            .background(tokens.palette.surface2)
+                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                             .clickable(enabled = !busy) {
                                 val cfg = currentCfg()
                                 BounzeWebDavNasLibraryEngine.saveConfig(context, cfg)
                                 busy = true
-                                statusMsg = "Scanning remote audio library..."
+                                statusMsg = "Scanning audio & sidecar .lrc files..."
                                 scope.launch {
-                                    val found = BounzeWebDavNasLibraryEngine.scanAudioLibrary(cfg, maxDepth = 3, maxTracks = 250)
+                                    val found = BounzeWebDavNasLibraryEngine.scanAudioLibrary(cfg, maxDepth = 4, maxTracks = 400)
                                     scannedTracks = found
                                     busy = false
-                                    statusMsg = "Found ${found.size} streamable NAS audio tracks."
+                                    val lrcCnt = found.count { !it.sidecarLrcUrl.isNullOrBlank() }
+                                    statusMsg = "Found ${found.size} tracks ($lrcCnt with .lrc lyrics). Tap any track to stream."
                                     onShowToast(statusMsg)
                                 }
                             },
                     ) {
-                        Text("SCAN LIBRARY", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                        Text("SCAN LIBRARY", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
                     }
+                }
+            }
+        }
+        if (!activeLrcPreview.isNullOrBlank()) {
+            item(key = "nas_lrc") {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tokens.palette.surface)
+                        .border(1.3.dp, tokens.palette.accent, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                ) {
+                    Text("SIDECAR .LRC LOADED", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(activeLrcPreview.orEmpty(), color = tokens.palette.ink, fontSize = 11.5.sp)
                 }
             }
         }
         if (scannedTracks.isNotEmpty()) {
             item {
-                Text("DISCOVERED NAS TRACKS (${scannedTracks.size})", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("NAS LIBRARY (${filteredTracks.size} / ${scannedTracks.size})", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    StudioInputField("FILTER TRACKS", searchFilter, "Search artist, album, or title...") { searchFilter = it }
+                }
             }
-            itemsIndexed(scannedTracks.take(40), key = { idx, tr -> "nas_${idx}_${tr.url}" }) { _, tr ->
+            itemsIndexed(filteredTracks.take(80), key = { idx, tr -> "nas_${idx}_${tr.url}" }) { _, tr ->
+                val isPlayingThis = activeStreamUrl == tr.url
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(tokens.palette.surface)
-                        .border(1.4.dp, tokens.palette.borderColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(if (isPlayingThis) tokens.palette.accent else tokens.palette.surface)
+                        .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .clickable { playNasTrack(tr) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(tr.folderAlbum, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            tr.title,
+                            color = if (isPlayingThis) tokens.palette.onAccent else tokens.palette.ink,
+                            fontFamily = tokens.displayFont,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${tr.artist} · ${tr.folderAlbum}",
+                            color = if (isPlayingThis) tokens.palette.onAccent.copy(alpha = 0.80f) else tokens.palette.inkMuted,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(tr.extension, color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!tr.sidecarLrcUrl.isNullOrBlank()) {
+                            Text("LRC", color = if (isPlayingThis) tokens.palette.onAccent else tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                        Text(
+                            if (isPlayingThis) "STOP" else tr.extension,
+                            color = if (isPlayingThis) tokens.palette.onAccent else tokens.palette.inkMuted,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
                 }
             }
         }
@@ -455,15 +621,29 @@ private fun HiResDacAndDsdPanel(context: Context, onShowToast: (String) -> Unit)
     val tokens = LocalOrngTokens.current
     var prefs by remember { mutableStateOf(BounzeAdvancedSettingsPrefs.loadAudiophilePrefs(context)) }
     val detected = remember { BounzeAudiophileDspAndDsdSuite.BounzeAudiophileDacProfiles.detectCurrentDeviceProfile() }
-    val dsdModes = listOf("FIR_PCM_176K" to "Pure-Kotlin 176.4kHz FIR", "DOP_USB" to "USB DoP Direct", "PCM_48K" to "48kHz Battery Safe")
+    val dapProfile = remember { com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.detectDedicatedDapHardware() }
+    val usbDacs = remember { com.example.orng.audio.BounzeUsbDacAndBitPerfectOutputEngine.inspectConnectedUsbAudioDacs(context) }
+    val dsdModes = listOf("FIR_PCM_176K" to "176.4 kHz FIR", "DOP_USB" to "USB DoP Direct", "PCM_48K" to "48 kHz Safe")
     val xfadeCurves = listOf("EQUAL_POWER" to "Equal Power", "S_CURVE" to "S-Curve", "BEAT_MATCH" to "Beat Lock", "LINEAR" to "Linear")
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
+            val liveHwTitle = when {
+                usbDacs.isNotEmpty() -> "USB DAC: ${usbDacs.first().productName}"
+                dapProfile.isDedicatedDap -> "${dapProfile.brandFamily} DAP HARDWARE"
+                detected != null -> "${detected.brand} HARDWARE DETECTED"
+                else -> "SIGNAL PATH & SPATIAL AUDIO"
+            }
+            val liveHwBadge = when {
+                usbDacs.isNotEmpty() -> if (usbDacs.first().isUac2Capable) "UAC2 HI-RES" else "UAC1 USB"
+                dapProfile.isDedicatedDap -> "${dapProfile.maxNativeRateHz / 1000} kHz DIRECT"
+                detected != null -> "${detected.maxPcmRateHz / 1000} kHz"
+                else -> "HI-RES READY"
+            }
             StudioBrutalCard(
-                title = detected?.let { "${it.brand} HARDWARE DETECTED" } ?: "SIGNAL PATH & SPATIAL AUDIO",
-                badge = detected?.let { "${it.maxPcmRateHz / 1000} kHz" } ?: "HI-RES READY",
-                accent = Color(0xFFCCFF00),
+                title = liveHwTitle,
+                badge = liveHwBadge,
+                accent = tokens.palette.accent,
             ) {
                 Text(
                     text = detected?.notes ?: "Bit-perfect USB-C DAC & Android Spatializer / Dolby Atmos output active whenever supported hardware is connected.",
@@ -500,15 +680,15 @@ private fun HiResDacAndDsdPanel(context: Context, onShowToast: (String) -> Unit)
             }
         }
         item {
-            StudioBrutalCard(title = "DSD64 / DSD128 / DSD256 ENGINE", badge = "1-BIT AUDIO", accent = Color(0xFFFF9DE2)) {
+            StudioBrutalCard(title = "DSD64 / DSD128 / DSD256 ENGINE", badge = "1-BIT AUDIO", accent = tokens.palette.accent) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     dsdModes.forEach { (id, lbl) ->
                         val active = prefs.dsdPlaybackMode == id
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFFFF9DE2) else tokens.palette.surface2)
-                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
                                 .clickable {
                                     prefs = prefs.copy(dsdPlaybackMode = id)
                                     BounzeAdvancedSettingsPrefs.saveAudiophilePrefs(context, prefs)
@@ -516,7 +696,7 @@ private fun HiResDacAndDsdPanel(context: Context, onShowToast: (String) -> Unit)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                         ) {
-                            Text(lbl, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                            Text(lbl, color = if (active) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -528,15 +708,15 @@ private fun HiResDacAndDsdPanel(context: Context, onShowToast: (String) -> Unit)
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFF7CD4FF) else tokens.palette.surface2)
-                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
                                 .clickable {
                                     prefs = prefs.copy(crossfadeCurve = id)
                                     BounzeAdvancedSettingsPrefs.saveAudiophilePrefs(context, prefs)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                         ) {
-                            Text(lbl, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                            Text(lbl, color = if (active) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -781,10 +961,10 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF1E1F22))
-                    .border(2.2.dp, Color(0xFF5865F2), RoundedCornerShape(16.dp))
+                    .border(1.6.dp, Color(0xFF5865F2), RoundedCornerShape(16.dp))
                     .padding(14.dp),
             ) {
-                Text("LISTENING TO BOUNZE!", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                Text("LISTENING TO BOUNZE!", color = Color(0xFFB5BAC1), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (cfg.showAlbumArt) {
                         Box(
@@ -792,10 +972,9 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                             modifier = Modifier
                                 .size(58.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFCCFF00))
-                                .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp)),
+                                .background(Color(0xFF5865F2)),
                         ) {
-                            Text("B!", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text("B!", color = Color.White, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black)
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
@@ -804,7 +983,7 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                         Text(
                             text = buildString {
                                 append(cfg.customStatusPrefix)
-                                if (cfg.showCodecSpec) append(" | FLAC 24-bit/48kHz")
+                                if (cfg.showCodecSpec) append(" · FLAC 24-bit/48kHz")
                             },
                             color = Color(0xFF949BA4),
                             fontFamily = tokens.monoFont,
@@ -814,21 +993,21 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                 }
                 if (cfg.showTimestamps) {
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color(0xFF383A40))) {
-                        Box(Modifier.fillMaxWidth(0.54f).fillMaxHeight().clip(CircleShape).background(Color(0xFFCCFF00)))
+                        Box(Modifier.fillMaxWidth(0.54f).fillMaxHeight().clip(CircleShape).background(Color(0xFF5865F2)))
                     }
                 }
             }
         }
         item {
-            StudioBrutalCard(title = "PRESENCE TEMPLATE & SCROBBLE RULES", badge = "BOUNZE! RPC", accent = Color(0xFFC7B8FF)) {
+            StudioBrutalCard(title = "PRESENCE TEMPLATE & SCROBBLE RULES", badge = "DISCORD RPC", accent = tokens.palette.accent) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     templates.forEach { (id, prefix) ->
                         val active = cfg.templateId == id
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFFC7B8FF) else tokens.palette.surface2)
-                                .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(9.dp))
                                 .clickable {
                                     cfg = cfg.copy(templateId = id, customStatusPrefix = prefix)
                                     BounzeAdvancedSettingsPrefs.saveDiscordRpc(context, cfg)
@@ -836,7 +1015,7 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
-                            Text(id.uppercase(Locale.US), color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                            Text(id.uppercase(Locale.US), color = if (active) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -860,7 +1039,7 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                         BounzeAdvancedSettingsPrefs.saveDiscordRpc(context, cfg)
                     },
                     valueRange = 25f..95f,
-                    colors = SliderDefaults.colors(thumbColor = Color(0xFFCCFF00), activeTrackColor = Color(0xFFCCFF00)),
+                    colors = SliderDefaults.colors(thumbColor = tokens.palette.accent, activeTrackColor = tokens.palette.accent),
                 )
             }
         }
@@ -907,10 +1086,11 @@ private fun StudioBrutalCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(accent)
-                        .border(1.3.dp, Color(0xFF111114), RoundedCornerShape(6.dp))
+                        .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
-                    Text(badge, color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                    val badgeInk = if (accent == tokens.palette.accent) tokens.palette.onAccent else Color(0xFF111114)
+                    Text(badge, color = badgeInk, fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                 }
             }
             content()

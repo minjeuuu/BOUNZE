@@ -137,9 +137,9 @@ fun BounzeMultiPlatformSyncDialog(
                 .imePadding(),
         ) {
             BrutalModalTopHeader(
-                title = "REAL PLATFORM SIGN-IN & SYNC",
-                subtitle = "${accounts.size} OF 16 PLATFORMS SIGNED IN LIVE",
-                headerBg = Color(0xFFCCFF00),
+                title = "Connected Platforms",
+                subtitle = "${accounts.size} of 16 platforms connected",
+                headerBg = tokens.palette.surface,
                 onClose = onDismiss,
             )
             Column(
@@ -211,21 +211,21 @@ fun BounzeMultiPlatformSyncDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFCCFF00))
-                                .border(2.2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
+                                .background(tokens.palette.accent)
+                                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                                 .clickable(enabled = !busy) { webLoginTarget = selectedPlatform }
                                 .padding(vertical = 13.dp, horizontal = 12.dp),
                         ) {
                             if (busy) {
-                                CircularProgressIndicator(color = Color(0xFF111114), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                CircularProgressIndicator(color = tokens.palette.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                             } else {
-                                Icon(Icons.Rounded.Language, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Language, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(18.dp))
                             }
                             Text(
-                                text = if (activeAcc != null) "RE-SIGN IN TO ${selectedPlatform.displayName.uppercase()}" else "SIGN IN WITH ${selectedPlatform.displayName.uppercase()}",
-                                color = Color(0xFF111114),
-                                fontFamily = tokens.monoFont,
-                                fontSize = 11.sp,
+                                text = if (activeAcc != null) "Re-sign in to ${selectedPlatform.displayName}" else "Sign in with ${selectedPlatform.displayName}",
+                                color = tokens.palette.onAccent,
+                                fontFamily = tokens.displayFont,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Black,
                             )
                         }

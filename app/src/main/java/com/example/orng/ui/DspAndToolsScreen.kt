@@ -222,35 +222,43 @@ fun DspAndToolsScreen(
                         size = 42.dp
                     )
                     val segs = listOf(
-                        Triple("EQ", Icons.Rounded.Equalizer, Color(0xFFCCFF00)),
-                        Triple("EFFECTS", Icons.Rounded.Tune, Color(0xFFFF9DE2)),
-                        Triple("AMBIENT", Icons.Rounded.Timer, Color(0xFF7CD4FF)),
-                        Triple("MASHUP", Icons.Rounded.BlurOn, Color(0xFFFF6B6B)),
-                        Triple("LAB", Icons.Rounded.AutoAwesome, Color(0xFF5EEAD4))
+                        Triple("EQ", "EQ", Icons.Rounded.Equalizer),
+                        Triple("EFFECTS", "Effects", Icons.Rounded.Tune),
+                        Triple("AMBIENT", "Focus", Icons.Rounded.Timer)
                     )
-                    segs.forEach { (key, icon, popColor) ->
+                    segs.forEach { (key, segLabel, icon) ->
                         val selected = activeSection == key
-                        val segLabel = if (key == "AMBIENT") "FOCUS" else key
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) popColor else tokens.palette.surface2.copy(alpha = 0.65f))
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) tokens.palette.accent else tokens.palette.surface2)
                                 .border(
-                                    width = if (selected) 2.4.dp else 1.6.dp,
-                                    color = if (selected) Color(0xFF111111) else tokens.palette.borderColor,
-                                    shape = RoundedCornerShape(10.dp)
+                                    width = if (selected) 2.dp else 1.4.dp,
+                                    color = tokens.palette.borderColor,
+                                    shape = RoundedCornerShape(12.dp)
                                 )
                                 .bouncyClick { activeSection = key }
                                 .testTag("dsp_seg_${key.lowercase(Locale.US)}"),
-                            contentAlignment = Alignment.Center
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = segLabel,
-                                tint = if (selected) Color(0xFF111111) else tokens.palette.ink,
-                                modifier = Modifier.size(22.dp)
+                                tint = if (selected) tokens.palette.onAccent else tokens.palette.ink,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = segLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = tokens.displayFont,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 12.sp
+                                ),
+                                color = if (selected) tokens.palette.onAccent else tokens.palette.ink,
+                                maxLines = 1
                             )
                         }
                     }
@@ -863,15 +871,12 @@ fun DspAndToolsScreen(
                                                     color = tokens.palette.ink
                                                 )
                                             }
-                                            com.example.orng.ui.studio.BounzeRedesignedSmartMascot(
-                                                isPlaying = playback.isPlaying,
-                                                bpm = (playback.currentTrack?.bpm ?: 120).coerceIn(60, 200),
-                                                bassEnergy = telemetry.bassEnergy,
-                                                genre = playback.currentTrack?.genre.orEmpty(),
-                                                title = playback.currentTrack?.title.orEmpty(),
-                                                karaokeActive = settings.karaokeStrength > 0.12f,
-                                                darkBackdrop = tokens.palette.isDark,
-                                                size = 44.dp
+                                            BounzeMascotCanvas(
+                                                mood = if (settings.karaokeStrength > 0.12f) BounzyMood.SINGING_KARAOKE else BounzyMood.DJ_SCRATCH,
+                                                accentColor = tokens.palette.accent,
+                                                secondaryColor = tokens.palette.accent2,
+                                                beatPulse = if (playback.isPlaying) telemetry.bassEnergy.coerceIn(0.18f, 1f) else 0.15f,
+                                                modifier = Modifier.size(46.dp)
                                             )
                                         }
                                         DspSliderRow("Karaoke Vocal Cancel", "${(settings.karaokeStrength * 100).toInt()}%", settings.karaokeStrength, 0f..1f) { v ->
@@ -882,13 +887,6 @@ fun DspAndToolsScreen(
                                             pitchSemitones = settings.pitchShiftSemitones,
                                             onStrengthChange = { v -> onUpdateSettings { it.copy(karaokeStrength = v) } },
                                             onPitchChange = { st -> onUpdateSettings { it.copy(pitchShiftSemitones = st) } }
-                                        )
-                                        NeoBrutalOptionPill(
-                                            label = "OFFLINE 48 KHZ SOUNDSCAPES, REVERB IR & DAC CALIBRATION LAB",
-                                            selected = true,
-                                            selectedColor = Color(0xFFCCFF00),
-                                            onClick = { showOfflineStudioLab = true },
-                                            modifier = Modifier.fillMaxWidth()
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),

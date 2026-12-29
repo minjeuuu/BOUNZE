@@ -408,9 +408,10 @@ object BounzeTransparentLogoProcessor {
 
         val cropW = (maxX - minX + 1).coerceAtLeast(1)
         val cropH = (maxY - minY + 1).coerceAtLeast(1)
-        // Reject tiny square badges/favicons or bloated full-frame opaque blocks
+        // Reject tiny square badges/favicons, bloated opaque blocks, OR tall/square emblems when we want a sleek horizontal text wordmark
         val fillRatio = visibleCount.toFloat() / (cropW.toFloat() * cropH.toFloat())
-        if (fillRatio > 0.88f || cropW < 140) {
+        val aspectRatio = cropW.toFloat() / cropH.toFloat()
+        if (fillRatio > 0.86f || cropW < 140 || (!forceWhiteInk && aspectRatio < 1.45f)) {
             working.recycle()
             return null
         }
@@ -491,7 +492,7 @@ private fun BounzeUncroppedWordmark(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 14.dp)
+                .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
             Image(
                 bitmap = processedLogo!!,
@@ -499,8 +500,8 @@ private fun BounzeUncroppedWordmark(
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.Center,
                 modifier = Modifier
-                    .fillMaxWidth(if (isTablet) 0.56f else 0.82f)
-                    .heightIn(min = 54.dp, max = if (isTablet) 114.dp else 94.dp)
+                    .widthIn(max = if (isTablet) 310.dp else 244.dp)
+                    .heightIn(min = 36.dp, max = if (isTablet) 76.dp else 62.dp)
             )
         }
     } else {
@@ -508,9 +509,10 @@ private fun BounzeUncroppedWordmark(
             text = artistName,
             color = Color.White,
             fontFamily = tokens.displayFont,
-            fontSize = if (isTablet) 44.sp else 35.sp,
-            lineHeight = if (isTablet) 48.sp else 39.sp,
+            fontSize = if (isTablet) 42.sp else 34.sp,
+            lineHeight = if (isTablet) 46.sp else 38.sp,
             fontWeight = FontWeight.Black,
+            letterSpacing = (-0.8).sp,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -759,13 +761,13 @@ private fun BounzeCompactTrackRow(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFFFFE66D))
-                                .border(1.2.dp, BounzeInkDark, RoundedCornerShape(6.dp))
+                                .background(tokens.palette.accent)
+                                .border(1.dp, tokens.palette.borderColor, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = badgeLabel,
-                                color = BounzeInkDark,
+                                color = tokens.palette.onAccent,
                                 fontFamily = tokens.monoFont,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Black,
@@ -955,8 +957,8 @@ fun BounzePerfectedArtistProfileScreen(
                         .statusBarsPadding()
                         .padding(16.dp)
                 ) {
-                    BounzeNavCircleBtn(onClick = onBack, fillColor = BounzePink) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
+                    BounzeNavCircleBtn(onClick = onBack, fillColor = tokens.palette.surface) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                     }
                 }
                 BounzeMascotLoader(
@@ -1129,10 +1131,12 @@ fun BounzePerfectedArtistProfileScreen(
                                 isTablet = isTablet
                             )
 
-                            if (!authenticSignatureUrl.isNullOrBlank()) {
-                                val processedSig by produceState<ImageBitmap?>(initialValue = null, key1 = authenticSignatureUrl) {
+                            val sigUrlResolved = authenticSignatureUrl?.takeIf { it.startsWith("http") }
+                                ?: visualIdentity.signatureUrl.takeIf { it.startsWith("http") }
+                            if (!sigUrlResolved.isNullOrBlank()) {
+                                val processedSig by produceState<ImageBitmap?>(initialValue = null, key1 = sigUrlResolved) {
                                     value = BounzeTransparentLogoProcessor.loadTransparentWordmark(
-                                        rawUrl = ensureUncroppedLogoUrl(authenticSignatureUrl),
+                                        rawUrl = ensureUncroppedLogoUrl(sigUrlResolved),
                                         forceWhiteInk = true
                                     )
                                 }
@@ -1142,8 +1146,8 @@ fun BounzePerfectedArtistProfileScreen(
                                         contentDescription = "${resolvedArtist.name} signature",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
-                                            .width(128.dp)
-                                            .height(32.dp)
+                                            .width(142.dp)
+                                            .height(36.dp)
                                             .padding(bottom = 6.dp)
                                     )
                                 }
@@ -1257,7 +1261,7 @@ fun BounzePerfectedArtistProfileScreen(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) BounzeLime else tokens.palette.surface)
+                                    .background(if (selected) tokens.palette.accent else tokens.palette.surface)
                                     .border(
                                         width = if (selected) 1.8.dp else 1.2.dp,
                                         color = if (selected) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.35f),
@@ -1828,19 +1832,19 @@ fun BounzePerfectedArtistProfileScreen(
                 }
             }
 
-            // FLOATING BOUNZE TOP BAR (smoothly reveals title + Play pill on scroll)
+            // FLOATING RECHORD-STYLE TOP BAR (translucent frosted buttons, smoothly reveals title + Play pill on scroll)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .background(if (headerCollapsed) tokens.palette.surface.copy(alpha = 0.95f) else Color.Transparent)
+                    .background(if (headerCollapsed) tokens.palette.surface.copy(alpha = 0.96f) else Color.Transparent)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                BounzeNavCircleBtn(onClick = onBack, fillColor = BounzePink) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
+                BounzeNavCircleBtn(onClick = onBack, fillColor = tokens.palette.surface.copy(alpha = 0.90f)) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                 }
 
                 AnimatedVisibility(
@@ -1866,9 +1870,9 @@ fun BounzePerfectedArtistProfileScreen(
                     if (headerCollapsed && allSongs.isNotEmpty()) {
                         BounzeNavCircleBtn(
                             onClick = { allSongs.firstOrNull()?.let { onPlayTrack(it, allSongs) } },
-                            fillColor = BounzeLime
+                            fillColor = tokens.palette.accent
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = BounzeInkDark, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.onAccent, modifier = Modifier.size(22.dp))
                         }
                     }
                     Row(
@@ -1877,8 +1881,8 @@ fun BounzePerfectedArtistProfileScreen(
                         modifier = Modifier
                             .height(38.dp)
                             .clip(CircleShape)
-                            .background(if (isFollowed) BounzeLime else tokens.palette.surface)
-                            .border(1.8.dp, tokens.palette.borderColor, CircleShape)
+                            .background(if (isFollowed) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.92f))
+                            .border(1.5.dp, tokens.palette.borderColor, CircleShape)
                             .clickable {
                                 isFollowed = !isFollowed
                                 followPrefs.edit().putBoolean(followKey, isFollowed).apply()
@@ -1888,15 +1892,15 @@ fun BounzePerfectedArtistProfileScreen(
                         Icon(
                             imageVector = if (isFollowed) Icons.Rounded.Check else Icons.Rounded.Add,
                             contentDescription = null,
-                            tint = if (isFollowed) BounzeInkDark else tokens.palette.ink,
+                            tint = if (isFollowed) tokens.palette.onAccent else tokens.palette.ink,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (isFollowed) "FOLLOWING" else "FOLLOW",
-                            color = if (isFollowed) BounzeInkDark else tokens.palette.ink,
-                            fontFamily = tokens.monoFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black
+                            text = if (isFollowed) "Following" else "Follow",
+                            color = if (isFollowed) tokens.palette.onAccent else tokens.palette.ink,
+                            fontFamily = tokens.displayFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -2096,8 +2100,8 @@ fun BounzePerfectedAlbumDetailScreen(
                         .statusBarsPadding()
                         .padding(16.dp)
                 ) {
-                    BounzeNavCircleBtn(onClick = onBack, fillColor = BounzeLime) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = BounzeInkDark)
+                    BounzeNavCircleBtn(onClick = onBack, fillColor = tokens.palette.surface) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                     }
                 }
                 BounzeMascotLoader(

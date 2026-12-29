@@ -38,7 +38,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.orng.audio.BounzeMashupStudioEngine
+import com.example.orng.audio.BounzeRealDualDeckMashupPlayer
 import com.example.orng.audio.BounzeSoundLabToolsEngine
 import com.example.orng.audio.CollectorVaultItem
 import com.example.orng.audio.MashupBeatSource
@@ -77,7 +80,9 @@ import kotlin.math.sin
 @Composable
 fun BounzeAutoMashupPanel() {
     val tokens = LocalOrngTokens.current
+    val context = LocalContext.current
     val catalog = BounzeMashupStudioEngine.studioSampleDeck
+    val liveState by BounzeRealDualDeckMashupPlayer.state.collectAsState()
 
     var trackAIndex by remember { mutableIntStateOf(0) }
     var trackBIndex by remember { mutableIntStateOf(1) }
@@ -88,8 +93,6 @@ fun BounzeAutoMashupPanel() {
         )
     }
     var selectedSectionId by remember { mutableStateOf(plan.sections.firstOrNull()?.id) }
-    var isPreviewPlaying by remember { mutableStateOf(false) }
-    var playheadProgress by remember { mutableFloatStateOf(0f) }
 
     fun rebuild(aIdx: Int = trackAIndex, bIdx: Int = trackBIndex, style: MashupStylePreset = selectedStyle) {
         if (catalog.isEmpty()) return
@@ -101,40 +104,37 @@ fun BounzeAutoMashupPanel() {
         )
         plan = next
         selectedSectionId = next.sections.firstOrNull()?.id
-        playheadProgress = 0f
+        BounzeRealDualDeckMashupPlayer.updatePlanLive(next)
     }
 
-    LaunchedEffect(isPreviewPlaying, plan.targetBpm) {
-        if (isPreviewPlaying) {
-            while (true) {
-                delay(40L)
-                val step = 0.04f / plan.totalDurationSec.coerceAtLeast(12).toFloat()
-                playheadProgress = (playheadProgress + step * 2.5f) % 1f
-            }
-        }
+    LaunchedEffect(plan.targetBpm, plan.trackBPitchShiftSemitones, plan.sections) {
+        BounzeRealDualDeckMashupPlayer.updatePlanLive(plan)
     }
 
-    val activeIdx = if (plan.sections.isEmpty()) 0 else (playheadProgress * plan.sections.size).toInt().coerceIn(0, plan.sections.lastIndex)
+    DisposableEffect(Unit) {
+        onDispose { BounzeRealDualDeckMashupPlayer.stopAndRelease() }
+    }
+
+    val isPreviewPlaying = liveState.isPlaying
+    val activeIdx = liveState.activeSectionIndex.coerceIn(0, (plan.sections.lastIndex).coerceAtLeast(0))
+    val playheadProgress = if (plan.sections.isEmpty()) 0f else (activeIdx.toFloat() / plan.sections.size.toFloat())
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OrngCard(containerColor = Color(0xFFFF6B6B)) {
+        OrngCard(containerColor = tokens.palette.surface) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("AUTO-MASHUP STUDIO", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
-                    Text("Dual-Track Stem Mixer", color = Color(0xFF111111), fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                    Text("Auto BPM & key lock, then customize every part below.", color = Color(0xFF1D1D22), fontSize = 11.5.sp)
+                    Text("MASHUP STUDIO", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                    Text("Dual-Deck Live Mixer", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    Text(
+                        if (liveState.isLoading) liveState.loadingLabel else "Real dual-deck BPM & key lock with equal-power crossfader.",
+                        color = tokens.palette.inkMuted,
+                        fontSize = 11.5.sp,
+                    )
                 }
-                BounzeMascotCanvas(
-                    mood = if (isPreviewPlaying) BounzyMood.DJ_SCRATCH else BounzyMood.EXCITED_JUMP,
-                    accentColor = Color(0xFFCCFF00),
-                    secondaryColor = Color(0xFFFFD84D),
-                    beatPulse = if (isPreviewPlaying) abs(sin(playheadProgress * 85f)) else 0.25f,
-                    modifier = Modifier.size(62.dp),
-                )
             }
         }
 
@@ -151,10 +151,10 @@ fun BounzeAutoMashupPanel() {
                                 trackBIndex = old
                                 rebuild()
                             },
-                            containerColor = Color(0xFFFF9DE2),
+                            containerColor = tokens.palette.surface2,
                             contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp),
                         ) {
-                            Icon(Icons.Rounded.SwapHoriz, contentDescription = "Swap", tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = "Swap", tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
                         }
                         BrutalMechanicalButton(
                             onClick = {
@@ -162,10 +162,10 @@ fun BounzeAutoMashupPanel() {
                                 trackBIndex = (trackAIndex + 2) % catalog.size
                                 rebuild()
                             },
-                            containerColor = Color(0xFFFFD84D),
+                            containerColor = tokens.palette.surface2,
                             contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp),
                         ) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = "Pair", tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = "Pair", tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -193,11 +193,11 @@ fun BounzeAutoMashupPanel() {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(5.dp))
-                                        .background(Color(tr.accentHex))
-                                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(5.dp))
+                                        .background(if (isA) tokens.palette.accent else tokens.palette.surface)
+                                        .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(5.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
-                                    Text("$lbl | ${tr.bpm} BPM | ${tr.camelotKey}", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1)
+                                    Text("$lbl · ${tr.bpm} BPM", color = if (isA) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1)
                                 }
                                 Text(tr.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -212,29 +212,29 @@ fun BounzeAutoMashupPanel() {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) Color(0xFFCCFF00) else tokens.palette.surface2)
-                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                                 .clickable {
                                     selectedStyle = preset
                                     rebuild(style = preset)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
-                            Text(preset.title, color = if (active) Color(0xFF111111) else tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(preset.title, color = if (active) tokens.palette.onAccent else tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
             }
         }
 
-        // Live Dual-Stem Timeline + Master BPM / Pitch / Isolation Controls
+        // Live Dual-Deck Crossfader & Real Transport
         OrngCard(containerColor = tokens.palette.surface) {
             val cur = plan.sections.getOrNull(activeIdx)
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${plan.targetBpm} BPM | PITCH ${if (plan.trackBPitchShiftSemitones >= 0) "+" else ""}${plan.trackBPitchShiftSemitones} ST | ${plan.harmonicCompatibilityPercent}% MATCH",
+                            text = "${plan.targetBpm} BPM · PITCH ${if (plan.trackBPitchShiftSemitones >= 0) "+" else ""}${plan.trackBPitchShiftSemitones} ST · ${plan.harmonicCompatibilityPercent}% MATCH",
                             color = tokens.palette.accent,
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
@@ -250,16 +250,19 @@ fun BounzeAutoMashupPanel() {
                         )
                     }
                     BrutalMechanicalButton(
-                        onClick = { isPreviewPlaying = !isPreviewPlaying },
-                        containerColor = Color(0xFFCCFF00),
+                        onClick = { BounzeRealDualDeckMashupPlayer.loadAndTogglePlay(context, plan) },
+                        containerColor = tokens.palette.accent,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(if (isPreviewPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                            Text(if (isPreviewPlaying) "PAUSE" else "PREVIEW", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.5.sp)
+                            Icon(if (isPreviewPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
+                            Text(if (liveState.isLoading) "LOADING" else if (isPreviewPlaying) "PAUSE" else "PLAY MIX", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.5.sp)
                         }
                     }
                 }
+
+                Text("CROSSFADER (DECK A <-> DECK B)", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
+                Slider(value = liveState.crossfade, onValueChange = { BounzeRealDualDeckMashupPlayer.setCrossfade(it) }, valueRange = 0f..1f)
 
                 Canvas(
                     modifier = Modifier

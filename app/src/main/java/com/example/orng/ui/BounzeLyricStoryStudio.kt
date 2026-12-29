@@ -311,9 +311,9 @@ fun BounzeLyricStoryStudioDialog(
                     .navigationBarsPadding()
             ) {
                 BrutalModalTopHeader(
-                    title = "SHARE LYRICS",
-                    subtitle = "${selectedIndices.size}/6 LINES | ${activeAspect.label} HD",
-                    headerBg = Color(0xFFFF9DE2),
+                    title = "Share Lyrics",
+                    subtitle = "${selectedIndices.size}/6 lines · ${activeAspect.label}",
+                    headerBg = tokens.palette.surface,
                     onClose = onDismiss,
                     mascotMood = BounzyMood.PAINTING_STUDIO
                 )
@@ -414,55 +414,55 @@ fun BounzeLyricStoryStudioDialog(
                         )
                     }
 
-                    // Bottom Action Bar
+                    // Bottom Action Bar (Theme-Unified ReChord/BOUNZE editorial buttons)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         BrutalMechanicalButton(
                             onClick = { exportAndDispatch("INSTAGRAM") },
-                            containerColor = Color(0xFFFF4D9E),
-                            modifier = Modifier.weight(1.3f),
+                            containerColor = tokens.palette.accent,
+                            modifier = Modifier.weight(1.25f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.PhotoCamera, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.PhotoCamera, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
                                 Text(
                                     text = if (isExporting) "EXPORTING..." else "IG STORY",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                    color = Color(0xFF111111),
+                                    color = tokens.palette.onAccent,
                                     maxLines = 1
                                 )
                             }
                         }
                         BrutalMechanicalButton(
                             onClick = { exportAndDispatch("GALLERY") },
-                            containerColor = Color(0xFFCCFF00),
+                            containerColor = tokens.palette.surface2,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Download, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
                                 Text(
                                     text = "SAVE PNG",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                    color = Color(0xFF111111),
+                                    color = tokens.palette.ink,
                                     maxLines = 1
                                 )
                             }
                         }
                         BrutalMechanicalButton(
                             onClick = { exportAndDispatch("SHARE") },
-                            containerColor = Color(0xFF7CD4FF),
+                            containerColor = tokens.palette.surface2,
                             modifier = Modifier.weight(0.95f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(Icons.Rounded.Share, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
                                 Text(
                                     text = "SHARE",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                    color = Color(0xFF111111),
+                                    color = tokens.palette.ink,
                                     maxLines = 1
                                 )
                             }
@@ -540,119 +540,98 @@ private fun LyricStoryLivePreviewCard(
                 Spacer(Modifier.height(4.dp))
             }
 
-            // Floating Frosted / Neo-Brutalist Lyric Card (tightly hugs content — ZERO dead void!)
-            Box(
+            // ReChord / Apple Music Exact Frosted Glass Lyric Panel (light frosted veil + hairline rim + subtle track band)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 3.dp, bottom = 3.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = if (pal.isDark) 0.14f else 0.88f))
+                    .border(
+                        width = 1.dp,
+                        color = if (pal.isDark) Color.White.copy(alpha = 0.22f) else Color(0xFF111111).copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(20.dp)
+                    )
             ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 3.dp, y = 3.5.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xFF0A0B0E).copy(alpha = if (pal.isDark) 0.55f else 0.85f))
-                )
+                // Lyric Passage (ReChord clean high-legibility stacked lyrics)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(pal.cardBg.copy(alpha = if (pal.isDark) 0.86f else 0.96f))
-                        .border(
-                            width = if (pal.isDark) 1.5.dp else 2.dp,
-                            color = if (pal.isDark) pal.ink.copy(alpha = 0.22f) else Color(0xFF111111),
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                        .padding(horizontal = 13.dp, vertical = if (isSquare) 11.dp else 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (isSquare) 8.dp else 11.dp)
+                        .padding(horizontal = 15.dp, vertical = if (isSquare) 13.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    // Hero Lyrics Stage (tiered highlight on lead line, crisp vertical accent bar)
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .width(3.dp)
-                                .height((displayLines.size * 16).coerceIn(28, 96).dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(pal.accent)
+                    displayLines.forEachIndexed { idx, line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = activeFamily,
+                                fontWeight = FontWeight.Black,
+                                lineHeight = if (displayLines.size > 4) 13.5.sp else 16.sp,
+                                fontSize = if (displayLines.size > 4) 10.5.sp else 12.5.sp
+                            ),
+                            color = if (pal.isDark) Color.White else pal.ink,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            displayLines.forEachIndexed { idx, line ->
-                                Text(
-                                    text = line,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = activeFamily,
-                                        fontWeight = if (idx == 0) FontWeight.Black else FontWeight.Bold,
-                                        lineHeight = if (displayLines.size > 4) 13.sp else 15.5.sp,
-                                        fontSize = if (displayLines.size > 4) 10.sp else 12.sp
-                                    ),
-                                    color = if (idx == 0) pal.ink else pal.ink.copy(alpha = 0.72f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
                     }
+                }
 
-                    // Hairline divider separating lyrics from track footer
+                // Lighter Frosted Footer Band across the foot of the card (ReChord / Apple Music layout)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(if (pal.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.05f))
+                        .padding(horizontal = 15.dp, vertical = 10.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(pal.ink.copy(alpha = 0.14f))
-                    )
-
-                    // Sleek Bottom Track Strip inside Card (HD Cover + Title + Artist)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                            .size(if (isSquare) 30.dp else 34.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(pal.accent)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (isSquare) 28.dp else 32.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(pal.accent)
-                                .border(1.2.dp, pal.ink.copy(alpha = 0.22f), RoundedCornerShape(7.dp))
-                        ) {
-                            if (!track.artUri.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = track.artUri,
-                                    contentDescription = track.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                        if (!track.artUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = track.artUri,
+                                contentDescription = track.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.5.dp)) {
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.5.dp)) {
+                        Text(
+                            text = track.title,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.5.sp
+                            ),
+                            color = if (pal.isDark) Color.White else pal.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = track.artist,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = tokens.bodyFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 8.5.sp
+                            ),
+                            color = if (pal.isDark) Color.White.copy(alpha = 0.80f) else pal.subInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (showBounzeLogo) {
                             Text(
-                                text = track.title,
-                                style = MaterialTheme.typography.labelMedium.copy(
+                                text = "BOUNZE!",
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black,
-                                    fontSize = 9.5.sp
+                                    fontSize = 7.5.sp,
+                                    letterSpacing = 0.6.sp
                                 ),
-                                color = pal.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = track.artist,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.bodyFont,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 8.sp
-                                ),
-                                color = pal.subInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = if (pal.isDark) Color.White.copy(alpha = 0.58f) else pal.subInk.copy(alpha = 0.72f)
                             )
                         }
                     }

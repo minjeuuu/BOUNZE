@@ -766,31 +766,44 @@ fun LibraryAndShelvesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = "Library",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        letterSpacing = (-0.4).sp
-                                    ),
-                                    color = tokens.palette.ink,
-                                    maxLines = 1
+                                BounzeMascotCanvas(
+                                    mood = BounzyMood.VINYL_CRATE,
+                                    accentColor = tokens.palette.accent,
+                                    secondaryColor = tokens.palette.accent2,
+                                    beatPulse = if (playback.isPlaying) 0.50f else 0.16f,
+                                    modifier = Modifier.size(44.dp)
                                 )
-                                Text(
-                                    text = "BOUNZE! | ${cleanTracks.size} LOCAL TRACKS",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 9.sp
-                                    ),
-                                    color = tokens.palette.inkMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = "Library",
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontFamily = tokens.displayFont,
+                                            fontWeight = FontWeight.Black,
+                                            letterSpacing = (-0.4).sp
+                                        ),
+                                        color = tokens.palette.ink,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = "${cleanTracks.size} Local Tracks",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = tokens.monoFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.5.sp
+                                        ),
+                                        color = tokens.palette.inkMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 NeoBrutalCircleButton(

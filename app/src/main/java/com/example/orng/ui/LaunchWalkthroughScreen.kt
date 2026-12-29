@@ -656,9 +656,9 @@ private fun WalkthroughWelcomeStep(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         val pillars = listOf(
-            Triple("Hi-Res Audio, 105+ AutoEQ & Offline Studio Packs", "10-band EQ, 2048-pt Karaoke vocal remover, USB-C DAC 100-pt Fidelity & 40 48kHz Studio Packs", BrutalStickerKind.BOOMBOX to Color(0xFFCCFF00)),
-            Triple("47+ Live Syllable Lyric & Translation Sources", "TTML/YRC/KRC/QRC word-by-word sync with side-by-side original script, romanization & translation", BrutalStickerKind.STARBURST to Color(0xFF7CD4FF)),
-            Triple("38+ Stage Styles, 48 Art Prints & 36 Home Widgets", "Photoreal Vinyl, Tape Deck, Poster, Discman, MiniDisc, iPod, 15 BOUNZE! Arcade Games & 36 Widgets", BrutalStickerKind.VINYL_MINI to Color(0xFFFF9DE2))
+            Triple("Hi-Res Audio, AutoEQ & USB-C DAC", "Parametric EQ, Karaoke vocal remover, live spectrogram & bit-perfect USB-C DAC", BrutalStickerKind.BOOMBOX to tokens.palette.accent),
+            Triple("Live Syllable Lyrics & Translations", "Word-by-word synced lyrics with original script, romanization & translation", BrutalStickerKind.STARBURST to tokens.palette.accent2),
+            Triple("Interactive Stages, Widgets & Arcade", "Vinyl, Tape Deck, iPod Classic, Discman, MiniDisc, Poster & home widgets", BrutalStickerKind.VINYL_MINI to tokens.palette.accent)
         )
         pillars.forEach { (title, desc, badge) ->
             OrngCard(containerColor = tokens.palette.surface) {

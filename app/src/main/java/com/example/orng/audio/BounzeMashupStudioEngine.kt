@@ -89,6 +89,9 @@ data class MashupCandidateTrack(
     val hookLyricA: String,
     val hookLyricB: String,
     val accentHex: Long,
+    val mediaUri: String = "",
+    val videoId: String = "",
+    val artworkUrl: String = "",
 )
 
 @Immutable

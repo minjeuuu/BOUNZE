@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -423,7 +424,7 @@ fun BounzeTimelineAudioPipelineDialog(
                 c < 0.65f -> lerp(Color(0xFF4C1D95), Color(0xFFDB2777), (c - 0.30f) / 0.35f)
                 else -> lerp(Color(0xFFDB2777), Color(0xFFFDE68A), (c - 0.65f) / 0.35f)
             }
-            else -> lerp(Color(0xFF0A0C12), tokens.palette.accent, c)
+            else -> lerp(Color(0xFF0A0C12), if (tokens.palette.accent.luminance() < 0.35f) Color(0xFF38BDF8) else tokens.palette.accent, c)
         }
     }
 
@@ -831,7 +832,8 @@ fun BounzeTimelineAudioPipelineDialog(
                                                     val y = midY - (sample.coerceIn(-1f, 1f) * midY * 0.88f)
                                                     if (idx == 0) p.moveTo(x, y) else p.lineTo(x, y)
                                                 }
-                                                drawPath(p, tokens.palette.accent, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+                                                val scopeTraceColor = if (tokens.palette.accent.luminance() < 0.35f) Color(0xFF38BDF8) else tokens.palette.accent
+                                                drawPath(p, scopeTraceColor, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
                                             }
                                         }
                                     }

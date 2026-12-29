@@ -221,115 +221,91 @@ fun BounzeSplashScreen(
                     completeSplash()
                 }
         ) {
-            // Swiss editorial dot-grid + Acid-Lime shutter + concentric beat pulse waves
+            // Sleek Editorial Ambient Radial Aura + Subtle Vinyl Groove Ripples
+            val splashBg = if (tokens.palette.isDark) tokens.palette.bg else Color(0xFF0C0E14)
+            val splashAccent = tokens.palette.accent
+            val splashAccent2 = tokens.palette.accent2
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 val reveal = shutterReveal.value
-
-                drawRect(
-                    color = Color(0xFFCCFF00),
-                    topLeft = Offset(0f, 0f),
-                    size = Size(w * reveal, h * 0.56f)
-                )
-                drawLine(
-                    color = Color(0xFF111111),
-                    start = Offset(0f, h * 0.56f),
-                    end = Offset(w * reveal, h * 0.56f),
-                    strokeWidth = 3.5.dp.toPx()
-                )
-                // Accent Sky & Magenta Neo-Brutal corner bars + 16-bar live bouncing studio spectrum!
-                drawRect(
-                    color = Color(0xFF7CD4FF),
-                    topLeft = Offset(0f, h * 0.56f),
-                    size = Size(w * 0.34f * reveal, 10.dp.toPx())
-                )
-                drawRect(
-                    color = Color(0xFFFF4D9E),
-                    topLeft = Offset(w * 0.34f * reveal, h * 0.56f),
-                    size = Size(w * 0.66f * reveal, 10.dp.toPx())
-                )
-                val barCount = 16
-                val barTotalW = w * 0.78f
-                val barStartX = (w - barTotalW) * 0.5f
-                val barGap = 4.dp.toPx()
-                val singleBarW = (barTotalW - barGap * (barCount - 1)) / barCount
-                val baseY = h * 0.556f
-                for (b in 0 until barCount) {
-                    val wave = kotlin.math.abs(kotlin.math.sin((b * 0.62f + mascotBeat * 3.4f).toDouble())).toFloat()
-                    val barH = (12.dp.toPx() + wave * 54.dp.toPx()) * reveal
-                    val bx = barStartX + b * (singleBarW + barGap)
-                    drawRect(
-                        color = if (b % 3 == 0) Color(0xFF111111) else if (b % 3 == 1) Color(0xFFFF4D9E) else Color(0xFF7CD4FF),
-                        topLeft = Offset(bx, baseY - barH),
-                        size = Size(singleBarW, barH)
-                    )
-                }
-                // Concentric beat-wave rings behind mascot centerpiece
                 val centerPt = Offset(w * 0.5f, h * 0.44f)
-                val baseR = minOf(w, h) * 0.24f
-                for (ring in 0..2) {
-                    val pulseR = baseR * (1.0f + ring * 0.28f + mascotBeat * 0.08f) * reveal
+
+                drawRect(color = splashBg, topLeft = Offset.Zero, size = size)
+                drawCircle(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            splashAccent.copy(alpha = 0.24f * reveal),
+                            splashAccent2.copy(alpha = 0.10f * reveal),
+                            Color.Transparent
+                        ),
+                        center = centerPt,
+                        radius = maxOf(w, h) * 0.55f
+                    ),
+                    radius = maxOf(w, h) * 0.55f,
+                    center = centerPt
+                )
+
+                // Crisp Concentric Vinyl Groove Ripples pulsing gently to the beat
+                val baseR = minOf(w, h) * 0.23f
+                for (ring in 0..3) {
+                    val pulseR = baseR * (1.0f + ring * 0.28f + mascotBeat * 0.05f) * reveal
                     drawCircle(
-                        color = if (ring == 0) Color(0x28111111) else Color(0x16FFFFFF),
+                        color = Color.White.copy(alpha = (0.14f - ring * 0.03f).coerceAtLeast(0.03f)),
                         radius = pulseR,
                         center = centerPt,
-                        style = Stroke(width = 2.2.dp.toPx())
+                        style = Stroke(width = 1.4.dp.toPx())
                     )
                 }
-                val step = 26.dp.toPx()
-                var y = step
-                while (y < h) {
-                    var x = step
-                    while (x < w) {
-                        val onLime = y < h * 0.56f
-                        drawCircle(
-                            color = if (onLime) Color(0x18111111) else Color(0x12FFFFFF),
-                            radius = 1.6.dp.toPx(),
-                            center = Offset(x, y)
-                        )
-                        x += step
-                    }
-                    y += step
+
+                // Minimal centered harmonic waveform baseline
+                val barCount = 18
+                val barTotalW = w * 0.62f
+                val barStartX = (w - barTotalW) * 0.5f
+                val barGap = 5.dp.toPx()
+                val singleBarW = (barTotalW - barGap * (barCount - 1)) / barCount
+                val baseY = h * 0.72f
+                for (b in 0 until barCount) {
+                    val env = 1f - kotlin.math.abs((b - (barCount - 1) / 2f) / (barCount / 2f))
+                    val wave = kotlin.math.abs(kotlin.math.sin((b * 0.55f + mascotBeat * 3.1f).toDouble())).toFloat()
+                    val barH = (4.dp.toPx() + wave * env * 28.dp.toPx()) * reveal
+                    val bx = barStartX + b * (singleBarW + barGap)
+                    drawRoundRect(
+                        color = splashAccent.copy(alpha = 0.42f + env * 0.45f),
+                        topLeft = Offset(bx, baseY - barH * 0.5f),
+                        size = Size(singleBarW, barH),
+                        cornerRadius = CornerRadius(singleBarW, singleBarW)
+                    )
                 }
             }
 
-            // Top editorial metadata bar
+            // Minimal Top Version Tag
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 22.dp, vertical = 16.dp),
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF111111))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "HI-RES AUDIO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.2.sp,
-                            fontSize = 10.sp
-                        ),
-                        color = Color(0xFFCCFF00)
-                    )
-                }
+                Text(
+                    text = "BOUNZE!",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.4.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.85f)
+                )
                 Text(
                     text = "v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
-                        fontSize = 10.5.sp
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
                     ),
-                    color = Color(0xFF111111)
+                    color = Color.White.copy(alpha = 0.55f)
                 )
             }
 

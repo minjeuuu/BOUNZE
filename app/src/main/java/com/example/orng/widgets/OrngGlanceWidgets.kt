@@ -148,14 +148,14 @@ data class BounzeWidgetRenderState(
     val timerText: String = "25:00",
     val timerRunning: Boolean = false,
     val shelfAlbums: List<String> = listOf("Vinyl", "Lo-Fi", "Synth", "Tape"),
-    val themeBg: Color = OrngThemes.AcidLimeBrutal.bg,
-    val themeSurface: Color = OrngThemes.AcidLimeBrutal.surface,
-    val themeInk: Color = OrngThemes.AcidLimeBrutal.ink,
-    val themeAccent: Color = OrngThemes.AcidLimeBrutal.accent,
-    val themeAccent2: Color = OrngThemes.AcidLimeBrutal.accent2,
-    val themeOnAccent: Color = OrngThemes.AcidLimeBrutal.onAccent,
-    val themeBorder: Color = OrngThemes.AcidLimeBrutal.borderColor,
-    val themeCardHighlight: Color = OrngThemes.AcidLimeBrutal.cardHighlight,
+    val themeBg: Color = Color(0xFF11141E),
+    val themeSurface: Color = Color(0xFF181C29),
+    val themeInk: Color = Color(0xFFF8FAFC),
+    val themeAccent: Color = Color(0xFF38BDF8),
+    val themeAccent2: Color = Color(0xFFA78BFA),
+    val themeOnAccent: Color = Color(0xFF0B101B),
+    val themeBorder: Color = Color(0xFF2B3245),
+    val themeCardHighlight: Color = Color(0xFF22283A),
     val opacity: Float = 1f,
     val cornerRadiusDp: Float = 20f,
     val showTechBadge: Boolean = true,
@@ -1178,25 +1178,61 @@ object BounzeWidgetArtRenderer {
         shadowColor: Int = border
     ) {
         if (shadowOff > 0f) {
-            val sr = RectF(rect.left + shadowOff, rect.top + shadowOff, rect.right + shadowOff, rect.bottom + shadowOff)
-            c.drawRoundRect(sr, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = shadowColor })
+            val softOff = (shadowOff * 0.72f).coerceAtMost(7f)
+            val sr = RectF(rect.left + softOff, rect.top + softOff, rect.right + softOff, rect.bottom + softOff)
+            c.drawRoundRect(
+                sr, radius, radius,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = (shadowColor and 0x00FFFFFF) or 0x55000000
+                }
+            )
         }
-        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
-        // Subtle crisp Neo-Brutalist top inner highlight edge so every widget feels tactile & studio-printed
-        val fillLum = Color(fill).luminance()
-        if (rect.height() >= 26f && strokeW > 0f) {
-            val sheenAlpha = if (fillLum > 0.45f) 0x55FFFFFF else 0x1EFFFFFF
-            val inset = (strokeW * 0.85f).coerceAtLeast(1.2f)
-            val sheenRect = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.top + inset + min(rect.height() * 0.14f, 6f))
-            c.drawRoundRect(sheenRect, radius * 0.6f, radius * 0.6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sheenAlpha })
+        // Subtle editorial vertical depth gradient over card fill
+        val fillCol = Color(fill)
+        val fillLum = fillCol.luminance()
+        val topTint = if (fillLum > 0.45f) {
+            android.graphics.Color.argb(
+                android.graphics.Color.alpha(fill),
+                (android.graphics.Color.red(fill) + 6).coerceAtMost(255),
+                (android.graphics.Color.green(fill) + 6).coerceAtMost(255),
+                (android.graphics.Color.blue(fill) + 6).coerceAtMost(255),
+            )
+        } else {
+            android.graphics.Color.argb(
+                android.graphics.Color.alpha(fill),
+                (android.graphics.Color.red(fill) + 12).coerceAtMost(255),
+                (android.graphics.Color.green(fill) + 12).coerceAtMost(255),
+                (android.graphics.Color.blue(fill) + 14).coerceAtMost(255),
+            )
+        }
+        c.drawRoundRect(
+            rect, radius, radius,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(rect.left, rect.top, rect.left, rect.bottom, topTint, fill, Shader.TileMode.CLAMP)
+            }
+        )
+        // Refined hairline inner highlight rim
+        if (rect.height() >= 24f && strokeW > 0f) {
+            val rimAlpha = if (fillLum > 0.45f) 0x55FFFFFF else 0x22FFFFFF
+            val inset = (strokeW * 0.65f).coerceAtLeast(1.2f)
+            val rimRect = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
+            c.drawRoundRect(
+                rimRect, (radius - inset).coerceAtLeast(2f), (radius - inset).coerceAtLeast(2f),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = rimAlpha
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1.1f
+                }
+            )
         }
         if (strokeW > 0f) {
+            val refinedStroke = strokeW.coerceAtMost(3.4f)
             c.drawRoundRect(
                 rect, radius, radius,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = border
                     style = Paint.Style.STROKE
-                    strokeWidth = strokeW
+                    strokeWidth = refinedStroke
                 }
             )
         }

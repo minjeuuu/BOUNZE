@@ -76,7 +76,9 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -332,8 +334,7 @@ fun ExploreStudioHub(
     var showCollectorAboutDialog by remember { mutableStateOf(false) }
     var showStreamingPlatformsDialog by remember { mutableStateOf(false) }
     var streamingDialogTab by remember { mutableStateOf(0) }
-    var showOfflineStudioPacks by remember { mutableStateOf(false) }
-    var showPowerCommandCenter by remember { mutableStateOf(false) }
+    var showWebDavNasDeck by remember { mutableStateOf(false) }
     var showMediaToolbox by remember { mutableStateOf(false) }
     var showMultiPlatformSync by remember { mutableStateOf(false) }
     var showMixItStudio by remember { mutableStateOf(false) }
@@ -344,7 +345,6 @@ fun ExploreStudioHub(
     var showBroadcastDirectory by remember { mutableStateOf(false) }
     var showBinaryTagInspector by remember { mutableStateOf(false) }
     var showListenerProfile by remember { mutableStateOf(false) }
-    var showMascotVault108 by remember { mutableStateOf(false) }
     var showOpenAuxRicochetHub by remember { mutableStateOf(false) }
     var showArrowGuides12 by remember { mutableStateOf(false) }
 
@@ -649,15 +649,12 @@ fun ExploreStudioHub(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 ) {
-                                    com.example.orng.ui.studio.BounzeRedesignedSmartMascot(
-                                        isPlaying = playback.isPlaying,
-                                        bpm = (playback.currentTrack?.bpm ?: 120).coerceIn(60, 200),
-                                        bassEnergy = telemetry.bassEnergy,
-                                        genre = playback.currentTrack?.genre.orEmpty(),
-                                        title = playback.currentTrack?.title.orEmpty(),
-                                        karaokeActive = settings.karaokeStrength > 0.12f,
-                                        darkBackdrop = tokens.palette.isDark,
-                                        size = 46.dp
+                                    BounzeMascotCanvas(
+                                        mood = if (playback.isPlaying) BounzyMood.RADIO_TUNER else BounzyMood.SEARCH_DETECTIVE,
+                                        accentColor = tokens.palette.accent,
+                                        secondaryColor = tokens.palette.accent2,
+                                        beatPulse = if (playback.isPlaying) telemetry.bassEnergy.coerceIn(0.18f, 1f) else 0.16f,
+                                        modifier = Modifier.size(48.dp)
                                     )
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
@@ -673,12 +670,12 @@ fun ExploreStudioHub(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${tracks.size} LOCAL | ${lyrics.size} LRC | 40 STUDIO PACKS",
+                                            text = "${tracks.size} Tracks · ${lyrics.size} Lyrics",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = tokens.monoFont,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 9.sp,
-                                                letterSpacing = 0.5.sp
+                                                fontSize = 10.sp,
+                                                letterSpacing = 0.4.sp
                                             ),
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,
@@ -692,14 +689,14 @@ fun ExploreStudioHub(
                                 ) {
                                     NeoBrutalCircleButton(
                                         onClick = onToggleDarkMode,
-                                        bgColor = if (isDarkTheme) Color(0xFFFFD84D) else Color(0xFF18181D),
+                                        bgColor = tokens.palette.surface2,
                                         size = headerBtnSize,
                                         modifier = Modifier.testTag("menu_dark_mode_btn")
                                     ) {
                                         Icon(
                                             imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                                             contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
-                                            tint = if (isDarkTheme) Color(0xFF111111) else Color(0xFFCCFF00),
+                                            tint = tokens.palette.ink,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -747,8 +744,8 @@ fun ExploreStudioHub(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFFCCFF00))
-                                            .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                            .background(tokens.palette.accent)
+                                            .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                                             .clickable(onClick = onOpenQuickJump)
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
@@ -759,7 +756,7 @@ fun ExploreStudioHub(
                                                 fontWeight = FontWeight.Black,
                                                 fontSize = 8.5.sp
                                             ),
-                                            color = Color(0xFF111111)
+                                            color = tokens.palette.onAccent
                                         )
                                     }
                                 }
@@ -871,14 +868,14 @@ fun ExploreStudioHub(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (account.isSignedIn) Color(0xFF8CFF9B) else tokens.palette.accent)
-                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp)),
+                                            .background(tokens.palette.accent)
+                                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = if (account.isSignedIn) Icons.Rounded.CloudDone else Icons.Rounded.AccountCircle,
                                             contentDescription = null,
-                                            tint = Color(0xFF111111),
+                                            tint = tokens.palette.onAccent,
                                             modifier = Modifier.size(19.dp)
                                         )
                                     }
@@ -914,11 +911,11 @@ fun ExploreStudioHub(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFF7CD4FF))
-                                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp)),
+                                            .background(tokens.palette.surface2)
+                                            .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Rounded.Sync, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(19.dp))
+                                        Icon(Icons.Rounded.Sync, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(19.dp))
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
@@ -939,11 +936,11 @@ fun ExploreStudioHub(
                         }
                     }
 
-                    // 2. LISTEN, BROADCAST & SOCIAL (Clean Vertical 2-Column Bento Grid)
+                    // 2. LISTEN, BROADCAST, NAS & SOCIAL (Clean Vertical 2-Column Bento Grid)
                     item(key = "explore_listen_and_social_grid") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "BROADCAST, PACKS & SOCIAL",
+                                text = "BROADCAST, NAS & SOCIAL",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.Black,
@@ -953,14 +950,18 @@ fun ExploreStudioHub(
                                 color = tokens.palette.inkMuted
                             )
                             val row1 = listOf(
-                                Triple("3D Broadcast Globe", "Worldwide FM, FLAC radio & live ID", Icons.Rounded.Radio to Color(0xFF7CD4FF)) to { activeDestination = ExploreDestination.RADIO },
-                                Triple("Live TV & FAST", "63+ global TV directories & EPG", Icons.Rounded.Tv to Color(0xFFFF9DE2)) to { activeDestination = ExploreDestination.LIVE_TV }
+                                Triple("3D Broadcast Globe", "Worldwide FM, FLAC radio & live ID", Icons.Rounded.Radio to tokens.palette.accent) to { activeDestination = ExploreDestination.RADIO },
+                                Triple("Live TV & FAST", "Global TV directories & live guide", Icons.Rounded.Tv to tokens.palette.accent2) to { activeDestination = ExploreDestination.LIVE_TV }
                             )
                             val row2 = listOf(
-                                Triple("40 Offline Packs", "48kHz focus soundscapes, IRs & sweeps", Icons.Rounded.Spa to Color(0xFF8CFF9B)) to { showOfflineStudioPacks = true },
-                                Triple("Open Aux & Ricochet", "Sync rooms, speaker array & P2P drop", Icons.Rounded.Podcasts to Color(0xFFFFD84D)) to { showOpenAuxRicochetHub = true }
+                                Triple("Open Aux", "Synchronized party rooms & speaker array", Icons.Rounded.Podcasts to tokens.palette.accent) to { activeDestination = ExploreDestination.BOUNZE_PARTY },
+                                Triple("Ricochet", "Peer-to-peer lossless track drop", Icons.Rounded.WifiTethering to tokens.palette.accent2) to { activeDestination = ExploreDestination.BOUNZE_IT }
                             )
-                            listOf(row1, row2).forEach { pair ->
+                            val row3 = listOf(
+                                Triple("WebDAV & Home NAS", "Stream FLAC, DSD & synced LRC", Icons.Rounded.Cloud to tokens.palette.accent) to { showWebDavNasDeck = true },
+                                Triple("Audio Pipeline & RTA", "Spectrogram, scope, USB DAC & DSP", Icons.Rounded.GraphicEq to tokens.palette.accent2) to onOpenAudioInfo
+                            )
+                            listOf(row1, row2, row3).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { (meta, action) ->
                                         val (title, subtitle, iconPair) = meta
@@ -971,7 +972,7 @@ fun ExploreStudioHub(
                                                 .weight(1f)
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(cardSurface)
-                                                .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                                .border(1.8.dp, subtleBorder, RoundedCornerShape(18.dp))
                                                 .bouncyClick(onClick = action)
                                                 .padding(14.dp)
                                         ) {
@@ -979,11 +980,11 @@ fun ExploreStudioHub(
                                                 modifier = Modifier
                                                     .size(38.dp)
                                                     .clip(RoundedCornerShape(11.dp))
-                                                    .background(badgeAccent)
-                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)),
+                                                    .background(badgeAccent.copy(alpha = 0.16f))
+                                                    .border(1.4.dp, badgeAccent.copy(alpha = 0.55f), RoundedCornerShape(11.dp)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                                Icon(icon, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(20.dp))
                                             }
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1010,12 +1011,12 @@ fun ExploreStudioHub(
                                 color = tokens.palette.inkMuted
                             )
                             val row1 = listOf(
-                                Triple("Bounzeback '26", "10-slide listening deck & 1080p poster", Icons.Rounded.AutoAwesome to Color(0xFFCCFF00)) to { showBounzebackDeluxe = true },
-                                Triple("Mashup Workstation", "BPM/key lock & 48kHz dual-stem WAV", Icons.Rounded.Equalizer to Color(0xFFFF9DE2)) to { showMashupWorkstation = true }
+                                Triple("Bounzeback '26", "Listening deck & shareable poster", Icons.Rounded.AutoAwesome to tokens.palette.accent) to { showBounzebackDeluxe = true },
+                                Triple("Mashup Studio", "Live dual-deck BPM/key audio mixer", Icons.Rounded.Equalizer to tokens.palette.accent2) to { showMashupWorkstation = true }
                             )
                             val row2 = listOf(
-                                Triple("Mix-It Smart Builder", "Mood, BPM & discovery queue engine", Icons.Rounded.QueueMusic to Color(0xFF7CD4FF)) to { showSmartMixItBuilder = true },
-                                Triple("Creative Export Lab", "Receipts, vinyl cards & lyric art", Icons.Rounded.PhotoCamera to Color(0xFFFFD84D)) to { onOpenCreativeStudio("RECEIPT") }
+                                Triple("Mix-It Smart Builder", "Mood, BPM & discovery queue engine", Icons.Rounded.QueueMusic to tokens.palette.accent) to { showSmartMixItBuilder = true },
+                                Triple("Creative Export Lab", "Receipts, vinyl cards & lyric art", Icons.Rounded.PhotoCamera to tokens.palette.accent2) to { onOpenCreativeStudio("RECEIPT") }
                             )
                             listOf(row1, row2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1028,7 +1029,7 @@ fun ExploreStudioHub(
                                                 .weight(1f)
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(cardSurface)
-                                                .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
+                                                .border(1.8.dp, subtleBorder, RoundedCornerShape(18.dp))
                                                 .bouncyClick(onClick = action)
                                                 .padding(14.dp)
                                         ) {
@@ -1036,11 +1037,11 @@ fun ExploreStudioHub(
                                                 modifier = Modifier
                                                     .size(38.dp)
                                                     .clip(RoundedCornerShape(11.dp))
-                                                    .background(badgeAccent)
-                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)),
+                                                    .background(badgeAccent.copy(alpha = 0.16f))
+                                                    .border(1.4.dp, badgeAccent.copy(alpha = 0.55f), RoundedCornerShape(11.dp)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                                Icon(icon, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(20.dp))
                                             }
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1053,64 +1054,7 @@ fun ExploreStudioHub(
                         }
                     }
 
-                    // 4. MASCOTS, ART, PRO TOOLS & GUIDES (Clean Vertical 2-Column Bento Grid)
-                    item(key = "explore_mascots_and_pro_grid") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "MASCOTS, ART & PRO TOOLBOX",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 1.2.sp,
-                                    fontSize = 10.sp
-                                ),
-                                color = tokens.palette.inkMuted
-                            )
-                            val row1 = listOf(
-                                Triple("108 Bounzy Mascots", "Audio-reactive collector editions", Icons.Rounded.Pets to Color(0xFFCCFF00)) to { showMascotVault108 = true },
-                                Triple("64 Art & Visualizers", "Neo-Brutal prints & reactive boards", Icons.Rounded.Palette to Color(0xFFC7B8FF)) to { showArtVisualizerGallery = true }
-                            )
-                            val row2 = listOf(
-                                Triple("Media Toolbox", "DL-FLAC, DL-4K, QR, Shorten & AES", Icons.Rounded.Terminal to Color(0xFF8CFF9B)) to { showMediaToolbox = true },
-                                Triple("FLAC & TV Directory", "Lossless streams & 63+ channel feeds", Icons.Rounded.Public to Color(0xFF7CD4FF)) to { showBroadcastDirectory = true }
-                            )
-                            listOf(row1, row2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (meta, action) ->
-                                        val (title, subtitle, iconPair) = meta
-                                        val (icon, badgeAccent) = iconPair
-                                        Column(
-                                            verticalArrangement = Arrangement.spacedBy(9.dp),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(18.dp))
-                                                .background(cardSurface)
-                                                .border(2.dp, subtleBorder, RoundedCornerShape(18.dp))
-                                                .bouncyClick(onClick = action)
-                                                .padding(14.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(38.dp)
-                                                    .clip(RoundedCornerShape(11.dp))
-                                                    .background(badgeAccent)
-                                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(icon, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
-                                            }
-                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(subtitle, style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp), color = tokens.palette.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 5. Studio Tools & Customization Grid
+                    // 4. Studio Tools & Customization Grid
                     item {
                         Text(
                             text = "STUDIO & CUSTOMIZE",
@@ -1229,13 +1173,12 @@ fun ExploreStudioHub(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                NeoBrutalOptionPill(label = "108 Bounzy Mascots", selected = false, onClick = { showMascotVault108 = true })
-                                NeoBrutalOptionPill(label = "Open Aux & Ricochet", selected = false, onClick = { showOpenAuxRicochetHub = true })
-                                NeoBrutalOptionPill(label = "12-Stop Arrow Guides", selected = false, onClick = { showArrowGuides12 = true })
+                                NeoBrutalOptionPill(label = "WebDAV & Home NAS", selected = false, onClick = { showWebDavNasDeck = true })
+                                NeoBrutalOptionPill(label = "Open Aux", selected = false, onClick = { activeDestination = ExploreDestination.BOUNZE_PARTY })
+                                NeoBrutalOptionPill(label = "Ricochet", selected = false, onClick = { activeDestination = ExploreDestination.BOUNZE_IT })
                                 NeoBrutalOptionPill(label = "Mix-It Smart Studio", selected = false, onClick = { showMixItStudio = true })
                                 NeoBrutalOptionPill(label = "Listener Profile & Streak", selected = false, onClick = { showListenerProfile = true })
-                                NeoBrutalOptionPill(label = "16-Platform Sync", selected = false, onClick = { showMultiPlatformSync = true })
-                                NeoBrutalOptionPill(label = "Power Command Center", selected = false, onClick = { showPowerCommandCenter = true })
+                                NeoBrutalOptionPill(label = "Platform Sync", selected = false, onClick = { showMultiPlatformSync = true })
                                 NeoBrutalOptionPill(label = "Stats Archive", selected = false, onClick = { showPulseArchiveDialog = true })
                                 NeoBrutalOptionPill(label = "Social & Scrobble", selected = false, onClick = { showSocialScrobbleDialog = true })
                                 NeoBrutalOptionPill(label = "Vault & About", selected = false, onClick = { showCollectorAboutDialog = true })
@@ -1301,17 +1244,11 @@ fun ExploreStudioHub(
         )
     }
 
-    if (showOfflineStudioPacks) {
-        com.example.orng.ui.studio.BounzeOfflineStudioPacksDialog(
-            onDismiss = { showOfflineStudioPacks = false },
-            onShowToast = onShowToast
-        )
-    }
-
-    if (showPowerCommandCenter) {
-        com.example.orng.ui.studio.BounzePowerCommandCenterDialog(
-            onDismiss = { showPowerCommandCenter = false },
-            onShowToast = onShowToast
+    if (showWebDavNasDeck) {
+        com.example.orng.ui.studio.BounzeProSettingsControlDeckDialog(
+            initialTab = 1,
+            onShowToast = onShowToast,
+            onDismiss = { showWebDavNasDeck = false }
         )
     }
 
@@ -1402,15 +1339,6 @@ fun ExploreStudioHub(
             tracks = tracks,
             events = listeningEvents,
             onDismiss = { showListenerProfile = false }
-        )
-    }
-
-    if (showMascotVault108) {
-        com.example.orng.ui.studio.BounzeMascotEncyclopedia108Dialog(
-            isPlaying = playback.isPlaying,
-            bpm = 124,
-            onShowToast = onShowToast,
-            onDismiss = { showMascotVault108 = false }
         )
     }
 

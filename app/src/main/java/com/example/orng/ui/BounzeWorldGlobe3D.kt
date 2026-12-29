@@ -104,6 +104,7 @@ fun BounzeNeoBrutalFlagBadge(
     height: Dp = 24.dp,
     modifier: Modifier = Modifier
 ) {
+    val tokens = LocalOrngTokens.current
     val raw = countryCode.uppercase(Locale.US).trim()
     val iso = when {
         raw.isBlank() || raw == "ALL" || raw == "GLOBAL" || raw == "WORLD" || raw == "INT" -> "ALL"
@@ -112,9 +113,9 @@ fun BounzeNeoBrutalFlagBadge(
     Box(
         modifier = modifier
             .size(width, height)
-            .clip(RoundedCornerShape(5.dp))
-            .background(Color(0xFF111111))
-            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(5.dp)),
+            .clip(RoundedCornerShape(6.dp))
+            .background(tokens.palette.surface2)
+            .border(1.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -205,20 +206,46 @@ fun BounzeNeoBrutalFlagBadge(
                     hBi(Color(0xFF0038A8), Color(0xFFCE1126))
                     val tri = Path().apply { moveTo(0f, 0f); lineTo(w * 0.45f, h * 0.5f); lineTo(0f, h); close() }
                     drawPath(tri, Color.White)
-                    drawCircle(Color(0xFFFCD116), h * 0.15f, Offset(w * 0.17f, h * 0.5f))
-                    drawStar5(w * 0.08f, h * 0.18f, h * 0.07f, Color(0xFFFCD116))
-                    drawStar5(w * 0.08f, h * 0.82f, h * 0.07f, Color(0xFFFCD116))
-                    drawStar5(w * 0.34f, h * 0.50f, h * 0.07f, Color(0xFFFCD116))
+                    val sx = w * 0.16f
+                    val sy = h * 0.5f
+                    val sunR = h * 0.105f
+                    for (ray in 0 until 8) {
+                        val a = ray * PI / 4.0
+                        drawLine(
+                            color = Color(0xFFFCD116),
+                            start = Offset(sx, sy),
+                            end = Offset(sx + (cos(a) * sunR * 2.05f).toFloat(), sy + (sin(a) * sunR * 2.05f).toFloat()),
+                            strokeWidth = (h * 0.045f).coerceAtLeast(1.1f)
+                        )
+                    }
+                    drawCircle(Color(0xFFFCD116), sunR, Offset(sx, sy))
+                    drawStar5(w * 0.065f, h * 0.17f, h * 0.065f, Color(0xFFFCD116))
+                    drawStar5(w * 0.065f, h * 0.83f, h * 0.065f, Color(0xFFFCD116))
+                    drawStar5(w * 0.355f, h * 0.50f, h * 0.065f, Color(0xFFFCD116))
                 }
                 "JP" -> { drawRect(Color.White, Offset.Zero, size); drawCircle(Color(0xFFBC002D), h * 0.30f, Offset(w * 0.5f, h * 0.5f)) }
                 "KR" -> {
                     drawRect(Color.White, Offset.Zero, size)
-                    drawCircle(Color(0xFFCD2E3A), h * 0.24f, Offset(w * 0.5f, h * 0.44f))
-                    drawCircle(Color(0xFF0047A0), h * 0.20f, Offset(w * 0.5f, h * 0.57f))
-                    drawLine(Color(0xFF111111), Offset(w * 0.16f, h * 0.20f), Offset(w * 0.26f, h * 0.34f), 1.8f)
-                    drawLine(Color(0xFF111111), Offset(w * 0.84f, h * 0.20f), Offset(w * 0.74f, h * 0.34f), 1.8f)
-                    drawLine(Color(0xFF111111), Offset(w * 0.16f, h * 0.80f), Offset(w * 0.26f, h * 0.66f), 1.8f)
-                    drawLine(Color(0xFF111111), Offset(w * 0.84f, h * 0.80f), Offset(w * 0.74f, h * 0.66f), 1.8f)
+                    val cx = w * 0.5f
+                    val cy = h * 0.5f
+                    val r = h * 0.25f
+                    drawArc(Color(0xFFCD2E3A), 180f, 180f, true, Offset(cx - r, cy - r), Size(r * 2f, r * 2f))
+                    drawArc(Color(0xFF0047A0), 0f, 180f, true, Offset(cx - r, cy - r), Size(r * 2f, r * 2f))
+                    drawCircle(Color(0xFFCD2E3A), r * 0.5f, Offset(cx - r * 0.5f, cy))
+                    drawCircle(Color(0xFF0047A0), r * 0.5f, Offset(cx + r * 0.5f, cy))
+                    val barW = (h * 0.055f).coerceAtLeast(1.0f)
+                    listOf(
+                        Pair(Offset(w * 0.15f, h * 0.22f), Offset(w * 0.25f, h * 0.12f)),
+                        Pair(Offset(w * 0.18f, h * 0.28f), Offset(w * 0.28f, h * 0.18f)),
+                        Pair(Offset(w * 0.75f, h * 0.12f), Offset(w * 0.85f, h * 0.22f)),
+                        Pair(Offset(w * 0.72f, h * 0.18f), Offset(w * 0.82f, h * 0.28f)),
+                        Pair(Offset(w * 0.15f, h * 0.78f), Offset(w * 0.25f, h * 0.88f)),
+                        Pair(Offset(w * 0.18f, h * 0.72f), Offset(w * 0.28f, h * 0.82f)),
+                        Pair(Offset(w * 0.75f, h * 0.88f), Offset(w * 0.85f, h * 0.78f)),
+                        Pair(Offset(w * 0.72f, h * 0.82f), Offset(w * 0.82f, h * 0.72f)),
+                    ).forEach { (p1, p2) ->
+                        drawLine(Color(0xFF111111), p1, p2, barW)
+                    }
                 }
                 "TW" -> {
                     drawRect(Color(0xFFFE0000), Offset.Zero, size)
@@ -292,10 +319,30 @@ fun BounzeNeoBrutalFlagBadge(
                     for (r in 0..2) for (c in 0..2) drawCircle(Color.White, 1.3f, Offset(w * (0.09f + c * 0.13f), h * (0.12f + r * 0.15f)))
                 }
                 "CA" -> {
-                    drawRect(Color(0xFFFF0000), Offset.Zero, Size(w * 0.26f, h))
-                    drawRect(Color.White, Offset(w * 0.26f, 0f), Size(w * 0.48f, h))
-                    drawRect(Color(0xFFFF0000), Offset(w * 0.74f, 0f), Size(w * 0.26f, h))
-                    drawStar5(w * 0.5f, h * 0.5f, h * 0.24f, Color(0xFFFF0000))
+                    drawRect(Color(0xFFD80621), Offset.Zero, Size(w * 0.25f, h))
+                    drawRect(Color.White, Offset(w * 0.25f, 0f), Size(w * 0.50f, h))
+                    drawRect(Color(0xFFD80621), Offset(w * 0.75f, 0f), Size(w * 0.25f, h))
+                    val leaf = Path().apply {
+                        moveTo(w * 0.50f, h * 0.14f)
+                        lineTo(w * 0.54f, h * 0.30f)
+                        lineTo(w * 0.62f, h * 0.26f)
+                        lineTo(w * 0.59f, h * 0.42f)
+                        lineTo(w * 0.68f, h * 0.40f)
+                        lineTo(w * 0.62f, h * 0.56f)
+                        lineTo(w * 0.65f, h * 0.62f)
+                        lineTo(w * 0.52f, h * 0.64f)
+                        lineTo(w * 0.52f, h * 0.84f)
+                        lineTo(w * 0.48f, h * 0.84f)
+                        lineTo(w * 0.48f, h * 0.64f)
+                        lineTo(w * 0.35f, h * 0.62f)
+                        lineTo(w * 0.38f, h * 0.56f)
+                        lineTo(w * 0.32f, h * 0.40f)
+                        lineTo(w * 0.41f, h * 0.42f)
+                        lineTo(w * 0.38f, h * 0.26f)
+                        lineTo(w * 0.46f, h * 0.30f)
+                        close()
+                    }
+                    drawPath(leaf, Color(0xFFD80621))
                 }
                 "MX" -> { vTri(Color(0xFF006847), Color.White, Color(0xFFCE1126)); drawCircle(Color(0xFF8B5A2B), h * 0.14f, Offset(w * 0.5f, h * 0.5f)) }
                 "GL" -> {
@@ -307,9 +354,10 @@ fun BounzeNeoBrutalFlagBadge(
                 }
                 "BR" -> {
                     drawRect(Color(0xFF009C3B), Offset.Zero, size)
-                    val dia = Path().apply { moveTo(w * 0.5f, h * 0.12f); lineTo(w * 0.88f, h * 0.5f); lineTo(w * 0.5f, h * 0.88f); lineTo(w * 0.12f, h * 0.5f); close() }
+                    val dia = Path().apply { moveTo(w * 0.5f, h * 0.11f); lineTo(w * 0.89f, h * 0.5f); lineTo(w * 0.5f, h * 0.89f); lineTo(w * 0.11f, h * 0.5f); close() }
                     drawPath(dia, Color(0xFFFFDF00))
-                    drawCircle(Color(0xFF002776), h * 0.20f, Offset(w * 0.5f, h * 0.5f))
+                    drawCircle(Color(0xFF002776), h * 0.21f, Offset(w * 0.5f, h * 0.5f))
+                    drawArc(Color.White, 195f, 150f, false, Offset(w * 0.35f, h * 0.42f), Size(w * 0.30f, h * 0.26f), style = Stroke(width = (h * 0.055f).coerceAtLeast(1.1f)))
                 }
                 "AR" -> { hTri(Color(0xFF74ACDF), Color.White, Color(0xFF74ACDF)); drawCircle(Color(0xFFF6B40E), h * 0.14f, Offset(w * 0.5f, h * 0.5f)) }
                 "CO" -> { drawRect(Color(0xFFFCD116), Offset.Zero, Size(w, h * 0.5f)); drawRect(Color(0xFF003893), Offset(0f, h * 0.5f), Size(w, h * 0.25f)); drawRect(Color(0xFFCE1126), Offset(0f, h * 0.75f), Size(w, h * 0.25f)) }
@@ -807,21 +855,21 @@ fun BounzeInteractive3DGlobeCard(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFCCFF00))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+                        .background(tokens.palette.accent)
+                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (flatAtlasMode) Icons.Rounded.Map else Icons.Rounded.Public,
                         contentDescription = null,
-                        tint = Color(0xFF111111),
+                        tint = tokens.palette.onAccent,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 Column {
                     Text(
-                        text = if (flatAtlasMode) "WORLD BROADCAST ATLAS" else "3D WORLD BROADCAST GLOBE",
-                        style = MaterialTheme.typography.labelLarge.copy(
+                        text = if (flatAtlasMode) "World Broadcast Atlas" else "3D Broadcast Globe",
+                        style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = tokens.displayFont,
                             fontWeight = FontWeight.Black
                         ),
@@ -830,8 +878,8 @@ fun BounzeInteractive3DGlobeCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${pins.size} nations | Pinch to zoom or tap beacon",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                        text = "${pins.size} nations · Pinch to zoom or tap beacon",
+                        style = MaterialTheme.typography.labelSmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -843,8 +891,8 @@ fun BounzeInteractive3DGlobeCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (flatAtlasMode) Color(0xFF7CD4FF) else Color(0xFFFFD84D))
-                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                        .background(tokens.palette.accent)
+                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                         .clickable {
                             flatAtlasMode = !flatAtlasMode
                             zoomScale = if (flatAtlasMode) 1.0f else 1.06f
@@ -852,12 +900,12 @@ fun BounzeInteractive3DGlobeCard(
                             atlasPanY = 0f
                             tappedCluster = emptyList()
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = if (flatAtlasMode) "3D" else "2D",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = Color(0xFF111111)
+                        color = tokens.palette.onAccent
                     )
                 }
                 if (!flatAtlasMode) {
@@ -865,15 +913,15 @@ fun BounzeInteractive3DGlobeCard(
                         modifier = Modifier
                             .size(30.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (autoSpin) Color(0xFFCCFF00) else tokens.palette.surface2)
-                            .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                            .background(if (autoSpin) tokens.palette.accent else tokens.palette.surface2)
+                            .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                             .clickable { autoSpin = !autoSpin },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (autoSpin) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = "Auto-spin",
-                            tint = if (autoSpin) Color(0xFF111111) else tokens.palette.ink,
+                            tint = if (autoSpin) tokens.palette.onAccent else tokens.palette.ink,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -883,7 +931,7 @@ fun BounzeInteractive3DGlobeCard(
                         .size(30.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(tokens.palette.surface2)
-                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                         .clickable {
                             zoomScale = (zoomScale - 0.30f).coerceIn(0.85f, 4.5f)
                             if (zoomScale <= 1.05f) { atlasPanX = 0f; atlasPanY = 0f }
@@ -895,7 +943,7 @@ fun BounzeInteractive3DGlobeCard(
                         .size(30.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(tokens.palette.surface2)
-                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                         .clickable { zoomScale = (zoomScale + 0.30f).coerceIn(0.85f, 4.5f) },
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Rounded.ZoomIn, contentDescription = "Zoom in", tint = tokens.palette.ink, modifier = Modifier.size(15.dp)) }
@@ -910,28 +958,28 @@ fun BounzeInteractive3DGlobeCard(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             listOf(
-                Triple("AMERICAS", 16f, -84f),
-                Triple("EUROPE", 49f, 14f),
-                Triple("AFRICA", 2f, 20f),
-                Triple("ASIA", 32f, 102f),
-                Triple("PACIFIC", -20f, 145f)
+                Triple("Americas", 16f, -84f),
+                Triple("Europe", 49f, 14f),
+                Triple("Africa", 2f, 20f),
+                Triple("Asia", 32f, 102f),
+                Triple("Pacific", -20f, 145f)
             ).forEach { (label, lat, lon) ->
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(tokens.palette.surface2)
-                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                        .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
                         .clickable { jumpToRegion(lat, lon) }
-                        .padding(vertical = 5.dp),
+                        .padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp
+                            fontFamily = tokens.bodyFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
                         ),
                         color = tokens.palette.ink,
                         maxLines = 1,
@@ -1014,22 +1062,22 @@ fun BounzeInteractive3DGlobeCard(
                     fun mapX(lon: Double): Float = cx + (((lon + 180.0) / 360.0 * w).toFloat() - cx) * zoomScale + atlasPanX
                     fun mapY(lat: Double): Float = cy + (((90.0 - lat) / 180.0 * h).toFloat() - cy) * zoomScale + atlasPanY
 
-                    drawRect(Color(0xFF112C73), Offset.Zero, size)
+                    drawRect(Color(0xFF0A1E3D), Offset.Zero, size)
                     for (lat in -60..60 step 30) {
                         val y = mapY(lat.toDouble())
-                        drawLine(Color.White.copy(alpha = 0.14f), Offset(0f, y), Offset(w, y), 1.1f)
+                        drawLine(Color.White.copy(alpha = 0.10f), Offset(0f, y), Offset(w, y), 1.0f)
                     }
                     // Tropics & Polar circles
                     listOf(23.5, -23.5, 66.5, -66.5).forEach { specialLat ->
                         val y = mapY(specialLat)
-                        drawLine(Color(0xFF7CD4FF).copy(alpha = 0.18f), Offset(0f, y), Offset(w, y), 1.0f)
+                        drawLine(Color(0xFF38BDF8).copy(alpha = 0.14f), Offset(0f, y), Offset(w, y), 0.9f)
                     }
                     for (lon in -150..150 step 30) {
                         val x = mapX(lon.toDouble())
-                        drawLine(Color.White.copy(alpha = 0.14f), Offset(x, 0f), Offset(x, h), 1.1f)
+                        drawLine(Color.White.copy(alpha = 0.10f), Offset(x, 0f), Offset(x, h), 1.0f)
                     }
-                    drawLine(Color(0xFFCCFF00).copy(alpha = 0.30f), Offset(0f, mapY(0.0)), Offset(w, mapY(0.0)), 1.6f)
-                    drawLine(Color(0xFFFFD84D).copy(alpha = 0.24f), Offset(mapX(0.0), 0f), Offset(mapX(0.0), h), 1.3f)
+                    drawLine(Color(0xFF6EE7B7).copy(alpha = 0.25f), Offset(0f, mapY(0.0)), Offset(w, mapY(0.0)), 1.3f)
+                    drawLine(Color(0xFFFDE68A).copy(alpha = 0.20f), Offset(mapX(0.0), 0f), Offset(mapX(0.0), h), 1.1f)
 
                     landmasses.forEachIndexed { polyIdx, poly ->
                         val path = Path()
@@ -1040,8 +1088,8 @@ fun BounzeInteractive3DGlobeCard(
                         }
                         path.close()
                         val isAntarctica = polyIdx == landmasses.lastIndex
-                        drawPath(path, if (isAntarctica) Color(0xFFE6F0FF) else Color(0xFFCCFF00))
-                        drawPath(path, Color(0xFF111111), style = Stroke(width = 1.6f))
+                        drawPath(path, if (isAntarctica) Color(0xFFDCECFB) else Color(0xFF287266))
+                        drawPath(path, if (isAntarctica) Color(0xFF93C5FD) else Color(0xFF6EE7B7).copy(alpha = 0.72f), style = Stroke(width = 1.3f))
                     }
 
                     val nextProj = mutableListOf<Triple<GlobeCountryPin, Offset, Float>>()
@@ -1051,17 +1099,17 @@ fun BounzeInteractive3DGlobeCard(
                         if (x in -16f..(w + 16f) && y in -16f..(h + 16f)) {
                             nextProj.add(Triple(pin, Offset(x, y), 1f))
                             val isSel = pin.countryCode.equals(selectedCountryCode, true)
-                            val dotCol = if (isSel) Color(0xFFFF4D9E) else Color(pin.accentHex)
+                            val dotCol = if (isSel) Color(0xFFF59E0B) else Color(0xFF38BDF8)
                             if (isSel) {
-                                drawCircle(dotCol.copy(alpha = 0.45f), radius = 14f * beaconPulse, center = Offset(x, y))
+                                drawCircle(dotCol.copy(alpha = 0.42f), radius = 14f * beaconPulse, center = Offset(x, y))
                             }
-                            drawCircle(Color(0xFF111111), radius = if (isSel) 7.8f else 4.2f, center = Offset(x, y))
-                            drawCircle(dotCol, radius = if (isSel) 5.2f else 2.8f, center = Offset(x, y))
+                            drawCircle(Color(0xFF06101F), radius = if (isSel) 7.4f else 4.0f, center = Offset(x, y))
+                            drawCircle(dotCol, radius = if (isSel) 4.8f else 2.6f, center = Offset(x, y))
                         }
                     }
                     projectedPins = nextProj
                 } else {
-                    // Edge-to-Edge 3D Orthographic Neo-Brutalist Broadcast Globe
+                    // Edge-to-Edge 3D Orthographic Editorial Broadcast Globe
                     val radius = (minOf(w, h) * 0.465f) * zoomScale
                     val yawRad = yawDeg * PI / 180.0
                     val pitchRad = pitchDeg * PI / 180.0
@@ -1082,24 +1130,22 @@ fun BounzeInteractive3DGlobeCard(
                         )
                     }
 
-                    // Atmospheric outer halo ring
+                    // Soft Atmospheric Fresnel Limb Glow
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF7CD4FF).copy(alpha = 0.34f), Color.Transparent),
+                            colors = listOf(Color(0xFF38BDF8).copy(alpha = 0.28f), Color(0xFF0EA5E9).copy(alpha = 0.08f), Color.Transparent),
                             center = Offset(cx, cy),
-                            radius = radius * 1.14f
+                            radius = radius * 1.18f
                         ),
-                        radius = radius * 1.14f,
+                        radius = radius * 1.18f,
                         center = Offset(cx, cy)
                     )
-                    // Hard Neo-Brutal offset shadow behind sphere
-                    drawCircle(Color(0xFF02040A), radius = radius, center = Offset(cx + 9f, cy + 9f))
-                    // Deep cobalt ocean with specular hemisphere light
+                    // Deep ocean gradient with crisp realistic daylight specular
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF2B6EF2), Color(0xFF173D9E), Color(0xFF0D235E)),
-                            center = Offset(cx - radius * 0.28f, cy - radius * 0.28f),
-                            radius = radius * 1.45f
+                            colors = listOf(Color(0xFF1D4ED8), Color(0xFF0F2D6B), Color(0xFF071633)),
+                            center = Offset(cx - radius * 0.30f, cy - radius * 0.30f),
+                            radius = radius * 1.48f
                         ),
                         radius = radius,
                         center = Offset(cx, cy)
@@ -1120,11 +1166,10 @@ fun BounzeInteractive3DGlobeCard(
                             }
                             drawPath(
                                 path,
-                                color = if (lat == 0) Color(0xFFCCFF00).copy(alpha = 0.34f) else Color.White.copy(alpha = 0.16f),
-                                style = Stroke(width = if (lat == 0) 1.8f else 1.1f)
+                                color = if (lat == 0) Color(0xFF6EE7B7).copy(alpha = 0.26f) else Color.White.copy(alpha = 0.12f),
+                                style = Stroke(width = if (lat == 0) 1.4f else 0.9f)
                             )
                         }
-                        // Tropics of Cancer & Capricorn
                         listOf(23.5, -23.5).forEach { tropic ->
                             val path = Path()
                             var started = false
@@ -1134,7 +1179,7 @@ fun BounzeInteractive3DGlobeCard(
                                     if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
                                 } else started = false
                             }
-                            drawPath(path, Color(0xFF7CD4FF).copy(alpha = 0.20f), style = Stroke(width = 1.0f))
+                            drawPath(path, Color(0xFF38BDF8).copy(alpha = 0.14f), style = Stroke(width = 0.9f))
                         }
                         for (lon in -180 until 180 step 30) {
                             val path = Path()
@@ -1147,8 +1192,8 @@ fun BounzeInteractive3DGlobeCard(
                             }
                             drawPath(
                                 path,
-                                color = if (lon == 0) Color(0xFFFFD84D).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.15f),
-                                style = Stroke(width = if (lon == 0) 1.5f else 1.1f)
+                                color = if (lon == 0) Color(0xFFFDE68A).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.11f),
+                                style = Stroke(width = if (lon == 0) 1.2f else 0.9f)
                             )
                         }
 
@@ -1161,17 +1206,17 @@ fun BounzeInteractive3DGlobeCard(
                                 }
                                 path.close()
                                 val isAntarctica = polyIdx == landmasses.lastIndex
-                                drawPath(path, if (isAntarctica) Color(0xFFE6F0FF) else Color(0xFFCCFF00))
-                                drawPath(path, Color(0xFF111111), style = Stroke(width = 2.0f))
+                                drawPath(path, if (isAntarctica) Color(0xFFDCECFB) else Color(0xFF287266))
+                                drawPath(path, if (isAntarctica) Color(0xFF93C5FD) else Color(0xFF6EE7B7).copy(alpha = 0.78f), style = Stroke(width = 1.5f))
                             }
                         }
 
-                        // Subtle orbital hemisphere vignette for 3D spherical depth
+                        // Orbital hemisphere terminator shading for crisp 3D sphere depth
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color.Transparent, Color.Transparent, Color(0x55040814)),
-                                center = Offset(cx - radius * 0.18f, cy - radius * 0.18f),
-                                radius = radius * 1.08f
+                                colors = listOf(Color.Transparent, Color.Transparent, Color(0x66020612)),
+                                center = Offset(cx - radius * 0.22f, cy - radius * 0.22f),
+                                radius = radius * 1.06f
                             ),
                             radius = radius,
                             center = Offset(cx, cy)
@@ -1183,31 +1228,31 @@ fun BounzeInteractive3DGlobeCard(
                             nextProj.add(Triple(pin, Offset(x, y), z))
                             if (z > 0.06f) {
                                 val isSel = pin.countryCode.equals(selectedCountryCode, true)
-                                val dotCol = if (isSel) Color(0xFFFF4D9E) else Color(pin.accentHex)
+                                val dotCol = if (isSel) Color(0xFFF59E0B) else Color(0xFF38BDF8)
                                 val depthScale = (0.78f + z * 0.28f).coerceIn(0.75f, 1.08f)
                                 if (isSel) {
-                                    drawCircle(dotCol.copy(alpha = 0.45f), radius = 15f * beaconPulse, center = Offset(x, y))
+                                    drawCircle(dotCol.copy(alpha = 0.42f), radius = 16f * beaconPulse, center = Offset(x, y))
                                 }
-                                drawCircle(Color(0xFF111111), radius = (if (isSel) 9.4f else 5.4f) * depthScale, center = Offset(x, y))
-                                drawCircle(dotCol, radius = (if (isSel) 6.2f else 3.6f) * depthScale, center = Offset(x, y))
+                                drawCircle(Color(0xFF040A16), radius = (if (isSel) 8.6f else 4.8f) * depthScale, center = Offset(x, y))
+                                drawCircle(dotCol, radius = (if (isSel) 5.6f else 3.1f) * depthScale, center = Offset(x, y))
                             }
                         }
                         projectedPins = nextProj
                     }
 
-                    drawCircle(Color(0xFFCCFF00), radius = radius, center = Offset(cx, cy), style = Stroke(width = 3.2f))
+                    drawCircle(Color(0xFF7DD3FC).copy(alpha = 0.65f), radius = radius, center = Offset(cx, cy), style = Stroke(width = 2.0f))
                 }
             }
 
-            // Top-right Reset / Recenter Selected Nation button inside edge-to-edge viewport
+            // Top-right Reset / Recenter Selected Nation button
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(10.dp)
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xEE11131C))
-                    .border(1.8.dp, Color(0xFF7CD4FF), RoundedCornerShape(10.dp))
+                    .background(Color(0xDD0B1324))
+                    .border(1.2.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(10.dp))
                     .clickable {
                         if (selectedPin != null) {
                             focusAndSelectPin(selectedPin)
@@ -1224,56 +1269,56 @@ fun BounzeInteractive3DGlobeCard(
                 Icon(
                     imageVector = Icons.Rounded.MyLocation,
                     contentDescription = "Center globe",
-                    tint = Color(0xFF7CD4FF),
+                    tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
             }
 
-            // Live Selected Nation Telemetry Badge anchored bottom-left inside globe frame
+            // Live Selected Nation Telemetry Badge
             if (selectedPin != null) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(10.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xEE11131C))
-                        .border(1.8.dp, Color(0xFFCCFF00), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xDD0B1324))
+                        .border(1.2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BounzeNeoBrutalFlagBadge(countryCode = selectedPin.countryCode, width = 26.dp, height = 18.dp)
+                    BounzeNeoBrutalFlagBadge(countryCode = selectedPin.countryCode, width = 28.dp, height = 19.dp)
                     Column {
                         Text(
-                            text = "${selectedPin.countryName.uppercase(Locale.US)} (${selectedPin.countryCode})",
+                            text = "${selectedPin.countryName} (${selectedPin.countryCode})",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 9.5.sp
+                                fontFamily = tokens.displayFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
                             ),
-                            color = Color(0xFFCCFF00),
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = String.format(Locale.US, "LAT %+.1f | LON %+.1f | %.1fX", selectedPin.latDeg, selectedPin.lonDeg, zoomScale),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
-                            color = Color.White.copy(alpha = 0.80f)
+                            text = String.format(Locale.US, "%+.1f°, %+.1f° · %.1fx", selectedPin.latDeg, selectedPin.lonDeg, zoomScale),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
+                            color = Color.White.copy(alpha = 0.72f)
                         )
                     }
                 }
             }
         }
 
-        // Built-in Live Country Search across ALL 247 nations (padded cleanly below full-bleed globe)
+        // Built-in Live Country Search across ALL 247 nations
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(tokens.palette.surface2)
-                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(11.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 11.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1281,8 +1326,8 @@ fun BounzeInteractive3DGlobeCard(
             Box(modifier = Modifier.weight(1f)) {
                 if (searchQuery.isEmpty()) {
                     Text(
-                        text = "Search all ${pins.size} countries or tap directly on map...",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                        text = "Search all ${pins.size} countries or tap directly on globe...",
+                        style = MaterialTheme.typography.bodySmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1292,9 +1337,8 @@ fun BounzeInteractive3DGlobeCard(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Bold,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.SemiBold,
                         color = tokens.palette.ink
                     ),
                     cursorBrush = SolidColor(tokens.palette.accent),
@@ -1311,7 +1355,7 @@ fun BounzeInteractive3DGlobeCard(
             }
         }
 
-        // Precision Disambiguation Strip when tapping dense regions (e.g. Europe / Caribbean / Pacific) OR live search matches
+        // Precision Disambiguation Strip
         val shownPins = if (searchQuery.isNotBlank()) searchMatches else tappedCluster
         if (shownPins.isNotEmpty()) {
             Column(
@@ -1319,11 +1363,11 @@ fun BounzeInteractive3DGlobeCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = if (searchQuery.isNotBlank()) "MATCHING COUNTRIES (${shownPins.size})" else "TAP COUNTRY IN THIS REGION",
+                    text = if (searchQuery.isNotBlank()) "Matching Countries (${shownPins.size})" else "Select Country in Region",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 9.5.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
                     ),
                     color = tokens.palette.inkMuted
                 )
@@ -1335,11 +1379,11 @@ fun BounzeInteractive3DGlobeCard(
                         val active = pin.countryCode.equals(selectedCountryCode, true)
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (active) Color(0xFFCCFF00) else tokens.palette.surface2)
-                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
                                 .clickable { focusAndSelectPin(pin) }
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                .padding(horizontal = 9.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1347,11 +1391,10 @@ fun BounzeInteractive3DGlobeCard(
                             Text(
                                 text = "${pin.countryName} (${pin.countryCode})",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 10.sp
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
                                 ),
-                                color = if (active) Color(0xFF111111) else tokens.palette.ink,
+                                color = if (active) tokens.palette.onAccent else tokens.palette.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

@@ -440,7 +440,7 @@ fun BounzeAppleMusicHubScreen(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        HubBounzeLime.copy(alpha = if (tokens.palette.isDark) 0.14f else 0.22f),
+                                        tokens.palette.accent.copy(alpha = if (tokens.palette.isDark) 0.14f else 0.18f),
                                         Color.Transparent
                                     )
                                 )
@@ -488,6 +488,17 @@ fun BounzeAppleMusicHubScreen(
                                         }
                                     }
                                 }
+                                BounzeMascotCanvas(
+                                    mood = when (activeSection) {
+                                        HubSectionTab.HOME -> BounzyMood.DANCING_GROOVE
+                                        HubSectionTab.EXPLORE -> BounzyMood.RADIO_TUNER
+                                        HubSectionTab.LIBRARY -> BounzyMood.VINYL_CRATE
+                                    },
+                                    accentColor = tokens.palette.accent,
+                                    secondaryColor = tokens.palette.accent2,
+                                    beatPulse = 0.42f,
+                                    modifier = Modifier.size(42.dp)
+                                )
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         text = if (accountLabel.isNotBlank()) "$timeGreeting, ${accountLabel.substringBefore(" ").uppercase(Locale.US)}" else timeGreeting,

@@ -5226,64 +5226,62 @@ private fun PlayerPersistentVideoSlot(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF111111))
-                .border(2.dp, Color(0xFFCCFF00), RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .clip(RoundedCornerShape(12.dp))
+                .background(tokens.palette.surface.copy(alpha = 0.92f))
+                .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (videoIsLivePlaying) Color(0xFFCCFF00) else Color(0xFFFFD84D))
+                        .background(if (videoIsLivePlaying) tokens.palette.accent else tokens.palette.inkMuted)
                 )
                 Text(
-                    text = if (videoIsLivePlaying) "VIDEO PLAYING | FULL LYRICS" else "VIDEO PAUSED",
+                    text = if (videoIsLivePlaying) "Music Video Playing" else "Music Video Paused",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 9.sp
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
                     ),
-                    color = Color(0xFFCCFF00)
+                    color = tokens.palette.ink
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFF7CD4FF))
-                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(tokens.palette.surface2)
                         .bouncyClick { showMiniVideoInLyrics = !showMiniVideoInLyrics },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (showMiniVideoInLyrics) Icons.Rounded.VisibilityOff else Icons.Rounded.PictureInPictureAlt,
                         contentDescription = if (showMiniVideoInLyrics) "Hide Mini Video" else "Show Mini Video",
-                        tint = Color(0xFF111111),
-                        modifier = Modifier.size(15.dp)
+                        tint = tokens.palette.ink,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(Color(0xFFCCFF00))
-                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(tokens.palette.accent)
                         .bouncyClick(onClick = onOpenVideoMode),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.SmartDisplay,
                         contentDescription = "Open Full Video",
-                        tint = Color(0xFF111111),
-                        modifier = Modifier.size(15.dp)
+                        tint = tokens.palette.onAccent,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -5296,37 +5294,31 @@ private fun PlayerPersistentVideoSlot(
             isHiddenBackgroundVideo -> Modifier.size(1.dp).graphicsLayer { alpha = 0f }
             isVideoScreen -> modifier
                 .fillMaxWidth()
-                .padding(end = 4.dp, top = 6.dp, bottom = 6.dp)
+                .padding(horizontal = 6.dp, vertical = 8.dp)
             else -> modifier
                 .fillMaxWidth()
                 .padding(
                     start = if (isMiniDocked) 16.dp else 0.dp,
-                    end = if (isMiniDocked) 20.dp else 4.dp,
-                    top = if (isMiniDocked) 2.dp else 8.dp,
+                    end = if (isMiniDocked) 16.dp else 0.dp,
+                    top = if (isMiniDocked) 2.dp else 6.dp,
                     bottom = if (isMiniDocked) 6.dp else 4.dp
                 )
         },
         contentAlignment = Alignment.Center
     ) {
-        Box(modifier = if (isBorderlessPip) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-            if (!isHiddenBackgroundVideo && !isBorderlessPip) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 4.dp, y = 4.dp)
-                        .clip(RoundedCornerShape(if (isMiniDocked) 14.dp else 18.dp))
-                        .background(tokens.shadowColor)
-                )
-            }
+        Box(
+            modifier = (if (isBorderlessPip) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                .clip(RoundedCornerShape(if (isBorderlessPip) 0.dp else if (isMiniDocked) 14.dp else 20.dp))
+        ) {
             if (resolvingOfficialMv) {
                 Box(
                     modifier = (if (isBorderlessPip) Modifier.fillMaxSize() else if (isHiddenBackgroundVideo) Modifier.size(1.dp) else if (isMiniDocked) Modifier.fillMaxWidth().height(132.dp) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                        .clip(RoundedCornerShape(if (isBorderlessPip) 0.dp else if (isMiniDocked) 14.dp else 18.dp))
-                        .background(Color(0xFF0E1019))
-                        .then(if (isBorderlessPip) Modifier else Modifier.border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(if (isMiniDocked) 14.dp else 18.dp))),
+                        .clip(RoundedCornerShape(if (isBorderlessPip) 0.dp else if (isMiniDocked) 14.dp else 20.dp))
+                        .background(Color(0xFF0A0D16))
+                        .then(if (isBorderlessPip) Modifier else Modifier.border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(if (isMiniDocked) 14.dp else 20.dp))),
                     contentAlignment = Alignment.Center
                 ) {
-                    BounzeMascotLoader(label = "FINDING OFFICIAL MUSIC VIDEO")
+                    BounzeMascotLoader(label = "Loading Official Video...")
                 }
             } else {
                 val isExplicitMvTrack = (!baseAudioVid.isNullOrBlank() &&

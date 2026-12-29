@@ -537,15 +537,15 @@ fun BounzeTpowUtilitySuiteDialog(
                     }
                 }
 
-                // Quick DL-THUMB + Power Command Center Launcher Footer
+                // Quick DL-THUMB Footer
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF7CD4FF))
-                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                            .background(tokens.palette.accent)
+                            .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
                             .clickable(enabled = !dlBusy) {
                                 val target = flacTitle.ifBlank { videoUrl }.ifBlank { shortenInput }
                                 dlBusy = true
@@ -564,32 +564,13 @@ fun BounzeTpowUtilitySuiteDialog(
                                     )
                                 }
                             }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = 10.dp),
                     ) {
-                        Text("DL-THUMB (MAXRES)", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF8CFF9B))
-                            .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
-                            .clickable { showPowerCenterModal = true }
-                            .padding(vertical = 9.dp),
-                    ) {
-                        Text("POWER COMMAND CENTER", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                        Text("DOWNLOAD MAX-RES COVER ART", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
         }
-    }
-
-    if (showPowerCenterModal) {
-        BounzePowerCommandCenterDialog(
-            onDismiss = { showPowerCenterModal = false },
-            onShowToast = onShowToast,
-        )
     }
 }
 

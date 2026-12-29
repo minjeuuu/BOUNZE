@@ -4163,7 +4163,7 @@ private fun AboutAndDiagnosticsSettingsPage(
         }
     }
 
-    SettingsGroupCard("Floating Overlay, Ticket & Media Toolbox", Color(0xFFFF9DE2)) {
+    SettingsGroupCard("Overlay, NAS, Backup & Media Tools", tokens.palette.accent) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -4172,7 +4172,7 @@ private fun AboutAndDiagnosticsSettingsPage(
             NeoBrutalOptionPill(
                 label = if (overlayState.active) "FLOATING DETECTOR & LYRICS: ON" else "FLOATING DETECTOR & LYRICS",
                 selected = overlayState.active,
-                selectedColor = Color(0xFFCCFF00),
+                selectedColor = tokens.palette.accent,
                 onClick = {
                     if (overlayState.active) {
                         com.example.orng.system.BounzeFloatingOverlayEngine.hideOverlay()
@@ -4184,64 +4184,46 @@ private fun AboutAndDiagnosticsSettingsPage(
             NeoBrutalOptionPill(
                 label = "MEDIA TOOLBOX (DL-FLAC / 4K / QR / SHORTEN)",
                 selected = false,
-                selectedColor = Color(0xFF7CD4FF),
+                selectedColor = tokens.palette.accent,
                 onClick = { showMediaToolbox = true }
             )
             NeoBrutalOptionPill(
-                label = "POWER COMMAND CENTER (NET / SSL / AES / STATS)",
+                label = "PLATFORM ACCOUNT & LIBRARY SYNC",
                 selected = false,
-                selectedColor = Color(0xFF8CFF9B),
-                onClick = { showPowerCenter = true }
-            )
-            NeoBrutalOptionPill(
-                label = "16-PLATFORM LIVE ACCOUNT & LIBRARY SYNC",
-                selected = false,
-                selectedColor = Color(0xFFCCFF00),
+                selectedColor = tokens.palette.accent,
                 onClick = { showMultiPlatformSync = true }
             )
             NeoBrutalOptionPill(
-                label = "PRO ENGINE DECK (CACHE / NAS / DAC / OVERLAY / 1,406 LANGS / RPC)",
+                label = "PRO AUDIO, WEBDAV NAS, USB DAC & CACHE",
                 selected = false,
-                selectedColor = Color(0xFFCCFF00),
+                selectedColor = tokens.palette.accent,
                 onClick = { showProEngineDeck = true }
             )
             NeoBrutalOptionPill(
-                label = "GLOBAL FLAC RADIO & 63+ LIVE TV DIRECTORY",
+                label = "GLOBAL FLAC RADIO & LIVE TV DIRECTORY",
                 selected = false,
-                selectedColor = Color(0xFF7CD4FF),
+                selectedColor = tokens.palette.accent,
                 onClick = { showBroadcastDirectory = true }
             )
             NeoBrutalOptionPill(
                 label = "EXPORT FULL .BOUNZE BACKUP ARCHIVE",
                 selected = false,
-                selectedColor = Color(0xFFFF9DE2),
+                selectedColor = tokens.palette.accent,
                 onClick = {
                     val saved = com.example.orng.system.BounzeFullBackupAndLyricsCalibrationEngine.exportFullBackupArchive(context)
                     diagnosticStatus = if (saved != null) "Backup saved: ${saved.name}" else "Backup export failed"
                 }
             )
             NeoBrutalOptionPill(
-                label = "108 REACTIVE BOUNZY MASCOT VAULT",
+                label = "CONCERT TICKET PASS",
                 selected = false,
-                selectedColor = Color(0xFFCCFF00),
-                onClick = { showMascotVault108 = true }
-            )
-            NeoBrutalOptionPill(
-                label = "12-STOP INTERACTIVE ARROW GUIDES",
-                selected = false,
-                selectedColor = Color(0xFFFFD84D),
-                onClick = { showArrowGuides12 = true }
-            )
-            NeoBrutalOptionPill(
-                label = "BOUNZE! CONCERT TICKET PASS",
-                selected = false,
-                selectedColor = Color(0xFFFFD84D),
+                selectedColor = tokens.palette.accent,
                 onClick = { showAudioPassTicket = true }
             )
             NeoBrutalOptionPill(
                 label = "BEDSIDE NIGHTSTAND CLOCK",
                 selected = false,
-                selectedColor = Color(0xFFC7B8FF),
+                selectedColor = tokens.palette.accent,
                 onClick = { showBedsideMode = true }
             )
         }
@@ -5889,16 +5871,16 @@ fun TrackTagEditorDialog(
                     .imePadding()
             ) {
                 BrutalModalTopHeader(
-                    title = "EDIT TAGS",
-                    subtitle = "${track.codec.uppercase(Locale.US)} | ${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS",
-                    headerBg = Color(0xFFFFD84D),
+                    title = "Edit Tags",
+                    subtitle = "${track.codec.uppercase(Locale.US)} · ${track.bitDepth}-bit · ${track.bitrateKbps} kbps",
+                    headerBg = tokens.palette.surface,
                     onClose = onDismiss,
                     mascotMood = BounzyMood.PAINTING_STUDIO,
                     trailingAction = {
                         BrutalMechanicalButton(
                             onClick = ::commitSave,
-                            containerColor = Color(0xFFCCFF00),
-                            shadowOffset = 3.dp,
+                            containerColor = tokens.palette.accent,
+                            shadowOffset = 2.dp,
                             cornerRadius = 10.dp,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
                         ) {
@@ -5906,14 +5888,14 @@ fun TrackTagEditorDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Check, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
                                 Text(
                                     text = "SAVE",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black
                                     ),
-                                    color = Color(0xFF111111),
+                                    color = tokens.palette.onAccent,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -5931,7 +5913,7 @@ fun TrackTagEditorDialog(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    SettingsGroupCard("Cover Art & Match", Color(0xFFCCFF00)) {
+                    SettingsGroupCard("Cover Art & Metadata Match", tokens.palette.accent) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -5942,7 +5924,7 @@ fun TrackTagEditorDialog(
                                     .size(96.dp)
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(tokens.palette.surface2)
-                                    .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
+                                    .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
                             ) {
                                 if (!artUri.isNullOrBlank()) {
                                     AsyncImage(
@@ -5963,8 +5945,8 @@ fun TrackTagEditorDialog(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     BrutalMechanicalButton(
                                         onClick = onPickCoverArt,
-                                        containerColor = Color(0xFF7CD4FF),
-                                        shadowOffset = 3.dp,
+                                        containerColor = tokens.palette.surface2,
+                                        shadowOffset = 2.dp,
                                         cornerRadius = 10.dp,
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(vertical = 10.dp)
@@ -5973,14 +5955,14 @@ fun TrackTagEditorDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Icon(Icons.Rounded.Image, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Rounded.Image, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
                                             Text(
                                                 text = "PHOTO",
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontFamily = tokens.monoFont,
                                                     fontWeight = FontWeight.Black
                                                 ),
-                                                color = Color(0xFF111111),
+                                                color = tokens.palette.ink,
                                                 maxLines = 1,
                                                 softWrap = false
                                             )
@@ -5992,8 +5974,8 @@ fun TrackTagEditorDialog(
                                                 artUri = null
                                                 onlineStatus = "Cleared custom cover art"
                                             },
-                                            containerColor = Color(0xFFFF6B6B),
-                                            shadowOffset = 3.dp,
+                                            containerColor = Color(0xFFEF4444),
+                                            shadowOffset = 2.dp,
                                             cornerRadius = 10.dp,
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                                         ) {
@@ -6003,7 +5985,7 @@ fun TrackTagEditorDialog(
                                                     fontFamily = tokens.monoFont,
                                                     fontWeight = FontWeight.Black
                                                 ),
-                                                color = Color(0xFF111111)
+                                                color = Color.White
                                             )
                                         }
                                     }
@@ -6031,13 +6013,13 @@ fun TrackTagEditorDialog(
                                             onlineStatus = if (results.isEmpty()) {
                                                 "Filled studio credits from online databases"
                                             } else {
-                                                "Found ${results.size} covers + filled studio credits"
+                                                "Found ${results.size} covers & filled credits"
                                             }
                                             onlineSearching = false
                                         }
                                     },
-                                    containerColor = Color(0xFFFF9DE2),
-                                    shadowOffset = 3.dp,
+                                    containerColor = tokens.palette.accent,
+                                    shadowOffset = 2.dp,
                                     cornerRadius = 10.dp,
                                     modifier = Modifier.fillMaxWidth().testTag("fetch_online_art_btn"),
                                     contentPadding = PaddingValues(vertical = 10.dp)
@@ -6050,18 +6032,18 @@ fun TrackTagEditorDialog(
                                             CircularProgressIndicator(
                                                 modifier = Modifier.size(14.dp),
                                                 strokeWidth = 2.dp,
-                                                color = Color(0xFF111111)
+                                                color = tokens.palette.onAccent
                                             )
                                         } else {
-                                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
                                         }
                                         Text(
-                                            text = if (onlineSearching) "SEARCHING..." else "AUTO-FILL",
+                                            text = if (onlineSearching) "SEARCHING..." else "AUTO-FILL TAGS",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFamily = tokens.monoFont,
                                                 fontWeight = FontWeight.Black
                                             ),
-                                            color = Color(0xFF111111),
+                                            color = tokens.palette.onAccent,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -6074,18 +6056,19 @@ fun TrackTagEditorDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF111111))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(tokens.palette.surface2)
+                                    .border(1.2.dp, tokens.palette.accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
                             ) {
                                 Text(
-                                    text = onlineStatus.uppercase(Locale.US),
+                                    text = onlineStatus,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = tokens.monoFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 9.5.sp
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
                                     ),
-                                    color = Color(0xFFCCFF00)
+                                    color = tokens.palette.ink
                                 )
                             }
                         }
@@ -6098,7 +6081,7 @@ fun TrackTagEditorDialog(
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(tokens.palette.surface2)
-                                            .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                                            .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                                             .bouncyClick {
                                                 title = match.title
                                                 artist = match.artist
@@ -6106,7 +6089,7 @@ fun TrackTagEditorDialog(
                                                 genre = match.genre
                                                 yearStr = match.year.toString()
                                                 artUri = BounzeOnlineService.upgradeToMaxResArtwork(match.artworkUrl)
-                                                onlineStatus = "Applied cover & metadata!"
+                                                onlineStatus = "Applied cover & metadata"
                                                 onlineMatches = emptyList()
                                             }
                                             .padding(8.dp),
@@ -6120,7 +6103,7 @@ fun TrackTagEditorDialog(
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
+                                                .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
@@ -6130,20 +6113,20 @@ fun TrackTagEditorDialog(
                                                 softWrap = true
                                             )
                                             Text(
-                                                text = "${match.artist} | ${match.album} (${match.year})",
+                                                text = "${match.artist} · ${match.album} (${match.year})",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                 color = tokens.palette.inkMuted,
                                                 softWrap = true
                                             )
                                         }
-                                        OrngPillBadge(text = "USE", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
+                                        OrngPillBadge(text = "USE", bgColor = tokens.palette.accent, contentColor = tokens.palette.onAccent, useMono = true)
                                     }
                                 }
                             }
                         }
                     }
 
-                    SettingsGroupCard("Core Info & Cleaners", Color(0xFF7CD4FF)) {
+                    SettingsGroupCard("Core Info & Cleaners", tokens.palette.accent) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),

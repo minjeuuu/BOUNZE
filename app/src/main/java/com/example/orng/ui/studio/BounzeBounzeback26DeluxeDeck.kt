@@ -157,12 +157,63 @@ object BounzeBounzeback26AnalyticsEngine {
         val bpmTracks = tracks.filter { it.bpm in 55..200 }
         val avgBpm = if (bpmTracks.isNotEmpty()) bpmTracks.map { it.bpm }.average().toInt() else 118
 
+        val topGenreName = topGenres.firstOrNull()?.first.orEmpty().lowercase(Locale.US)
+        val listeningArchetypes = listOf(
+            Triple("BIT-PERFECT PURIST", "Zero compression, full dynamic range, studio-reference ears.", 0xFF38BDF8L),
+            Triple("24-BIT CONNOISSEUR", "Every breath, room tail, and master harmonic accounted for.", 0xFF60A5FAL),
+            Triple("3 AM LYRICIST", "Your favorite verses hit sharpest long after the city goes quiet.", 0xFFA78BFAL),
+            Triple("MIDNIGHT CRATE DIGGER", "Late-night deep cuts, rare B-sides, and glowing vinyl sleeves.", 0xFFC084FCL),
+            Triple("SUNRISE GROOVE SEEKER", "Early light, crisp rhythms, and upbeat starts every morning.", 0xFFFBBF24L),
+            Triple("GOLDEN-HOUR CRUISER", "Warm chords and effortless melodies made for sunset drives.", 0xFFFB923CL),
+            Triple("HIGH-VOLTAGE SPRINTER", "Fast tempos, kinetic hooks, and unstoppable momentum.", 0xFF34D399L),
+            Triple("VELVET BALLADEER", "Slow burns, soaring choruses, and pure vocal emotion.", 0xFFF472B6L),
+            Triple("LOYAL ENCORE DEVOTEE", "When an artist captures your world, you know every single bridge.", 0xFFEC4899L),
+            Triple("B-SIDE ARCHAEOLOGIST", "You skip the obvious singles and uncover the hidden album gems.", 0xFF2DD4BFL),
+            Triple("STAGE-LIGHT ROMANTIC", "Live arrangements, stadium anthems, and electric guitar swells.", 0xFFF87171L),
+            Triple("SUB-BASS TACTICIAN", "Deep low-end punch, crisp snares, and immaculate pocket.", 0xFF818CF8L),
+            Triple("ACOUSTIC DREAMER", "Unplugged strings, intimate harmonies, and warm room tone.", 0xFFFCD34DL),
+            Triple("ANALOG TAPE KEEPER", "Rich saturation, classic songwriting, and timeless albums.", 0xFFF59E0BL),
+            Triple("HYPER-MELODIC EXPLORER", "Bright synths, fearless hooks, and boundary-pushing pop.", 0xFF22D3EEL),
+            Triple("VOCAL HARMONY CHASER", "Layered ad-libs, angelic choruses, and unforgettable voices.", 0xFFE879F9L),
+            Triple("RIFF & SYNTH WEAVER", "Rock energy fused with shimmering modern electronics.", 0xFFFB7185L),
+            Triple("SYMPHONIC WANDERER", "Cinematic builds, lush arrangements, and grand finales.", 0xFF6366F1L),
+            Triple("CROSS-GENRE ALCHEMIST", "Effortlessly blending eras, languages, and sonic worlds.", 0xFF14B8A6L),
+            Triple("DEEP-CUT CARTOGRAPHER", "Mapping full discographies from debut EP to secret deluxe bonus.", 0xFF0EA5E9L),
+            Triple("INDIE VAULT CURATOR", "Ahead of the curve with impeccable underground taste.", 0xFF10B981L),
+            Triple("CHORUS CHOREOGRAPHER", "Impossible-to-sit-still dance breaks and crisp beat switches.", 0xFFF43F5EL),
+            Triple("FIRST-LISTEN TRENDSETTER", "Always first to spot tomorrow's anthems before everyone else.", 0xFF8B5CF6L),
+            Triple("NEON SKYLINE DRIVER", "Dreamy night-drive synths and atmospheric basslines.", 0xFF06B6D4L),
+            Triple("STUDIO SIGNAL SEEKER", "Tuned into pristine mixes, clean masters, and crisp detail.", 0xFF3B82F6L),
+            Triple("TIMELESS ALBUM KEEPER", "Front-to-back listener who respects tracklist sequencing.", 0xFFD97706L),
+            Triple("LATE-NIGHT REVERIE", "Soft glow, introspective verses, and floating ambient textures.", 0xFF7C3AEDL),
+            Triple("GLOBAL FREQUENCY TUNER", "Crossing borders effortlessly from K-Pop and C-Pop to Euro anthems.", 0xFF059669L),
+            Triple("RHYTHM PERFECTIONIST", "Locked tight to the pocket, chasing infectious grooves all year.", 0xFFE11D48L),
+            Triple("ENCORE COLLECTOR", "One play is never enough — you live for the final chorus.", 0xFF4F46E5L),
+        )
         val (archetype, desc, aura) = when {
-            losslessPct >= 55 -> Triple("STUDIO PURIST", "Zero compression, full dynamic range, bit-perfect ears.", 0xFF7CD4FFL)
-            peakIdx >= 22 || peakIdx <= 3 -> Triple("MIDNIGHT CRATE DIGGER", "Your sharpest discoveries drop after the city sleeps.", 0xFFC7B8FFL)
-            avgBpm >= 128 -> Triple("HIGH-VOLTAGE SPRINTER", "Fast tempos, punchy drops, and nonstop kinetic energy.", 0xFFCCFF00L)
-            topArtistShare >= 35 -> Triple("LOYAL SUPERFAN", "When an album clicks, you live inside its world.", 0xFFFF76B8L)
-            else -> Triple("GENRE NOMAD", "Fluid taste bridging pop hooks, deep cuts, and live radio.", 0xFFFFD84DL)
+            losslessPct >= 65 -> listeningArchetypes[0]
+            losslessPct >= 40 -> listeningArchetypes[1]
+            peakIdx in 1..4 -> listeningArchetypes[2]
+            peakIdx >= 22 || peakIdx == 0 -> listeningArchetypes[3]
+            peakIdx in 5..9 -> listeningArchetypes[4]
+            peakIdx in 16..19 -> listeningArchetypes[5]
+            topGenreName.contains("rock") || topGenreName.contains("metal") -> listeningArchetypes[16]
+            topGenreName.contains("hip") || topGenreName.contains("rap") || topGenreName.contains("r&b") -> listeningArchetypes[11]
+            topGenreName.contains("acoustic") || topGenreName.contains("folk") -> listeningArchetypes[12]
+            topGenreName.contains("indie") || topGenreName.contains("alt") -> listeningArchetypes[20]
+            topGenreName.contains("pop") || topGenreName.contains("k-pop") || topGenreName.contains("c-pop") -> listeningArchetypes[27]
+            topGenreName.contains("elec") || topGenreName.contains("dance") || topGenreName.contains("edm") -> listeningArchetypes[21]
+            topGenreName.contains("jazz") || topGenreName.contains("soul") -> listeningArchetypes[13]
+            topGenreName.contains("classical") || topGenreName.contains("ost") || topGenreName.contains("score") -> listeningArchetypes[17]
+            avgBpm >= 132 -> listeningArchetypes[6]
+            avgBpm in 55..94 -> listeningArchetypes[7]
+            topArtistShare >= 38 -> listeningArchetypes[8]
+            artistCounts.size >= 45 -> listeningArchetypes[18]
+            totalMinutes >= 6000L -> listeningArchetypes[25]
+            else -> {
+                val seed = (totalPlays + artistCounts.size * 7 + avgBpm + peakIdx * 13).coerceAtLeast(0)
+                listeningArchetypes[seed % listeningArchetypes.size]
+            }
         }
 
         return Bounzeback26Summary(
@@ -261,11 +312,11 @@ fun BounzeBounzeback26DeluxeDialog(
     }
     var slideIdx by remember { mutableIntStateOf(0) }
     val totalSlides = 10
-    val slideAccents = remember {
+    val slideAccents = remember(tokens.palette.accent) {
         listOf(
-            Color(0xFFCCFF00), Color(0xFFFF76B8), Color(0xFF7CD4FF), Color(0xFFFFD84D),
-            Color(0xFFC7B8FF), Color(0xFF8CFF9B), Color(0xFFFF8A65), Color(0xFF00F5B8),
-            Color(0xFFFF9DE2), Color(0xFFCCFF00),
+            tokens.palette.accent, Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFFF472B6),
+            Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFFFB7185), Color(0xFF2DD4BF),
+            Color(0xFF818CF8), tokens.palette.accent,
         )
     }
     val accent = slideAccents[slideIdx % slideAccents.size]
@@ -274,7 +325,15 @@ fun BounzeBounzeback26DeluxeDialog(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0D0F17))
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF0A0D16),
+                            accent.copy(alpha = 0.16f),
+                            Color(0xFF090B12),
+                        )
+                    )
+                )
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -285,9 +344,9 @@ fun BounzeBounzeback26DeluxeDialog(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(5.dp)
+                            .height(3.5.dp)
                             .clip(CircleShape)
-                            .background(if (i <= slideIdx) accent else Color(0xFF282E42)),
+                            .background(if (i <= slideIdx) accent else Color.White.copy(alpha = 0.22f)),
                     )
                 }
             }
@@ -301,47 +360,47 @@ fun BounzeBounzeback26DeluxeDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(accent)
-                        .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
-                    Text("BOUNZEBACK '26  |  ${slideIdx + 1}/$totalSlides", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text("BOUNZEBACK '26 · ${slideIdx + 1}/$totalSlides", color = Color.White, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1A1E2B))
-                        .border(1.6.dp, Color(0xFF333B52), CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape)
                         .clickable(onClick = onDismiss),
                 ) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // Animated Story Slide Card
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 5.dp, y = 5.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(accent),
-                )
+            // Frosted Editorial Story Slide Card (ReChord / Apple Music Replay inspired)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(
                     targetState = slideIdx,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "bounzeback_slide",
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFF161A26))
-                        .border(2.6.dp, Color.White, RoundedCornerShape(24.dp))
-                        .padding(22.dp),
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF141826),
+                                    Color(0xFF0F131F),
+                                )
+                            )
+                        )
+                        .border(1.2.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
+                        .padding(24.dp),
                 ) { idx ->
                     BounzebackSlideBody(idx = idx, summary = summary, accent = accent)
                 }
