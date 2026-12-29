@@ -295,7 +295,7 @@ object BounzeReplayAnalyzer {
         }
 
         val (personaTitle, personaTagline) = when {
-            totalPlays == 0 -> "READY TO SPIN" to "Play your favorite tracks to unlock your 100% real listening personality and yearly sound aura!"
+            totalPlays == 0 -> "PLAY TO START" to "Listen to a few tracks to build your Bounzeback."
             losslessPct >= 45 -> "THE AUDIOPHILE ARCHITECT" to "You crave studio-grade depth, crystal soundstages, and zero-compromise Hi-Res fidelity."
             avgBpm >= 126 -> "THE HIGH-VOLTAGE BOUNZER" to "Fast tempos, heavy drops, and unstoppable kinetic momentum power your soundtrack."
             hasHourlyData && (peakHour >= 21 || peakHour <= 3) -> "THE MIDNIGHT VINYL DREAMER" to "Your real peak listening comes alive after dark with warm headphones and glowing lyrics."

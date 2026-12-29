@@ -2709,6 +2709,7 @@ private fun LookAndFeelSettingsPage(
         ) { on -> onUpdateSettings { it.copy(keepScreenAwakeApp = on) } }
         val localeCtx = LocalContext.current
         val appStrings = LocalBounzeStrings.current
+        var showAllWorldLanguages by remember { mutableStateOf(false) }
         NeoSettingChoiceBlock(
             title = appStrings.startScreenLabel,
             subtitle = "Choose whether Local Library or Online Hub opens first on launch",
@@ -2721,7 +2722,7 @@ private fun LookAndFeelSettingsPage(
         )
         NeoSettingChoiceBlock(
             title = appStrings.appLanguageLabel,
-            subtitle = "Applies app-wide language and Android per-app locale immediately",
+            subtitle = "Instant native packs + dynamic support for all 1,406+ world languages",
             options = bounzeAppLanguageChoices,
             selectedId = settings.preferredAppLanguage.ifBlank { "system" },
             onSelect = { code ->
@@ -2729,6 +2730,27 @@ private fun LookAndFeelSettingsPage(
                 onUpdateSettings { it.copy(preferredAppLanguage = code) }
             }
         )
+        BrutalMechanicalButton(
+            onClick = { showAllWorldLanguages = true },
+            containerColor = tokens.palette.accent,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "BROWSE ALL ${com.example.orng.lyrics.BounzeWorldLanguagesAndTransliterationRegistry.totalCount}+ WORLD LANGUAGES",
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                color = tokens.palette.onAccent
+            )
+        }
+        if (showAllWorldLanguages) {
+            com.example.orng.ui.studio.BounzeAllWorldLanguagesPickerDialog(
+                selectedLangCode = settings.preferredAppLanguage,
+                onSelectLanguage = { code, _ ->
+                    applyBounzeAppLocale(localeCtx, code)
+                    onUpdateSettings { it.copy(preferredAppLanguage = code) }
+                },
+                onDismiss = { showAllWorldLanguages = false }
+            )
+        }
     }
 
     SettingsGroupCard("Paper & Typography", Color(0xFFB39CFF)) {
@@ -4031,15 +4053,23 @@ private fun AboutAndDiagnosticsSettingsPage(
                         checkingUpdate = true
                         updateStatus = "Checking GitHub Releases..."
                         scope.launch {
+                            val payload = runCatching {
+                                com.example.orng.system.BounzeReleaseAutoUpdaterEngine.checkForUpdate(
+                                    context = context,
+                                    forceShowEvenIfSkipped = true
+                                )
+                            }.getOrNull()
                             val res = runCatching {
                                 com.example.orng.system.BounzeEcosystemAndCollector.checkLatestGitHubRelease(context, installedVersion)
                             }.getOrNull()
                             checkingUpdate = false
                             updateInfo = res
                             updateStatus = when {
-                                res == null -> "Could not reach GitHub Releases right now"
-                                res.isNewerThanInstalled -> "New release available: ${res.tagName}"
-                                else -> "You are up to date (${res.tagName})"
+                                payload != null && (payload.isNewerVersion || payload.isNewerAssetBuild) ->
+                                    "Update ready: ${payload.tagName} (${payload.releaseTitle.ifBlank { "New Release" }})"
+                                res == null && payload == null -> "Could not reach GitHub Releases right now"
+                                res != null && res.isNewerThanInstalled -> "New release available: ${res.tagName}"
+                                else -> "Up to date (${payload?.tagName ?: res?.tagName ?: "v$installedVersion"})"
                             }
                         }
                     }

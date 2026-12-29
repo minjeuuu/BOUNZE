@@ -1184,11 +1184,20 @@ private fun RetroMuseRootApp(
         }
     }
 
-    val appStrings = remember(settings.preferredAppLanguage) {
-        com.example.orng.ui.resolveBounzeLocalizedStrings(settings.preferredAppLanguage)
+    var appStrings by remember(settings.preferredAppLanguage) {
+        mutableStateOf(
+            com.example.orng.ui.studio.BounzeDynamicWorldLanguageEngine.loadCachedOrBuiltIn(
+                context,
+                settings.preferredAppLanguage
+            )
+        )
     }
     LaunchedEffect(settings.preferredAppLanguage) {
         com.example.orng.ui.applyBounzeAppLocale(context, settings.preferredAppLanguage)
+        appStrings = com.example.orng.ui.studio.BounzeDynamicWorldLanguageEngine.translateAndCacheForLanguage(
+            context,
+            settings.preferredAppLanguage
+        )
     }
 
     val destinations = remember(appStrings) {
@@ -2195,8 +2204,13 @@ private fun RetroMuseRootApp(
                             !showAuthDialog &&
                             !showBounzeDropModal &&
                             playback.currentTrack != null,
-                        enter = slideInVertically(tween(200)) { it } + fadeIn(tween(180)),
-                        exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(140))
+                        enter = slideInVertically(
+                            animationSpec = spring(
+                                dampingRatio = 0.74f,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) { it } + fadeIn(tween(180)),
+                        exit = slideOutVertically(tween(170)) { it } + fadeOut(tween(140))
                     ) {
                         val isYtStream = playback.currentTrack?.id?.startsWith("yt_") == true
                         Box(modifier = Modifier.coachAnchor("coach_mini_player")) {
@@ -2984,6 +2998,63 @@ private fun RetroMuseRootApp(
                     onSkipPrev = { vm.skipPrevious() },
                     onSkipNext = { vm.skipNext() },
                     onDismiss = { showGlobalFullScreenVis = false }
+                )
+            }
+
+            // Automatic GitHub Release Update Notice, Announcement Reader & 1-Tap In-App APK Installer
+            val updatePayload by com.example.orng.system.BounzeReleaseAutoUpdaterEngine.availableUpdate.collectAsState()
+            val showAutoUpdateNotice by com.example.orng.system.BounzeReleaseAutoUpdaterEngine.showUpdateDialog.collectAsState()
+            val updateDownloadState by com.example.orng.system.BounzeReleaseAutoUpdaterEngine.downloadState.collectAsState()
+            LaunchedEffect(settings.walkthroughCompleted, showSplash) {
+                if (settings.walkthroughCompleted && !showSplash) {
+                    kotlinx.coroutines.delay(1_800L)
+                    com.example.orng.system.BounzeReleaseAutoUpdaterEngine.checkForUpdate(
+                        context = context,
+                        forceShowEvenIfSkipped = false
+                    )
+                }
+            }
+            val activeUpdate = updatePayload
+            if (showAutoUpdateNotice && activeUpdate != null) {
+                com.example.orng.ui.studio.BounzeReleaseUpdateNoticeDialog(
+                    payload = activeUpdate,
+                    downloadState = updateDownloadState,
+                    onInstallClick = { chosenAsset ->
+                        scope.launch {
+                            com.example.orng.system.BounzeReleaseAutoUpdaterEngine.startDownloadAndInstall(
+                                context = context,
+                                payload = activeUpdate,
+                                chosenAsset = chosenAsset
+                            )
+                        }
+                    },
+                    onRetryInstallFile = { apkFile ->
+                        val ok = com.example.orng.system.BounzeReleaseAutoUpdaterEngine.launchApkInstaller(context, apkFile)
+                        if (!ok) {
+                            vm.showToast("Allow installs from BOUNZE!, then tap Install again.")
+                        }
+                    },
+                    onCancelDownload = {
+                        com.example.orng.system.BounzeReleaseAutoUpdaterEngine.cancelDownload()
+                    },
+                    onRemindLater = {
+                        com.example.orng.system.BounzeReleaseAutoUpdaterEngine.dismissUpdateNotice(context, snoozeHours = 12)
+                    },
+                    onSkipVersion = {
+                        com.example.orng.system.BounzeReleaseAutoUpdaterEngine.skipThisUpdate(context, activeUpdate.updateFingerprint)
+                    },
+                    onOpenReleaseWeb = {
+                        runCatching {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(activeUpdate.htmlUrl)
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }
+                    },
+                    onDismiss = {
+                        com.example.orng.system.BounzeReleaseAutoUpdaterEngine.dismissUpdateNotice(context, snoozeHours = 6)
+                    }
                 )
             }
         }

@@ -593,9 +593,10 @@ private fun WalkthroughWelcomeStep(
         items = listOf("32-BIT FLOAT DSP", "12 WAVEFORM SEEKBARS", "15 HOME WIDGETS", "30+ LYRICS SOURCES", "12 ARCADE GAMES")
     )
 
-    // Native App Language Selector Grid right on Welcome Step (all 29 languages!)
+    // Native App Language Selector Grid right on Welcome Step (29 quick picks + searchable 1,406+ world languages!)
     val nativeAppLanguages = bounzeAppLanguageChoices
     val appStrings = LocalBounzeStrings.current
+    var showAllWorldLangsDialog by remember { mutableStateOf(false) }
     OrngCard(containerColor = tokens.palette.surface) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -615,7 +616,9 @@ private fun WalkthroughWelcomeStep(
                     color = tokens.palette.ink
                 )
                 OrngPillBadge(
-                    text = nativeAppLanguages.firstOrNull { it.first == settings.preferredAppLanguage }?.second ?: "System",
+                    text = nativeAppLanguages.firstOrNull { it.first == settings.preferredAppLanguage }?.second
+                        ?: com.example.orng.lyrics.BounzeWorldLanguagesAndTransliterationRegistry.findByCode(settings.preferredAppLanguage)?.nativeName
+                        ?: "System",
                     bgColor = tokens.palette.accent,
                     contentColor = tokens.palette.onAccent,
                     useMono = true
@@ -639,7 +642,28 @@ private fun WalkthroughWelcomeStep(
                     )
                 }
             }
+            BrutalMechanicalButton(
+                onClick = { showAllWorldLangsDialog = true },
+                containerColor = tokens.palette.surface2,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "SEARCH ALL ${com.example.orng.lyrics.BounzeWorldLanguagesAndTransliterationRegistry.totalCount}+ WORLD LANGUAGES",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
+                    color = tokens.palette.ink
+                )
+            }
         }
+    }
+    if (showAllWorldLangsDialog) {
+        com.example.orng.ui.studio.BounzeAllWorldLanguagesPickerDialog(
+            selectedLangCode = settings.preferredAppLanguage,
+            onSelectLanguage = { code, _ ->
+                applyBounzeAppLocale(context, code)
+                onUpdateSettings { it.copy(preferredAppLanguage = code) }
+            },
+            onDismiss = { showAllWorldLangsDialog = false }
+        )
     }
 
     // Starting Experience Chooser: Local Library First vs Online Hub First!

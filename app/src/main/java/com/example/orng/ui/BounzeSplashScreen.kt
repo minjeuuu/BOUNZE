@@ -221,10 +221,16 @@ fun BounzeSplashScreen(
                     completeSplash()
                 }
         ) {
-            // Sleek Editorial Ambient Radial Aura + Subtle Vinyl Groove Ripples
+            // Sleek Editorial Ambient Radial Aura + Subtle Vinyl Groove Ripples + Floating Music Objects
             val splashBg = if (tokens.palette.isDark) tokens.palette.bg else Color(0xFF0C0E14)
             val splashAccent = tokens.palette.accent
             val splashAccent2 = tokens.palette.accent2
+            com.example.orng.ui.studio.BounzeFloatingStudioObjectsOverlay(
+                accentColor = splashAccent,
+                secondaryColor = splashAccent2,
+                particleCount = 12,
+                modifier = Modifier.fillMaxSize()
+            )
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height

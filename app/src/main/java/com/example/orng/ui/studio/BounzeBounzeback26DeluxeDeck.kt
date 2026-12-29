@@ -177,7 +177,7 @@ object BounzeBounzeback26AnalyticsEngine {
             Triple("VOCAL HARMONY CHASER", "Layered ad-libs, angelic choruses, and unforgettable voices.", 0xFFE879F9L),
             Triple("RIFF & SYNTH WEAVER", "Rock energy fused with shimmering modern electronics.", 0xFFFB7185L),
             Triple("SYMPHONIC WANDERER", "Cinematic builds, lush arrangements, and grand finales.", 0xFF6366F1L),
-            Triple("CROSS-GENRE ALCHEMIST", "Effortlessly blending eras, languages, and sonic worlds.", 0xFF14B8A6L),
+            Triple("CROSS-GENRE ALCHEMIST", "Mixing eras, languages, and sounds across every queue.", 0xFF14B8A6L),
             Triple("DEEP-CUT CARTOGRAPHER", "Mapping full discographies from debut EP to secret deluxe bonus.", 0xFF0EA5E9L),
             Triple("INDIE VAULT CURATOR", "Ahead of the curve with impeccable underground taste.", 0xFF10B981L),
             Triple("CHORUS CHOREOGRAPHER", "Impossible-to-sit-still dance breaks and crisp beat switches.", 0xFFF43F5EL),
@@ -186,7 +186,7 @@ object BounzeBounzeback26AnalyticsEngine {
             Triple("STUDIO SIGNAL SEEKER", "Tuned into pristine mixes, clean masters, and crisp detail.", 0xFF3B82F6L),
             Triple("TIMELESS ALBUM KEEPER", "Front-to-back listener who respects tracklist sequencing.", 0xFFD97706L),
             Triple("LATE-NIGHT REVERIE", "Soft glow, introspective verses, and floating ambient textures.", 0xFF7C3AEDL),
-            Triple("GLOBAL FREQUENCY TUNER", "Crossing borders effortlessly from K-Pop and C-Pop to Euro anthems.", 0xFF059669L),
+            Triple("GLOBAL FREQUENCY TUNER", "Crossing borders from K-Pop and C-Pop to Euro anthems.", 0xFF059669L),
             Triple("RHYTHM PERFECTIONIST", "Locked tight to the pocket, chasing infectious grooves all year.", 0xFFE11D48L),
             Triple("ENCORE COLLECTOR", "One play is never enough — you live for the final chorus.", 0xFF4F46E5L),
         )
@@ -396,12 +396,9 @@ fun BounzeBounzeback26DeluxeDialog(
 
             Spacer(Modifier.height(16.dp))
 
-            // Frosted Editorial Story Slide Card (ReChord / Apple Music Replay inspired)
+            // Frosted Editorial Story Slide Card with floating ambient studio objects & animated cursive headlines
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                AnimatedContent(
-                    targetState = slideIdx,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "bounzeback_slide",
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(28.dp))
@@ -414,9 +411,23 @@ fun BounzeBounzeback26DeluxeDialog(
                             )
                         )
                         .border(1.2.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
-                        .padding(24.dp),
-                ) { idx ->
-                    BounzebackSlideBody(idx = idx, summary = summary, accent = accent)
+                ) {
+                    BounzeFloatingStudioObjectsOverlay(
+                        accentColor = accent,
+                        secondaryColor = Color(0xFFF472B6),
+                        particleCount = 12,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    AnimatedContent(
+                        targetState = slideIdx,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "bounzeback_slide",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                    ) { idx ->
+                        BounzebackSlideBody(idx = idx, summary = summary, accent = accent)
+                    }
                 }
             }
 
@@ -479,6 +490,24 @@ private fun BounzebackSlideBody(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxSize(),
     ) {
+        val cursiveTitle = when (idx) {
+            0 -> "Bounzeback"
+            1 -> "Time in Sound"
+            2 -> "Top Artist"
+            3 -> "On Repeat"
+            4 -> "Soundscape"
+            5 -> "Peak Hours"
+            6 -> "Hi-Res Fidelity"
+            7 -> "Sonic Tempo"
+            8 -> "Your Persona"
+            else -> "Encore '26"
+        }
+        BounzeAnimatedCursiveHeadline(
+            text = cursiveTitle,
+            accentColor = accent,
+            inkColor = Color.White
+        )
+        Spacer(Modifier.height(10.dp))
         when (idx) {
             0 -> {
                 Text("WELCOME TO YOUR YEAR", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)

@@ -73,6 +73,11 @@ object BounzeCustomIconForgeCatalog {
         OUTLINE_B_NOTE("outline_b", "B-Note Line"),
         VINYL_B_EMBLEM("vinyl_b", "Vinyl Disc"),
         MASCOT_CUBE("mascot_cube", "Bounzy Cube"),
+        LIQUID_GLASS_B("liquid_glass", "Liquid Glass"),
+        CASSETTE_CREST("cassette_crest", "Cassette"),
+        EQ_MONOGRAM("eq_monogram", "5-Band EQ"),
+        HOLO_CD_DISC("holo_cd", "Holo CD"),
+        GOLD_VINYL_SLEEVE("gold_vinyl", "Gold LP"),
     }
 
     enum class BackdropPattern(val id: String, val label: String) {
@@ -550,6 +555,63 @@ private fun BounzeIconMarkGlyph(
             }
         }
 
+        if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.CASSETTE_CREST) {
+            drawRoundRect(edition.fgColor, Offset(w * 0.08f, h * 0.22f), Size(w * 0.84f, h * 0.56f), CornerRadius(w * 0.12f, w * 0.12f))
+            drawRoundRect(edition.bgColor, Offset(w * 0.16f, h * 0.30f), Size(w * 0.68f, h * 0.24f), CornerRadius(w * 0.06f, w * 0.06f))
+            drawCircle(edition.accentColor, w * 0.09f, Offset(w * 0.34f, h * 0.42f))
+            drawCircle(edition.accentColor, w * 0.09f, Offset(w * 0.66f, h * 0.42f))
+            drawCircle(edition.fgColor, w * 0.035f, Offset(w * 0.34f, h * 0.42f))
+            drawCircle(edition.fgColor, w * 0.035f, Offset(w * 0.66f, h * 0.42f))
+            drawRoundRect(edition.accentColor, Offset(w * 0.28f, h * 0.62f), Size(w * 0.44f, h * 0.10f), CornerRadius(w * 0.04f, w * 0.04f))
+            return@Canvas
+        }
+        if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.EQ_MONOGRAM) {
+            val heights = floatArrayOf(0.42f, 0.78f, 0.62f, 0.88f, 0.48f)
+            val barW = w * 0.115f
+            val gap = w * 0.055f
+            val startX = (w - (barW * 5f + gap * 4f)) * 0.5f
+            heights.forEachIndexed { idx, hf ->
+                val bh = h * 0.72f * hf
+                val x = startX + idx * (barW + gap)
+                val col = if (idx == 1 || idx == 3) edition.accentColor else edition.fgColor
+                drawRoundRect(col, Offset(x, h * 0.86f - bh), Size(barW, bh), CornerRadius(barW * 0.5f, barW * 0.5f))
+            }
+            return@Canvas
+        }
+        if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.HOLO_CD_DISC) {
+            val rad = size.minDimension * 0.46f
+            drawCircle(
+                brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                    listOf(Color(0xFF7CD4FF), Color(0xFFFF9DE2), Color(0xFFCCFF00), Color(0xFFA78BFA), Color(0xFF7CD4FF)),
+                    center = c
+                ),
+                radius = rad,
+                center = c
+            )
+            drawCircle(edition.fgColor, rad, c, style = Stroke(width = w * 0.045f))
+            drawCircle(edition.bgColor, rad * 0.34f, c)
+            drawCircle(edition.fgColor, rad * 0.16f, c)
+            return@Canvas
+        }
+        if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.GOLD_VINYL_SLEEVE) {
+            val rad = size.minDimension * 0.42f
+            drawCircle(Color(0xFF14161D), rad, Offset(w * 0.60f, h * 0.50f))
+            drawCircle(Color(0xFFFFD84D), rad * 0.38f, Offset(w * 0.60f, h * 0.50f))
+            drawCircle(Color(0xFF14161D), rad * 0.12f, Offset(w * 0.60f, h * 0.50f))
+            drawRoundRect(edition.accentColor, Offset(w * 0.08f, h * 0.14f), Size(w * 0.50f, h * 0.72f), CornerRadius(w * 0.07f, w * 0.07f))
+            drawRoundRect(edition.fgColor, Offset(w * 0.08f, h * 0.14f), Size(w * 0.50f, h * 0.72f), CornerRadius(w * 0.07f, w * 0.07f), style = Stroke(width = w * 0.045f))
+            return@Canvas
+        }
+        if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.LIQUID_GLASS_B) {
+            drawRoundRect(
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.34f), Color.Transparent, edition.accentColor.copy(alpha = 0.28f))
+                ),
+                topLeft = Offset(w * 0.04f, h * 0.04f),
+                size = Size(w * 0.92f, h * 0.92f),
+                cornerRadius = CornerRadius(w * 0.22f, w * 0.22f)
+            )
+        }
         if (family == BounzeCustomIconForgeCatalog.IconFamilyStyle.VINYL_B_EMBLEM) {
             drawCircle(edition.fgColor.copy(alpha = 0.18f), size.minDimension * 0.48f, c)
             drawCircle(edition.fgColor, size.minDimension * 0.46f, c, style = Stroke(width = w * 0.06f))

@@ -4,12 +4,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
 import android.graphics.DashPathEffect as AndroidDashPathEffect
 import android.graphics.LinearGradient as AndroidLinearGradient
-import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.RadialGradient as AndroidRadialGradient
@@ -1528,7 +1526,7 @@ private fun InteractivePreviewStage(
     onDragEnd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = modifier.pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = onDragEnd,
@@ -1538,15 +1536,22 @@ private fun InteractivePreviewStage(
         },
         contentAlignment = Alignment.Center
     ) {
+        val availW = maxWidth.value.coerceAtLeast(120f)
+        val availH = maxHeight.value.coerceAtLeast(120f)
+        val containerRatio = availW / availH
+
         AnimatedContent(
             targetState = Pair(state.template, state.aspect),
             transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
             label = "templateTransition"
         ) { (template, aspect) ->
+            val cardW = if (containerRatio > aspect.ratio) (availH * aspect.ratio).dp else availW.dp
+            val cardH = if (containerRatio > aspect.ratio) availH.dp else (availW / aspect.ratio).dp
+
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(aspect.ratio, matchHeightConstraintsFirst = true)
+                    .width(cardW)
+                    .height(cardH)
                     .graphicsLayer {
                         rotationY = tiltDegrees
                         cameraDistance = 14f * density
@@ -1691,7 +1696,7 @@ private fun TemplateMiniIconGlyph(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = ensureReadableInk(accent, ink.copy(alpha = 0.05f), 2.2f).let { accent },
+            tint = accent,
             modifier = Modifier.size(14.dp)
         )
     }
@@ -5579,4 +5584,970 @@ private fun drawLiquidMeshBitmap(
         minFontPx = 32f,
         neonGlowColorArgb = palette.accent.toArgb()
     )
+}
+
+// -----------------------------------------------------------------------------------------
+// BITMAP RENDERER 5: SWISS EDITORIAL (12-Col Grid, Crop Marks, Drop-Quote, Masthead)
+// -----------------------------------------------------------------------------------------
+private fun drawSwissEditorialBitmap(
+    canvas: AndroidCanvas,
+    w: Int,
+    h: Int,
+    state: LyricShareRenderState,
+    palette: ResolvedSharePalette,
+    fonts: StudioTypefaceBundle,
+    artwork: Bitmap?
+) {
+    val wf = w.toFloat()
+    val hf = h.toFloat()
+    val ink = palette.inkPrimary.toArgb()
+    val subInk = palette.inkSecondary.toArgb()
+    val mutedInk = palette.inkMuted.toArgb()
+    val acc = palette.accent.toArgb()
+
+    // 1. Archival Swiss Editorial Stock Fill
+    canvas.drawColor(palette.bgTop.toArgb())
+
+    // 2. 12-Column Hairline Architectural Grid + Registration Crop Marks
+    val margin = 56f
+    val innerW = wf - margin * 2f
+    val innerH = hf - margin * 2f
+    val colW = innerW / 12f
+    val gridPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(ink, 0.085f)
+        strokeWidth = 2f
+    }
+    for (c in 0..12) {
+        val x = margin + c * colW
+        canvas.drawLine(x, margin, x, hf - margin, gridPaint)
+    }
+    val rowCount = 10
+    val rowH = innerH / rowCount
+    for (r in 0..rowCount) {
+        val y = margin + r * rowH
+        canvas.drawLine(margin, y, wf - margin, y, gridPaint)
+    }
+
+    // Corner registration crop marks
+    val mark = 32f
+    val markPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(ink, 0.78f)
+        strokeWidth = 3.5f
+    }
+    // TL
+    canvas.drawLine(margin, margin - 10f, margin, margin - mark, markPaint)
+    canvas.drawLine(margin - 10f, margin, margin - mark, margin, markPaint)
+    // TR
+    canvas.drawLine(wf - margin, margin - 10f, wf - margin, margin - mark, markPaint)
+    canvas.drawLine(wf - margin + 10f, margin, wf - margin + mark, margin, markPaint)
+    // BL
+    canvas.drawLine(margin, hf - margin + 10f, margin, hf - margin + mark, markPaint)
+    canvas.drawLine(margin - 10f, hf - margin, margin - mark, hf - margin, markPaint)
+    // BR
+    canvas.drawLine(wf - margin, hf - margin + 10f, wf - margin, hf - margin + mark, markPaint)
+    canvas.drawLine(wf - margin + 10f, hf - margin, wf - margin + mark, hf - margin, markPaint)
+
+    // Top Swiss Masthead Accent Rule
+    val accPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = acc }
+    canvas.drawRect(margin, margin, wf - margin, margin + 15f, accPaint)
+
+    // 3. Asymmetric Track / Artist Masthead + Album Cover Plate
+    val pad = 72f
+    val headTop = margin + 44f
+    val artSize = 186f
+    val mastMaxW = if (state.showAlbumArt) {
+        val artRect = AndroidRectF(wf - pad - artSize, headTop, wf - pad, headTop + artSize)
+        drawAlbumCoverRounded(canvas, artRect, 0f, artwork, state.track, palette, ink, 4f)
+        artRect.left - 34f - pad
+    } else {
+        wf - pad * 2f
+    }
+
+    val issuePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 26f
+        letterSpacing = 0.08f
+        color = acc
+    }
+    val issueText = "NO. ${state.track.trackNumber.coerceAtLeast(1).toString().padStart(2, '0')} · ${state.track.year.coerceIn(1950, 2035)} · ${state.track.bpm.coerceIn(60, 200)} BPM"
+    drawTruncatedSingleLine(canvas, issueText, pad, headTop + 28f, mastMaxW, issuePaint)
+
+    val titlePaint = TextPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.display
+        textSize = 54f
+        color = ink
+    }
+    val titleLayout = buildStaticLayout(
+        state.track.title.ifBlank { "UNTITLED" }.uppercase(Locale.US),
+        titlePaint,
+        mastMaxW.roundToInt(),
+        Layout.Alignment.ALIGN_NORMAL,
+        1.06f
+    )
+    canvas.save()
+    canvas.translate(pad, headTop + 46f)
+    canvas.clipRect(0f, 0f, mastMaxW, 118f)
+    titleLayout.draw(canvas)
+    canvas.restore()
+
+    val artistPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 28f
+        color = mutedInk
+    }
+    val artistY = headTop + max(artSize - 8f, titleLayout.height.coerceAtMost(118) + 84f)
+    drawTruncatedSingleLine(canvas, state.track.artist.ifBlank { "UNKNOWN ARTIST" }.uppercase(Locale.US), pad, artistY, mastMaxW, artistPaint)
+
+    // Heavy horizontal Swiss rule under masthead
+    val mastRuleY = max(headTop + artSize, artistY) + 34f
+    val heavyRule = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = ink
+        strokeWidth = 4.5f
+    }
+    canvas.drawLine(pad, mastRuleY, wf - pad, mastRuleY, heavyRule)
+
+    // 4. Giant Editorial Drop-Quote Mark + High-Contrast Lyric Block
+    val dropQuotePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.serif
+        textSize = 186f
+        color = acc
+    }
+    val quoteMarkBaseline = mastRuleY + 152f
+    canvas.drawText("“", pad - 8f, quoteMarkBaseline, dropQuotePaint)
+
+    val footerRuleY = hf - margin - 96f
+    val lyricRect = AndroidRectF(pad, quoteMarkBaseline - 14f, wf - pad, footerRuleY - 40f)
+    drawWrappedLyricsBlock(
+        canvas = canvas,
+        bounds = lyricRect,
+        state = state,
+        typeface = fonts.forSelection(state.typography),
+        primaryArgb = ink,
+        secondaryArgb = subInk,
+        accentArgb = acc,
+        maxFontPx = 66f,
+        minFontPx = 30f
+    )
+
+    // 5. Swiss Colophon Footer + Calibration Swatch Squares
+    val thinRule = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(ink, 0.36f)
+        strokeWidth = 2.5f
+    }
+    canvas.drawLine(pad, footerRuleY, wf - pad, footerRuleY, thinRule)
+
+    val footSpec = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 24f
+        color = mutedInk
+    }
+    val specLabel = if (state.showHiResSpec) formatHiResSpec(state.track) else deriveCatalogCode(state.track)
+    drawTruncatedSingleLine(canvas, specLabel, pad, footerRuleY + 52f, (wf - pad * 2f) * 0.56f, footSpec)
+
+    // Calibration color chips + BOUNZE! PRESS stamp
+    val rightEdge = wf - pad
+    if (state.showBounzeStamp) {
+        val pressPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.mono
+            textSize = 26f
+            letterSpacing = 0.08f
+            color = ink
+            textAlign = AndroidPaint.Align.RIGHT
+        }
+        canvas.drawText("BOUNZE! PRESS", rightEdge, footerRuleY + 52f, pressPaint)
+        val stampW = pressPaint.measureText("BOUNZE! PRESS")
+        val chipTop = footerRuleY + 30f
+        val chipPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG)
+        chipPaint.color = ink
+        canvas.drawRect(rightEdge - stampW - 42f, chipTop, rightEdge - stampW - 18f, chipTop + 24f, chipPaint)
+        chipPaint.color = acc
+        canvas.drawRect(rightEdge - stampW - 74f, chipTop, rightEdge - stampW - 50f, chipTop + 24f, chipPaint)
+    }
+}
+
+// -----------------------------------------------------------------------------------------
+// BITMAP RENDERER 6: POLAROID PRINT (SX-70 Cotton Stock, Gloss Sheen, Paper Speckles, Date)
+// -----------------------------------------------------------------------------------------
+private fun drawPolaroidPrintBitmap(
+    canvas: AndroidCanvas,
+    w: Int,
+    h: Int,
+    state: LyricShareRenderState,
+    palette: ResolvedSharePalette,
+    fonts: StudioTypefaceBundle,
+    artwork: Bitmap?
+) {
+    val wf = w.toFloat()
+    val hf = h.toFloat()
+
+    // 1. Warm Tinted Studio Desk Mat Backdrop
+    val matTop = blendColor(palette.bgTop, Color(0xFF2B241E), 0.35f).toArgb()
+    val matMid = blendColor(palette.bgMid, Color(0xFF1F1915), 0.35f).toArgb()
+    val matBot = blendColor(palette.bgBottom, Color(0xFF15110E), 0.40f).toArgb()
+    val bgPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidLinearGradient(
+            0f, 0f, 0f, hf,
+            intArrayOf(matTop, matMid, matBot),
+            floatArrayOf(0f, 0.5f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+    }
+    canvas.drawRect(0f, 0f, wf, hf, bgPaint)
+
+    // Warm overhead tungsten studio lamp vignette
+    val lampPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidRadialGradient(
+            wf * 0.32f, hf * 0.22f, wf * 0.92f,
+            intArrayOf(withAlphaArgb(0xFFFFE5BA.toInt(), 0.22f), AndroidColor.TRANSPARENT),
+            floatArrayOf(0f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+    }
+    canvas.drawCircle(wf * 0.32f, hf * 0.22f, wf * 0.92f, lampPaint)
+
+    // 2. Tilted SX-70 / 600 Cream Cotton-Stock Polaroid Frame
+    val frameW = wf - 140f
+    val frameH = when (state.aspect) {
+        LyricShareAspect.STORY_9_16 -> hf * 0.78f
+        LyricShareAspect.POST_4_5 -> hf * 0.84f
+        LyricShareAspect.SQUARE_1_1 -> hf * 0.86f
+    }
+    val frameL = (wf - frameW) / 2f
+    val frameT = (hf - frameH) / 2f
+    val frameRect = AndroidRectF(frameL, frameT, frameL + frameW, frameT + frameH)
+
+    canvas.save()
+    canvas.rotate(-1.35f, wf / 2f, hf / 2f)
+
+    // Deep studio desk cast shadow
+    val shadowPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(AndroidColor.BLACK, 0.44f)
+        setShadowLayer(54f, 10f, 28f, withAlphaArgb(AndroidColor.BLACK, 0.56f))
+    }
+    canvas.drawRoundRect(frameRect, 12f, 12f, shadowPaint)
+
+    // Cream cotton paper stock fill
+    val stockPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = 0xFFF6F2E8.toInt() }
+    canvas.drawRoundRect(frameRect, 12f, 12f, stockPaint)
+
+    // Organic cotton paper speckles
+    val specklePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG)
+    var s = 918273L
+    for (i in 0 until 210) {
+        s = (s * 1664525L + 1013904223L) and 0x7FFFFFFFL
+        val px = frameRect.left + (s % 1000L) / 1000f * frameRect.width()
+        s = (s * 1664525L + 1013904223L) and 0x7FFFFFFFL
+        val py = frameRect.top + (s % 1000L) / 1000f * frameRect.height()
+        specklePaint.color = withAlphaArgb(0xFF8C7E68.toInt(), 0.08f)
+        canvas.drawCircle(px, py, 1.8f + (i % 3) * 1.1f, specklePaint)
+    }
+
+    val frameBorder = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 3f
+        color = 0xFFD8D0BE.toInt()
+    }
+    canvas.drawRoundRect(frameRect, 12f, 12f, frameBorder)
+
+    // 3. Recessed Square Emulsion Window with Glossy Diagonal Reflection + Quartz Date Stamp
+    val photoPad = 46f
+    val photoW = frameRect.width() - photoPad * 2f
+    val photoH = if (state.showAlbumArt) {
+        when (state.aspect) {
+            LyricShareAspect.STORY_9_16 -> photoW * 0.92f
+            LyricShareAspect.POST_4_5 -> photoW * 0.64f
+            LyricShareAspect.SQUARE_1_1 -> photoW * 0.48f
+        }
+    } else 0f
+
+    val chinTop = if (state.showAlbumArt) {
+        val photoRect = AndroidRectF(
+            frameRect.left + photoPad,
+            frameRect.top + photoPad,
+            frameRect.right - photoPad,
+            frameRect.top + photoPad + photoH
+        )
+        drawAlbumCoverRounded(canvas, photoRect, 6f, artwork, state.track, palette, withAlphaArgb(AndroidColor.BLACK, 0.28f), 4f)
+
+        // Diagonal glossy Mylar emulsion reflection
+        canvas.save()
+        canvas.clipRect(photoRect)
+        val sheenPath = AndroidPath().apply {
+            moveTo(photoRect.left, photoRect.top + photoRect.height() * 0.20f)
+            lineTo(photoRect.left + photoRect.width() * 0.45f, photoRect.top)
+            lineTo(photoRect.left + photoRect.width() * 0.72f, photoRect.top)
+            lineTo(photoRect.left, photoRect.top + photoRect.height() * 0.46f)
+            close()
+        }
+        val sheenPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            shader = AndroidLinearGradient(
+                photoRect.left, photoRect.top,
+                photoRect.left + photoRect.width() * 0.5f, photoRect.top + photoRect.height() * 0.45f,
+                intArrayOf(withAlphaArgb(AndroidColor.WHITE, 0.30f), AndroidColor.TRANSPARENT),
+                floatArrayOf(0f, 1f),
+                AndroidShader.TileMode.CLAMP
+            )
+        }
+        canvas.drawPath(sheenPath, sheenPaint)
+
+        // Inner emulsion bevel shadow
+        val recessPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            style = AndroidPaint.Style.STROKE
+            strokeWidth = 10f
+            color = withAlphaArgb(AndroidColor.BLACK, 0.16f)
+        }
+        canvas.drawRect(photoRect, recessPaint)
+        canvas.restore()
+
+        // Vintage Amber Quartz Date Stamp
+        val dateStamp = derivePolaroidDateStamp(state.track)
+        val datePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.mono
+            textSize = 30f
+            color = 0xFFFF8C3B.toInt()
+            textAlign = AndroidPaint.Align.RIGHT
+            setShadowLayer(8f, 0f, 0f, withAlphaArgb(0xFFFF5E00.toInt(), 0.75f))
+        }
+        canvas.drawText(dateStamp, photoRect.right - 22f, photoRect.bottom - 22f, datePaint)
+
+        photoRect.bottom + 36f
+    } else {
+        frameRect.top + photoPad + 16f
+    }
+
+    // 4. Classic Polaroid Chin: Handwritten-Feel Lyric Quote + Track Attribution
+    val polaroidInk = 0xFF1D1B18.toInt()
+    val polaroidSub = 0xFF3E3830.toInt()
+    val polaroidMuted = 0xFF665E52.toInt()
+
+    val chinFootY = frameRect.bottom - 44f
+    val quoteFont = if (state.typography == LyricShareTypography.DISPLAY || state.typography == LyricShareTypography.SERIF) {
+        fonts.serifItalic
+    } else {
+        fonts.forSelection(state.typography)
+    }
+
+    val lyricBounds = AndroidRectF(frameRect.left + photoPad + 8f, chinTop, frameRect.right - photoPad - 8f, chinFootY - 66f)
+    drawWrappedLyricsBlock(
+        canvas = canvas,
+        bounds = lyricBounds,
+        state = state,
+        typeface = quoteFont,
+        primaryArgb = polaroidInk,
+        secondaryArgb = polaroidSub,
+        accentArgb = palette.accent.toArgb(),
+        maxFontPx = 54f,
+        minFontPx = 28f
+    )
+
+    val footLeft = frameRect.left + photoPad + 8f
+    val footRight = frameRect.right - photoPad - 8f
+    val attrPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.clean
+        textSize = 29f
+        color = polaroidInk
+    }
+    val specPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 21f
+        color = polaroidMuted
+    }
+    drawTruncatedSingleLine(
+        canvas,
+        "${state.track.title.ifBlank { "Untitled" }} — ${state.track.artist.ifBlank { "Artist" }}",
+        footLeft,
+        chinFootY - 24f,
+        (footRight - footLeft) * 0.72f,
+        attrPaint
+    )
+    if (state.showHiResSpec) {
+        drawTruncatedSingleLine(canvas, formatHiResSpec(state.track), footLeft, chinFootY + 10f, (footRight - footLeft) * 0.68f, specPaint)
+    }
+    if (state.showBounzeStamp) {
+        val stampPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.mono
+            textSize = 24f
+            color = polaroidMuted
+            textAlign = AndroidPaint.Align.RIGHT
+        }
+        canvas.drawText("BOUNZE! 600", footRight, chinFootY + 4f, stampPaint)
+    }
+
+    canvas.restore()
+}
+
+// -----------------------------------------------------------------------------------------
+// BITMAP RENDERER 7: CASSETTE J-CARD (Metal CrO2 Fold Insert, Dual Spool, Ruled Liner Notes)
+// -----------------------------------------------------------------------------------------
+private fun drawCassetteJCardBitmap(
+    canvas: AndroidCanvas,
+    w: Int,
+    h: Int,
+    state: LyricShareRenderState,
+    palette: ResolvedSharePalette,
+    fonts: StudioTypefaceBundle,
+    artwork: Bitmap?
+) {
+    val wf = w.toFloat()
+    val hf = h.toFloat()
+
+    // 1. Studio Console Desk Background
+    val bgPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidLinearGradient(
+            0f, 0f, 0f, hf,
+            intArrayOf(palette.bgTop.toArgb(), palette.bgMid.toArgb(), palette.bgBottom.toArgb()),
+            floatArrayOf(0f, 0.5f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+    }
+    canvas.drawRect(0f, 0f, wf, hf, bgPaint)
+
+    // 2. Folded Type IV CrO2 J-Card Insert Container
+    val jCardStock = if (palette.isDark) Color(0xFF17191D) else Color(0xFFF3EFE4)
+    val jCardInk = ensureReadableInk(palette.inkPrimary, jCardStock, 5.2f).toArgb()
+    val jCardSub = withAlphaArgb(jCardInk, 0.78f)
+    val jCardMuted = withAlphaArgb(jCardInk, 0.56f)
+
+    val padX = 52f
+    val padY = 54f
+    val cardRect = AndroidRectF(padX, padY, wf - padX, hf - padY)
+    val cardR = 28f
+
+    val shadowPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(AndroidColor.BLACK, 0.45f)
+        setShadowLayer(44f, 0f, 20f, withAlphaArgb(AndroidColor.BLACK, 0.52f))
+    }
+    canvas.drawRoundRect(cardRect, cardR, cardR, shadowPaint)
+
+    val stockPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = jCardStock.toArgb() }
+    canvas.drawRoundRect(cardRect, cardR, cardR, stockPaint)
+
+    val fold1Y = cardRect.top + cardRect.height() * 0.13f
+    val fold2Y = cardRect.top + cardRect.height() * 0.40f
+
+    // Clip top spine accent panel inside J-Card rounded corners
+    canvas.save()
+    val clipCard = AndroidPath().apply { addRoundRect(cardRect, cardR, cardR, AndroidPath.Direction.CW) }
+    canvas.clipPath(clipCard)
+
+    // PANEL 1: J-Card Spine Strip (Side A / CrO2 / High Bias 70µs / Hi-Res Spec)
+    val spinePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = palette.accent.toArgb() }
+    canvas.drawRect(cardRect.left, cardRect.top, cardRect.right, fold1Y, spinePaint)
+
+    val onAcc = palette.onAccent.toArgb()
+    val spineCenterY = (cardRect.top + fold1Y) / 2f
+    val cro2Rect = AndroidRectF(cardRect.left + 40f, spineCenterY - 26f, cardRect.left + 136f, spineCenterY + 26f)
+    val cro2Border = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 3.2f
+        color = onAcc
+    }
+    canvas.drawRoundRect(cro2Rect, 8f, 8f, cro2Border)
+
+    val spineBoldPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 26f
+        color = onAcc
+    }
+    val cro2TextPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 24f
+        color = onAcc
+        textAlign = AndroidPaint.Align.CENTER
+    }
+    canvas.drawText("CrO2", cro2Rect.centerX(), spineCenterY + 9f, cro2TextPaint)
+    canvas.drawText("SIDE A · HIGH BIAS 70µs", cro2Rect.right + 22f, spineCenterY + 9f, spineBoldPaint)
+
+    val spineRightPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 23f
+        color = onAcc
+        textAlign = AndroidPaint.Align.RIGHT
+    }
+    val rightSpineText = if (state.showHiResSpec) formatHiResSpec(state.track) else "C-90 METAL"
+    canvas.drawText(rightSpineText, cardRect.right - 40f, spineCenterY + 8f, spineRightPaint)
+
+    // Scored Fold Crease Lines (fold1Y & fold2Y)
+    val foldDashPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 4f
+        color = withAlphaArgb(AndroidColor.BLACK, 0.30f)
+        pathEffect = AndroidDashPathEffect(floatArrayOf(28f, 12f), 0f)
+    }
+    val foldHiPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(AndroidColor.WHITE, 0.14f)
+        strokeWidth = 2.4f
+    }
+    listOf(fold1Y, fold2Y).forEach { fy ->
+        canvas.drawLine(cardRect.left, fy, cardRect.right, fy, foldDashPaint)
+        canvas.drawLine(cardRect.left, fy + 4f, cardRect.right, fy + 4f, foldHiPaint)
+    }
+
+    // PANEL 2: Framed Cover Thumbnail + Track Info + Dual-Spool Magnetic Tape Graphic
+    val p2Pad = 42f
+    val p2CenterY = (fold1Y + fold2Y) / 2f
+    val artSize = min(210f, (fold2Y - fold1Y) - 64f)
+    val metaLeft = if (state.showAlbumArt) {
+        val artRect = AndroidRectF(
+            cardRect.left + p2Pad,
+            p2CenterY - artSize / 2f,
+            cardRect.left + p2Pad + artSize,
+            p2CenterY + artSize / 2f
+        )
+        drawAlbumCoverRounded(canvas, artRect, 14f, artwork, state.track, palette, withAlphaArgb(jCardInk, 0.28f), 3.2f)
+        artRect.right + 34f
+    } else {
+        cardRect.left + p2Pad
+    }
+    val metaRight = cardRect.right - p2Pad
+    val metaW = (metaRight - metaLeft).coerceAtLeast(220f)
+
+    val trackPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.display
+        textSize = 38f
+        color = jCardInk
+    }
+    val artistPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 26f
+        color = jCardMuted
+    }
+    drawTruncatedSingleLine(canvas, state.track.title.ifBlank { "Untitled" }.uppercase(Locale.US), metaLeft, fold1Y + 72f, metaW, trackPaint)
+    drawTruncatedSingleLine(canvas, "${state.track.artist.ifBlank { "Unknown" }} · ${deriveCatalogCode(state.track)}", metaLeft, fold1Y + 114f, metaW, artistPaint)
+
+    // Dual-Spool Magnetic Cassette Window
+    val winTop = fold1Y + 140f
+    val winBot = (fold2Y - 32f).coerceAtLeast(winTop + 88f)
+    val winRect = AndroidRectF(metaLeft, winTop, metaRight, winBot)
+    val winBg = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E1014.toInt() }
+    val winRim = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 2.6f
+        color = withAlphaArgb(jCardInk, 0.26f)
+    }
+    canvas.drawRoundRect(winRect, 18f, 18f, winBg)
+    canvas.drawRoundRect(winRect, 18f, 18f, winRim)
+
+    val leftHubX = winRect.left + winRect.width() * 0.25f
+    val rightHubX = winRect.left + winRect.width() * 0.75f
+    val hubY = winRect.centerY()
+    val hubR = (winRect.height() * 0.34f).coerceIn(22f, 44f)
+
+    // Magnetic oxide tape packs
+    val tapePackPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = 0xFF2D221C.toInt() }
+    canvas.drawCircle(leftHubX, hubY, hubR * 1.38f, tapePackPaint)
+    canvas.drawCircle(rightHubX, hubY, hubR * 1.12f, tapePackPaint)
+
+    val hubShellPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = 0xFFEAE5D9.toInt() }
+    val hubCorePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E1014.toInt() }
+    val toothPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFEAE5D9.toInt()
+        strokeWidth = 4.5f
+    }
+    listOf(leftHubX, rightHubX).forEach { hx ->
+        canvas.drawCircle(hx, hubY, hubR, hubShellPaint)
+        canvas.drawCircle(hx, hubY, hubR * 0.52f, hubCorePaint)
+        for (t in 0 until 6) {
+            val ang = (t * 60.0) * PI / 180.0
+            canvas.drawLine(
+                hx + (cos(ang) * hubR * 0.36f).toFloat(),
+                hubY + (sin(ang) * hubR * 0.36f).toFloat(),
+                hx + (cos(ang) * hubR * 0.76f).toFloat(),
+                hubY + (sin(ang) * hubR * 0.76f).toFloat(),
+                toothPaint
+            )
+        }
+    }
+    // Center progress meter bar inside cassette window
+    val meterRect = AndroidRectF(
+        winRect.centerX() - winRect.width() * 0.085f,
+        winRect.centerY() - winRect.height() * 0.16f,
+        winRect.centerX() + winRect.width() * 0.085f,
+        winRect.centerY() + winRect.height() * 0.16f
+    )
+    val meterPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = withAlphaArgb(palette.accent.toArgb(), 0.80f) }
+    canvas.drawRoundRect(meterRect, 8f, 8f, meterPaint)
+
+    // PANEL 3: Ruled Liner Notes Index Lyric Zone
+    val linerLabelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 24f
+        letterSpacing = 0.08f
+        color = palette.accent.toArgb()
+    }
+    canvas.drawText("LINER NOTES · INDEX TRANSCRIPTION", cardRect.left + p2Pad, fold2Y + 62f, linerLabelPaint)
+
+    // Ruled horizontal index lines
+    val rulePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(jCardInk, 0.12f)
+        strokeWidth = 2.2f
+    }
+    val ruleStart = fold2Y + 104f
+    val ruleEnd = cardRect.bottom - 104f
+    var ry = ruleStart
+    while (ry < ruleEnd) {
+        canvas.drawLine(cardRect.left + p2Pad, ry, cardRect.right - p2Pad, ry, rulePaint)
+        ry += 68f
+    }
+
+    val lyricBounds = AndroidRectF(cardRect.left + p2Pad, fold2Y + 94f, cardRect.right - p2Pad, cardRect.bottom - 116f)
+    drawWrappedLyricsBlock(
+        canvas = canvas,
+        bounds = lyricBounds,
+        state = state,
+        typeface = fonts.forSelection(state.typography),
+        primaryArgb = jCardInk,
+        secondaryArgb = jCardSub,
+        accentArgb = palette.accent.toArgb(),
+        maxFontPx = 58f,
+        minFontPx = 28f
+    )
+
+    // Bottom technical footer
+    val footY = cardRect.bottom - 44f
+    val nrPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 24f
+        color = jCardMuted
+    }
+    canvas.drawText(
+        "NR [ON] · ${state.track.bpm.coerceIn(60, 200)} BPM · ${formatDurationShort(state.track.durationMs)}",
+        cardRect.left + p2Pad,
+        footY,
+        nrPaint
+    )
+    if (state.showBounzeStamp) {
+        val metalPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.mono
+            textSize = 26f
+            color = jCardInk
+            textAlign = AndroidPaint.Align.RIGHT
+        }
+        canvas.drawText("BOUNZE! METAL IV", cardRect.right - p2Pad, footY, metalPaint)
+    }
+
+    canvas.restore()
+
+    // Outer J-Card crisp border
+    val cardBorder = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 3.5f
+        color = withAlphaArgb(jCardInk, 0.28f)
+    }
+    canvas.drawRoundRect(cardRect, cardR, cardR, cardBorder)
+}
+
+// -----------------------------------------------------------------------------------------
+// BITMAP RENDERER 8: OLED NEON (Pitch-Black #05060A, Radiant Halo, Neon Frame, Lossless Badge)
+// -----------------------------------------------------------------------------------------
+private fun drawOledNeonBitmap(
+    canvas: AndroidCanvas,
+    w: Int,
+    h: Int,
+    state: LyricShareRenderState,
+    palette: ResolvedSharePalette,
+    fonts: StudioTypefaceBundle,
+    artwork: Bitmap?
+) {
+    val wf = w.toFloat()
+    val hf = h.toFloat()
+    val neon = palette.accent.toArgb()
+    val neonAlt = palette.accentAlt.toArgb()
+
+    // 1. Pitch-Black True OLED Fill (#05060A)
+    canvas.drawColor(0xFF05060A.toInt())
+
+    // 2. Radiant Neon Radial Glow Aura
+    val primaryGlow = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidRadialGradient(
+            wf * 0.50f, hf * 0.42f, wf * 0.80f,
+            intArrayOf(withAlphaArgb(neon, 0.34f), withAlphaArgb(neon, 0.09f), AndroidColor.TRANSPARENT),
+            floatArrayOf(0f, 0.52f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+    }
+    canvas.drawCircle(wf * 0.50f, hf * 0.42f, wf * 0.80f, primaryGlow)
+
+    val edgeGlow = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidRadialGradient(
+            wf * 0.86f, hf * 0.84f, wf * 0.65f,
+            intArrayOf(withAlphaArgb(neonAlt, 0.24f), AndroidColor.TRANSPARENT),
+            floatArrayOf(0f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+    }
+    canvas.drawCircle(wf * 0.86f, hf * 0.84f, wf * 0.65f, edgeGlow)
+
+    // Subtle OLED micro-scanlines
+    val scanPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = withAlphaArgb(AndroidColor.WHITE, 0.025f)
+        strokeWidth = 2f
+    }
+    var sy = 0f
+    while (sy < hf) {
+        canvas.drawLine(0f, sy, wf, sy, scanPaint)
+        sy += 16f
+    }
+
+    // 3. Crisp Hairline Neon Frame + Outer Bloom + Corner L-Brackets
+    val fPad = 48f
+    val frameRect = AndroidRectF(fPad, fPad, wf - fPad, hf - fPad)
+    val glowFramePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 10f
+        color = withAlphaArgb(neon, 0.16f)
+    }
+    canvas.drawRoundRect(frameRect, 44f, 44f, glowFramePaint)
+
+    val crispFramePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 3.2f
+        color = withAlphaArgb(neon, 0.46f)
+    }
+    canvas.drawRoundRect(frameRect, 44f, 44f, crispFramePaint)
+
+    val bOff = fPad + 24f
+    val bLen = 58f
+    val bracketPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        color = neon
+        strokeWidth = 6f
+        strokeCap = AndroidPaint.Cap.SQUARE
+    }
+    // TL
+    canvas.drawLine(bOff, bOff, bOff + bLen, bOff, bracketPaint)
+    canvas.drawLine(bOff, bOff, bOff, bOff + bLen, bracketPaint)
+    // TR
+    canvas.drawLine(wf - bOff, bOff, wf - bOff - bLen, bOff, bracketPaint)
+    canvas.drawLine(wf - bOff, bOff, wf - bOff, bOff + bLen, bracketPaint)
+    // BL
+    canvas.drawLine(bOff, hf - bOff, bOff + bLen, hf - bOff, bracketPaint)
+    canvas.drawLine(bOff, hf - bOff, bOff, hf - bOff - bLen, bracketPaint)
+    // BR
+    canvas.drawLine(wf - bOff, hf - bOff, wf - bOff - bLen, hf - bOff, bracketPaint)
+    canvas.drawLine(wf - bOff, hf - bOff, wf - bOff, hf - bOff - bLen, bracketPaint)
+
+    // 4. Top Hi-Res Lossless Badge & BPM
+    val innerPad = 102f
+    if (state.showHiResSpec) {
+        drawBadgePillBitmap(
+            canvas = canvas,
+            left = innerPad,
+            top = innerPad,
+            text = "● HI-RES · ${formatHiResSpec(state.track)}",
+            bgArgb = withAlphaArgb(neon, 0.14f),
+            borderArgb = withAlphaArgb(neon, 0.78f),
+            textArgb = neon,
+            textSizePx = 23f,
+            typeface = fonts.mono,
+            padH = 26f,
+            padV = 14f
+        )
+    }
+    val bpmPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.mono
+        textSize = 26f
+        color = withAlphaArgb(AndroidColor.WHITE, 0.56f)
+        textAlign = AndroidPaint.Align.RIGHT
+    }
+    canvas.drawText("${state.track.bpm.coerceIn(60, 200)} BPM", wf - innerPad, innerPad + 36f, bpmPaint)
+
+    // 5. Bottom Track Footer + Neon-Rimmed Album Cover + BOUNZE!
+    val artSize = 136f
+    val footBottom = hf - innerPad
+    val footTop = footBottom - artSize
+    val footLeft = if (state.showAlbumArt) {
+        val artRect = AndroidRectF(innerPad, footTop, innerPad + artSize, footBottom)
+        drawAlbumCoverRounded(canvas, artRect, 26f, artwork, state.track, palette, withAlphaArgb(neon, 0.85f), 4.5f)
+        artRect.right + 30f
+    } else {
+        innerPad
+    }
+    val rightReserve = if (state.showBounzeStamp) 240f else 20f
+    val footMaxW = (wf - innerPad - rightReserve - footLeft).coerceAtLeast(180f)
+
+    val fTitlePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.display
+        textSize = 38f
+        color = AndroidColor.WHITE
+    }
+    val fArtistPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = fonts.clean
+        textSize = 30f
+        color = withAlphaArgb(AndroidColor.WHITE, 0.70f)
+    }
+    drawTruncatedSingleLine(canvas, state.track.title.ifBlank { "Untitled" }, footLeft, footTop + 56f, footMaxW, fTitlePaint)
+    drawTruncatedSingleLine(canvas, state.track.artist.ifBlank { "Unknown Artist" }, footLeft, footTop + 104f, footMaxW, fArtistPaint)
+
+    if (state.showBounzeStamp) {
+        val brandPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = fonts.mono
+            textSize = 32f
+            letterSpacing = 0.12f
+            color = neon
+            textAlign = AndroidPaint.Align.RIGHT
+            setShadowLayer(16f, 0f, 0f, withAlphaArgb(neon, 0.65f))
+        }
+        canvas.drawText("BOUNZE!", wf - innerPad, footTop + 82f, brandPaint)
+    }
+
+    // 6. Center Radiant Neon Lyrics + Glowing Neon Underline Pulse
+    val lyricBounds = AndroidRectF(innerPad, innerPad + 120f, wf - innerPad, footTop - 96f)
+    val lyricsEndY = drawWrappedLyricsBlock(
+        canvas = canvas,
+        bounds = lyricBounds,
+        state = state,
+        typeface = fonts.forSelection(state.typography),
+        primaryArgb = AndroidColor.WHITE,
+        secondaryArgb = 0xFFD5E2F5.toInt(),
+        accentArgb = neon,
+        maxFontPx = 68f,
+        minFontPx = 30f,
+        neonGlowColorArgb = neon
+    )
+
+    val pulseW = 210f
+    val pulseX = if (state.alignment == LyricShareAlignment.CENTER) (wf - pulseW) / 2f else innerPad
+    val pulseY = (lyricsEndY + 26f).coerceAtMost(footTop - 42f)
+    val pulseRect = AndroidRectF(pulseX, pulseY, pulseX + pulseW, pulseY + 9f)
+    val pulsePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidLinearGradient(
+            pulseRect.left, pulseRect.top, pulseRect.right, pulseRect.top,
+            intArrayOf(neon, neonAlt, AndroidColor.TRANSPARENT),
+            floatArrayOf(0f, 0.65f, 1f),
+            AndroidShader.TileMode.CLAMP
+        )
+        setShadowLayer(16f, 0f, 0f, withAlphaArgb(neon, 0.78f))
+    }
+    canvas.drawRoundRect(pulseRect, 4.5f, 4.5f, pulsePaint)
+}
+
+// =========================================================================================
+// 7. REAL ANDROID GALLERY EXPORT (MediaStore), FILEPROVIDER SHARE & INSTAGRAM STORY INTENT
+// =========================================================================================
+
+private fun buildExportFilename(track: TrackEntity): String {
+    val cleanTitle = track.title
+        .ifBlank { "lyric_card" }
+        .lowercase(Locale.US)
+        .replace(Regex("[^a-z0-9]+"), "_")
+        .trim('_')
+        .take(28)
+        .ifBlank { "lyric_card" }
+    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    return "BOUNZE_${cleanTitle}_$stamp.png"
+}
+
+private fun saveLyricCardToGallery(
+    context: Context,
+    bitmap: Bitmap,
+    track: TrackEntity
+): Result<String> = runCatching {
+    val filename = buildExportFilename(track)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/BOUNZE")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("Could not create MediaStore entry")
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    error("PNG compression failed")
+                }
+            } ?: error("Could not open MediaStore stream")
+
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (t: Throwable) {
+            resolver.delete(uri, null, null)
+            throw t
+        }
+        filename
+    } else {
+        @Suppress("DEPRECATION")
+        val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+        val bounzeDir = File(picturesDir, "BOUNZE").apply { mkdirs() }
+        val outFile = File(bounzeDir, filename)
+        FileOutputStream(outFile).use { out ->
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                error("PNG compression failed")
+            }
+        }
+        val mediaScanIntent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(outFile))
+        runCatching { context.sendBroadcast(mediaScanIntent) }
+        filename
+    }
+}
+
+private fun writeLyricCardToCacheUri(
+    context: Context,
+    bitmap: Bitmap,
+    track: TrackEntity
+): Result<Uri> = runCatching {
+    val shareDir = File(context.cacheDir, "shared_lyric_cards").apply { mkdirs() }
+    // Keep cache tidy (retain up to 6 most recent exports)
+    shareDir.listFiles()
+        ?.sortedByDescending { it.lastModified() }
+        ?.drop(6)
+        ?.forEach { old -> runCatching { old.delete() } }
+
+    val outFile = File(shareDir, buildExportFilename(track))
+    FileOutputStream(outFile).use { out ->
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+            error("PNG compression failed")
+        }
+    }
+    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+}
+
+private fun launchStandardImageShare(
+    context: Context,
+    imageUri: Uri,
+    track: TrackEntity
+) {
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        putExtra(Intent.EXTRA_STREAM, imageUri)
+        putExtra(
+            Intent.EXTRA_TEXT,
+            "\"${track.title.ifBlank { "Track" }}\" — ${track.artist.ifBlank { "Artist" }} · Created with BOUNZE!"
+        )
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(sendIntent, "Share BOUNZE! Lyric Card").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(chooser) }
+}
+
+private fun launchInstagramStoryShare(
+    context: Context,
+    imageUri: Uri,
+    track: TrackEntity
+): Boolean {
+    val storyIntent = Intent("com.instagram.share.ADD_TO_STORY").apply {
+        setDataAndType(imageUri, "image/png")
+        putExtra("source_application", context.packageName)
+        putExtra("content_url", "https://bounze.app/track/${track.id}")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val pm = context.packageManager
+    val resolved = storyIntent.resolveActivity(pm) != null
+    if (!resolved) return false
+
+    return runCatching {
+        context.grantUriPermission(
+            "com.instagram.android",
+            imageUri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+        context.startActivity(storyIntent)
+        true
+    }.getOrDefault(false)
 }

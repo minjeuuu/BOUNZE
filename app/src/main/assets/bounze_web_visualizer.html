@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>BOUNZE! Web Audio Visualizer Deck</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#090C16; color:#F8FAFC; font-family:system-ui,-apple-system,sans-serif; }
+  canvas { display:block; width:100%; height:100%; }
+  .hud { position:fixed; bottom:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; pointer-events:auto; }
+  .pill { background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.35); border-radius:999px; padding:7px 14px; font-size:11px; font-weight:700; letter-spacing:0.06em; color:#F8FAFC; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="viz"></canvas>
+<div class="hud">
+  <span class="pill" id="label">BOUNZE! JS AUDIO ENGINE</span>
+  <button class="pill" id="modeBtn">MODE: AURORA</button>
+</div>
+<script>
+const c = document.getElementById('viz');
+const ctx = c.getContext('2d');
+const modes = ['aurora', 'led', 'orbit'];
+let modeIdx = 0;
+let phase = 0;
+let liveBins = new Float32Array(32).fill(0.25);
+
+function resize() { c.width = window.innerWidth * devicePixelRatio; c.height = window.innerHeight * devicePixelRatio; }
+window.addEventListener('resize', resize); resize();
+
+window.updateBounzeTelemetry = function(binsJson) {
+  try {
+    const arr = JSON.parse(binsJson);
+    for (let i = 0; i < 32 && i < arr.length; i++) liveBins[i] = Number(arr[i]) || 0;
+  } catch (_) {}
+};
+
+document.getElementById('modeBtn').addEventListener('click', () => {
+  modeIdx = (modeIdx + 1) % modes.length;
+  document.getElementById('modeBtn').textContent = 'MODE: ' + modes[modeIdx].toUpperCase();
+});
+
+function draw() {
+  phase += 0.03;
+  const w = c.width, h = c.height;
+  ctx.fillStyle = 'rgba(9,12,22,0.28)';
+  ctx.fillRect(0, 0, w, h);
+  const mode = modes[modeIdx];
+  if (mode === 'led') {
+    const bw = (w - 40) / 32;
+    for (let i = 0; i < 32; i++) {
+      const v = Math.max(liveBins[i], 0.16 + 0.14 * Math.sin(phase * 1.6 + i * 0.4));
+      const bh = v * h * 0.72;
+      ctx.fillStyle = i % 2 === 0 ? '#38BDF8' : '#A78BFA';
+      ctx.fillRect(20 + i * bw, h - 60 - bh, Math.max(3, bw - 5), bh);
+    }
+  } else if (mode === 'orbit') {
+    const cx = w * 0.5, cy = h * 0.48, baseR = Math.min(w, h) * 0.24;
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      const b = liveBins[i % 32];
+      const r = baseR + (b * baseR * 0.55) + Math.sin(phase * 2 + a * 4) * 14;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  } else {
+    for (let l = 0; l < 3; l++) {
+      ctx.beginPath();
+      for (let i = 0; i < 32; i++) {
+        const x = (i / 31) * w;
+        const v = Math.max(liveBins[i], 0.22 + 0.18 * Math.sin(phase + i * 0.32 + l));
+        const y = h * 0.5 + Math.sin(phase * 1.2 + i * 0.35 + l * 1.1) * v * h * 0.32;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = ['#38BDF8', '#A78BFA', '#F472B6'][l];
+      ctx.lineWidth = 4 - l;
+      ctx.stroke();
+    }
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

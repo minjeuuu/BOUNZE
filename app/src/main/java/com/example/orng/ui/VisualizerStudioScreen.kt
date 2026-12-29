@@ -179,7 +179,22 @@ fun VisualizerTunerSheetContent(
                 }
             }
 
-        // Poweramp-Style App-Wide Visualizer Background Control
+            item(key = "flagship_redesigned_visualizer_stage") {
+                var studioVisStyle by remember {
+                    mutableStateOf(com.example.orng.ui.studio.BounzeStudioVisualizerStyle.AURORA_RIBBON)
+                }
+                com.example.orng.ui.studio.BounzeRedesignedVisualizerCanvasStage(
+                    selectedStyle = studioVisStyle,
+                    onSelectStyle = { studioVisStyle = it },
+                    telemetry = telemetry,
+                    isPlaying = isPlaying,
+                    bpm = track?.bpm?.takeIf { it > 0 } ?: 120,
+                    trackTitle = track?.title ?: "BOUNZE! STUDIO",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+        // App-Wide Visualizer Background Control
         item {
             OrngCard(modifier = Modifier.coachAnchor("coach_vis_appwide")) {
                 Column(

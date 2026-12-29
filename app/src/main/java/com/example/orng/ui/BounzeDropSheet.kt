@@ -107,6 +107,32 @@ fun BounzeDropModalScreen(
     onShowToast: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    com.example.orng.ui.studio.BounzeRedesignedRicochetScreen(
+        track = track,
+        allTracks = allTracks,
+        lrcText = lrcText,
+        translationText = translationText,
+        lrcOffsetMs = lrcOffsetMs,
+        defaultDisplayName = defaultDisplayName,
+        onImportedTrack = onImportedTrack,
+        onShowToast = onShowToast,
+        onDismiss = onDismiss
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LegacyBounzeDropModalScreen(
+    track: TrackEntity?,
+    allTracks: List<TrackEntity> = emptyList(),
+    lrcText: String,
+    translationText: String,
+    lrcOffsetMs: Long,
+    defaultDisplayName: String,
+    onImportedTrack: (ImportedBounzePack) -> Unit,
+    onShowToast: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val view = LocalView.current

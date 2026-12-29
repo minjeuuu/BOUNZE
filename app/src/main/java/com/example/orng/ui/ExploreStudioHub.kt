@@ -188,6 +188,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 enum class ExploreDestination(val title: String) {
+    SOCIAL_PROFILES("Friends & Music Chat"),
     BOUNZE_PARTY("Open Aux"),
     BOUNZE_IT("Ricochet"),
     YOUTUBE_MUSIC("Video & Stream"),
@@ -432,6 +433,32 @@ fun ExploreStudioHub(
                 }
 
                 when (currentDest) {
+                    ExploreDestination.SOCIAL_PROFILES -> {
+                        com.example.orng.ui.studio.BounzeSocialProfilesAndChatScreen(
+                            tracks = tracks,
+                            currentTrack = playback.currentTrack,
+                            myDisplayName = account.displayName.ifBlank { "Bounzer" },
+                            onPlaySharedTrack = { tid, title, artist ->
+                                val local = tracks.firstOrNull { it.id == tid || (it.title.equals(title, true) && it.artist.equals(artist, true)) }
+                                if (local != null) {
+                                    onPlaySnippetTrack(local)
+                                } else {
+                                    onPlayYouTubeAudio(
+                                        com.example.orng.online.YtMusicItem(
+                                            videoId = tid.takeIf { it.length == 11 } ?: "",
+                                            title = title,
+                                            artist = artist,
+                                            album = "",
+                                            durationSec = 210L,
+                                            thumbnailUrl = ""
+                                        )
+                                    )
+                                }
+                            },
+                            onShowToast = onShowToast
+                        )
+                    }
+
                     ExploreDestination.BOUNZE_PARTY -> {
                         val curTrack = playback.currentTrack
                         val curLyrics = remember(curTrack?.id, lyrics) {
@@ -600,19 +627,20 @@ fun ExploreStudioHub(
         } else {
             val openBounzeDrop = LocalOpenBounzeDrop.current
             val broadcastTiles = listOf(
-                StudioTile(ExploreDestination.RADIO, "World Radio", "3D globe FM with live synced lyrics", "LIVE FM", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
-                StudioTile(ExploreDestination.LIVE_TV, "Live TV & FAST", "Worldwide music & broadcast channels", "LIVE TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D))
+                StudioTile(ExploreDestination.RADIO, "World Radio", "Live FM & globe", "LIVE", Icons.Rounded.Radio, "tile_radio", Color(0xFFFF9F68)),
+                StudioTile(ExploreDestination.LIVE_TV, "Live TV", "Global channels", "TV", Icons.Rounded.LiveTv, "tile_livetv", Color(0xFFFF6B9D))
             )
             val socialFeaturedTiles = listOf(
-                StudioTile(ExploreDestination.BOUNZE_PARTY, "Open Aux", "Synced rooms & multi-speaker array", "LIVE ROOM", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
-                StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Offline P2P albums, audio & LRC beam", "P2P BEAM", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
+                StudioTile(ExploreDestination.SOCIAL_PROFILES, "Friends & Chat", "Profiles & messages", "SOCIAL", Icons.Rounded.Chat, "tile_social", Color(0xFF38BDF8)),
+                StudioTile(ExploreDestination.BOUNZE_PARTY, "Open Aux", "Listen together", "LIVE", Icons.Rounded.Groups, "tile_party", Color(0xFFCCFF00)),
+                StudioTile(ExploreDestination.BOUNZE_IT, "Ricochet", "Nearby track drop", "DROP", Icons.Rounded.SendToMobile, "tile_bounze_it", Color(0xFFFF9DE2))
             )
             val studioTiles = listOf(
-                StudioTile(ExploreDestination.ANALYTICS, "Listening Stats", "Top tracks, artists & Bounzeback", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
-                StudioTile(ExploreDestination.THEMES, "Themes & Style", "$paletteName & palette studio", "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
-                StudioTile(ExploreDestination.WIDGETS, "Home Widgets", "36 live audio-reactive Glance decks", "36 DECKS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
-                StudioTile(ExploreDestination.ARCADE, "Music Arcade", "Circle Pop, MeloBeat, Lyric Blank & rhythm", "15 GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
-                StudioTile(ExploreDestination.SETTINGS, "System Settings", "Audio DSP, packs, scan & backups", "SETTINGS", Icons.Rounded.Tune, "tile_settings", Color(0xFF8CFF9B))
+                StudioTile(ExploreDestination.ANALYTICS, "Stats", "Top songs & recap", "STATS", Icons.Rounded.AutoGraph, "tile_analytics", Color(0xFFFF9DE2)),
+                StudioTile(ExploreDestination.THEMES, "Themes", paletteName, "${OrngThemes.allBuiltIn.size} THEMES", Icons.Rounded.Palette, "tile_themes", Color(0xFFFFE566)),
+                StudioTile(ExploreDestination.WIDGETS, "Widgets", "Home screen widgets", "WIDGETS", Icons.Rounded.Widgets, "tile_widgets", Color(0xFFC7B8FF)),
+                StudioTile(ExploreDestination.ARCADE, "Arcade", "Music mini-games", "GAMES", Icons.Rounded.SportsEsports, "tile_arcade", Color(0xFFFFD84D)),
+                StudioTile(ExploreDestination.SETTINGS, "Settings", "Audio, cloud & backups", "SETTINGS", Icons.Rounded.Tune, "tile_settings", Color(0xFF8CFF9B))
             )
 
             val exploreScreenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
@@ -950,16 +978,16 @@ fun ExploreStudioHub(
                                 color = tokens.palette.inkMuted
                             )
                             val row1 = listOf(
-                                Triple("3D Broadcast Globe", "Worldwide FM, FLAC radio & live ID", Icons.Rounded.Radio to tokens.palette.accent) to { activeDestination = ExploreDestination.RADIO },
-                                Triple("Live TV & FAST", "Global TV directories & live guide", Icons.Rounded.Tv to tokens.palette.accent2) to { activeDestination = ExploreDestination.LIVE_TV }
+                                Triple("World Radio", "Global FM & live song ID", Icons.Rounded.Radio to tokens.palette.accent) to { activeDestination = ExploreDestination.RADIO },
+                                Triple("Live TV", "Music & broadcast channels", Icons.Rounded.Tv to tokens.palette.accent2) to { activeDestination = ExploreDestination.LIVE_TV }
                             )
                             val row2 = listOf(
-                                Triple("Open Aux", "Synchronized party rooms & speaker array", Icons.Rounded.Podcasts to tokens.palette.accent) to { activeDestination = ExploreDestination.BOUNZE_PARTY },
-                                Triple("Ricochet", "Peer-to-peer lossless track drop", Icons.Rounded.WifiTethering to tokens.palette.accent2) to { activeDestination = ExploreDestination.BOUNZE_IT }
+                                Triple("Open Aux", "Listen together in real time", Icons.Rounded.Podcasts to tokens.palette.accent) to { activeDestination = ExploreDestination.BOUNZE_PARTY },
+                                Triple("Ricochet", "Send tracks & albums nearby", Icons.Rounded.WifiTethering to tokens.palette.accent2) to { activeDestination = ExploreDestination.BOUNZE_IT }
                             )
                             val row3 = listOf(
-                                Triple("WebDAV & Home NAS", "Stream FLAC, DSD & synced LRC", Icons.Rounded.Cloud to tokens.palette.accent) to { showWebDavNasDeck = true },
-                                Triple("Audio Pipeline & RTA", "Spectrogram, scope, USB DAC & DSP", Icons.Rounded.GraphicEq to tokens.palette.accent2) to onOpenAudioInfo
+                                Triple("Cloud & Servers", "Drive, Jellyfin, Plex & WebDAV", Icons.Rounded.Cloud to tokens.palette.accent) to { showWebDavNasDeck = true },
+                                Triple("Friends & Chat", "Profiles, tracks & stickers", Icons.Rounded.Chat to tokens.palette.accent2) to { activeDestination = ExploreDestination.SOCIAL_PROFILES }
                             )
                             listOf(row1, row2, row3).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1011,12 +1039,12 @@ fun ExploreStudioHub(
                                 color = tokens.palette.inkMuted
                             )
                             val row1 = listOf(
-                                Triple("Bounzeback '26", "Listening deck & shareable poster", Icons.Rounded.AutoAwesome to tokens.palette.accent) to { showBounzebackDeluxe = true },
-                                Triple("Mashup Studio", "Live dual-deck BPM/key audio mixer", Icons.Rounded.Equalizer to tokens.palette.accent2) to { showMashupWorkstation = true }
+                                Triple("Bounzeback '26", "Recap & share posters", Icons.Rounded.AutoAwesome to tokens.palette.accent) to { showBounzebackDeluxe = true },
+                                Triple("Mashup", "Dual-deck BPM & key mixer", Icons.Rounded.Equalizer to tokens.palette.accent2) to { showMashupWorkstation = true }
                             )
                             val row2 = listOf(
-                                Triple("Mix-It Smart Builder", "Mood, BPM & discovery queue engine", Icons.Rounded.QueueMusic to tokens.palette.accent) to { showSmartMixItBuilder = true },
-                                Triple("Creative Export Lab", "Receipts, vinyl cards & lyric art", Icons.Rounded.PhotoCamera to tokens.palette.accent2) to { onOpenCreativeStudio("RECEIPT") }
+                                Triple("Mix-It", "Build a custom queue", Icons.Rounded.QueueMusic to tokens.palette.accent) to { showSmartMixItBuilder = true },
+                                Triple("Share Cards", "Receipts, vinyl & lyrics", Icons.Rounded.PhotoCamera to tokens.palette.accent2) to { onOpenCreativeStudio("RECEIPT") }
                             )
                             listOf(row1, row2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1247,6 +1275,10 @@ fun ExploreStudioHub(
     if (showWebDavNasDeck) {
         com.example.orng.ui.studio.BounzeProSettingsControlDeckDialog(
             initialTab = 1,
+            onPlayCloudTrack = { title, artist, album, streamUrl, _ ->
+                val label = if (artist.isNotBlank()) "$artist - $title" else title
+                onPlayRadioStream(label, streamUrl, album.ifBlank { "Cloud Library" })
+            },
             onShowToast = onShowToast,
             onDismiss = { showWebDavNasDeck = false }
         )
@@ -2004,6 +2036,31 @@ private fun LiveWebRadioScreen(
         item {
             val isStreamActive = currentStreamUrl.startsWith("http://") || currentStreamUrl.startsWith("https://")
             val activeStationObj = stations.firstOrNull { it.streamUrl == currentStreamUrl || it.name == currentStreamTitle }
+            com.example.orng.ui.studio.BounzeRedesignedWorldRadioTunerConsole(
+                stationName = if (isStreamActive && currentStreamTitle.isNotBlank()) currentStreamTitle else "BOUNZE WORLD FM TUNER",
+                stationCountry = activeStationObj?.country?.ifBlank { selectedCountry.name } ?: selectedCountry.name,
+                stationGenre = activeStationObj?.genre?.ifBlank { activeGenreLabel } ?: activeGenreLabel,
+                stationBitrate = (streamHealth?.icyBitrateKbps?.takeIf { it > 0 } ?: activeStationObj?.bitrateKbps ?: 128).let { "${it} kbps" },
+                stationCodec = if ((activeStationObj?.bitrateKbps ?: 0) >= 256) "AAC+ HI-RES" else "MP3 / AAC",
+                isPlaying = isPlaying && isStreamActive,
+                isBuffering = isLoading,
+                detectedSongTitle = radioLyricsBundle.songTitle.ifBlank { liveIcyInfo?.rawStreamTitle.orEmpty() },
+                detectedSongArtist = radioLyricsBundle.songArtist.ifBlank { liveIcyInfo?.artist.orEmpty() },
+                telemetry = telemetry,
+                onTogglePlay = onTogglePlay,
+                onPrevStation = { switchStationByDelta(-1) },
+                onNextStation = { switchStationByDelta(1) },
+                onIdentifySong = { showSongDetectorModal = true },
+                onToggleFavorite = {
+                    val sid = activeStationObj?.id ?: currentStreamUrl
+                    if (sid.isNotBlank()) {
+                        favoriteStationIds = if (favoriteStationIds.contains(sid)) favoriteStationIds - sid else favoriteStationIds + sid
+                    }
+                },
+                isFavorite = (activeStationObj?.id ?: currentStreamUrl).let { it.isNotBlank() && favoriteStationIds.contains(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
                 Box(
                     modifier = Modifier
@@ -3246,6 +3303,26 @@ private fun AestheticLiveTvScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item(key = "tv_cinema_header_studio") {
+            com.example.orng.ui.studio.BounzeRedesignedLiveTvCinemaHeader(
+                channelName = activeChannel?.name ?: "BOUNZE LIVE TV CINEMA",
+                channelGroup = activeChannel?.category ?: activeCategoryLabel,
+                channelCountry = activeChannel?.countryCode ?: selectedCountry.code,
+                channelQuality = if (activeChannelHealth?.isReachable == true) "1080P HD" else "HLS LIVE",
+                channelCount = filteredChannels.size,
+                isLivePlaying = activeChannel != null,
+                isMuted = false,
+                onPrevChannel = { switchChannelByDelta(-1) },
+                onNextChannel = { switchChannelByDelta(1) },
+                onToggleMute = { onShowToast("Use device volume or player audio toggle") },
+                onOpenFullscreen = {
+                    val ch = activeChannel ?: filteredChannels.firstOrNull()
+                    if (ch != null) watchChannel(ch)
+                },
+                onDetectAudio = { showSongDetectorModal = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         activeChannel?.let { ch ->
             item(key = "active_tv_${ch.id}") {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

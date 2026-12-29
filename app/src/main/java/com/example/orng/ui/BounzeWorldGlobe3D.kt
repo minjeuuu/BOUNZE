@@ -59,9 +59,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -670,6 +672,12 @@ fun BounzeInteractive3DGlobeCard(
         animationSpec = infiniteRepeatable(tween(1050, easing = LinearEasing), RepeatMode.Reverse),
         label = "beacon"
     )
+    val planeFlightT by pulseInf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(8600, easing = LinearEasing), RepeatMode.Restart),
+        label = "planeFlight"
+    )
 
     // 38 high-detail multi-point continents, peninsulas & archipelagos (latDeg to lonDeg)
     val landmasses: List<List<Pair<Double, Double>>> = remember {
@@ -1238,6 +1246,72 @@ fun BounzeInteractive3DGlobeCard(
                             }
                         }
                         projectedPins = nextProj
+
+                        // Animated Transcontinental Broadcast Plane + Curved Glowing Contrail Arc!
+                        val flightT = planeFlightT
+                        val destLat = (selectedPin?.latDeg ?: 14.6).toFloat()
+                        val destLon = (selectedPin?.lonDeg ?: 121.0).toFloat()
+                        val origLat = ((destLat + 34f).coerceIn(-58f, 62f))
+                        val origLon = ((destLon - 68f + 540f) % 360f) - 180f
+                        val arcSteps = 22
+                        var prevPt: Offset? = null
+                        for (s in 0..arcSteps) {
+                            val u = s.toFloat() / arcSteps.toFloat()
+                            val latI = (origLat + (destLat - origLat) * u + sin(u * PI).toFloat() * 14f).toDouble()
+                            val lonI = (origLon + (destLon - origLon) * u).toDouble()
+                            val (ax, ay, az) = project(latI, lonI)
+                            if (az > 0.04f) {
+                                val pt = Offset(ax, ay)
+                                if (prevPt != null && u <= flightT) {
+                                    drawLine(
+                                        color = Color(0xFFCCFF00).copy(alpha = (0.20f + 0.65f * (u / flightT.coerceAtLeast(0.05f))).coerceIn(0.15f, 0.85f)),
+                                        start = prevPt,
+                                        end = pt,
+                                        strokeWidth = 2.2f,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                                prevPt = pt
+                            } else {
+                                prevPt = null
+                            }
+                        }
+                        val planeLat = (origLat + (destLat - origLat) * flightT + sin(flightT * PI).toFloat() * 14f).toDouble()
+                        val planeLon = (origLon + (destLon - origLon) * flightT).toDouble()
+                        val nextT = (flightT + 0.03f).coerceAtMost(1f)
+                        val nextLat = (origLat + (destLat - origLat) * nextT + sin(nextT * PI).toFloat() * 14f).toDouble()
+                        val nextLon = (origLon + (destLon - origLon) * nextT).toDouble()
+                        val (px, py, pz) = project(planeLat, planeLon)
+                        val (nx, ny, _) = project(nextLat, nextLon)
+                        if (pz > 0.05f) {
+                            val headingRad = kotlin.math.atan2((ny - py).toDouble(), (nx - px).toDouble())
+                            val headingDeg = Math.toDegrees(headingRad).toFloat() + 90f
+                            val pSz = 9.5f * (0.85f + pz * 0.25f)
+                            drawCircle(Color(0xFFCCFF00).copy(alpha = 0.28f), radius = pSz * 1.65f, center = Offset(px, py))
+                            rotate(degrees = headingDeg, pivot = Offset(px, py)) {
+                                val planePath = Path().apply {
+                                    moveTo(px, py - pSz)
+                                    lineTo(px + pSz * 0.22f, py - pSz * 0.22f)
+                                    lineTo(px + pSz * 0.92f, py + pSz * 0.16f)
+                                    lineTo(px + pSz * 0.92f, py + pSz * 0.36f)
+                                    lineTo(px + pSz * 0.20f, py + pSz * 0.18f)
+                                    lineTo(px + pSz * 0.16f, py + pSz * 0.68f)
+                                    lineTo(px + pSz * 0.44f, py + pSz * 0.88f)
+                                    lineTo(px + pSz * 0.44f, py + pSz)
+                                    lineTo(px, py + pSz * 0.84f)
+                                    lineTo(px - pSz * 0.44f, py + pSz)
+                                    lineTo(px - pSz * 0.44f, py + pSz * 0.88f)
+                                    lineTo(px - pSz * 0.16f, py + pSz * 0.68f)
+                                    lineTo(px - pSz * 0.20f, py + pSz * 0.18f)
+                                    lineTo(px - pSz * 0.92f, py + pSz * 0.36f)
+                                    lineTo(px - pSz * 0.92f, py + pSz * 0.16f)
+                                    lineTo(px - pSz * 0.22f, py - pSz * 0.22f)
+                                    close()
+                                }
+                                drawPath(planePath, color = Color(0xFF06101F), style = Stroke(width = 2.4f))
+                                drawPath(planePath, color = Color.White)
+                            }
+                        }
                     }
 
                     drawCircle(Color(0xFF7DD3FC).copy(alpha = 0.65f), radius = radius, center = Offset(cx, cy), style = Stroke(width = 2.0f))

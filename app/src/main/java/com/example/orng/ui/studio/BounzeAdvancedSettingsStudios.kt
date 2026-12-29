@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -158,6 +159,7 @@ fun BounzeProSettingsControlDeckDialog(
     initialTab: Int = 0,
     activeTargetLanguageCode: String = "en",
     onSelectTargetLanguage: (String) -> Unit = {},
+    onPlayCloudTrack: ((title: String, artist: String, album: String, streamUrl: String, coverUrl: String?) -> Unit)? = null,
     onShowToast: (String) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -168,7 +170,7 @@ fun BounzeProSettingsControlDeckDialog(
     val tabs = remember {
         listOf(
             "CACHE" to Icons.Rounded.Storage,
-            "NAS DAV" to Icons.Rounded.Cloud,
+            "CLOUD & NAS" to Icons.Rounded.Cloud,
             "HI-RES DAC" to Icons.Rounded.Headphones,
             "OVERLAY" to Icons.Rounded.Layers,
             "1,406 LANGS" to Icons.Rounded.Language,
@@ -238,7 +240,12 @@ fun BounzeProSettingsControlDeckDialog(
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (activeTab) {
                     0 -> SmartAudioCachePanel(context = context, onShowToast = onShowToast)
-                    1 -> WebDavNasLibraryPanel(context = context, scope = scope, onShowToast = onShowToast)
+                    1 -> CloudAndNasCombinedTabPanel(
+                        context = context,
+                        scope = scope,
+                        onPlayCloudTrack = onPlayCloudTrack,
+                        onShowToast = onShowToast
+                    )
                     2 -> HiResDacAndDsdPanel(context = context, onShowToast = onShowToast)
                     3 -> FloatingOverlayStudioPanel(context = context, onShowToast = onShowToast)
                     4 -> WorldLanguagesPickerPanel(
@@ -250,6 +257,81 @@ fun BounzeProSettingsControlDeckDialog(
                     )
                     5 -> DiscordRpcRulebookPanel(context = context, onShowToast = onShowToast)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CloudAndNasCombinedTabPanel(
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onPlayCloudTrack: ((title: String, artist: String, album: String, streamUrl: String, coverUrl: String?) -> Unit)?,
+    onShowToast: (String) -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    var cloudSubMode by remember { mutableIntStateOf(0) } // 0 = All 16 Cloud & Media Servers, 1 = Direct WebDAV Quick Connect
+    var fallbackPlayer by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            runCatching { fallbackPlayer?.stop(); fallbackPlayer?.release() }
+            fallbackPlayer = null
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("ALL 16 CLOUD SOURCES", "QUICK WEBDAV").forEachIndexed { idx, label ->
+                val sel = cloudSubMode == idx
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) tokens.palette.accent else tokens.palette.surface)
+                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
+                        .clickable { cloudSubMode = idx }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = if (sel) tokens.palette.onAccent else tokens.palette.ink,
+                        fontFamily = tokens.monoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (cloudSubMode == 0) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    BounzeUniversalCloudSourcesPanel(
+                        onPlayCloudTrack = { title, artist, album, streamUrl, coverUrl ->
+                            if (onPlayCloudTrack != null) {
+                                onPlayCloudTrack(title, artist, album, streamUrl, coverUrl)
+                            } else {
+                                runCatching { fallbackPlayer?.stop(); fallbackPlayer?.release() }
+                                val mp = android.media.MediaPlayer()
+                                runCatching {
+                                    mp.setDataSource(streamUrl)
+                                    mp.setOnPreparedListener { it.start() }
+                                    mp.prepareAsync()
+                                    fallbackPlayer = mp
+                                    onShowToast("Streaming $title")
+                                }.onFailure {
+                                    runCatching { mp.release() }
+                                    onShowToast("Stream error: ${it.message ?: "check source"}")
+                                }
+                            }
+                        },
+                        onShowToast = onShowToast,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                WebDavNasLibraryPanel(context = context, scope = scope, onShowToast = onShowToast)
             }
         }
     }

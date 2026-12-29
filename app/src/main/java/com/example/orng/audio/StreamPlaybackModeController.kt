@@ -207,38 +207,38 @@ object StreamPlaybackModeController {
     }
 
     val audioBufferProfile = StreamBufferProfile(
-        minBufferMs = 30_000,
-        maxBufferMs = 90_000,
-        bufferForPlaybackMs = 650,
-        bufferForPlaybackAfterRebufferMs = 1_500,
-        backBufferMs = 15_000,
+        minBufferMs = 35_000,
+        maxBufferMs = 120_000,
+        bufferForPlaybackMs = 450,
+        bufferForPlaybackAfterRebufferMs = 1_100,
+        backBufferMs = 20_000,
         targetBufferBytes = C.LENGTH_UNSET
     )
 
     val hdVideoBufferProfile = StreamBufferProfile(
-        minBufferMs = 28_000,
-        maxBufferMs = 80_000,
-        bufferForPlaybackMs = 1_100,
-        bufferForPlaybackAfterRebufferMs = 2_200,
-        backBufferMs = 10_000,
+        minBufferMs = 32_000,
+        maxBufferMs = 100_000,
+        bufferForPlaybackMs = 750,
+        bufferForPlaybackAfterRebufferMs = 1_600,
+        backBufferMs = 12_000,
         targetBufferBytes = C.LENGTH_UNSET
     )
 
     val hlsLiveBufferProfile = StreamBufferProfile(
-        minBufferMs = 15_000,
-        maxBufferMs = 50_000,
-        bufferForPlaybackMs = 1_000,
-        bufferForPlaybackAfterRebufferMs = 2_000,
-        backBufferMs = 8_000,
+        minBufferMs = 18_000,
+        maxBufferMs = 60_000,
+        bufferForPlaybackMs = 700,
+        bufferForPlaybackAfterRebufferMs = 1_500,
+        backBufferMs = 10_000,
         targetBufferBytes = C.LENGTH_UNSET
     )
 
     val liveRadioBufferProfile = StreamBufferProfile(
-        minBufferMs = 12_000,
-        maxBufferMs = 45_000,
-        bufferForPlaybackMs = 800,
-        bufferForPlaybackAfterRebufferMs = 1_800,
-        backBufferMs = 6_000,
+        minBufferMs = 14_000,
+        maxBufferMs = 50_000,
+        bufferForPlaybackMs = 550,
+        bufferForPlaybackAfterRebufferMs = 1_300,
+        backBufferMs = 8_000,
         targetBufferBytes = C.LENGTH_UNSET
     )
 

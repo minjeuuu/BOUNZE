@@ -184,18 +184,21 @@ object BounzeArchivalDiscographyEngine {
         val bundle = coroutineScope {
             val mbDef = async { fetchMusicBrainzArtistDiscography(cleanArtist, seedReleaseTitles) }
             val netEaseDef = async { fetchNetEaseArtistDiscography(cleanArtist, seedReleaseTitles) }
+            val deezerDef = async { fetchDeezerArtistCompleteDiscography(cleanArtist) }
             val regionalItunesDef = async { fetchRegionalItunesArtistDiscography(cleanArtist, seedReleaseTitles) }
             val wikiDef = async { fetchWikiDiscographyAndUnreleased(cleanArtist, seedReleaseTitles) }
 
             val (mbAlbums, mbSingles, mbArchival, mbAliases) = mbDef.await()
             val (neAlbums, neSingles, neTracks) = netEaseDef.await()
+            val (dzAlbums, dzSingles) = deezerDef.await()
             val (itAlbums, itSingles) = regionalItunesDef.await()
             val (wikiAlbums, wikiSingles, wikiUnreleasedTracks) = wikiDef.await()
 
             val badges = buildList {
+                if (dzAlbums.isNotEmpty() || dzSingles.isNotEmpty()) add("DEEZER FULL")
                 if (neAlbums.isNotEmpty() || neSingles.isNotEmpty()) add("NETEASE CN")
                 if (mbAlbums.isNotEmpty() || mbSingles.isNotEmpty() || mbArchival.isNotEmpty()) add("MUSICBRAINZ")
-                if (itAlbums.isNotEmpty() || itSingles.isNotEmpty()) add("REGIONAL ITUNES")
+                if (itAlbums.isNotEmpty() || itSingles.isNotEmpty()) add("GLOBAL ITUNES")
                 if (wikiAlbums.isNotEmpty() || wikiSingles.isNotEmpty() || wikiUnreleasedTracks.isNotEmpty()) add("WIKI ARCHIVE")
             }
 
@@ -210,12 +213,46 @@ object BounzeArchivalDiscographyEngine {
             }
 
             val (curAlbums, curSingles, curTracks) = BounzeExpandedArchivesAndBroadcastCatalog.getCuratedArtistReleases(cleanArtist)
-            val allAlbums = dedupReleases(curAlbums + neAlbums + itAlbums + mbAlbums)
-            val allSingles = dedupReleases(curSingles + neSingles + wikiSingles + itSingles + mbSingles)
+            val completeCurated = BounzeCompleteArtistDiscographyCatalog.getCuratedReleasesForArtist(cleanArtist)
+            val r1seAlbums = completeCurated.filter { it.kind == "EP" || it.kind == "ALBUM" }.map { rel ->
+                YtAlbumItem(
+                    browseId = "curated_r1se_${rel.albumTitleEn.hashCode()}",
+                    title = if (rel.albumTitleNative.isNotBlank() && !rel.albumTitleNative.equals(rel.albumTitleEn, true)) "${rel.albumTitleEn} (${rel.albumTitleNative})" else rel.albumTitleEn,
+                    artist = cleanArtist,
+                    year = rel.releaseYear,
+                    thumbnailUrl = BounzeCompleteArtistDiscographyCatalog.resolvePinnedArtworkUrl(rel.pinnedArtId).orEmpty(),
+                    releaseType = rel.kind
+                )
+            }
+            val r1seSingles = completeCurated.filter { it.kind == "SINGLE" || it.kind == "LIVE" }.map { rel ->
+                YtAlbumItem(
+                    browseId = "curated_r1se_${rel.albumTitleEn.hashCode()}",
+                    title = if (rel.albumTitleNative.isNotBlank() && !rel.albumTitleNative.equals(rel.albumTitleEn, true)) "${rel.albumTitleEn} (${rel.albumTitleNative})" else rel.albumTitleEn,
+                    artist = cleanArtist,
+                    year = rel.releaseYear,
+                    thumbnailUrl = BounzeCompleteArtistDiscographyCatalog.resolvePinnedArtworkUrl(rel.pinnedArtId).orEmpty(),
+                    releaseType = rel.kind
+                )
+            }
+            val r1seTracks = completeCurated.flatMap { rel ->
+                val relThumb = BounzeCompleteArtistDiscographyCatalog.resolvePinnedArtworkUrl(rel.pinnedArtId).orEmpty()
+                rel.tracks.map { tr ->
+                    YtMusicItem(
+                        videoId = "curated_r1se_tr_${tr.id}",
+                        title = if (tr.titleNative.isNotBlank() && !tr.titleNative.equals(tr.titleEn, true)) "${tr.titleEn} (${tr.titleNative})" else tr.titleEn,
+                        artist = tr.performers.ifBlank { cleanArtist },
+                        album = rel.albumTitleEn,
+                        durationSec = 210L,
+                        thumbnailUrl = BounzeCompleteArtistDiscographyCatalog.resolvePinnedArtworkUrl(tr.pinnedArtId) ?: relThumb
+                    )
+                }
+            }
+            val allAlbums = dedupReleases(r1seAlbums + curAlbums + dzAlbums + neAlbums + itAlbums + mbAlbums)
+            val allSingles = dedupReleases(r1seSingles + curSingles + dzSingles + neSingles + wikiSingles + itSingles + mbSingles)
             val allArchival = dedupReleases(mbArchival + wikiAlbums)
 
             val seenTrackKeys = mutableSetOf<String>()
-            val allExtraTracks = (curTracks + wikiUnreleasedTracks + neTracks).filter { tr ->
+            val allExtraTracks = (r1seTracks + curTracks + wikiUnreleasedTracks + neTracks).filter { tr ->
                 val tk = normalize(tr.title)
                 tk.length >= 2 && seenTrackKeys.add(tk)
             }.take(160)
@@ -949,17 +986,64 @@ object BounzeArchivalDiscographyEngine {
     // PROVIDER C: REGIONAL ITUNES STOREFRONT HOPPING (CN / TW / HK / JP / KR / GB / SE / MT / IT)
     // =============================================================================================
 
+    private suspend fun fetchDeezerArtistCompleteDiscography(
+        artistName: String
+    ): Pair<List<YtAlbumItem>, List<YtAlbumItem>> = withContext(Dispatchers.IO) {
+        val albums = mutableListOf<YtAlbumItem>()
+        val singles = mutableListOf<YtAlbumItem>()
+        val normTarget = normalize(artistName)
+        runCatching {
+            val searchJson = httpGetJson("https://api.deezer.com/search/artist?q=${enc(artistName)}&limit=8", 3500) ?: return@runCatching
+            val data = searchJson.optJSONArray("data") ?: return@runCatching
+            var bestId = 0L
+            for (i in 0 until data.length()) {
+                val a = data.optJSONObject(i) ?: continue
+                val n = normalize(a.optString("name"))
+                if (n == normTarget || (normTarget.length >= 4 && (n.contains(normTarget) || normTarget.contains(n)))) {
+                    bestId = a.optLong("id", 0L)
+                    if (n == normTarget) break
+                }
+            }
+            if (bestId <= 0L) return@runCatching
+            val albJson = httpGetJson("https://api.deezer.com/artist/$bestId/albums?limit=100", 4200) ?: return@runCatching
+            val rows = albJson.optJSONArray("data") ?: return@runCatching
+            for (i in 0 until rows.length()) {
+                val r = rows.optJSONObject(i) ?: continue
+                val title = r.optString("title").trim()
+                if (title.isBlank()) continue
+                val recType = r.optString("record_type", "album").lowercase(Locale.ROOT)
+                val cover = r.optString("cover_xl").ifBlank { r.optString("cover_big") }.ifBlank { r.optString("cover_medium") }
+                val year = r.optString("release_date").take(4)
+                val item = YtAlbumItem(
+                    browseId = "dz_alb_${r.optLong("id")}",
+                    title = title,
+                    artist = artistName,
+                    year = year,
+                    thumbnailUrl = cover,
+                    releaseType = when (recType) {
+                        "single" -> "Single"
+                        "ep" -> "EP"
+                        "compile" -> "Compilation"
+                        else -> "Album"
+                    }
+                )
+                if (recType == "single" || recType == "ep") singles.add(item) else albums.add(item)
+            }
+        }
+        albums to singles
+    }
+
     private suspend fun fetchRegionalItunesArtistDiscography(
         artistName: String,
         seedReleaseTitles: Set<String>
     ): Pair<List<YtAlbumItem>, List<YtAlbumItem>> = coroutineScope {
         val normTarget = normalize(artistName)
         val storefronts = if (looksLikeCpopOrSurvival(artistName)) {
-            listOf("cn", "tw", "hk", "jp", "sg")
+            listOf("cn", "tw", "hk", "jp", "sg", "us")
         } else if (looksLikeEurovisionOrContest(artistName)) {
-            listOf("gb", "se", "mt", "it", "de", "nl")
+            listOf("it", "gb", "se", "mt", "de", "nl", "fr", "es")
         } else {
-            listOf("cn", "tw", "jp", "kr", "gb", "se")
+            listOf("us", "gb", "ph", "kr", "jp", "cn", "de", "it")
         }
 
         val perCountry = storefronts.map { cc ->

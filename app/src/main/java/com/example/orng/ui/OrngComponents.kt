@@ -577,6 +577,9 @@ fun OrngCard(
                     val shiftPx = shadowDp.toPx() * pressProgress
                     translationX = shiftPx
                     translationY = shiftPx
+                    val s = 1f - (0.014f * pressProgress)
+                    scaleX = s
+                    scaleY = s
                 }
                 .clip(shape)
                 .background(bg, shape)

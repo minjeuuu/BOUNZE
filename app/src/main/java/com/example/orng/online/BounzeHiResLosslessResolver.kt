@@ -2,11 +2,16 @@ package com.example.orng.online
 
 import android.media.MediaCodecList
 import android.util.Base64
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CopyOnWriteArrayList
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -144,32 +149,59 @@ object BounzeHiResLosslessResolver {
             expectedDurationSec = expectedDurationSec
         )
 
-        val winner = withTimeoutOrNull(timeoutMs) {
-            coroutineScope {
-                val tidalJob = async { runCatching { resolveFromTidalMirrors(query) }.getOrNull() }
-                val qobuzJob = async { runCatching { resolveFromQobuzMirrors(query) }.getOrNull() }
-                val gdLosslessJob = async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = false) }.getOrNull() }
-                val miguHiResJob = async { runCatching { resolveFromMiguHiRes(query) }.getOrNull() }
-                val kuwoHiResJob = async { runCatching { resolveFromKuwoHiRes(query) }.getOrNull() }
-                val neteaseHiResJob = async { runCatching { resolveFromNetEaseHiRes(query) }.getOrNull() }
-                val biliHiResJob = async { runCatching { resolveFromBilibiliHiResOrAtmos(query) }.getOrNull() }
-                val archiveFlacJob = async { runCatching { resolveFromInternetArchiveFlac(query) }.getOrNull() }
-                val slskJob = async { runCatching { BounzeSoulseekP2pBridge.resolveFromConfiguredSlskd(query) }.getOrNull() }
+        val collected = CopyOnWriteArrayList<ResolvedAudioStream>()
+        val fastHiResWinner = CompletableDeferred<ResolvedAudioStream>()
+        val firstLosslessArrived = CompletableDeferred<Unit>()
 
-                val candidates = listOfNotNull(
-                    tidalJob.await(),
-                    qobuzJob.await(),
-                    gdLosslessJob.await(),
-                    miguHiResJob.await(),
-                    kuwoHiResJob.await(),
-                    neteaseHiResJob.await(),
-                    biliHiResJob.await(),
-                    archiveFlacJob.await(),
-                    slskJob.await()
+        withTimeoutOrNull(timeoutMs) {
+            coroutineScope {
+                val jobs = listOf(
+                    async { runCatching { resolveFromTidalMirrors(query) }.getOrNull() },
+                    async { runCatching { resolveFromQobuzMirrors(query) }.getOrNull() },
+                    async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = false) }.getOrNull() },
+                    async { runCatching { resolveFromMiguHiRes(query) }.getOrNull() },
+                    async { runCatching { resolveFromKuwoHiRes(query) }.getOrNull() },
+                    async { runCatching { resolveFromNetEaseHiRes(query) }.getOrNull() },
+                    async { runCatching { resolveFromBilibiliHiResOrAtmos(query) }.getOrNull() },
+                    async { runCatching { resolveFromInternetArchiveFlac(query) }.getOrNull() },
+                    async { runCatching { BounzeSoulseekP2pBridge.resolveFromConfiguredSlskd(query) }.getOrNull() }
                 )
-                candidates.maxByOrNull { fidelityRank(it) }
+
+                val collectors = jobs.map { job ->
+                    launch {
+                        val res = runCatching { job.await() }.getOrNull()
+                        if (res != null) {
+                            collected.add(res)
+                            val rank = fidelityRank(res)
+                            if (rank >= 700) {
+                                fastHiResWinner.complete(res)
+                            } else if (rank >= 560) {
+                                firstLosslessArrived.complete(Unit)
+                            }
+                        }
+                    }
+                }
+
+                // Wait for either instant 24-bit Hi-Res, a short 550ms quality window after first lossless FLAC, or all jobs completing
+                val earlyExit = launch {
+                    firstLosslessArrived.await()
+                    delay(550L)
+                    collected.maxByOrNull { fidelityRank(it) }?.let { fastHiResWinner.complete(it) }
+                }
+                val allDone = launch {
+                    collectors.forEach { it.join() }
+                    collected.maxByOrNull { fidelityRank(it) }?.let { fastHiResWinner.complete(it) }
+                        ?: fastHiResWinner.cancel()
+                }
+
+                runCatching { fastHiResWinner.await() }
+                earlyExit.cancel()
+                allDone.cancel()
+                coroutineContext.cancelChildren()
             }
         }
+
+        val winner = collected.maxByOrNull { fidelityRank(it) }
 
         if (cache.size > 220) cache.clear()
         cache[key] = CacheEntry(

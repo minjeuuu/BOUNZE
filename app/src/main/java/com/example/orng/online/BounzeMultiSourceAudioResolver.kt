@@ -1,9 +1,15 @@
 package com.example.orng.online
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CopyOnWriteArrayList
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -369,32 +375,70 @@ object BounzeMultiSourceAudioResolver {
                 )
             }
 
-            // Run GDStudio 999k/320k + native source addons (JioSaavn, NhacCuaTui & built-in relays) + top fallback resolvers IN PARALLEL and verify every URL returns real audio (HTTP 200/206 > 450KB)!
-            val resolved: ResolvedAudioStream? = coroutineScope {
-                val gdJob = async {
-                    runCatching { BounzeHiResLosslessResolver.resolveFromGdStudioMaster(query, allow320Fallback = true) }.getOrNull()
-                }
-                val nativeAddonJob = async {
-                    val cand = runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromNativeSources(query) }.getOrNull()
-                    if (cand != null && cand.streamUrl.startsWith("http") &&
-                        BounzeHiResLosslessResolver.verifyPlayableFullAudio(cand.streamUrl, cand.headers.ifEmpty { mapOf("User-Agent" to BROWSER_UA) })
-                    ) {
-                        cand
-                    } else null
-                }
-                val otherJobs = resolvers.take(5).map { (_, fn) ->
-                    async {
-                        val cand = runCatching { fn() }.getOrNull()
+            // Parallel early-finish highest-quality race across GDStudio, native source addons & top fallback resolvers
+            val collected = CopyOnWriteArrayList<ResolvedAudioStream>()
+            val raceWinner = CompletableDeferred<ResolvedAudioStream>()
+            val firstHighBitrate = CompletableDeferred<Unit>()
+
+            withTimeoutOrNull(3_800L) {
+                coroutineScope {
+                    val gdJob = async {
+                        runCatching { BounzeHiResLosslessResolver.resolveFromGdStudioMaster(query, allow320Fallback = true) }.getOrNull()
+                    }
+                    val nativeAddonJob = async {
+                        val cand = runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromNativeSources(query) }.getOrNull()
                         if (cand != null && cand.streamUrl.startsWith("http") &&
                             BounzeHiResLosslessResolver.verifyPlayableFullAudio(cand.streamUrl, cand.headers.ifEmpty { mapOf("User-Agent" to BROWSER_UA) })
                         ) {
                             cand
                         } else null
                     }
+                    val otherJobs = resolvers.take(5).map { (_, fn) ->
+                        async {
+                            val cand = runCatching { fn() }.getOrNull()
+                            if (cand != null && cand.streamUrl.startsWith("http") &&
+                                BounzeHiResLosslessResolver.verifyPlayableFullAudio(cand.streamUrl, cand.headers.ifEmpty { mapOf("User-Agent" to BROWSER_UA) })
+                            ) {
+                                cand
+                            } else null
+                        }
+                    }
+
+                    val allJobs = listOf(gdJob, nativeAddonJob) + otherJobs
+                    val collectors = allJobs.map { j ->
+                        launch {
+                            val hit = runCatching { j.await() }.getOrNull()
+                            if (hit != null) {
+                                collected.add(hit)
+                                val rank = BounzeHiResLosslessResolver.fidelityRank(hit)
+                                if (rank >= 560) {
+                                    raceWinner.complete(hit)
+                                } else {
+                                    firstHighBitrate.complete(Unit)
+                                }
+                            }
+                        }
+                    }
+
+                    val graceExit = launch {
+                        firstHighBitrate.await()
+                        delay(520L)
+                        collected.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }?.let { raceWinner.complete(it) }
+                    }
+                    val allDone = launch {
+                        collectors.forEach { it.join() }
+                        collected.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }?.let { raceWinner.complete(it) }
+                            ?: raceWinner.cancel()
+                    }
+
+                    runCatching { raceWinner.await() }
+                    graceExit.cancel()
+                    allDone.cancel()
+                    coroutineContext.cancelChildren()
                 }
-                val allHits = listOfNotNull(gdJob.await(), nativeAddonJob.await()) + otherJobs.mapNotNull { it.await() }
-                allHits.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }
             }
+
+            val resolved: ResolvedAudioStream? = collected.maxByOrNull { BounzeHiResLosslessResolver.fidelityRank(it) }
 
             val ttl = if (resolved != null) CACHE_TTL_MS else NEGATIVE_TTL_MS
             streamCache[cacheKey] = CachedAudioStreamEntry(resolved, now + ttl)

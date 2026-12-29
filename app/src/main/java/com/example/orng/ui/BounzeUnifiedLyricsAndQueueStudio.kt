@@ -531,21 +531,21 @@ fun BounzeStudioFullLyricsScreen(
             )
         }
         Column(modifier = Modifier.fillMaxSize()) {
-            // Minimal Top Header: Rounded-Square Mini Album Art LEFT | Compact Tools & Share RIGHT
+            // Sleek Editorial Top Header: Mini Cover + Track Title/Artist + 1-Tap Kinetic Motion Pill + Tools & Share
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(bc.surface2)
-                    .border(2.dp, bc.border, RoundedCornerShape(11.dp))
+                    .border(1.8.dp, bc.border, RoundedCornerShape(11.dp))
                     .clickable(onClick = onReturnFromLyrics)
             ) {
                 if (!track?.artUri.isNullOrBlank()) {
@@ -560,28 +560,74 @@ fun BounzeStudioFullLyricsScreen(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onReturnFromLyrics)
+            ) {
+                Text(
+                    text = track?.title.orEmpty().ifBlank { LocalBounzeStrings.current.nowPlayingLyrics },
+                    color = bc.ink,
+                    fontFamily = tokens.displayFont,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = track?.artist.orEmpty().ifBlank { providerName },
+                    color = bc.inkMuted,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(36.dp)
                         .clip(CircleShape)
-                        .background(if (showToolsTray) tokens.palette.accent else bc.surface)
-                        .border(1.5.dp, bc.border, CircleShape)
-                        .bouncyClick { showToolsTray = !showToolsTray }
+                        .background(bc.surface)
+                        .border(1.4.dp, bc.border, CircleShape)
+                        .bouncyClick {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            val presets = com.example.orng.ui.studio.BounzeLyricMotionPreset.values()
+                            motionPreset = presets[(motionPreset.ordinal + 1) % presets.size]
+                        }
+                        .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "Sync & Karaoke Tools", tint = if (showToolsTray) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = motionPreset.label,
+                        color = bc.ink,
+                        fontFamily = tokens.monoFont,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1
+                    )
                 }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (showToolsTray) tokens.palette.accent else bc.surface)
+                        .border(1.4.dp, bc.border, CircleShape)
+                        .bouncyClick { showToolsTray = !showToolsTray }
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = "Sync & Karaoke Tools", tint = if (showToolsTray) tokens.palette.onAccent else bc.ink, modifier = Modifier.size(17.dp))
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(bc.surface)
-                        .border(1.5.dp, bc.border, CircleShape)
+                        .border(1.4.dp, bc.border, CircleShape)
                         .bouncyClick(onClick = onOpenLyricStory)
                 ) {
-                    Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = bc.ink, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Rounded.Share, contentDescription = "Share Lyric Card", tint = bc.ink, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -1065,7 +1111,7 @@ fun BounzeStudioCleanQueueScreen(
             )
         }
 
-        // 2. Clean AutoPlay Row with Live Familiar / Discovery Switch (mirrors ReChord Queue Autoplay)
+        // 2. Clean AutoPlay Row with Live Familiar / Discovery Switch
         var liveAutoplayMode by remember { mutableStateOf(BounzeSmartQueueBridge.activeAutoDjMode.ifBlank { "FAMILIAR" }) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1137,6 +1183,79 @@ fun BounzeStudioCleanQueueScreen(
                                 fontWeight = FontWeight.Black
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // 2b. Compact AutoMix (Harmonic Crossfade Curve) Strip
+        val dspRackState by com.example.orng.audio.BounzeAudiophileEngine.dspState.collectAsState()
+        var autoMixActive by remember { mutableStateOf(true) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "AutoMix",
+                color = bc.ink,
+                fontFamily = tokens.displayFont,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Black
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                listOf(
+                    "OFF" to "Off",
+                    "LOG" to "Smooth",
+                    "SCURVE" to "Beat Match"
+                ).forEach { (k, lbl) ->
+                    val sel = when (k) {
+                        "OFF" -> !autoMixActive
+                        "LOG" -> autoMixActive && dspRackState.crossfadeCurve == com.example.orng.audio.CrossfadeCurve.LOGARITHMIC
+                        else -> autoMixActive && dspRackState.crossfadeCurve == com.example.orng.audio.CrossfadeCurve.S_CURVE
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (sel) tokens.palette.accent else bc.surface)
+                            .border(1.4.dp, bc.border, CircleShape)
+                            .clickable {
+                                when (k) {
+                                    "OFF" -> {
+                                        autoMixActive = false
+                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(false)
+                                    }
+                                    "LOG" -> {
+                                        autoMixActive = true
+                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(true)
+                                        com.example.orng.audio.BounzeAudiophileEngine.updateDspState {
+                                            it.copy(crossfadeCurve = com.example.orng.audio.CrossfadeCurve.LOGARITHMIC)
+                                        }
+                                    }
+                                    else -> {
+                                        autoMixActive = true
+                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(true)
+                                        com.example.orng.audio.BounzeAudiophileEngine.updateDspState {
+                                            it.copy(crossfadeCurve = com.example.orng.audio.CrossfadeCurve.S_CURVE)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = lbl,
+                            color = if (sel) tokens.palette.onAccent else bc.inkMuted,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }

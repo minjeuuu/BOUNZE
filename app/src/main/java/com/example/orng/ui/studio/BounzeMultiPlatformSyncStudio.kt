@@ -79,7 +79,7 @@ fun BounzeMultiPlatformSyncDialog(
     var serverInput by remember { mutableStateOf("") }
     var showAdvancedManual by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var statusBanner by remember { mutableStateOf("Tap any platform below for 1-tap official sign-in and live sync.") }
+    var statusBanner by remember { mutableStateOf("Select a service to sign in.") }
     var webLoginTarget by remember { mutableStateOf<BounzeMultiPlatformSyncEngine.SyncPlatform?>(null) }
 
     webLoginTarget?.let { targetPlat ->
@@ -150,6 +150,72 @@ fun BounzeMultiPlatformSyncDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
             ) {
+                if (accounts.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF151923))
+                            .border(1.8.dp, Color(0xFF22C55E).copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${accounts.size} ACTIVE LIVE SESSIONS",
+                                color = Color(0xFF8CFF9B),
+                                fontFamily = tokens.monoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Text(
+                                text = "Refresh playlists, likes & profiles across all linked apps",
+                                color = Color(0xFFB8C4D8),
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFCCFF00))
+                                .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
+                                .clickable(enabled = !busy) {
+                                    busy = true
+                                    statusBanner = "Syncing all ${accounts.size} connected platforms..."
+                                    scope.launch {
+                                        var syncedCount = 0
+                                        accounts.values.forEach { acc ->
+                                            val r = BounzeMultiPlatformSyncEngine.connectAndSyncPlatform(
+                                                context = context,
+                                                platform = acc.platform,
+                                                usernameOrHandle = acc.username,
+                                                tokenOrKey = acc.accessToken,
+                                                serverBaseUrl = acc.serverUrl,
+                                            )
+                                            if (r.isSuccess) syncedCount++
+                                        }
+                                        busy = false
+                                        statusBanner = "Synced $syncedCount of ${accounts.size} connected platforms."
+                                        onShowToast(statusBanner)
+                                    }
+                                }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                        ) {
+                            Icon(Icons.Rounded.Sync, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(14.dp))
+                            Text(
+                                text = "SYNC ALL",
+                                color = Color(0xFF111114),
+                                fontFamily = tokens.monoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
+                    }
+                }
+
                 // Active platform primary 1-tap official sign-in card
                 val activeAcc = accounts[selectedPlatform]
                 val webCfg = remember(selectedPlatform) { BounzeUniversalPlatformWebLoginSpec.configFor(selectedPlatform) }

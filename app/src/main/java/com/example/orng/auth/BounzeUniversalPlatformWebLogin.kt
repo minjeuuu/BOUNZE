@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -238,6 +239,7 @@ fun BounzeUniversalPlatformWebLoginDialog(
     var currentUrl by remember { mutableStateOf(cfg.loginUrl) }
     var sessionReady by remember { mutableStateOf(false) }
     var capturedOnce by remember { mutableStateOf(false) }
+    var useDesktopUa by remember(platform) { mutableStateOf(cfg.useDesktopUa) }
     var statusText by remember { mutableStateOf(cfg.shortHint) }
 
     fun finishCapture(view: WebView?, forceManual: Boolean) {
@@ -343,7 +345,8 @@ fun BounzeUniversalPlatformWebLoginDialog(
                 .fillMaxSize()
                 .background(Color(0xFF0E1017))
                 .statusBarsPadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
             // Neo-Editorial Top Browser Bar
             Row(
@@ -384,6 +387,33 @@ fun BounzeUniversalPlatformWebLoginDialog(
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (useDesktopUa) Color(0xFFFFD84D) else Color(0xFF22283A))
+                        .border(1.2.dp, if (useDesktopUa) Color(0xFF111114) else Color(0xFF39425A), RoundedCornerShape(8.dp))
+                        .clickable {
+                            useDesktopUa = !useDesktopUa
+                            webViewRef?.let { wv ->
+                                wv.settings.userAgentString = BounzeWebSessionCleaner.cleanChromeMobileUa(
+                                    wv.settings.userAgentString,
+                                    desktop = useDesktopUa,
+                                )
+                                statusText = if (useDesktopUa) "Switched to Desktop login view" else "Switched to Mobile login view"
+                                wv.loadUrl(cfg.loginUrl)
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = if (useDesktopUa) "DESK" else "MOB",
+                        color = if (useDesktopUa) Color(0xFF111114) else Color.White,
+                        fontFamily = tokens.monoFont,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
                     )
                 }
                 Box(

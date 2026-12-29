@@ -4,11 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.DashPathEffect as AndroidDashPathEffect
 import android.graphics.LinearGradient as AndroidLinearGradient
-import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.RadialGradient as AndroidRadialGradient
@@ -48,7 +46,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -77,12 +74,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
@@ -120,9 +114,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -139,7 +131,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -163,7 +154,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /**
  * Six unmistakable museum-grade Bounzeback '26 sharable poster formats.
@@ -443,13 +433,14 @@ internal fun buildPosterSerial(
     )
     val a = (seed % 9000 + 1000)
     val b = ((seed / 7) % 900 + 100)
-    return "BZ26-${style.badgeLabel.replace(" ", "").replace("\"", "").take(4)}-$a-$b"
+    val tag = style.badgeLabel.filter { it.isLetterOrDigit() }.take(4)
+    return "BZ26-$tag-$a-$b"
 }
 
 internal fun contrastInkFor(background: Color): Color =
     if (background.luminance() > 0.45f) Color(0xFF0E1015) else Color(0xFFF8FAFC)
 
-internal fun blendColor(a: Color, b: Color, ratio: Float): Color {
+private fun blendColor(a: Color, b: Color, ratio: Float): Color {
     val t = ratio.coerceIn(0f, 1f)
     return Color(
         red = a.red * (1f - t) + b.red * t,
@@ -1743,7 +1734,7 @@ private fun LiveFestivalLineupPoster(
     val peakHourIdx = remember(summary) { computePeakHourIndex(summary.hourlyActivity24) }
     val serial = remember(summary, config.style) { buildPosterSerial(summary, config.style) }
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier.background(cw.paper),
     ) {
         val pad = if (compact) 10.dp else 12.dp
@@ -1752,6 +1743,7 @@ private fun LiveFestivalLineupPoster(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
 
             // Subtle warm radial spotlight behind headliner
             drawRect(
@@ -3105,6 +3097,7 @@ private fun LiveSonicAuraCoverPoster(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
             val cx = w * 0.5f
             val cy = h * (if (compact) 0.42f else 0.41f)
 
@@ -3919,6 +3912,7 @@ private fun LivePolaroidMemoryStackPoster(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(blendColor(cw.backdrop, cw.paper, 0.45f), cw.backdrop),
@@ -5671,4 +5665,844 @@ private fun renderVinylPressingSheetBitmap(
     val engLabel = if (config.showListenerName) "MASTERING ENGINEER: ${summary.listenerName.uppercase(Locale.US)}" else "MASTERING ENGINEER: BOUNZE! STUDIO LAB"
     canvas.drawText(ellipsizeText(paintText(cw.inkMuted, 22f, tf.mono), engLabel, contentW - 220f), left, footerY, paintText(cw.inkMuted, 22f, tf.mono))
     canvas.drawText("CAT. BZ-26-LP", right, footerY, paintText(cw.ink, 24f, tf.mono, AndroidPaint.Align.RIGHT))
+}
+
+// -------------------------------------------------------------------------------------------------
+// HIGH-DPI RENDERER 4: SONIC AURA COVER (EDITORIAL MAGAZINE WITH MULTI-ORB AURA & 24H POLAR RING)
+// -------------------------------------------------------------------------------------------------
+
+private fun renderSonicAuraCoverBitmap(
+    canvas: AndroidCanvas,
+    w: Float,
+    h: Float,
+    summary: BounzeBounzeback26AnalyticsEngine.Bounzeback26Summary,
+    config: BounzebackPosterConfig,
+    tf: PosterTypefaces,
+    coverBitmaps: List<Bitmap>,
+) {
+    val cw = config.colorway
+    val compact = config.aspect == BounzebackPosterAspect.POST_4_5
+    val auraPrimary = auraColorFromSummary(summary)
+    val auraSecondary = blendColor(auraPrimary, cw.accent2, 0.55f)
+    val auraTertiary = blendColor(auraPrimary, cw.accent3, 0.60f)
+    val hourly = normalizeHourly24(summary.hourlyActivity24)
+    val peakIdx = computePeakHourIndex(summary.hourlyActivity24)
+    val serial = buildPosterSerial(summary, config.style)
+
+    canvas.drawColor(cw.paper.toArgb())
+
+    // Multi-orb lush radial atmospheric aura behind cover
+    val auraCx = w * 0.5f
+    val auraCy = h * (if (compact) 0.43f else 0.42f)
+
+    fun drawAuraOrb(cx: Float, cy: Float, radius: Float, inner: Color, mid: Color) {
+        val p = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            shader = AndroidRadialGradient(
+                cx, cy, radius,
+                intArrayOf(inner.toArgb(), mid.toArgb(), Color.Transparent.toArgb()),
+                floatArrayOf(0f, 0.48f, 1f),
+                AndroidShader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawCircle(cx, cy, radius, p)
+    }
+
+    drawAuraOrb(
+        auraCx - 120f, auraCy - 70f, w * 0.62f,
+        auraPrimary.copy(alpha = if (cw.isDark) 0.52f else 0.42f),
+        auraSecondary.copy(alpha = 0.22f),
+    )
+    drawAuraOrb(
+        auraCx + 155f, auraCy + 90f, w * 0.52f,
+        auraSecondary.copy(alpha = if (cw.isDark) 0.44f else 0.34f),
+        auraTertiary.copy(alpha = 0.16f),
+    )
+    drawAuraOrb(
+        auraCx, auraCy - 190f, w * 0.40f,
+        auraTertiary.copy(alpha = 0.34f),
+        auraPrimary.copy(alpha = 0.08f),
+    )
+
+    // Fine editorial magazine outer margin rule
+    canvas.drawRect(36f, 36f, w - 36f, h - 36f, paintStroke(cw.ink, 2.5f, 0.26f))
+
+    val padX = 68f
+    val contentW = w - padX * 2f
+    var cy = if (compact) 78f else 92f
+
+    // Issue metadata top strip
+    canvas.drawText("ISSUE NO. 26  •  ANNUAL SONIC REPORT", padX, cy, paintText(cw.inkMuted, 22f, tf.mono))
+    canvas.drawText(
+        if (config.showLosslessAndBpm) "${summary.losslessPercent}% LOSSLESS ED." else "COLLECTOR ISSUE",
+        w - padX,
+        cy,
+        paintText(auraPrimary, 22f, tf.mono, AndroidPaint.Align.RIGHT),
+    )
+
+    // Monumental Magazine Masthead ("BOUNZE!")
+    val mastP = paintText(cw.ink, if (compact) 128f else 156f, tf.display, AndroidPaint.Align.CENTER, letterSpacing = 0.14f)
+    fitTextSize(mastP, "BOUNZE!", contentW, if (compact) 128f else 156f, 86f)
+    cy += (if (compact) 118f else 146f)
+    canvas.drawText("BOUNZE!", w * 0.5f, cy, mastP)
+    cy += 20f
+    canvas.drawLine(padX, cy, w - padX, cy, paintStroke(cw.ink, 3.5f, 0.72f))
+
+    // 24-HOUR POLAR SONIC AURA RING + INNER COVER MEDALLION
+    val ringCenterY = cy + (if (compact) 232f else 334f)
+    val baseR = if (compact) 118f else 166f
+    val maxExtraR = if (compact) 82f else 124f
+
+    // Orbital guide rings + cardinal hour markers (00, 06, 12, 18)
+    canvas.drawCircle(w * 0.5f, ringCenterY, baseR + maxExtraR * 0.36f, paintStroke(cw.ink, 2f, 0.16f))
+    canvas.drawCircle(w * 0.5f, ringCenterY, baseR + maxExtraR * 0.88f, paintStroke(cw.ink, 2f, 0.14f))
+
+    if (config.showHourlyGraph) {
+        val polyPath = AndroidPath()
+        for (i in 0 until 24) {
+            val angle = (-PI / 2.0 + (i.toDouble() / 24.0) * 2.0 * PI).toFloat()
+            val r = baseR + hourly[i] * maxExtraR
+            val px = w * 0.5f + cos(angle) * r
+            val py = ringCenterY + sin(angle) * r
+            if (i == 0) polyPath.moveTo(px, py) else polyPath.lineTo(px, py)
+        }
+        polyPath.close()
+
+        val polyFill = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            shader = AndroidRadialGradient(
+                w * 0.5f, ringCenterY, baseR + maxExtraR,
+                auraPrimary.copy(alpha = 0.44f).toArgb(),
+                auraSecondary.copy(alpha = 0.14f).toArgb(),
+                AndroidShader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawPath(polyPath, polyFill)
+        canvas.drawPath(polyPath, paintStroke(auraPrimary, 5f))
+
+        // 24 radial energy spokes + peak node dot
+        for (i in 0 until 24) {
+            val angle = (-PI / 2.0 + (i.toDouble() / 24.0) * 2.0 * PI).toFloat()
+            val ix = w * 0.5f + cos(angle) * (baseR * 0.94f)
+            val iy = ringCenterY + sin(angle) * (baseR * 0.94f)
+            val ox = w * 0.5f + cos(angle) * (baseR + hourly[i] * maxExtraR)
+            val oy = ringCenterY + sin(angle) * (baseR + hourly[i] * maxExtraR)
+            val isPeak = i == peakIdx
+            canvas.drawLine(
+                ix, iy, ox, oy,
+                paintStroke(if (isPeak) cw.accent else cw.ink, if (isPeak) 8f else 3.5f, if (isPeak) 1f else 0.55f),
+            )
+            if (isPeak) {
+                canvas.drawCircle(ox, oy, 11f, paintFill(cw.accent))
+                canvas.drawCircle(ox, oy, 11f, paintStroke(cw.paper, 3f))
+            }
+        }
+
+        // Cardinal clock markers around polar ring
+        val cardP = paintText(cw.inkMuted, 21f, tf.mono, AndroidPaint.Align.CENTER)
+        val markerR = baseR + maxExtraR + 30f
+        canvas.drawText("00H", w * 0.5f, ringCenterY - markerR + 8f, cardP)
+        canvas.drawText("12H", w * 0.5f, ringCenterY + markerR + 14f, cardP)
+        canvas.drawText("06H", w * 0.5f + markerR + 14f, ringCenterY + 8f, cardP)
+        canvas.drawText("18H", w * 0.5f - markerR - 14f, ringCenterY + 8f, cardP)
+    } else {
+        listOf(0.58f, 0.78f, 0.98f).forEachIndexed { idx, frac ->
+            canvas.drawCircle(
+                w * 0.5f, ringCenterY, (baseR + maxExtraR) * frac,
+                paintStroke(if (idx == 0) auraPrimary else auraSecondary, if (idx == 0) 5f else 3f, if (idx == 0) 0.9f else 0.5f),
+            )
+        }
+    }
+
+    // Inner circular cover art / aura emblem medallion
+    val medR = baseR * 0.82f
+    drawCanvasCoverArtOrFallback(
+        canvas = canvas,
+        rect = AndroidRectF(w * 0.5f - medR, ringCenterY - medR, w * 0.5f + medR, ringCenterY + medR),
+        bitmap = coverBitmaps.firstOrNull(),
+        label = summary.archetypeTitle,
+        accent = auraPrimary,
+        bg = cw.paperAlt,
+        border = auraPrimary,
+        tf = tf,
+        isCircular = true,
+        borderWidth = 7f,
+    )
+
+    // Oversized Archetype Cover Headline + Narrative Deck
+    var textY = ringCenterY + baseR + maxExtraR + (if (compact) 46f else 78f)
+    val badgeLabel = "SONIC AURA  •  PEAK ${summary.peakHourLabel}"
+    val badgeP = paintText(contrastInkFor(auraPrimary), 23f, tf.mono, AndroidPaint.Align.CENTER)
+    val badgeW = badgeP.measureText(badgeLabel) + 56f
+    val badgeRect = AndroidRectF(w * 0.5f - badgeW * 0.5f, textY, w * 0.5f + badgeW * 0.5f, textY + 46f)
+    canvas.drawRoundRect(badgeRect, 23f, 23f, paintFill(auraPrimary))
+    canvas.drawText(badgeLabel, w * 0.5f, badgeRect.centerY() + 8f, badgeP)
+    textY = badgeRect.bottom + (if (compact) 20f else 30f)
+
+    val titleH = drawWrappedStaticText(
+        canvas = canvas,
+        text = summary.archetypeTitle,
+        x = padX,
+        y = textY,
+        maxWidth = contentW.toInt(),
+        maxLines = 2,
+        color = cw.ink,
+        textSize = if (compact) 64f else 82f,
+        typeface = tf.display,
+        alignment = Layout.Alignment.ALIGN_CENTER,
+        lineSpacingMult = 1.04f,
+    )
+    textY += titleH + 16f
+
+    drawWrappedStaticText(
+        canvas = canvas,
+        text = summary.archetypeDesc,
+        x = padX + 36f,
+        y = textY,
+        maxWidth = (contentW - 72f).toInt(),
+        maxLines = 2,
+        color = cw.inkMuted,
+        textSize = if (compact) 28f else 33f,
+        typeface = tf.bodyItalic,
+        alignment = Layout.Alignment.ALIGN_CENTER,
+        lineSpacingMult = 1.18f,
+    )
+
+    // Clean Hairline-Divided Editorial Stat Pillars anchored above footer
+    val footerTop = h - 142f
+    val pillarBottom = footerTop - 32f
+    val pillarTop = pillarBottom - (if (compact) 114f else 138f)
+
+    canvas.drawLine(padX, pillarTop, w - padX, pillarTop, paintStroke(cw.ink, 2.8f, 0.55f))
+    canvas.drawLine(padX, pillarBottom, w - padX, pillarBottom, paintStroke(cw.ink, 2.8f, 0.55f))
+
+    val col1W = contentW * 0.31f
+    val col2W = contentW * 0.38f
+    val col3W = contentW * 0.31f
+    val div1X = padX + col1W
+    val div2X = div1X + col2W
+    canvas.drawLine(div1X, pillarTop + 20f, div1X, pillarBottom - 20f, paintStroke(cw.ink, 2f, 0.30f))
+    canvas.drawLine(div2X, pillarTop + 20f, div2X, pillarBottom - 20f, paintStroke(cw.ink, 2f, 0.30f))
+
+    fun drawPillar(cx: Float, maxW: Float, value: String, label: String, valColor: Color) {
+        val vp = paintText(valColor, if (compact) 38f else 46f, tf.display, AndroidPaint.Align.CENTER)
+        fitTextSize(vp, value, maxW - 22f, if (compact) 38f else 46f, 22f)
+        canvas.drawText(ellipsizeText(vp, value, maxW - 22f), cx, pillarTop + (pillarBottom - pillarTop) * 0.52f, vp)
+        canvas.drawText(label, cx, pillarBottom - 22f, paintText(cw.inkMuted, 20f, tf.mono, AndroidPaint.Align.CENTER))
+    }
+
+    drawPillar(padX + col1W * 0.5f, col1W, formatBounzebackNumber(summary.totalMinutes), "MINUTES", cw.ink)
+    drawPillar(div1X + col2W * 0.5f, col2W, summary.topArtistName.uppercase(Locale.US), "COVER ARTIST", auraPrimary)
+    drawPillar(
+        div2X + col3W * 0.5f,
+        col3W,
+        if (config.showLosslessAndBpm) "${summary.averageBpm} BPM" else "${summary.uniqueArtists}",
+        if (config.showLosslessAndBpm) "${summary.losslessPercent}% LOSSLESS" else "ARTISTS",
+        cw.ink,
+    )
+
+    // Subscriber Footer + Corner Mini-Barcode
+    val subLine = if (config.showListenerName) {
+        "SUBSCRIBER EDITION: ${summary.listenerName.uppercase(Locale.US)}"
+    } else {
+        "COLLECTOR EDITION  •  BOUNZEBACK '26"
+    }
+    canvas.drawText(
+        ellipsizeText(paintText(cw.ink, 24f, tf.mono), subLine, contentW - 250f),
+        padX,
+        footerTop + 30f,
+        paintText(cw.ink, 24f, tf.mono),
+    )
+    canvas.drawText(
+        "${formatBounzebackNumber(summary.totalPlays)} PLAYS  •  ${summary.uniqueArtists} ARTISTS  •  $serial",
+        padX,
+        footerTop + 68f,
+        paintText(cw.inkMuted, 20f, tf.mono),
+    )
+    drawCanvasVectorBarcode(
+        canvas = canvas,
+        rect = AndroidRectF(w - padX - 210f, footerTop + 4f, w - padX, footerTop + 72f),
+        seed = serial,
+        barColor = cw.ink,
+    )
+}
+
+// -------------------------------------------------------------------------------------------------
+// HIGH-DPI RENDERER 5: SWISS MUSIC ALMANAC (JOSEF MÜLLER-BROCKMANN INTERNATIONAL GRID POSTER)
+// -------------------------------------------------------------------------------------------------
+
+private fun renderSwissMusicAlmanacBitmap(
+    canvas: AndroidCanvas,
+    w: Float,
+    h: Float,
+    summary: BounzeBounzeback26AnalyticsEngine.Bounzeback26Summary,
+    config: BounzebackPosterConfig,
+    tf: PosterTypefaces,
+    coverBitmaps: List<Bitmap>,
+) {
+    val cw = config.colorway
+    val compact = config.aspect == BounzebackPosterAspect.POST_4_5
+    val tracks = resolveSafeTracks(summary)
+    val genres = resolveSafeGenres(summary)
+    val hourly = normalizeHourly24(summary.hourlyActivity24)
+    val peakIdx = computePeakHourIndex(summary.hourlyActivity24)
+    val serial = buildPosterSerial(summary, config.style)
+
+    canvas.drawColor(cw.paper.toArgb())
+
+    // Swiss Print-Shop Corner Registration Crop Marks + 4-Column Modular Hairline Grid
+    val cropM = 36f
+    val cropLen = 36f
+    val cropP = paintStroke(cw.ink, 3f, 0.55f)
+    // Top-left
+    canvas.drawLine(cropM, cropM, cropM + cropLen, cropM, cropP)
+    canvas.drawLine(cropM, cropM, cropM, cropM + cropLen, cropP)
+    // Top-right
+    canvas.drawLine(w - cropM, cropM, w - cropM - cropLen, cropM, cropP)
+    canvas.drawLine(w - cropM, cropM, w - cropM, cropM + cropLen, cropP)
+    // Bottom-left
+    canvas.drawLine(cropM, h - cropM, cropM + cropLen, h - cropM, cropP)
+    canvas.drawLine(cropM, h - cropM, cropM, h - cropM - cropLen, cropP)
+    // Bottom-right
+    canvas.drawLine(w - cropM, h - cropM, w - cropM - cropLen, h - cropM, cropP)
+    canvas.drawLine(w - cropM, h - cropM, w - cropM, h - cropM - cropLen, cropP)
+
+    val padX = 68f
+    val contentW = w - padX * 2f
+    for (col in 1..3) {
+        val gx = padX + contentW * (col / 4f)
+        canvas.drawLine(gx, cropM + 20f, gx, h - cropM - 20f, paintStroke(cw.ink, 1.5f, 0.06f))
+    }
+
+    var cy = if (compact) 74f else 92f
+
+    // Top Swiss Masthead + Bold Geometric Year Slab
+    val slabW = 196f
+    val slabH = if (compact) 114f else 138f
+    val slabRect = AndroidRectF(w - padX - slabW, cy, w - padX, cy + slabH)
+    canvas.drawRect(slabRect, paintFill(cw.accent))
+    canvas.drawText("'26", slabRect.centerX(), slabRect.centerY() + 30f, paintText(cw.onAccent, 82f, tf.display, AndroidPaint.Align.CENTER))
+
+    canvas.drawText("SWISS ALMANAC", padX, cy + 68f, paintText(cw.ink, if (compact) 68f else 78f, tf.display))
+    val subP = paintText(cw.inkMuted, 23f, tf.mono)
+    canvas.drawText(
+        ellipsizeText(subP, "SYSTEMATIC LISTENING INDEX  /  ${summary.archetypeTitle}", contentW - slabW - 26f),
+        padX,
+        cy + 112f,
+        subP,
+    )
+    cy += slabH + 22f
+    canvas.drawLine(padX, cy, w - padX, cy, paintStroke(cw.ink, 6f))
+    cy += 26f
+
+    // Modular Hero KPI Row (3 crisp columns with accent bars)
+    val kpiW = contentW / 3f
+    val kpis = listOf(
+        Triple(formatBounzebackNumber(summary.totalMinutes), "MINUTES", cw.accent),
+        Triple(formatBounzebackNumber(summary.totalPlays), "TOTAL PLAYS", cw.accent2),
+        Triple("${summary.uniqueArtists}", "UNIQUE ARTISTS", cw.accent3),
+    )
+    kpis.forEachIndexed { idx, (num, unit, barCol) ->
+        val x0 = padX + idx * kpiW
+        canvas.drawRect(x0, cy, x0 + 78f, cy + 9f, paintFill(barCol))
+        val numP = paintText(cw.ink, if (compact) 56f else 68f, tf.display)
+        fitTextSize(numP, num, kpiW - 24f, if (compact) 56f else 68f, 32f)
+        canvas.drawText(num, x0, cy + (if (compact) 74f else 88f), numP)
+        canvas.drawText(unit, x0, cy + (if (compact) 104f else 120f), paintText(cw.inkMuted, 21f, tf.mono))
+    }
+    cy += (if (compact) 124f else 148f)
+    canvas.drawLine(padX, cy, w - padX, cy, paintStroke(cw.border, 2.5f, 0.7f))
+    cy += (if (compact) 28f else 36f)
+
+    // FIG. 01 — 24-HOUR BAR CHART
+    if (config.showHourlyGraph) {
+        canvas.drawText("FIG. 01 — 24-HOUR LISTENING FREQUENCY", padX, cy, paintText(cw.ink, 23f, tf.mono))
+        canvas.drawText("PEAK: ${summary.peakHourLabel}", w - padX, cy, paintText(cw.accent, 23f, tf.mono, AndroidPaint.Align.RIGHT))
+        cy += 18f
+        val chartH = if (compact) 168f else 248f
+        drawCanvasHourlyBars(
+            canvas = canvas,
+            rect = AndroidRectF(padX, cy, w - padX, cy + chartH),
+            hourly = hourly,
+            peakIdx = peakIdx,
+            barColor = cw.ink.copy(alpha = 0.84f),
+            peakColor = cw.accent,
+            axisColor = cw.inkMuted,
+            tf = tf,
+            showAxisLabels = true,
+        )
+        cy += chartH + 24f
+        canvas.drawLine(padX, cy, w - padX, cy, paintStroke(cw.border, 2.5f, 0.7f))
+        cy += (if (compact) 28f else 36f)
+    }
+
+    // FIG. 02 — TOP 5 TRACKS RANKED TABLE
+    canvas.drawText("FIG. 02 — TOP TRACKS RANKED TABLE", padX, cy, paintText(cw.ink, 23f, tf.mono))
+    canvas.drawText(
+        "#1 ARTIST: ${summary.topArtistName.take(18).uppercase(Locale.US)}",
+        w - padX,
+        cy,
+        paintText(cw.accent2, 22f, tf.mono, AndroidPaint.Align.RIGHT),
+    )
+    cy += 22f
+
+    val tableTracks = tracks.take(if (compact) 4 else 5)
+    val maxPlays = (tableTracks.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
+    val trRowH = if (compact) 58f else 74f
+    tableTracks.forEachIndexed { idx, (raw, plays) ->
+        val (tTitle, tArtist) = splitTrackTitleArtist(raw)
+        val ratio = (plays.toFloat() / maxPlays.toFloat()).coerceIn(0.10f, 1f)
+        val midY = cy + trRowH * 0.48f
+
+        canvas.drawText("0${idx + 1}", padX, midY + 4f, paintText(if (idx == 0) cw.accent else cw.inkMuted, 26f, tf.mono))
+        val ttP = paintText(cw.ink, 26f, tf.bodyBold)
+        canvas.drawText(ellipsizeText(ttP, tTitle, contentW - 330f), padX + 64f, midY, ttP)
+        val taP = paintText(cw.inkMuted, 20f, tf.body)
+        canvas.drawText(ellipsizeText(taP, tArtist, contentW - 330f), padX + 64f, midY + 25f, taP)
+
+        // Proportional Swiss inline bar
+        val barRight = w - padX - 96f
+        val barLeft = barRight - 150f
+        canvas.drawRect(barLeft, midY - 6f, barRight, midY + 10f, paintFill(cw.ink, 0.12f))
+        canvas.drawRect(barLeft, midY - 6f, barLeft + 150f * ratio, midY + 10f, paintFill(if (idx == 0) cw.accent else cw.accent2))
+
+        canvas.drawText("$plays", w - padX, midY + 8f, paintText(cw.ink, 26f, tf.mono, AndroidPaint.Align.RIGHT))
+        canvas.drawLine(padX, cy + trRowH, w - padX, cy + trRowH, paintStroke(cw.ink, 1.2f, 0.14f))
+        cy += trRowH
+    }
+    cy += (if (compact) 24f else 34f)
+
+    // FIG. 03 — TOP GENRES HORIZONTAL BARS
+    val footerTop = h - 128f
+    if (footerTop - cy > 130f) {
+        canvas.drawText("FIG. 03 — TOP GENRES DISTRIBUTION", padX, cy, paintText(cw.ink, 23f, tf.mono))
+        cy += 22f
+        val showGenres = genres.take(if (compact) 3 else 4)
+        val totalG = showGenres.sumOf { it.second }.coerceAtLeast(1)
+        val gRowH = if (compact) 42f else 54f
+        showGenres.forEachIndexed { idx, (gName, cnt) ->
+            val pct = ((cnt * 100f) / totalG).roundToInt().coerceIn(5, 100)
+            val midY = cy + gRowH * 0.56f
+            val gp = paintText(cw.ink, 22f, tf.mono)
+            canvas.drawText(ellipsizeText(gp, gName.uppercase(Locale.US), 230f), padX, midY, gp)
+
+            val bLeft = padX + 248f
+            val bRight = w - padX - 90f
+            val bW = (bRight - bLeft).coerceAtLeast(80f)
+            canvas.drawRect(bLeft, midY - 18f, bRight, midY + 4f, paintFill(cw.ink, 0.10f))
+            val barColor = when (idx) {
+                0 -> cw.accent
+                1 -> cw.accent2
+                else -> cw.ink.copy(alpha = 0.74f)
+            }
+            canvas.drawRect(bLeft, midY - 18f, bLeft + bW * (pct / 100f), midY + 4f, paintFill(barColor))
+            canvas.drawText("$pct%", w - padX, midY, paintText(cw.inkMuted, 22f, tf.mono, AndroidPaint.Align.RIGHT))
+            cy += gRowH
+        }
+    }
+
+    // Swiss Colophon Footer + Calibration Targets
+    canvas.drawLine(padX, footerTop, w - padX, footerTop, paintStroke(cw.ink, 5f))
+    val colophon = buildString {
+        append(if (config.showListenerName) summary.listenerName.uppercase(Locale.US) else "BOUNZE! ARCHIVE")
+        if (config.showLosslessAndBpm) {
+            append("  •  ${summary.losslessPercent}% LOSSLESS  •  ${summary.averageBpm} BPM")
+        }
+    }
+    canvas.drawText(
+        ellipsizeText(paintText(cw.ink, 23f, tf.mono), colophon, contentW - 180f),
+        padX,
+        footerTop + 42f,
+        paintText(cw.ink, 23f, tf.mono),
+    )
+    canvas.drawText("CAT. $serial  •  BOUNZEBACK '26", padX, footerTop + 76f, paintText(cw.inkMuted, 20f, tf.mono))
+
+    // 4-color registration calibration dots
+    val dots = listOf(cw.accent, cw.accent2, cw.accent3, cw.ink)
+    dots.forEachIndexed { i, col ->
+        val dx = w - padX - (3 - i) * 34f - 12f
+        val dy = footerTop + 54f
+        canvas.drawCircle(dx, dy, 12f, paintFill(col))
+    }
+}
+
+// -------------------------------------------------------------------------------------------------
+// HIGH-DPI RENDERER 6: POLAROID MEMORY STACK (STUDIO DESK SX-70 COLLAGE + ARCHIVE STAMP)
+// -------------------------------------------------------------------------------------------------
+
+private fun renderPolaroidMemoryStackBitmap(
+    canvas: AndroidCanvas,
+    w: Float,
+    h: Float,
+    summary: BounzeBounzeback26AnalyticsEngine.Bounzeback26Summary,
+    config: BounzebackPosterConfig,
+    tf: PosterTypefaces,
+    coverBitmaps: List<Bitmap>,
+) {
+    val cw = config.colorway
+    val compact = config.aspect == BounzebackPosterAspect.POST_4_5
+    val tracks = resolveSafeTracks(summary)
+    val topTrack = splitTrackTitleArtist(tracks.first().first)
+    val topTrackPlays = tracks.first().second
+    val hourly = normalizeHourly24(summary.hourlyActivity24)
+    val peakIdx = computePeakHourIndex(summary.hourlyActivity24)
+    val aura = auraColorFromSummary(summary)
+
+    // Studio cutting-mat desk surface with ambient radial lamp glow
+    val deskPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        shader = AndroidRadialGradient(
+            w * 0.5f, h * 0.48f, max(w, h) * 0.72f,
+            blendColor(cw.backdrop, cw.paper, 0.45f).toArgb(),
+            cw.backdrop.toArgb(),
+            AndroidShader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, w, h, deskPaint)
+
+    val matGridP = paintStroke(cw.ink, 1.8f, 0.065f)
+    var gx = 90f
+    while (gx < w) { canvas.drawLine(gx, 0f, gx, h, matGridP); gx += 90f }
+    var gy = 90f
+    while (gy < h) { canvas.drawLine(0f, gy, w, gy, matGridP); gy += 90f }
+
+    // Embossed Label-Maker Tape Strip Header
+    val labelText = if (config.showListenerName) {
+        "BOUNZEBACK '26  •  ${summary.listenerName.uppercase(Locale.US).take(18)}"
+    } else {
+        "BOUNZEBACK '26  •  STUDIO DESK ARCHIVE"
+    }
+    val labelP = paintText(Color(0xFFF8FAFC), 27f, tf.mono, AndroidPaint.Align.CENTER, letterSpacing = 0.1f)
+    val labelW = min(w - 120f, labelP.measureText(labelText) + 84f)
+    val labelTop = if (compact) 46f else 74f
+    val labelRect = AndroidRectF(w * 0.5f - labelW * 0.5f, labelTop, w * 0.5f + labelW * 0.5f, labelTop + 66f)
+    canvas.save()
+    canvas.rotate(-1.3f, labelRect.centerX(), labelRect.centerY())
+    canvas.drawRoundRect(
+        AndroidRectF(labelRect.left + 8f, labelRect.top + 10f, labelRect.right + 8f, labelRect.bottom + 10f),
+        10f, 10f,
+        paintFill(Color.Black, 0.45f),
+    )
+    canvas.drawRoundRect(labelRect, 8f, 8f, paintFill(Color(0xFF13151C)))
+    canvas.drawRoundRect(labelRect, 8f, 8f, paintStroke(Color.White, 2.5f, 0.22f))
+    canvas.drawText(ellipsizeText(labelP, labelText, labelW - 44f), labelRect.centerX(), labelRect.centerY() + 10f, labelP)
+    canvas.restore()
+
+    // Helper to draw a museum-grade SX-70 Polaroid print with masking tape & handwritten chin
+    fun drawPolaroidCard(
+        cx: Float,
+        cy: Float,
+        cardW: Float,
+        cardH: Float,
+        angleDeg: Float,
+        tapeColor: Color,
+        tag: String,
+        headline: String,
+        subLine: String,
+        drawPhoto: (AndroidRectF) -> Unit,
+    ) {
+        val rect = AndroidRectF(cx - cardW * 0.5f, cy - cardH * 0.5f, cx + cardW * 0.5f, cy + cardH * 0.5f)
+        canvas.save()
+        canvas.rotate(angleDeg, cx, cy)
+
+        // Realistic drop shadow on studio desk
+        canvas.drawRoundRect(
+            AndroidRectF(rect.left + 16f, rect.top + 22f, rect.right + 16f, rect.bottom + 22f),
+            10f, 10f,
+            paintFill(Color.Black, 0.42f),
+        )
+        // Thick glossy off-white SX-70 frame
+        canvas.drawRoundRect(rect, 8f, 8f, paintFill(Color(0xFFFAF8F3)))
+        canvas.drawRoundRect(rect, 8f, 8f, paintStroke(Color(0xFFD4CEC2), 3f))
+
+        // Inner glossy photo aperture
+        val pad = 26f
+        val chinH = cardH * 0.255f
+        val photoRect = AndroidRectF(rect.left + pad, rect.top + pad, rect.right - pad, rect.bottom - chinH)
+        canvas.save()
+        canvas.clipRect(photoRect)
+        drawPhoto(photoRect)
+        canvas.restore()
+        canvas.drawRect(photoRect, paintStroke(Color.Black, 2.5f, 0.18f))
+
+        // Handwritten-style marker annotations in wide bottom Polaroid chin
+        val chinLeft = rect.left + pad
+        val chinW = rect.width() - pad * 2f
+        canvas.drawText(tag, chinLeft, photoRect.bottom + 34f, paintText(Color(0xFF6B7280), 20f, tf.mono))
+        val headP = paintText(Color(0xFF141418), 31f, tf.bodyItalic)
+        fitTextSize(headP, headline, chinW, 31f, 22f)
+        canvas.drawText(ellipsizeText(headP, headline, chinW), chinLeft, photoRect.bottom + 72f, headP)
+        val subP = paintText(Color(0xFF4B5563), 21f, tf.bodyBold)
+        canvas.drawText(ellipsizeText(subP, subLine, chinW), chinLeft, photoRect.bottom + 104f, subP)
+
+        // Translucent masking tape strip pinning top edge
+        val tapeW = 132f
+        val tapeH = 42f
+        val tapeRect = AndroidRectF(cx - tapeW * 0.5f, rect.top - 18f, cx + tapeW * 0.5f, rect.top - 18f + tapeH)
+        canvas.save()
+        canvas.rotate(-3.5f, tapeRect.centerX(), tapeRect.centerY())
+        canvas.drawRect(tapeRect, paintFill(tapeColor, 0.82f))
+        canvas.restore()
+
+        canvas.restore()
+    }
+
+    val cardW = if (compact) 456f else 468f
+    val cardH = if (compact) 510f else 648f
+    val topRowY = if (compact) 410f else 528f
+    val botRowY = if (compact) 945f else 1310f
+    val leftColX = 292f
+    val rightColX = w - 292f
+
+    // POLAROID 1 (Top-Left): TOP ARTIST
+    drawPolaroidCard(
+        cx = leftColX,
+        cy = topRowY,
+        cardW = cardW,
+        cardH = cardH,
+        angleDeg = -5.5f,
+        tapeColor = cw.accent,
+        tag = "#1 ON REPEAT",
+        headline = summary.topArtistName,
+        subLine = "${formatBounzebackNumber(summary.topArtistPlays)} plays • ${summary.topArtistSharePercent}% share",
+    ) { photoRect ->
+        drawCanvasCoverArtOrFallback(
+            canvas = canvas,
+            rect = photoRect,
+            bitmap = coverBitmaps.getOrNull(0),
+            label = summary.topArtistName,
+            accent = cw.accent,
+            bg = Color(0xFF151926),
+            border = Color.Transparent,
+            tf = tf,
+            isCircular = false,
+            cornerRadius = 0f,
+            borderWidth = 0f,
+        )
+    }
+
+    // POLAROID 2 (Top-Right): TOP TRACK
+    drawPolaroidCard(
+        cx = rightColX,
+        cy = topRowY + (if (compact) 28f else 52f),
+        cardW = cardW,
+        cardH = cardH,
+        angleDeg = 4.8f,
+        tapeColor = cw.accent2,
+        tag = "ANTHEM OF '26",
+        headline = topTrack.first,
+        subLine = "${topTrack.second} • ${topTrackPlays}×",
+    ) { photoRect ->
+        val art2 = coverBitmaps.getOrNull(1)
+        if (art2 != null && !art2.isRecycled) {
+            drawCanvasCoverArtOrFallback(
+                canvas, photoRect, art2, topTrack.first, cw.accent2, Color(0xFF191326), Color.Transparent, tf, false, 0f, 0f
+            )
+        } else {
+            val gP = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                shader = AndroidLinearGradient(
+                    photoRect.left, photoRect.top, photoRect.right, photoRect.bottom,
+                    Color(0xFF1A1428).toArgb(),
+                    blendColor(Color(0xFF1A1428), cw.accent2, 0.65f).toArgb(),
+                    AndroidShader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(photoRect, gP)
+            canvas.drawCircle(photoRect.centerX(), photoRect.centerY() - 18f, 84f, paintStroke(Color.White, 5f, 0.35f))
+            canvas.drawText("TRACK #01", photoRect.centerX(), photoRect.centerY() - 4f, paintText(Color.White, 34f, tf.display, AndroidPaint.Align.CENTER))
+            canvas.drawText("${topTrackPlays} SPINS", photoRect.centerX(), photoRect.centerY() + 42f, paintText(cw.accent, 26f, tf.mono, AndroidPaint.Align.CENTER))
+        }
+    }
+
+    // POLAROID 3 (Bottom-Left): LISTENING MINUTES + 24H PULSE WAVE
+    drawPolaroidCard(
+        cx = leftColX + 10f,
+        cy = botRowY,
+        cardW = cardW,
+        cardH = cardH,
+        angleDeg = 3.6f,
+        tapeColor = cw.accent3,
+        tag = "TIME IN SOUND",
+        headline = "${formatBounzebackNumber(summary.totalMinutes)} MIN",
+        subLine = "${formatBounzebackNumber(summary.totalPlays)} plays • peak ${summary.peakHourLabel}",
+    ) { photoRect ->
+        canvas.drawRect(photoRect, paintFill(Color(0xFF0E121B)))
+        val bigMinP = paintText(cw.accent, 68f, tf.display)
+        fitTextSize(bigMinP, formatBounzebackNumber(summary.totalMinutes), photoRect.width() - 44f, 68f, 38f)
+        canvas.drawText(formatBounzebackNumber(summary.totalMinutes), photoRect.left + 24f, photoRect.top + 88f, bigMinP)
+        canvas.drawText("MINUTES IN 2026", photoRect.left + 26f, photoRect.top + 124f, paintText(Color.White.copy(alpha = 0.7f), 22f, tf.mono))
+        if (config.showHourlyGraph) {
+            drawCanvasHourlyBars(
+                canvas = canvas,
+                rect = AndroidRectF(photoRect.left + 20f, photoRect.top + 150f, photoRect.right - 20f, photoRect.bottom - 18f),
+                hourly = hourly,
+                peakIdx = peakIdx,
+                barColor = Color.White.copy(alpha = 0.62f),
+                peakColor = cw.accent,
+                axisColor = Color.White.copy(alpha = 0.5f),
+                tf = tf,
+                showAxisLabels = false,
+            )
+        } else {
+            canvas.drawText("${summary.uniqueArtists} ARTISTS", photoRect.left + 26f, photoRect.bottom - 52f, paintText(cw.accent2, 34f, tf.display))
+        }
+    }
+
+    // POLAROID 4 (Bottom-Right): LISTENER ARCHETYPE AURA PRINT
+    drawPolaroidCard(
+        cx = rightColX - 8f,
+        cy = botRowY + (if (compact) 16f else 38f),
+        cardW = cardW,
+        cardH = cardH,
+        angleDeg = -4.2f,
+        tapeColor = cw.stamp,
+        tag = "SONIC IDENTITY",
+        headline = summary.archetypeTitle,
+        subLine = if (config.showLosslessAndBpm) {
+            "${summary.averageBpm} BPM • ${summary.losslessPercent}% lossless"
+        } else {
+            "${summary.uniqueArtists} artists • 2026"
+        },
+    ) { photoRect ->
+        val auraGrad = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            shader = AndroidRadialGradient(
+                photoRect.centerX(), photoRect.centerY(), photoRect.width() * 0.7f,
+                aura.toArgb(),
+                blendColor(aura, Color(0xFF0D101B), 0.78f).toArgb(),
+                AndroidShader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(photoRect, auraGrad)
+        val fg = contrastInkFor(aura)
+        canvas.drawCircle(photoRect.centerX(), photoRect.centerY(), photoRect.width() * 0.36f, paintStroke(fg, 4f, 0.35f))
+        drawWrappedStaticText(
+            canvas = canvas,
+            text = summary.archetypeTitle,
+            x = photoRect.left + 24f,
+            y = photoRect.centerY() - 56f,
+            maxWidth = (photoRect.width() - 48f).toInt(),
+            maxLines = 3,
+            color = fg,
+            textSize = 36f,
+            typeface = tf.display,
+            alignment = Layout.Alignment.ALIGN_CENTER,
+        )
+    }
+
+    // Center-floating Tilted "2026 ARCHIVE ★" Rubber Ink Stamp
+    val stW = 344f
+    val stH = 74f
+    val stRect = AndroidRectF(w * 0.5f - stW * 0.5f, h * 0.50f - stH * 0.5f, w * 0.5f + stW * 0.5f, h * 0.50f + stH * 0.5f)
+    canvas.save()
+    canvas.rotate(-9f, stRect.centerX(), stRect.centerY())
+    canvas.drawRoundRect(stRect, 14f, 14f, paintFill(cw.backdrop, 0.86f))
+    canvas.drawRoundRect(stRect, 14f, 14f, paintStroke(cw.stamp, 7f))
+    canvas.drawText("2026 ARCHIVE ★", stRect.centerX(), stRect.centerY() + 12f, paintText(cw.stamp, 32f, tf.mono, AndroidPaint.Align.CENTER))
+    canvas.restore()
+
+    // Studio Desk Bottom Colophon
+    canvas.drawText("SX-70 INSTANT PRINT COLLAGE  •  1080PX ARCHIVE", 58f, h - 40f, paintText(cw.inkMuted, 22f, tf.mono))
+    canvas.drawText("BOUNZE! STUDIO", w - 58f, h - 40f, paintText(cw.accent, 24f, tf.mono, AndroidPaint.Align.RIGHT))
+}
+
+// =================================================================================================
+// HD PNG GALLERY SAVER (MEDIASTORE API 29+ PICTURES/BOUNZE + LEGACY FALLBACK) & FILEPROVIDER SHARE
+// =================================================================================================
+
+/**
+ * Saves the rendered 1080px PNG to `Pictures/BOUNZE` using `MediaStore` on Android 10+ (API 29+)
+ * or `Environment.DIRECTORY_PICTURES/BOUNZE` with MediaScanner on API 26–28.
+ */
+suspend fun saveBounzebackPosterToGallery(
+    context: Context,
+    bitmap: Bitmap,
+    config: BounzebackPosterConfig,
+): Result<String> = withContext(Dispatchers.IO) {
+    runCatching {
+        val fileName = "BOUNZEBACK26_${config.style.code}_${config.aspect.widthPx}x${config.aspect.heightPx}_${System.currentTimeMillis()}.png"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/BOUNZE")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: error("Could not create MediaStore gallery entry")
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        error("PNG compression failed")
+                    }
+                } ?: error("Could not open gallery output stream")
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (t: Throwable) {
+                resolver.delete(uri, null, null)
+                throw t
+            }
+            fileName
+        } else {
+            @Suppress("DEPRECATION")
+            val publicPictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val targetDir = File(publicPictures, "BOUNZE").let { dir ->
+                if (dir.exists() || dir.mkdirs()) dir
+                else File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "BOUNZE").apply { mkdirs() }
+            }
+            val outFile = File(targetDir, fileName)
+            FileOutputStream(outFile).use { fos ->
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                    error("PNG compression failed")
+                }
+            }
+            MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf("image/png"), null)
+            fileName
+        }
+    }
+}
+
+/**
+ * Exports the rendered 1080px PNG to app cache and launches an Android `Intent.ACTION_SEND` chooser
+ * backed by `FileProvider` (`${context.packageName}.fileprovider`).
+ */
+suspend fun shareBounzebackPoster(
+    context: Context,
+    bitmap: Bitmap,
+    summary: BounzeBounzeback26AnalyticsEngine.Bounzeback26Summary,
+    config: BounzebackPosterConfig,
+): Result<Unit> = withContext(Dispatchers.IO) {
+    runCatching {
+        val shareDir = File(context.cacheDir, "bounzeback_shares").apply { mkdirs() }
+        // Clean stale cached share exports older than 24h to keep cache lean
+        shareDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000L }?.forEach {
+            runCatching { it.delete() }
+        }
+        val outFile = File(shareDir, "bounzeback26_${config.style.code}_${System.currentTimeMillis()}.png")
+        FileOutputStream(outFile).use { fos ->
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                error("PNG encoding failed")
+            }
+        }
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            outFile,
+        )
+        val caption = buildString {
+            append("My BOUNZEBACK '26 — ${summary.archetypeTitle}! ")
+            append("${formatBounzebackNumber(summary.totalMinutes)} minutes listened, ")
+            append("#1 artist: ${summary.topArtistName}.")
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, caption)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(sendIntent, "Share BOUNZEBACK '26 Poster").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        withContext(Dispatchers.Main) {
+            context.startActivity(chooser)
+        }
+    }
 }

@@ -788,6 +788,33 @@ fun BounzeMascotCanvas(
     choreoSeed: Int = 0,
     modifier: Modifier = Modifier.size(72.dp)
 ) {
+    com.example.orng.ui.studio.BounzeMascotV3Renderer(
+        mood = mood,
+        accentColor = accentColor,
+        secondaryColor = secondaryColor,
+        forceLightRim = forceLightRim,
+        stableBodyColor = stableBodyColor,
+        beatPulse = beatPulse,
+        vocalLevel = vocalLevel,
+        energy = energy,
+        choreoSeed = choreoSeed,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun LegacyBounzeMascotCanvasBackup(
+    mood: BounzyMood = BounzyMood.HAPPY_BOUNCE,
+    accentColor: Color = Color(0xFFCCFF00),
+    secondaryColor: Color = Color(0xFFFF9DE2),
+    forceLightRim: Boolean = false,
+    stableBodyColor: Boolean = false,
+    beatPulse: Float = 0f,
+    vocalLevel: Float = 0f,
+    energy: Float = 0.5f,
+    choreoSeed: Int = 0,
+    modifier: Modifier = Modifier.size(72.dp)
+) {
     val inf = rememberInfiniteTransition(label = "bounzy_anim")
     val bouncePhase by inf.animateFloat(
         initialValue = 0f,
@@ -1234,6 +1261,29 @@ fun BounzeMascotCanvas(
                 topLeft = Offset(bodyLeft + unit * 0.06f, bodyTop + unit * 0.045f),
                 size = Size(bodyW - unit * 0.12f, unit * 0.055f),
                 cornerRadius = CornerRadius(unit * 0.03f, unit * 0.03f)
+            )
+            // BOUNZY 2.0 signature soft rosy studio blush cheeks & subtle lower contour rim
+            drawOval(
+                color = Color(0xFFFF6B9E).copy(alpha = if (isSadPersona) 0.14f else 0.34f),
+                topLeft = Offset(cx - bodyW * 0.36f, cy + bodyH * 0.02f),
+                size = Size(bodyW * 0.15f, bodyH * 0.10f)
+            )
+            drawOval(
+                color = Color(0xFFFF6B9E).copy(alpha = if (isSadPersona) 0.14f else 0.34f),
+                topLeft = Offset(cx + bodyW * 0.21f, cy + bodyH * 0.02f),
+                size = Size(bodyW * 0.15f, bodyH * 0.10f)
+            )
+            // Tiny glowing music-star antenna crest pulsing above headphones on active beats
+            val crestY = bodyTop - bodyH * 0.26f - liveBeatKick * unit * 0.04f
+            drawCircle(
+                color = accentColor.copy(alpha = 0.35f + liveBeatKick * 0.45f),
+                radius = unit * (0.042f + liveBeatKick * 0.022f),
+                center = Offset(cx, crestY)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = unit * 0.020f,
+                center = Offset(cx, crestY)
             )
             if (isDarkMode) {
                 drawRoundRect(
@@ -2713,7 +2763,7 @@ object BounzeCoachMarkStore {
         ),
         BounzeCoachStep(
             title = "Cloud Sync & Listening Library Status",
-            description = "Tap here to sign in and sync your playlists, liked tracks & lyrics stats seamlessly!",
+            description = "Sign in to sync playlists and library.",
             arrowDirection = CoachArrowDirection.UP_CENTER,
             badge = "ACCOUNT",
             anchorId = "coach_explore_account",

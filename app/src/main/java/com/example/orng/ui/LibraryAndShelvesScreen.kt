@@ -3216,80 +3216,34 @@ fun LibraryAndShelvesScreen(
         )
     }
 
-    // zero-CROP full-BLEED NEW PLAYLIST MIX MODAL
     if (showCreatePlaylistDialog) {
-        var newName by remember { mutableStateOf("") }
-        var selectedIds by remember { mutableStateOf(selectedTrackIds) }
-        BounzeFullBleedDialog(onDismissRequest = { showCreatePlaylistDialog = false }, lightStatusBarIcons = true) {
-            OrngBackdrop(modifier = Modifier.fillMaxSize()) {
-                Column(modifier = Modifier.fillMaxSize().imePadding()) {
-                    LibraryModalHeader(
-                        title = "NEW PLAYLIST MIX",
-                        subtitle = "${selectedIds.size} TRACKS SELECTED",
-                        headerBg = Color(0xFFFFD84D),
-                        onClose = { showCreatePlaylistDialog = false }
+        val playlistCtx = LocalContext.current
+        com.example.orng.ui.studio.BounzeFlagshipPlaylistStudioDialog(
+            allTracks = cleanTracks,
+            initialName = "",
+            initialTrackIds = selectedTrackIds.toList(),
+            onSavePlaylist = { title, trackIds, description, coverAccentHex, isPublicProfile ->
+                val chosen = if (trackIds.isEmpty()) cleanTracks.take(3).map { it.id } else trackIds
+                val finalTitle = title.ifBlank { "My BOUNZE! Mix" }
+                onCreatePlaylist(finalTitle, chosen, false, "")
+                if (isPublicProfile) {
+                    com.example.orng.social.BounzeSocialProfileAndChatEngine.publishPublicPlaylist(
+                        context = playlistCtx,
+                        title = finalTitle,
+                        trackCount = chosen.size,
+                        moodTag = description.trim().take(24).ifBlank { "Public Mix" },
+                        coverAccentHex = coverAccentHex
                     )
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(tokens.palette.surface)
-                                .border(2.2.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                .padding(12.dp)
-                        ) {
-                            if (newName.isEmpty()) {
-                                Text("Enter playlist name...", style = MaterialTheme.typography.bodyMedium, color = tokens.palette.inkMuted)
-                            }
-                            BasicTextField(
-                                value = newName,
-                                onValueChange = { newName = it },
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = tokens.palette.ink, fontWeight = FontWeight.Black),
-                                cursorBrush = SolidColor(tokens.palette.accent),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        BrutalMechanicalButton(
-                            onClick = {
-                                val chosen = if (selectedIds.isEmpty()) cleanTracks.take(3).map { it.id } else selectedIds.toList()
-                                onCreatePlaylist(newName.ifBlank { "My BOUNZE! Mix" }, chosen, false, "")
-                                showCreatePlaylistDialog = false
-                                selectMode = false
-                                selectedTrackIds = emptySet()
-                            },
-                            containerColor = Color(0xFFCCFF00),
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
-                        ) {
-                            Text("SAVE PLAYLIST", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                        }
-                    }
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).brutalElasticOverscroll(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = navBottomInset + 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items((cleanTracks).distinctBy { "cpl_${it.id}" }, key = { "cpl_${it.id}" }) { t ->
-                            val picked = selectedIds.contains(t.id)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (picked) Color(0xFFCCFF00) else tokens.palette.surface)
-                                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                                    .clickable { selectedIds = if (picked) selectedIds - t.id else selectedIds + t.id }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OrngPillBadge(text = if (picked) "IN" else "+", bgColor = if (picked) Color(0xFF111111) else tokens.palette.surface2, contentColor = if (picked) Color(0xFFCCFF00) else tokens.palette.ink, useMono = true)
-                                Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (picked) Color(0xFF111111) else tokens.palette.ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
                 }
-            }
-        }
+                showCreatePlaylistDialog = false
+                selectMode = false
+                selectedTrackIds = emptySet()
+            },
+            onShowToast = { msg ->
+                android.widget.Toast.makeText(playlistCtx, msg, android.widget.Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showCreatePlaylistDialog = false }
+        )
     }
 
     batchTagFolderTarget?.let { folder ->

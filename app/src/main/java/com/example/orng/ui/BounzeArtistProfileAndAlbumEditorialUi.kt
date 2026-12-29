@@ -660,7 +660,7 @@ fun BounzeEditorialArtistProfileScreen(
                 }
             }
 
-            // ReChord-style Stacked Vertical Discography Shelves (Albums -> EPs -> Singles -> Videos -> Setlists) in BOUNZE! design
+            // Stacked Vertical Discography Shelves (Albums -> EPs -> Singles -> Videos -> Setlists)
             if (state.albums.isNotEmpty()) {
                 item(key = "artist_albums_shelf") {
                     Column(
@@ -817,31 +817,34 @@ fun BounzeEditorialArtistProfileScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 20.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(fgPrimary.copy(alpha = 0.08f))
-                            .border(2.dp, Color(0xFF111114), RoundedCornerShape(16.dp))
-                            .clickable { showAboutModal = true }
-                            .padding(16.dp)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("About ${state.artistName}", color = fgPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                            Text("EXPAND", color = state.accentColor, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = state.editorialBio?.takeIf { it.isNotBlank() }
-                                ?: "Tap to open the full editorial biography, portrait, verified wordmark, and artist details for ${state.artistName}.",
-                            color = fgMuted,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis
+                        com.example.orng.ui.studio.BounzeEditorialExpandableAboutArtistCard(
+                            artistName = state.artistName,
+                            heroImageModel = state.heroImageModel,
+                            editorialBio = state.editorialBio.orEmpty(),
+                            originOrGenre = state.relatedUnitsAndMembers.firstOrNull()?.relationRole.orEmpty(),
+                            activeYears = state.albums.mapNotNull { it.originalYear.takeIf { y -> y.isNotBlank() } }.minOrNull()?.let { "$it - Present" }.orEmpty(),
+                            monthlyListenersLabel = state.subtitleMeta.ifBlank { "" },
+                            accentColor = state.accentColor
                         )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.End)
+                                .clip(RoundedCornerShape(50))
+                                .background(state.accentColor)
+                                .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(50))
+                                .clickable { showAboutModal = true }
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "FULL PORTRAIT & SIGNATURE",
+                                color = Color(0xFF111114),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
                     }
                     if (showAboutModal) {
                         com.example.orng.ui.studio.BounzeExpandableAboutArtistDialog(
@@ -1110,5 +1113,18 @@ fun BounzeAlbumReleaseDossierFooter(
                 Text(dossier.copyrightLine, color = muted, fontSize = 12.sp)
             }
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        com.example.orng.ui.studio.BounzeEditorialAlbumCreditsDossierCard(
+            albumTitle = dossier.albumTitle,
+            artistName = dossier.artistName,
+            releaseDate = dossier.originalFirstReleaseDate.ifBlank { dossier.editionYear.orEmpty() },
+            recordLabel = dossier.recordLabel.orEmpty(),
+            composers = "",
+            producers = "",
+            lyricists = "",
+            engineers = "",
+            codecSpec = dossier.audioFormatSummary.ifBlank { "Lossless Studio Master" },
+            copyright = dossier.copyrightLine.orEmpty()
+        )
     }
 }

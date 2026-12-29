@@ -667,7 +667,44 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 1. FEATURED FULL-BLEED EDITORIAL CAROUSEL FIRST (Exact ReChord Home Hub flow in BOUNZE! Neo-Brutalism)
+                        // 0. EDITORIAL HUB HERO SPOTLIGHT (Live Greeting, Featured Art & Interactive Mood Chips)
+                        item(key = "home_editorial_hero_spotlight") {
+                            Spacer(Modifier.height(10.dp))
+                            var selectedSpotlightMood by remember { mutableStateOf("focus") }
+                            val hourNow = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+                            val greetingLabel = when (hourNow) {
+                                in 5..11 -> "Good morning"
+                                in 12..17 -> "Good afternoon"
+                                in 18..22 -> "Good evening"
+                                else -> "Late night"
+                            }
+                            val spotTrack = personalAlgoFeed.listenAgainTracks.firstOrNull()
+                                ?: personalAlgoFeed.quickPicksForYou.firstOrNull()
+                                ?: chartTracks.firstOrNull()
+                            com.example.orng.ui.studio.BounzeEditorialHubHeroSpotlight(
+                                greeting = greetingLabel,
+                                listenerName = account.displayName.ifBlank { "Listener" },
+                                featuredTitle = spotTrack?.title ?: "Your Mix",
+                                featuredArtist = spotTrack?.artist ?: "BOUNZE!",
+                                featuredSubtitle = spotTrack?.album?.ifBlank { "Picked for you" } ?: "Picked for you",
+                                featuredArtUrl = spotTrack?.thumbnailUrl,
+                                selectedMoodId = selectedSpotlightMood,
+                                onSelectMood = { mId ->
+                                    selectedSpotlightMood = mId
+                                    playMoodOrStationQuery(mId.uppercase(Locale.US), "$mId music mix")
+                                },
+                                onPlayFeatured = {
+                                    spotTrack?.let { tr ->
+                                        val pool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks).distinctBy { it.videoId }
+                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
+                                    }
+                                },
+                                onOpenQuickSearch = { selectSection(HubSectionTab.SEARCH) },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            )
+                        }
+
+                        // 1. FEATURED FULL-BLEED EDITORIAL CAROUSEL
                         item(key = "home_featured_carousel") {
                             Spacer(Modifier.height(14.dp))
                             val leadRecent = personalAlgoFeed.listenAgainTracks.firstOrNull()
@@ -706,7 +743,7 @@ fun BounzeAppleMusicHubScreen(
                             )
                         }
 
-                        // 2. RECENTS (Dense 4-Row Horizontal Pager — exact ReChord RECENTS shelf in BOUNZE! style)
+                        // 2. RECENTS (Dense 4-Row Horizontal Pager)
                         val recentsList = personalAlgoFeed.listenAgainTracks.ifEmpty {
                             localRecentTracks.map { lt ->
                                 YtMusicItem(
@@ -744,7 +781,7 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 4. QUICK PICKS (Dedicated ReChord QUICK_PICKS Dense 4-Row Track Pager)
+                        // 4. QUICK PICKS (Dense 4-Row Track Pager)
                         val quickPicksList = personalAlgoFeed.quickPicksForYou
                             .ifEmpty { chartTracks }
                             .distinctBy { "${it.artist}|${it.title}" }
@@ -1656,15 +1693,29 @@ fun BounzeAppleMusicHubScreen(
     }
 
     if (showCreatePlaylistDialog) {
-        BounzeCreatePlaylistDialog(
-            onCreate = { plTitle ->
-                BounzeMultiServicePlaylistEngine.createUserPlaylist(context, plTitle)
+        com.example.orng.ui.studio.BounzeFlagshipPlaylistStudioDialog(
+            allTracks = localRecentTracks,
+            initialName = "",
+            initialTrackIds = emptyList(),
+            onSavePlaylist = { plTitle, trackIds, description, coverAccentHex, isPublicProfile ->
+                val finalTitle = plTitle.ifBlank { "My BOUNZE! Mix" }
+                BounzeMultiServicePlaylistEngine.createUserPlaylist(context, finalTitle)
+                if (isPublicProfile) {
+                    com.example.orng.social.BounzeSocialProfileAndChatEngine.publishPublicPlaylist(
+                        context = context,
+                        title = finalTitle,
+                        trackCount = trackIds.size,
+                        moodTag = description.trim().take(24).ifBlank { "Public Mix" },
+                        coverAccentHex = coverAccentHex
+                    )
+                }
                 showCreatePlaylistDialog = false
                 scope.launch {
                     syncConnectedServices(force = true)
-                    onShowToast("Created playlist: $plTitle")
+                    onShowToast("Created playlist: $finalTitle")
                 }
             },
+            onShowToast = onShowToast,
             onDismiss = { showCreatePlaylistDialog = false }
         )
     }

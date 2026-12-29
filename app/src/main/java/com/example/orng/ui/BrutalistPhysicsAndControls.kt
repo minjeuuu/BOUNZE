@@ -220,8 +220,8 @@ fun BrutalMechanicalButton(
         label = "keycap_shift"
     )
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed && tokens.isIosGlass) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessHigh),
+        targetValue = if (isPressed) (if (tokens.isIosGlass) 0.955f else 0.974f) else 1f,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessHigh),
         label = "keycap_glass_scale"
     )
 

@@ -1387,9 +1387,19 @@ fun PlayerTabScreen(
                         videoIsLivePlaying = videoIsLivePlaying,
                         videoVectorBursts = videoVectorBursts,
                         startPositionMs = playback.positionMs,
+                        activeLyricLine = activeLyricLine,
+                        activeTranslationLine = triLineBundle.items.getOrNull(activeLyricIdx)?.line3Translation.orEmpty(),
+                        videoLivePosMs = videoLivePosMs,
+                        videoDurationMs = videoDurationMs.takeIf { it > 0L } ?: playback.durationMs,
+                        sponsorOffsetMs = videoSponsorIntroOffsetMs,
                         isBorderlessPip = isBorderlessVideoPip,
                         externalSeekCommand = videoSeekCommand,
                         externalTogglePlaySeq = videoTogglePlaySeq,
+                        onToggleVideoPlay = { videoTogglePlaySeq++ },
+                        onEnterPip = {
+                            val ok = NativePictureInPictureHelper.enterNativePiP(hostActivity)
+                            if (!ok) onShowToast("Picture-in-Picture is not supported on this device")
+                        },
                         onPrevTrack = onPrev,
                         onNextTrack = onNext,
                         onDurationUpdate = { d -> if (d > 0L) videoDurationMs = d },
@@ -5137,9 +5147,16 @@ private fun PlayerPersistentVideoSlot(
     videoIsLivePlaying: Boolean,
     videoVectorBursts: List<PlayerVideoVectorBurst>,
     startPositionMs: Long = 0L,
+    activeLyricLine: String = "",
+    activeTranslationLine: String = "",
+    videoLivePosMs: Long = 0L,
+    videoDurationMs: Long = 0L,
+    sponsorOffsetMs: Long = 0L,
     isBorderlessPip: Boolean = false,
     externalSeekCommand: Pair<Int, Long>? = null,
     externalTogglePlaySeq: Int = 0,
+    onToggleVideoPlay: () -> Unit = {},
+    onEnterPip: () -> Unit = {},
     onPrevTrack: (() -> Unit)? = null,
     onNextTrack: (() -> Unit)? = null,
     onDurationUpdate: ((Long) -> Unit)? = null,
@@ -5364,7 +5381,30 @@ private fun PlayerPersistentVideoSlot(
                 )
             }
             if (isVideoScreen && !isBorderlessPip) {
+                var showOverlayLyrics by remember { mutableStateOf(true) }
+                var videoAspectFill by remember { mutableStateOf(false) }
                 Box(modifier = Modifier.matchParentSize()) {
+                    com.example.orng.ui.studio.BounzeCinemaVideoHudOverlay(
+                        trackTitle = track?.title ?: "BOUNZE Video",
+                        trackArtist = track?.artist ?: "BOUNZE",
+                        isVideoPlaying = videoIsLivePlaying,
+                        activeLyricLine = activeLyricLine,
+                        activeTranslationLine = activeTranslationLine,
+                        positionMs = videoLivePosMs.takeIf { it > 0L } ?: startPositionMs,
+                        durationMs = videoDurationMs,
+                        sponsorOffsetMs = sponsorOffsetMs,
+                        showOverlayLyrics = showOverlayLyrics,
+                        videoAspectFill = videoAspectFill,
+                        onToggleOverlayLyrics = { showOverlayLyrics = !showOverlayLyrics },
+                        onToggleAspectFill = { videoAspectFill = !videoAspectFill },
+                        onPrevTrack = { onPrevTrack?.invoke() },
+                        onTogglePlay = onToggleVideoPlay,
+                        onNextTrack = { onNextTrack?.invoke() },
+                        onSwitchToAudio = onCloseVideo,
+                        onEnterPip = onEnterPip,
+                        onDownloadVideo = { resolvedVid?.let(onDownloadVideoById) },
+                        modifier = Modifier.matchParentSize()
+                    )
                     videoVectorBursts.forEach { burst ->
                         PlayerVideoBurstBadge(
                             burst = burst,
