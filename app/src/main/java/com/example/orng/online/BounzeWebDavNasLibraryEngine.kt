@@ -4,28 +4,53 @@ import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * WebDAV & Home NAS Cloud Music Library Engine for BOUNZE!.
+ * Full WebDAV / NAS & rclone Cloud-Bridge Audio Library Engine for BOUNZE!.
  *
- * Connects directly to Nextcloud, ownCloud, Synology, QNAP, Apache/Nginx WebDAV,
- * or Navidrome/Jellyfin WebDAV shares over HTTPS with XXE-hardened PROPFIND XML parsing,
- * recursive audio/artwork discovery, and authenticated direct streaming headers.
+ * Uses OkHttp for standards-compliant HTTP `PROPFIND` (Android's built-in HttpURLConnection
+ * rejects custom WebDAV verbs with ProtocolException), preserves RFC-3986 percent-encoding
+ * across Unicode/Cyrillic/Armenian/Georgian/spaced album folders (e.g. JESC / rclone serve webdav),
+ * resolves origin-relative hrefs cleanly without double-pathing, preserves Basic Auth across
+ * redirects, and pairs audio files with sibling `cover.jpg` artwork and `.lrc` synced lyrics!
  */
 object BounzeWebDavNasLibraryEngine {
 
-    private const val PREF_NAME = "bounze_webdav_nas_config"
-    private val AUDIO_EXTENSIONS = setOf("flac", "mp3", "m4a", "alac", "wav", "aiff", "aif", "ogg", "opus", "aac", "dsf", "dff", "wv")
-    private val COVER_FILENAMES = setOf("cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg")
+    private const val PREF_NAME = "bounze_webdav_nas_v1"
+    private val AUDIO_EXTENSIONS = setOf(
+        "flac", "alac", "wav", "aiff", "aif", "mp3", "m4a", "aac", "ogg", "opus", "wv", "ape", "dsf", "dff", "wma"
+    )
+    private val COVER_FILENAMES = setOf(
+        "cover.jpg", "cover.jpeg", "cover.png", "cover.webp",
+        "folder.jpg", "folder.jpeg", "folder.png",
+        "front.jpg", "front.png", "album.jpg", "album.png", "artwork.jpg", "artwork.png"
+    )
+
+    private val xmlMediaType = "application/xml; charset=utf-8".toMediaType()
+
+    private val davClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(16, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+    }
 
     data class WebDavServerConfig(
         val serverUrl: String = "",
@@ -35,11 +60,13 @@ object BounzeWebDavNasLibraryEngine {
         val displayName: String = "My NAS Library",
     ) {
         val isConfigured: Boolean
-            get() = serverUrl.startsWith("http://") || serverUrl.startsWith("https://")
+            get() = serverUrl.trim().startsWith("http://", ignoreCase = true) ||
+                serverUrl.trim().startsWith("https://", ignoreCase = true)
     }
 
     data class WebDavEntry(
         val href: String,
+        val rawHref: String,
         val fullUrl: String,
         val displayName: String,
         val isDirectory: Boolean,
@@ -80,29 +107,28 @@ object BounzeWebDavNasLibraryEngine {
                 }
             )
         }
-        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            .edit()
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
             .putString("profiles_json", arr.toString())
             .apply()
     }
 
     fun loadServerProfiles(context: Context): List<WebDavServerConfig> {
-        val raw = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            .getString("profiles_json", "").orEmpty()
+        val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val raw = sp.getString("profiles_json", "[]").orEmpty()
         val parsed = runCatching {
             val arr = org.json.JSONArray(raw)
             buildList {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val u = o.optString("url").trim()
-                    if (u.startsWith("http://") || u.startsWith("https://")) {
+                    if (u.startsWith("http://", true) || u.startsWith("https://", true)) {
                         add(
                             WebDavServerConfig(
                                 serverUrl = u,
                                 username = o.optString("user"),
                                 password = o.optString("pass"),
-                                rootPath = o.optString("root", "/"),
-                                displayName = o.optString("name", "NAS Library")
+                                rootPath = o.optString("root", "/").ifBlank { "/" },
+                                displayName = o.optString("name", "NAS Library").ifBlank { "NAS Library" }
                             )
                         )
                     }
@@ -114,28 +140,104 @@ object BounzeWebDavNasLibraryEngine {
         return if (single.isConfigured) listOf(single) else emptyList()
     }
 
+    /**
+     * Builds an authenticated stream URL embedding Basic credentials safely when needed
+     * for Android MediaPlayer/ExoPlayer direct playback on local rclone / NAS bridges.
+     */
+    fun buildAuthenticatedStreamUrl(config: WebDavServerConfig, rawTrackUrl: String): String {
+        if (config.username.isBlank() || !rawTrackUrl.startsWith("http", ignoreCase = true)) {
+            return rawTrackUrl
+        }
+        return runCatching {
+            val uri = URI(rawTrackUrl)
+            if (!uri.userInfo.isNullOrBlank()) return@runCatching rawTrackUrl
+            val encUser = URLEncoder.encode(config.username, "UTF-8").replace("+", "%20")
+            val encPass = URLEncoder.encode(config.password, "UTF-8").replace("+", "%20")
+            val portPart = if (uri.port > 0) ":${uri.port}" else ""
+            val queryPart = if (!uri.rawQuery.isNullOrBlank()) "?${uri.rawQuery}" else ""
+            "${uri.scheme}://$encUser:$encPass@${uri.host}$portPart${uri.rawPath}$queryPart"
+        }.getOrDefault(rawTrackUrl)
+    }
+
+    private fun encodePathSegments(path: String): String {
+        val clean = path.trim().ifBlank { "/" }
+        if (clean.startsWith("http://", true) || clean.startsWith("https://", true)) return clean
+        val trailingSlash = clean.endsWith("/")
+        val encoded = clean.split('/').joinToString("/") { seg ->
+            if (seg.isEmpty()) ""
+            else if (Regex("%[0-9A-Fa-f]{2}").containsMatchIn(seg)) seg
+            else URLEncoder.encode(seg, "UTF-8").replace("+", "%20")
+        }
+        return if (trailingSlash && !encoded.endsWith("/")) "$encoded/" else encoded
+    }
+
+    private fun resolveTargetUrl(serverUrl: String, relativeOrHref: String): String {
+        val baseClean = serverUrl.trim().trimEnd('/')
+        if (relativeOrHref.startsWith("http://", true) || relativeOrHref.startsWith("https://", true)) {
+            return relativeOrHref
+        }
+        return runCatching {
+            val baseUri = URI(baseClean)
+            val encodedRel = encodePathSegments(relativeOrHref)
+            val origin = buildString {
+                append(baseUri.scheme).append("://").append(baseUri.host)
+                if (baseUri.port > 0) append(":").append(baseUri.port)
+            }
+            val basePath = baseUri.rawPath.orEmpty().trimEnd('/')
+            when {
+                encodedRel.isBlank() || encodedRel == "/" -> if (basePath.isBlank()) "$origin/" else "$origin$basePath/"
+                basePath.isNotBlank() && encodedRel.startsWith("$basePath/") -> "$origin$encodedRel"
+                basePath.isNotBlank() && encodedRel == basePath -> "$origin$basePath/"
+                encodedRel.startsWith("/") -> if (basePath.isBlank()) "$origin$encodedRel" else "$origin$basePath$encodedRel"
+                else -> "$baseClean/$encodedRel"
+            }
+        }.getOrElse {
+            "$baseClean/${encodePathSegments(relativeOrHref).trimStart('/')}"
+        }
+    }
+
+    private fun executeWithAuthRedirects(requestBuilder: (String) -> Request, startUrl: String): okhttp3.Response {
+        var currentUrl = startUrl
+        var hops = 0
+        while (hops < 4) {
+            val resp = davClient.newCall(requestBuilder(currentUrl)).execute()
+            val code = resp.code
+            if (code in setOf(301, 302, 303, 307, 308)) {
+                val loc = resp.header("Location")
+                resp.close()
+                if (loc.isNullOrBlank()) throw IllegalStateException("Empty redirect from WebDAV server")
+                currentUrl = runCatching { URI(currentUrl).resolve(loc).toString() }.getOrDefault(loc)
+                hops++
+                continue
+            }
+            return resp
+        }
+        throw IllegalStateException("Too many WebDAV redirects")
+    }
+
     suspend fun probeServerCapabilities(config: WebDavServerConfig): Result<WebDavProbeSummary> = withContext(Dispatchers.IO) {
-        if (!config.isConfigured) return@withContext Result.failure(IllegalArgumentException("Enter a valid WebDAV URL"))
+        if (!config.isConfigured) return@withContext Result.failure(IllegalArgumentException("Enter a valid http:// or https:// WebDAV URL"))
         runCatching {
             val entries = propfind(config, config.rootPath, depth = 1)
             val firstFile = entries.firstOrNull { !it.isDirectory }
             var supportsRanges = true
             var serverBanner = "WebDAV"
-            val probeUrl = firstFile?.fullUrl ?: "${config.serverUrl.trimEnd('/')}/${config.rootPath.trimStart('/')}"
-            val conn = (URL(probeUrl).openConnection() as HttpURLConnection).apply {
-                requestMethod = "HEAD"
-                connectTimeout = 5_000
-                readTimeout = 5_000
-                instanceFollowRedirects = true
-                buildAuthHeaders(config).forEach { (k, v) -> setRequestProperty(k, v) }
-            }
-            try {
-                conn.responseCode
-                val acceptRanges = conn.getHeaderField("Accept-Ranges").orEmpty()
-                if (acceptRanges.equals("none", ignoreCase = true)) supportsRanges = false
-                conn.getHeaderField("Server")?.takeIf { it.isNotBlank() }?.let { serverBanner = it }
-            } finally {
-                conn.disconnect()
+            val probeUrl = firstFile?.fullUrl ?: resolveTargetUrl(config.serverUrl, config.rootPath)
+            val headers = buildAuthHeaders(config)
+            runCatching {
+                executeWithAuthRedirects(
+                    requestBuilder = { url ->
+                        Request.Builder().url(url).head().apply {
+                            header("User-Agent", "BOUNZE/1.3.0 (Android WebDAV)")
+                            headers.forEach { (k, v) -> header(k, v) }
+                        }.build()
+                    },
+                    startUrl = probeUrl
+                ).use { resp ->
+                    val acceptRanges = resp.header("Accept-Ranges").orEmpty()
+                    if (acceptRanges.equals("none", ignoreCase = true)) supportsRanges = false
+                    resp.header("Server")?.takeIf { it.isNotBlank() }?.let { serverBanner = it }
+                }
             }
             WebDavProbeSummary(
                 reachable = true,
@@ -147,20 +249,19 @@ object BounzeWebDavNasLibraryEngine {
     }
 
     suspend fun fetchSidecarLrcText(config: WebDavServerConfig, lrcUrl: String): String? = withContext(Dispatchers.IO) {
-        if (!lrcUrl.startsWith("http")) return@withContext null
+        if (!lrcUrl.startsWith("http", ignoreCase = true)) return@withContext null
         runCatching {
-            val conn = (URL(lrcUrl).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 5_000
-                readTimeout = 6_000
-                instanceFollowRedirects = true
-                buildAuthHeaders(config).forEach { (k, v) -> setRequestProperty(k, v) }
-            }
-            try {
-                if (conn.responseCode !in 200..299) null
-                else conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            } finally {
-                conn.disconnect()
+            val headers = buildAuthHeaders(config)
+            executeWithAuthRedirects(
+                requestBuilder = { url ->
+                    Request.Builder().url(url).get().apply {
+                        header("User-Agent", "BOUNZE/1.3.0 (Android WebDAV)")
+                        headers.forEach { (k, v) -> header(k, v) }
+                    }.build()
+                },
+                startUrl = lrcUrl
+            ).use { resp ->
+                if (!resp.isSuccessful) null else resp.body?.string()
             }
         }.getOrNull()
     }
@@ -181,8 +282,8 @@ object BounzeWebDavNasLibraryEngine {
             serverUrl = sp.getString("url", "").orEmpty(),
             username = sp.getString("user", "").orEmpty(),
             password = sp.getString("pass", "").orEmpty(),
-            rootPath = sp.getString("root", "/").orEmpty(),
-            displayName = sp.getString("name", "My NAS Library").orEmpty(),
+            rootPath = sp.getString("root", "/").orEmpty().ifBlank { "/" },
+            displayName = sp.getString("name", "My NAS Library").orEmpty().ifBlank { "My NAS Library" },
         )
     }
 
@@ -194,7 +295,7 @@ object BounzeWebDavNasLibraryEngine {
     }
 
     suspend fun testConnection(config: WebDavServerConfig): Result<Int> = withContext(Dispatchers.IO) {
-        if (!config.isConfigured) return@withContext Result.failure(IllegalArgumentException("Enter a valid https:// WebDAV URL"))
+        if (!config.isConfigured) return@withContext Result.failure(IllegalArgumentException("Enter a valid http:// or https:// WebDAV URL"))
         runCatching {
             val entries = propfind(config, config.rootPath, depth = 1)
             entries.size
@@ -202,28 +303,32 @@ object BounzeWebDavNasLibraryEngine {
     }
 
     /**
-     * Scans a WebDAV directory tree up to [maxDepth] folders deep and collects playable
-     * audio files paired with any sibling `cover.jpg`/`folder.png` album artwork.
+     * Scans a WebDAV / rclone directory tree up to [maxDepth] folders deep (default 6, up to 2,500 tracks)
+     * and collects playable audio files paired with sibling `cover.jpg`/`folder.png` art and `.lrc` lyrics.
      */
     suspend fun scanAudioLibrary(
         config: WebDavServerConfig,
-        maxDepth: Int = 3,
-        maxTracks: Int = 500,
+        maxDepth: Int = 6,
+        maxTracks: Int = 2500,
     ): List<WebDavAudioTrack> = withContext(Dispatchers.IO) {
         if (!config.isConfigured) return@withContext emptyList()
         val found = mutableListOf<WebDavAudioTrack>()
         val queue = ArrayDeque<Pair<String, Int>>()
-        queue.add(config.rootPath to 0)
+        queue.add(config.rootPath.ifBlank { "/" } to 0)
         val visited = HashSet<String>()
 
         while (queue.isNotEmpty() && found.size < maxTracks) {
-            val (path, depth) = queue.removeFirst()
-            if (!visited.add(path)) continue
-            val entries = runCatching { propfind(config, path, depth = 1) }.getOrDefault(emptyList())
-            val folderName = path.trimEnd('/').substringAfterLast('/').ifBlank { config.displayName }
-            val parentSegments = path.trim('/').split('/').filter { it.isNotBlank() }
+            val (rawPath, depth) = queue.removeFirst()
+            val normVisitKey = runCatching { URLDecoder.decode(rawPath, "UTF-8") }.getOrDefault(rawPath).trimEnd('/')
+            if (!visited.add(normVisitKey)) continue
+
+            val entries = runCatching { propfind(config, rawPath, depth = 1) }.getOrDefault(emptyList())
+            val decodedFolderPath = normVisitKey.ifBlank { "/" }
+            val folderName = decodedFolderPath.substringAfterLast('/').ifBlank { config.displayName }
+            val parentSegments = decodedFolderPath.trim('/').split('/').filter { it.isNotBlank() }
             val parentArtistGuess = if (parentSegments.size >= 2) parentSegments[parentSegments.lastIndex - 1] else ""
-            val cover = entries.firstOrNull { !it.isDirectory && it.displayName.lowercase(Locale.ROOT) in COVER_FILENAMES }?.fullUrl
+            val cover = entries.firstOrNull { !it.isDirectory && it.displayName.lowercase(Locale.ROOT) in COVER_FILENAMES }
+                ?.let { buildAuthenticatedStreamUrl(config, it.fullUrl) }
             val lrcByStem = entries
                 .filter { !it.isDirectory && it.displayName.endsWith(".lrc", ignoreCase = true) }
                 .associate { it.displayName.substringBeforeLast('.').lowercase(Locale.ROOT) to it.fullUrl }
@@ -231,9 +336,9 @@ object BounzeWebDavNasLibraryEngine {
             for (e in entries) {
                 if (e.isDirectory) {
                     if (depth < maxDepth) {
-                        val nextPath = e.href.removePrefix(config.serverUrl)
-                        if (nextPath != path && !visited.contains(nextPath)) {
-                            queue.add(nextPath to (depth + 1))
+                        val nextKey = e.href.trimEnd('/')
+                        if (nextKey != normVisitKey && !visited.contains(nextKey)) {
+                            queue.add(e.rawHref to (depth + 1))
                         }
                     }
                 } else {
@@ -248,7 +353,7 @@ object BounzeWebDavNasLibraryEngine {
                             .ifBlank { e.displayName }
                         found.add(
                             WebDavAudioTrack(
-                                url = e.fullUrl,
+                                url = buildAuthenticatedStreamUrl(config, e.fullUrl),
                                 fileName = e.displayName,
                                 title = cleanTitle,
                                 folderAlbum = folderName,
@@ -269,27 +374,32 @@ object BounzeWebDavNasLibraryEngine {
     }
 
     private fun propfind(config: WebDavServerConfig, relativePath: String, depth: Int): List<WebDavEntry> {
-        val base = config.serverUrl.trimEnd('/')
-        val cleanRel = if (relativePath.startsWith("http")) relativePath else "$base/${relativePath.trimStart('/')}"
-        val targetUrl = URL(cleanRel)
-        val conn = (targetUrl.openConnection() as HttpURLConnection).apply {
-            requestMethod = "PROPFIND"
-            connectTimeout = 6_000
-            readTimeout = 8_000
-            doOutput = true
-            setRequestProperty("Depth", depth.toString())
-            setRequestProperty("Content-Type", "application/xml; charset=utf-8")
-            buildAuthHeaders(config).forEach { (k, v) -> setRequestProperty(k, v) }
-        }
+        val targetUrl = resolveTargetUrl(config.serverUrl, relativePath)
         val bodyXml = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getcontenttype/></d:prop></d:propfind>"""
-        try {
-            conn.outputStream.use { it.write(bodyXml.toByteArray(StandardCharsets.UTF_8)) }
-            val code = conn.responseCode
-            if (code !in 200..299 && code != 207) return emptyList()
-            val xmlBytes = conn.inputStream.use { it.readBytes() }
-            return parsePropfindXml(xmlBytes, base, targetUrl.path)
-        } finally {
-            conn.disconnect()
+        val headers = buildAuthHeaders(config)
+
+        executeWithAuthRedirects(
+            requestBuilder = { url ->
+                Request.Builder()
+                    .url(url)
+                    .method("PROPFIND", bodyXml.toRequestBody(xmlMediaType))
+                    .header("Depth", depth.toString())
+                    .header("User-Agent", "BOUNZE/1.3.0 (Android WebDAV)")
+                    .apply { headers.forEach { (k, v) -> header(k, v) } }
+                    .build()
+            },
+            startUrl = targetUrl
+        ).use { resp ->
+            val code = resp.code
+            if (code == 401 || code == 403) {
+                throw IllegalStateException("HTTP $code Unauthorized — check WebDAV username & password")
+            }
+            if (code !in 200..299 && code != 207) {
+                throw IllegalStateException("WebDAV PROPFIND failed with HTTP $code")
+            }
+            val xmlBytes = resp.body?.bytes() ?: return emptyList()
+            val reqPath = runCatching { URI(targetUrl).path.orEmpty() }.getOrDefault("/")
+            return parsePropfindXml(xmlBytes, config.serverUrl.trimEnd('/'), reqPath)
         }
     }
 
@@ -301,7 +411,14 @@ object BounzeWebDavNasLibraryEngine {
         }
         val doc = factory.newDocumentBuilder().parse(ByteArrayInputStream(xmlBytes))
         val responses = doc.getElementsByTagNameNS("*", "response")
-        val normReq = requestedPath.trimEnd('/')
+        val normReq = runCatching { URLDecoder.decode(requestedPath, "UTF-8") }.getOrDefault(requestedPath).trimEnd('/')
+        val origin = runCatching {
+            val u = URI(baseUrl)
+            buildString {
+                append(u.scheme).append("://").append(u.host)
+                if (u.port > 0) append(":").append(u.port)
+            }
+        }.getOrDefault(baseUrl)
         val out = mutableListOf<WebDavEntry>()
 
         for (i in 0 until responses.length) {
@@ -309,19 +426,27 @@ object BounzeWebDavNasLibraryEngine {
             val hrefRaw = el.getElementsByTagNameNS("*", "href").item(0)?.textContent?.trim().orEmpty()
             if (hrefRaw.isBlank()) continue
             val decodedHref = runCatching { URLDecoder.decode(hrefRaw, "UTF-8") }.getOrDefault(hrefRaw)
-            if (decodedHref.trimEnd('/') == normReq) continue // skip self folder
+            val decodedPathOnly = runCatching {
+                if (hrefRaw.startsWith("http", true)) URI(hrefRaw).path.orEmpty() else decodedHref
+            }.getOrDefault(decodedHref).trimEnd('/')
+            if (decodedPathOnly == normReq) continue // skip self folder
 
-            val isDir = el.getElementsByTagNameNS("*", "collection").length > 0 || decodedHref.endsWith("/")
+            val isDir = el.getElementsByTagNameNS("*", "collection").length > 0 || hrefRaw.endsWith("/")
             val dispName = el.getElementsByTagNameNS("*", "displayname").item(0)?.textContent?.trim()
-                ?.takeIf { it.isNotBlank() }
-                ?: decodedHref.trimEnd('/').substringAfterLast('/')
+                ?.takeIf { it.isNotBlank() && it != "/" }
+                ?: decodedPathOnly.substringAfterLast('/').ifBlank { decodedHref.trimEnd('/').substringAfterLast('/') }
             val len = el.getElementsByTagNameNS("*", "getcontentlength").item(0)?.textContent?.trim()?.toLongOrNull() ?: 0L
             val mime = el.getElementsByTagNameNS("*", "getcontenttype").item(0)?.textContent?.trim().orEmpty()
-            val full = if (hrefRaw.startsWith("http")) hrefRaw else "$baseUrl/${hrefRaw.trimStart('/')}"
+            val full = when {
+                hrefRaw.startsWith("http://", true) || hrefRaw.startsWith("https://", true) -> hrefRaw
+                hrefRaw.startsWith("/") -> "$origin$hrefRaw"
+                else -> "$baseUrl/$hrefRaw"
+            }
 
             out.add(
                 WebDavEntry(
-                    href = decodedHref,
+                    href = decodedPathOnly.ifBlank { "/" },
+                    rawHref = hrefRaw,
                     fullUrl = full,
                     displayName = dispName,
                     isDirectory = isDir,

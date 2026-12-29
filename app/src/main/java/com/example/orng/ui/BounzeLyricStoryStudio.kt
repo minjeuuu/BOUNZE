@@ -217,6 +217,24 @@ fun BounzeLyricStoryStudioDialog(
     onToast: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    com.example.orng.ui.studio.BounzePhotorealLyricShareDialog(
+        track = track,
+        rawLyrics = rawLyrics,
+        initialHighlightLine = initialHighlightLine,
+        onToast = onToast,
+        onDismiss = onDismiss
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LegacyBounzeLyricStoryStudioDialog(
+    track: TrackEntity,
+    rawLyrics: String,
+    initialHighlightLine: String = "",
+    onToast: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val view = LocalView.current

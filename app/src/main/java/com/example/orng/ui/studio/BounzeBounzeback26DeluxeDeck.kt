@@ -311,6 +311,10 @@ fun BounzeBounzeback26DeluxeDialog(
         BounzeBounzeback26AnalyticsEngine.compute(listenerName, tracks, events)
     }
     var slideIdx by remember { mutableIntStateOf(0) }
+    var showShareStudio by remember { mutableStateOf(false) }
+    val topCoverUrls = remember(tracks) {
+        tracks.sortedByDescending { it.playCount }.mapNotNull { it.artUri?.takeIf { u -> u.isNotBlank() } }.distinct().take(6)
+    }
     val totalSlides = 10
     val slideAccents = remember(tokens.palette.accent) {
         listOf(
@@ -322,6 +326,16 @@ fun BounzeBounzeback26DeluxeDialog(
     val accent = slideAccents[slideIdx % slideAccents.size]
 
     BounzeFullBleedDialog(onDismissRequest = onDismiss, lightStatusBarIcons = false) {
+        if (showShareStudio) {
+            BounzeBounzebackSharePosterStudio(
+                summary = summary,
+                topArtistCoverUrls = topCoverUrls,
+                onShowToast = onShowToast,
+                onClose = { showShareStudio = false },
+                modifier = Modifier.fillMaxSize()
+            )
+            return@BounzeFullBleedDialog
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -431,12 +445,11 @@ fun BounzeBounzeback26DeluxeDialog(
                         .background(accent)
                         .border(2.2.dp, Color(0xFF111114), RoundedCornerShape(14.dp))
                         .clickable {
-                            val f = BounzeBounzeback26AnalyticsEngine.exportStoryPosterPng(context, summary)
-                            onShowToast(if (f != null) "Saved BOUNZEBACK '26 Poster: ${f.name}" else "Could not export poster")
+                            showShareStudio = true
                         },
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
-                    Text("EXPORT 1080P POSTER", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black)
+                    Text("SHARE POSTER STUDIO (6 STYLES)", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
                 Box(
                     contentAlignment = Alignment.Center,

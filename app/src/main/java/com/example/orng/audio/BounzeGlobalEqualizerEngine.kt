@@ -198,6 +198,7 @@ object BounzeGlobalEqualizerEngine {
         } else {
             attachLegacyEffects(sessionId)
         }
+        runCatching { BounzeProAudioProcessorsEngine.attachAudioSession(sessionId) }
         refreshActiveSessionsList()
     }
 
@@ -284,6 +285,7 @@ object BounzeGlobalEqualizerEngine {
     private fun releaseAllSessions() {
         val ids = (attachedDynamics.keys + attachedLegacyEq.keys + attachedLegacyBass.keys).toSet()
         ids.forEach { releaseSession(it) }
+        runCatching { BounzeProAudioProcessorsEngine.releaseEffects() }
         refreshActiveSessionsList()
     }
 

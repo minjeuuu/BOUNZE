@@ -488,6 +488,7 @@ fun BounzeStudioFullLyricsScreen(
     val listState = rememberLazyListState()
     var showToolsTray by remember { mutableStateOf(false) }
     var terminalLyricsMode by remember { mutableStateOf(false) }
+    var motionPreset by remember { mutableStateOf(com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW) }
     val chorusStartsMs = remember(triLineBundle.items, parsedLyrics.lines) {
         com.example.orng.ui.studio.BounzeChorusJumpDetector.detectChorusStartsMs(
             triLineBundle.items.mapIndexed { idx, item ->
@@ -687,6 +688,14 @@ fun BounzeStudioFullLyricsScreen(
                         Text(if (terminalLyricsMode) "Mono View: On" else "Mono View", color = if (terminalLyricsMode) tokens.palette.onAccent else bc.ink, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                com.example.orng.ui.studio.BounzeLyricMotionPresetBar(
+                    selected = motionPreset,
+                    isDarkBackdrop = bc.isDark,
+                    accentColor = tokens.palette.accent,
+                    inkColor = bc.ink,
+                    onSelect = { motionPreset = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -774,103 +783,41 @@ fun BounzeStudioFullLyricsScreen(
                         val parsedLine = parsedLyrics.lines.getOrNull(idx)
                         val prevTsMs = if (idx > 0) parsedLyrics.lines.getOrNull(idx - 1)?.timestampMs ?: 0L else 0L
                         val showInterlude = isActive && ((idx == 0 && tsMs >= 4500L && playback.positionMs < tsMs - 800L) || (idx > 0 && tsMs - prevTsMs >= 7500L && playback.positionMs < tsMs - 1000L))
-                        val hasTrueWords = parsedLine != null && parsedLine.words.isNotEmpty()
 
                         if (showInterlude) {
-                            com.example.orng.ui.studio.BounzeLyricsInterludeDots(
-                                activeColor = bc.ink,
-                                isPlaying = playback.isPlaying
+                            val gapTotal = (tsMs - prevTsMs).coerceAtLeast(1000L)
+                            val gapProg = ((playback.positionMs - prevTsMs).toFloat() / gapTotal.toFloat()).coerceIn(0f, 1f)
+                            com.example.orng.ui.studio.BounzeInstrumentalInterludeDots(
+                                progressFraction = gapProg,
+                                isPlaying = playback.isPlaying,
+                                accentColor = tokens.palette.accent,
+                                mutedColor = bc.inkMuted
                             )
                         }
 
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer {
-                                    scaleX = lineScale
-                                    scaleY = lineScale
-                                    translationY = lineLiftPx
-                                    alpha = lineAlpha
-                                    transformOrigin = TransformOrigin(0f, 0.5f)
-                                }
-                                .clickable {
-                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                    if (tsMs > 0L) onSeekLyricLine(tsMs)
-                                }
-                        ) {
-                            if (isActive && hasTrueWords && parsedLine != null) {
-                                val nextLineTs = parsedLyrics.lines.getOrNull(idx + 1)?.timestampMs ?: (tsMs + 4200L)
-                                val universalWords = parsedLine.words.mapIndexed { wIdx, lw ->
-                                    val wEnd = lw.endTimestampMs.takeIf { it > lw.timestampMs }
-                                        ?: parsedLine.words.getOrNull(wIdx + 1)?.timestampMs
-                                        ?: nextLineTs
-                                    com.example.orng.lyrics.UniversalLyricWord(
-                                        startMs = lw.timestampMs,
-                                        endMs = wEnd.coerceAtLeast(lw.timestampMs + 120L),
-                                        text = lw.text
-                                    )
-                                }
-                                com.example.orng.ui.studio.BounzeSyllableGlowLyricLine(
-                                    line = com.example.orng.lyrics.UniversalLyricLine(
-                                        startTimeMs = tsMs,
-                                        text = item.line1Original,
-                                        words = universalWords,
-                                        endTimeMs = nextLineTs
-                                    ),
-                                    positionMs = playback.positionMs + offsetMs,
-                                    isActive = true,
-                                    isPast = false,
-                                    accentColor = bc.ink,
-                                    activeInk = bc.ink,
-                                    inactiveInk = bc.inkMuted.copy(alpha = 0.45f),
-                                    onSeekMs = { seekTarget -> if (seekTarget > 0L) onSeekLyricLine(seekTarget) }
-                                )
-                            } else if (isActive && playerActiveLinePlan != null) {
-                                VoiceSyncedSyllableLine(
-                                    plan = playerActiveLinePlan,
-                                    fallbackText = item.line1Original,
-                                    snapshot = playerVocalSnap,
-                                    granularity = VoiceSyncGranularity.SYLLABLE,
-                                    isActiveLine = true,
-                                    isPassedLine = false,
-                                    fontSize = 28.sp,
-                                    activeColor = bc.ink,
-                                    sungColor = bc.ink,
-                                    upcomingColor = bc.inkMuted.copy(alpha = 0.48f),
-                                    activePillBg = Color.Transparent,
-                                    activePillInk = bc.ink
-                                )
-                            } else {
-                                Text(
-                                    text = item.line1Original,
-                                    color = bc.ink,
-                                    fontFamily = tokens.displayFont,
-                                    fontSize = if (isActive) 28.sp else 25.sp,
-                                    lineHeight = if (isActive) 34.sp else 31.sp,
-                                    fontWeight = if (isActive) FontWeight.Black else FontWeight.Bold
-                                )
+                        com.example.orng.ui.studio.BounzeKineticLyricLineCard(
+                            lineIndex = idx,
+                            activeIndex = activeLyricIdx,
+                            originalText = item.line1Original,
+                            pronunciationText = if (showLine2) item.line2Secondary else "",
+                            translationText = if (showLine3) l3 else "",
+                            showPronunciation = showLine2,
+                            showTranslation = showLine3,
+                            baseFontSizeSp = settings.lyricsFontSizeSp.coerceIn(18f, 34f),
+                            motionPreset = motionPreset,
+                            activeLinePlan = if (isActive) playerActiveLinePlan else null,
+                            vocalSnap = playerVocalSnap,
+                            positionMs = playback.positionMs + offsetMs,
+                            isPlaying = playback.isPlaying,
+                            primaryInk = bc.ink,
+                            mutedInk = bc.inkMuted,
+                            accentColor = tokens.palette.accent,
+                            isDarkBackdrop = bc.isDark,
+                            onClickSeek = {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                if (tsMs > 0L) onSeekLyricLine(tsMs)
                             }
-
-                            if (showLine2) {
-                                Text(
-                                    text = item.line2Secondary,
-                                    color = if (isActive) bc.ink.copy(alpha = 0.80f) else bc.inkMuted.copy(alpha = 0.72f),
-                                    fontFamily = tokens.bodyFont,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            if (showLine3) {
-                                Text(
-                                    text = l3,
-                                    color = if (isActive) bc.ink.copy(alpha = 0.88f) else bc.inkMuted.copy(alpha = 0.72f),
-                                    fontFamily = tokens.bodyFont,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }

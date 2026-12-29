@@ -443,7 +443,7 @@ object BounzePersonalAlgorithmAndVibeEngine {
                 val out = mutableListOf<YtMusicItem>()
                 for (vid in seedVideoIds.take(3)) {
                     val radio = runCatching {
-                        withTimeoutOrNull(3_000L) { YouTubeMusicService.fetchUpNextRadioTracks(vid, maxItems = 14) }
+                        withTimeoutOrNull(3_000L) { YouTubeMusicService.fetchRelatedTracks(vid) }
                     }.getOrNull().orEmpty()
                     out.addAll(radio)
                 }

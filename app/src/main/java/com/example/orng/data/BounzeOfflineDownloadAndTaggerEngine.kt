@@ -112,21 +112,21 @@ object BounzeOfflineDownloadAndTaggerEngine {
             com.example.orng.online.BounzeHiResLosslessResolver.resolveHighestQualityAudio(
                 title = job.title,
                 artist = job.artist,
-                album = job.album,
-                durationSec = 0
+                albumTitle = job.album.ifBlank { null },
+                expectedDurationSec = 0L
             )
         }.getOrNull()
-        if (upgraded != null && upgraded.url.isNotBlank()) {
+        if (upgraded != null && upgraded.streamUrl.isNotBlank()) {
             val betterExt = when {
-                upgraded.codec.contains("FLAC", true) || upgraded.url.contains(".flac", true) -> "flac"
-                upgraded.codec.contains("WAV", true) || upgraded.url.contains(".wav", true) -> "wav"
-                upgraded.codec.contains("OPUS", true) -> "opus"
-                upgraded.codec.contains("MP3", true) -> "mp3"
+                upgraded.codecLabel.contains("FLAC", true) || upgraded.streamUrl.contains(".flac", true) || upgraded.mimeType.contains("flac", true) -> "flac"
+                upgraded.codecLabel.contains("WAV", true) || upgraded.streamUrl.contains(".wav", true) -> "wav"
+                upgraded.codecLabel.contains("OPUS", true) -> "opus"
+                upgraded.codecLabel.contains("MP3", true) -> "mp3"
                 else -> job.extension.ifBlank { "m4a" }
             }
             if (job.sourceUrl.isBlank() || betterExt == "flac" || betterExt == "wav") {
                 effectiveJob = job.copy(
-                    sourceUrl = upgraded.url,
+                    sourceUrl = upgraded.streamUrl,
                     extension = betterExt
                 )
             }

@@ -535,6 +535,7 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.example.orng.audio.BounzeGlobalEqualizerEngine.initialize(applicationContext) }
+            runCatching { com.example.orng.audio.BounzeProAudioProcessorsEngine.hydrate(applicationContext) }
         }
         runCatching { enableEdgeToEdge() }
         runCatching { syncDeviceVolumeFromSystem() }
@@ -1724,15 +1725,10 @@ private fun RetroMuseRootApp(
                                     AnimatedContent(
                                         targetState = selectedTab,
                                         transitionSpec = {
-                                            val dir = if (targetState > initialState) 1 else -1
-                                            val enter = slideInHorizontally(
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow
-                                                )
-                                            ) { dir * (it / 4) } + fadeIn(tween(220))
-                                            val exit = slideOutHorizontally(tween(180)) { -dir * (it / 5) } + fadeOut(tween(150))
-                                            enter togetherWith exit
+                                            com.example.orng.ui.studio.BounzeChoreographedTransitions.tabTransition(
+                                                initialTab = initialState,
+                                                targetTab = targetState
+                                            )
                                         },
                                         label = "retromuse_tab_transition"
                                     ) { activeTab ->

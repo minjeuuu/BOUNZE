@@ -476,9 +476,36 @@ private fun WebDavNasLibraryPanel(
                 badge = capabilityBadge.ifBlank { "FLAC / DSD / LRC" },
                 accent = tokens.palette.accent,
             ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                ) {
+                    listOf(
+                        Triple("rclone Localhost", "http://127.0.0.1:8080", "/"),
+                        Triple("Nextcloud", "https://cloud.example.com/remote.php/dav/files/user", "/Music"),
+                        Triple("Koofr", "https://app.koofr.net/dav/Koofr", "/Music"),
+                        Triple("AList / Synology", "http://192.168.1.10:5244/dav", "/")
+                    ).forEach { (presetLabel, presetUrl, presetRoot) ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(tokens.palette.surface2)
+                                .border(1.dp, tokens.palette.borderColor.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    displayName = presetLabel
+                                    serverUrl = presetUrl
+                                    rootPath = presetRoot
+                                    statusMsg = "Loaded $presetLabel template (root $presetRoot)."
+                                }
+                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Text(presetLabel, color = tokens.palette.ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 StudioInputField("SERVER NAME", displayName, "My Home NAS") { displayName = it }
-                StudioInputField("WEBDAV HTTPS URL", serverUrl, "https://nas.example.com/remote.php/dav/files/me") { serverUrl = it }
-                StudioInputField("ROOT MUSIC FOLDER", rootPath, "/Music") { rootPath = it }
+                StudioInputField("WEBDAV URL (HTTP/HTTPS)", serverUrl, "http://127.0.0.1:8080") { serverUrl = it }
+                StudioInputField("ROOT MUSIC FOLDER", rootPath, "/") { rootPath = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Box(Modifier.weight(1f)) { StudioInputField("USERNAME", username, "user") { username = it } }
                     Box(Modifier.weight(1f)) { StudioInputField("PASSWORD / APP TOKEN", password, "token") { password = it } }
@@ -534,7 +561,7 @@ private fun WebDavNasLibraryPanel(
                                 busy = true
                                 statusMsg = "Scanning audio & sidecar .lrc files..."
                                 scope.launch {
-                                    val found = BounzeWebDavNasLibraryEngine.scanAudioLibrary(cfg, maxDepth = 4, maxTracks = 400)
+                                    val found = BounzeWebDavNasLibraryEngine.scanAudioLibrary(cfg, maxDepth = 6, maxTracks = 2500)
                                     scannedTracks = found
                                     busy = false
                                     val lrcCnt = found.count { !it.sidecarLrcUrl.isNullOrBlank() }

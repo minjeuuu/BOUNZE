@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -394,6 +395,12 @@ fun BounzeNeoBrutalVolumeBar(
     val tokens = LocalOrngTokens.current
     val clamped = volume.coerceIn(0f, 1f)
     var barWidthPx by remember { mutableFloatStateOf(1f) }
+    var isDraggingVol by remember { mutableStateOf(false) }
+    val trackHeightDp by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (isDraggingVol) 9.5.dp else 5.5.dp,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.68f, stiffness = 420f),
+        label = "vol_bar_h"
+    )
     val fillCol = accentColor ?: if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink
     val iconCol = mutedTint ?: tokens.palette.inkMuted
     val trackBg = fillCol.copy(alpha = 0.22f)
@@ -413,18 +420,22 @@ fun BounzeNeoBrutalVolumeBar(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .weight(1f)
-                .height(22.dp)
+                .height(24.dp)
                 .onSizeChanged { barWidthPx = it.width.coerceAtLeast(1).toFloat() }
                 .pointerInput(Unit) { detectTapGestures { offset -> onVolumeChange((offset.x / barWidthPx).coerceIn(0f, 1f)) } }
                 .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, _ ->
+                    detectHorizontalDragGestures(
+                        onDragStart = { isDraggingVol = true },
+                        onDragEnd = { isDraggingVol = false },
+                        onDragCancel = { isDraggingVol = false }
+                    ) { change, _ ->
                         change.consume()
                         onVolumeChange((change.position.x / barWidthPx).coerceIn(0f, 1f))
                     }
                 }
         ) {
-            Box(Modifier.fillMaxWidth().height(5.5.dp).clip(CircleShape).background(trackBg))
-            Box(Modifier.fillMaxWidth(clamped.coerceAtLeast(0.02f)).height(5.5.dp).clip(CircleShape).background(fillCol))
+            Box(Modifier.fillMaxWidth().height(trackHeightDp).clip(CircleShape).background(trackBg))
+            Box(Modifier.fillMaxWidth(clamped.coerceAtLeast(0.02f)).height(trackHeightDp).clip(CircleShape).background(fillCol))
         }
         Icon(
             imageVector = Icons.Rounded.VolumeUp,
@@ -451,6 +462,12 @@ fun BounzeCompactInlineScrubber(
     val safeDur = durationMs.coerceAtLeast(1L)
     val frac = (positionMs.toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
     var wPx by remember { mutableFloatStateOf(1f) }
+    var isScrubbing by remember { mutableStateOf(false) }
+    val barHeightDp by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (isScrubbing) (if (compactMode) 7.5.dp else 10.dp) else (if (compactMode) 4.dp else 5.5.dp),
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.65f, stiffness = 420f),
+        label = "scrub_bar_h"
+    )
     val fillCol = accentColor ?: if (tokens.palette.isDark) Color(0xFFCCFF00) else tokens.palette.ink
     val mTint = mutedTint ?: tokens.palette.inkMuted
     val trackBg = fillCol.copy(alpha = 0.22f)
@@ -460,18 +477,22 @@ fun BounzeCompactInlineScrubber(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compactMode) 16.dp else 20.dp)
+                .height(if (compactMode) 18.dp else 22.dp)
                 .onSizeChanged { wPx = it.width.coerceAtLeast(1).toFloat() }
                 .pointerInput(safeDur) { detectTapGestures { off -> onSeekMs(((off.x / wPx).coerceIn(0f, 1f) * safeDur).toLong()) } }
                 .pointerInput(safeDur) {
-                    detectHorizontalDragGestures { change, _ ->
+                    detectHorizontalDragGestures(
+                        onDragStart = { isScrubbing = true },
+                        onDragEnd = { isScrubbing = false },
+                        onDragCancel = { isScrubbing = false }
+                    ) { change, _ ->
                         change.consume()
                         onSeekMs(((change.position.x / wPx).coerceIn(0f, 1f) * safeDur).toLong())
                     }
                 }
         ) {
-            Box(Modifier.fillMaxWidth().height(if (compactMode) 4.dp else 5.5.dp).clip(CircleShape).background(trackBg))
-            Box(Modifier.fillMaxWidth(frac.coerceAtLeast(0.015f)).height(if (compactMode) 4.dp else 5.5.dp).clip(CircleShape).background(fillCol))
+            Box(Modifier.fillMaxWidth().height(barHeightDp).clip(CircleShape).background(trackBg))
+            Box(Modifier.fillMaxWidth(frac.coerceAtLeast(0.015f)).height(barHeightDp).clip(CircleShape).background(fillCol))
         }
         if (!compactMode) {
             Row(

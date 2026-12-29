@@ -681,6 +681,9 @@ fun DspAndToolsScreen(
                     }
 
                     "EFFECTS" -> {
+                        item(key = "pro_audio_processors_suite") {
+                            com.example.orng.ui.studio.BounzeProAudioProcessorsStudioPanel()
+                        }
                         item {
                             val speedCard: @Composable () -> Unit = {
                                 OrngCard(
