@@ -442,7 +442,7 @@ object BounzeRichMetadataAndArtEngine {
         fetchAppleMusicArtistAssets(artist, topAlbumTitle).motionCanvasUrl
 
     private fun fetchAnimatedMotionCover(artist: String, albumOrTitle: String): String {
-        val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
+        val cleanArtist = BounzeArtistChannelNormalizer.normalizeArtistName(artist)
         val cleanAlb = albumOrTitle
             .replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s*\((?:Deluxe|Expanded|Special|Remastered|Complete|Bonus)[^)]*\)\s*$""", RegexOption.IGNORE_CASE), "")
@@ -1562,7 +1562,7 @@ object BounzeRichMetadataAndArtEngine {
         albumTitle: String,
         trackTitle: String = ""
     ): String = withContext(Dispatchers.IO) {
-        val cleanArtist = artistName.replace(" - Topic", "", ignoreCase = true).trim()
+        val cleanArtist = BounzeArtistChannelNormalizer.normalizeArtistName(artistName)
         val cleanAlbum = albumTitle
             .replace(Regex("""\s*[-–—]\s*(EP|Single)\s*$""", RegexOption.IGNORE_CASE), "")
             .trim()

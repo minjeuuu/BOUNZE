@@ -905,28 +905,9 @@ object YouTubeMusicService {
     }
 
     fun cleanTrackMetadata(rawTitle: String, rawArtist: String): Pair<String, String> {
-        var artist = rawArtist.replace(artistNoiseRegex, "").trim()
-        var title = rawTitle
-            .replace(titleNoiseRegex, "")
-            .replace(trailingPipeNoiseRegex, "")
-            .trim()
-
-        val dashParts = title.split(" - ", " | ", " \u2013 ", limit = 2)
-        if (dashParts.size == 2) {
-            val left = dashParts[0].trim()
-            val right = dashParts[1].trim()
-            if (left.isNotBlank() && right.isNotBlank()) {
-                if (artist.isBlank() || artist.equals("YouTube Music", ignoreCase = true) ||
-                    left.equals(artist, ignoreCase = true) || artist.contains(left, ignoreCase = true)
-                ) {
-                    artist = left
-                    title = right
-                }
-            }
-        }
-
-        val finalTitle = title.ifBlank { rawTitle.trim().ifBlank { "Untitled Track" } }
-        val finalArtist = artist.ifBlank { rawArtist.trim().ifBlank { "YouTube Music" } }
+        val credit = BounzeArtistChannelNormalizer.normalizeTrack(rawTitle, rawArtist)
+        val finalTitle = credit.title.ifBlank { rawTitle.trim().ifBlank { "Untitled Track" } }
+        val finalArtist = credit.artist.ifBlank { rawArtist.trim().ifBlank { "YouTube Music" } }
         return finalTitle to finalArtist
     }
 
@@ -1822,8 +1803,12 @@ object YouTubeMusicService {
             if (!oembed.isNullOrBlank()) {
                 runCatching {
                     val obj = JSONObject(oembed)
-                    title = obj.optString("title").trim()
-                    artist = obj.optString("author_name").replace(" - Topic", "", ignoreCase = true).trim()
+                    val normalized = BounzeArtistChannelNormalizer.normalizeTrack(
+                        obj.optString("title").trim(),
+                        obj.optString("author_name").trim()
+                    )
+                    title = normalized.title
+                    artist = normalized.artist
                 }
             }
         }

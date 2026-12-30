@@ -2690,11 +2690,12 @@ object YouTubeCatalogService {
                             720,
                             portraitFocus = true
                         )
-                        if (name.isNotBlank()) {
+                        val cleanArtistName = BounzeArtistChannelNormalizer.normalizeArtistName(name)
+                        if (cleanArtistName.isNotBlank()) {
                             out.add(
                                 YtArtistItem(
                                     browseId = browseId,
-                                    name = name,
+                                    name = cleanArtistName,
                                     subscribersText = subtitle.ifBlank { "Official Artist" },
                                     thumbnailUrl = thumb
                                 )
@@ -2722,11 +2723,12 @@ object YouTubeCatalogService {
                         val name = extractFlexColText(cols, 0).trim()
                         val subtitle = extractFlexColText(cols, 1).trim()
                         val thumb = upgradeArtworkUrl(extractRemixThumb(item), 720, portraitFocus = true)
-                        if (name.isNotBlank()) {
+                        val cleanArtistName = BounzeArtistChannelNormalizer.normalizeArtistName(name)
+                        if (cleanArtistName.isNotBlank()) {
                             out.add(
                                 YtArtistItem(
                                     browseId = browseId,
-                                    name = name,
+                                    name = cleanArtistName,
                                     subscribersText = subtitle.ifBlank { "Artist" },
                                     thumbnailUrl = thumb
                                 )

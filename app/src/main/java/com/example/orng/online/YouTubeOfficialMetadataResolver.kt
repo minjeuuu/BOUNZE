@@ -96,35 +96,12 @@ object YouTubeOfficialMetadataResolver {
     )
 
     fun cleanYouTubeTitleAndArtist(rawTitle: String, rawChannel: String): Pair<String, String> {
-        val cleanedChannel = rawChannel
-            .trim()
-            .replace(Regex("""(?i)\s*-\s*topic$"""), "")
-            .replace(Regex("""(?i)vevo$"""), "")
-            .replace(Regex("""(?i)\s+official$"""), "")
-            .replace(Regex("""(?i)\s*-\s*official.*$"""), "")
-            .trim()
-
-        // For covers, live sessions, remixes, and unofficial uploads, keep the user's title intact and preserve the creator's channel
-        if (coverOrUnofficialKeepChannelRx.containsMatchIn(rawTitle)) {
-            val cleanKeep = rawTitle.replace(Regex("""\s+"""), " ").trim()
-            return cleanKeep.ifBlank { rawTitle.trim() } to cleanedChannel.ifBlank { "YouTube" }
+        val credit = BounzeArtistChannelNormalizer.normalizeTrack(rawTitle, rawChannel)
+        val cleanTitle = credit.title.ifBlank { rawTitle.trim() }
+        val cleanArtist = credit.artist.ifBlank {
+            BounzeArtistChannelNormalizer.normalizeArtistName(rawChannel).ifBlank { "YouTube Music" }
         }
-
-        val title = rawTitle
-            .replace(noiseBracketRegex, " ")
-            .replace(trailingNoiseRegex, "")
-            .replace(yearSlashRegex, " ")
-            .replace(Regex("""\s+"""), " ")
-            .trim()
-
-        val dashSplit = Regex("""\s+[-\u2013\u2014]\s+""").split(title, limit = 2)
-        return if (dashSplit.size == 2 && dashSplit[0].length in 2..48 && dashSplit[1].length >= 2) {
-            val parsedArtist = dashSplit[0].trim()
-            val parsedTitle = dashSplit[1].trim()
-            parsedTitle to parsedArtist
-        } else {
-            title.ifBlank { rawTitle.trim() } to cleanedChannel.ifBlank { "YouTube Music" }
-        }
+        return cleanTitle to cleanArtist
     }
 
     private fun stripFeaturedForRetry(text: String): String = text

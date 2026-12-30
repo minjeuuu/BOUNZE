@@ -4,7 +4,12 @@ import androidx.compose.ui.graphics.Brush
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1311,10 +1317,10 @@ fun BounzeStudioCleanQueueScreen(
         ) {
             Text(
                 text = "AutoMix",
-                color = bc.ink,
-                fontFamily = tokens.displayFont,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Black
+                color = bc.inkMuted,
+                fontFamily = tokens.bodyFont,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1334,8 +1340,8 @@ fun BounzeStudioCleanQueueScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (sel) tokens.palette.accent else bc.surface)
-                            .border(1.4.dp, bc.border, CircleShape)
+                            .background(if (sel) qPillActiveBg else qPillBg)
+                            .border(0.7.dp, if (sel) Color.Transparent else qPillBorder, CircleShape)
                             .clickable {
                                 when (k) {
                                     "OFF" -> {
@@ -1358,14 +1364,17 @@ fun BounzeStudioCleanQueueScreen(
                                     }
                                 }
                             }
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = lbl,
-                            color = if (sel) tokens.palette.onAccent else bc.inkMuted,
-                            fontFamily = tokens.monoFont,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Black
+                            color = if (sel) qPillActiveInk else bc.inkMuted,
+                            fontFamily = tokens.bodyFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1380,61 +1389,119 @@ fun BounzeStudioCleanQueueScreen(
                 label = "queue_tab_switch"
             ) { tab ->
                 if (tab == "UP_NEXT") {
+                    val activeRowBg = if (bc.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.accent.copy(alpha = 0.14f)
+                    val activeRowHairline = if (bc.isDark) Color.White.copy(alpha = 0.18f) else tokens.palette.accent.copy(alpha = 0.35f)
+                    val eqInf = rememberInfiniteTransition(label = "queue_eq_bars")
+                    val eqBar1 by eqInf.animateFloat(
+                        initialValue = 0.25f,
+                        targetValue = 0.95f,
+                        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                        label = "eq1",
+                    )
+                    val eqBar2 by eqInf.animateFloat(
+                        initialValue = 0.85f,
+                        targetValue = 0.28f,
+                        animationSpec = infiniteRepeatable(tween(340, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                        label = "eq2",
+                    )
+                    val eqBar3 by eqInf.animateFloat(
+                        initialValue = 0.35f,
+                        targetValue = 0.90f,
+                        animationSpec = infiniteRepeatable(tween(510, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                        label = "eq3",
+                    )
                     LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.fillMaxSize().brutalElasticOverscroll()
                     ) {
-                        itemsIndexed(playback.queue, key = { idx, t -> "clq_${idx}_${t.id}" }) { _, qTrack ->
+                        itemsIndexed(playback.queue, key = { idx, t -> "clq_${idx}_${t.id}" }) { idx, qTrack ->
                             val isCur = qTrack.id == track?.id
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isCur) tokens.palette.accent else Color.Transparent)
-                                    .then(if (isCur) Modifier.border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp)) else Modifier)
-                                    .clickable { onSelectTrack(qTrack) }
-                                    .padding(horizontal = if (isCur) 8.dp else 2.dp, vertical = if (isCur) 6.dp else 3.dp)
-                            ) {
-                                GenerativeAlbumCover(track = qTrack, size = 50.dp, cornerRadius = 9.dp)
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = qTrack.title,
-                                        color = if (isCur) tokens.palette.onAccent else bc.ink,
-                                        fontFamily = tokens.displayFont,
-                                        fontSize = 15.5.sp,
-                                        fontWeight = FontWeight.Black,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
-                                    )
-                                    Text(
-                                        text = qTrack.artist,
-                                        color = if (isCur) tokens.palette.onAccent.copy(alpha = 0.80f) else bc.inkMuted,
-                                        fontFamily = tokens.bodyFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isCur) activeRowBg else Color.Transparent)
+                                        .then(if (isCur) Modifier.border(0.7.dp, activeRowHairline, RoundedCornerShape(12.dp)) else Modifier)
+                                        .clickable { onSelectTrack(qTrack) }
+                                        .padding(horizontal = 8.dp, vertical = 7.dp)
+                                ) {
+                                    Box(modifier = Modifier.size(48.dp)) {
+                                        GenerativeAlbumCover(track = qTrack, size = 48.dp, cornerRadius = 8.dp)
+                                        if (isCur) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .matchParentSize()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color.Black.copy(alpha = 0.42f))
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.Bottom,
+                                                    horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+                                                    modifier = Modifier.height(16.dp)
+                                                ) {
+                                                    val bars = if (playback.isPlaying) listOf(eqBar1, eqBar2, eqBar3) else listOf(0.35f, 0.55f, 0.40f)
+                                                    bars.forEach { frac ->
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .width(3.dp)
+                                                                .fillMaxHeight(frac)
+                                                                .clip(CircleShape)
+                                                                .background(Color.White)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = qTrack.title,
+                                            color = bc.ink,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 15.sp,
+                                            fontWeight = if (isCur) FontWeight.Bold else FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
+                                        )
+                                        Text(
+                                            text = qTrack.artist,
+                                            color = bc.inkMuted,
+                                            fontFamily = tokens.bodyFont,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.DragHandle,
+                                        contentDescription = "Reorder",
+                                        tint = bc.inkMuted.copy(alpha = 0.72f),
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clickable(onClick = onOpenQueueManage)
                                     )
                                 }
-                                Icon(
-                                    imageVector = Icons.Rounded.DragHandle,
-                                    contentDescription = "Reorder",
-                                    tint = if (isCur) tokens.palette.onAccent else bc.inkMuted,
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clickable(onClick = onOpenQueueManage)
-                                )
+                                if (!isCur && idx < playback.queue.lastIndex) {
+                                    HorizontalDivider(
+                                        color = if (bc.isDark) Color.White.copy(alpha = 0.08f) else bc.border.copy(alpha = 0.14f),
+                                        thickness = 0.6.dp,
+                                        modifier = Modifier.padding(start = 68.dp, end = 8.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 } else if (loadingVibe && activeRecs.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = tokens.palette.accent)
+                        CircularProgressIndicator(color = bc.ink, strokeWidth = 2.2.dp)
                     }
                 } else if (activeRecs.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
@@ -1447,52 +1514,61 @@ fun BounzeStudioCleanQueueScreen(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.fillMaxSize().brutalElasticOverscroll()
                     ) {
-                        itemsIndexed(activeRecs, key = { idx, rec -> "clv_${tab}_${idx}_${rec.item.videoId}_${rec.item.title}" }) { _, rec ->
+                        itemsIndexed(activeRecs, key = { idx, rec -> "clv_${tab}_${idx}_${rec.item.videoId}_${rec.item.title}" }) { idx, rec ->
                             val tr = rec.item
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        val list = activeRecs.map { it.item }
-                                        BounzeSmartQueueBridge.onPlayVibeQueue?.invoke(tr, list)
-                                    }
-                                    .padding(horizontal = 2.dp, vertical = 3.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier
-                                        .size(50.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(bc.surface2)
-                                        .border(1.4.dp, bc.border, RoundedCornerShape(9.dp))
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            val list = activeRecs.map { it.item }
+                                            BounzeSmartQueueBridge.onPlayVibeQueue?.invoke(tr, list)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 7.dp)
                                 ) {
-                                    if (tr.thumbnailUrl.startsWith("http")) {
-                                        AsyncImage(model = tr.thumbnailUrl, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    } else {
-                                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = bc.inkMuted)
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(qPillBg)
+                                            .border(0.6.dp, qPillBorder, RoundedCornerShape(8.dp))
+                                    ) {
+                                        if (tr.thumbnailUrl.startsWith("http")) {
+                                            AsyncImage(model = tr.thumbnailUrl, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                        } else {
+                                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = bc.inkMuted)
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    }
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(qPillBg)
+                                            .border(0.7.dp, qPillBorder, CircleShape)
+                                            .clickable { BounzeSmartQueueBridge.onEnqueueVibeTrack?.invoke(tr, true) }
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = "Play Next", tint = bc.ink, modifier = Modifier.size(16.dp))
                                     }
                                 }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                    Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                }
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(bc.surface)
-                                        .border(1.5.dp, bc.border, CircleShape)
-                                        .clickable { BounzeSmartQueueBridge.onEnqueueVibeTrack?.invoke(tr, true) }
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Play Next", tint = bc.ink, modifier = Modifier.size(18.dp))
+                                if (idx < activeRecs.lastIndex) {
+                                    HorizontalDivider(
+                                        color = if (bc.isDark) Color.White.copy(alpha = 0.08f) else bc.border.copy(alpha = 0.14f),
+                                        thickness = 0.6.dp,
+                                        modifier = Modifier.padding(start = 68.dp, end = 8.dp)
+                                    )
                                 }
                             }
                         }
@@ -1501,7 +1577,10 @@ fun BounzeStudioCleanQueueScreen(
             }
         }
 
-        HorizontalDivider(color = bc.border.copy(alpha = 0.25f), thickness = 1.4.dp)
+        HorizontalDivider(
+            color = if (bc.isDark) Color.White.copy(alpha = 0.10f) else bc.border.copy(alpha = 0.16f),
+            thickness = 0.6.dp,
+        )
 
         // 4. Exact Same Unified Persistent Bottom Deck with [Shuffle | Repeat | AutoPlay]!
         BounzeUnifiedBottomTransportDeck(

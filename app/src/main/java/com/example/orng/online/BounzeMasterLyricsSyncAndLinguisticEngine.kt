@@ -600,8 +600,9 @@ object BounzePrecisionLyricsFetcher {
         isVideoMode: Boolean = false,
         skipLinguisticEnrichment: Boolean = false
     ): PrecisionLyricsBundle? = withContext(Dispatchers.IO) {
-        val cleanTitle = cleanTrackTitle(title)
-        val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
+        val credit = BounzeArtistChannelNormalizer.normalizeTrack(title, artist)
+        val cleanTitle = cleanTrackTitle(credit.title.ifBlank { title })
+        val cleanArtist = credit.artist.ifBlank { BounzeArtistChannelNormalizer.normalizeArtistName(artist) }
         if (cleanTitle.isBlank()) return@withContext null
 
         val durSec = (durationMs / 1000L).coerceAtLeast(0L)

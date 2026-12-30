@@ -1272,11 +1272,11 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         excludeVideoIds: Set<String>,
         modeOverride: String? = null
     ): List<YtMusicItem> = withContext(Dispatchers.IO) {
-        val curTitleLow = seedTitle.trim().lowercase(Locale.US)
-        val cleanArtist = seedArtist
-            .replace(" - Topic", "", ignoreCase = true)
-            .replace("VEVO", "", ignoreCase = true)
-            .trim()
+        val seedCredit = com.example.orng.online.BounzeArtistChannelNormalizer.normalizeTrack(seedTitle, seedArtist)
+        val curTitleLow = seedCredit.title.ifBlank { seedTitle }.trim().lowercase(Locale.US)
+        val cleanArtist = seedCredit.artist.ifBlank {
+            com.example.orng.online.BounzeArtistChannelNormalizer.normalizeArtistName(seedArtist)
+        }
         val activeMode = (modeOverride ?: com.example.orng.online.BounzeSmartQueueBridge.activeAutoDjMode)
             .uppercase(Locale.US)
 
@@ -2567,7 +2567,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     id = "yt_$safeId",
                     uriString = "https://www.youtube.com/watch?v=$safeId",
                     title = q.title.ifBlank { "Track ${idx + 1}" },
-                    artist = q.artist.replace(" - Topic", "", ignoreCase = true).ifBlank { "YouTube Music" },
+                    artist = com.example.orng.online.BounzeArtistChannelNormalizer.normalizeArtistName(q.artist).ifBlank { "YouTube Music" },
                     album = q.album.ifBlank { resolvedActive.album },
                     genre = resolvedActive.genre,
                     durationMs = q.durationSec.coerceAtLeast(180L) * 1000L,

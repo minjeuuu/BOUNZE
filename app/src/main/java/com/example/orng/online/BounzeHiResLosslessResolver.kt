@@ -132,8 +132,9 @@ object BounzeHiResLosslessResolver {
         expectedDurationSec: Long = 0L,
         timeoutMs: Long = 3_800L
     ): ResolvedAudioStream? = withContext(Dispatchers.IO) {
-        val cleanTitle = title.trim()
-        val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
+        val credit = BounzeArtistChannelNormalizer.normalizeTrack(title, artist)
+        val cleanTitle = credit.title.ifBlank { title.trim() }
+        val cleanArtist = credit.artist.ifBlank { BounzeArtistChannelNormalizer.normalizeArtistName(artist) }
         if (cleanTitle.isBlank()) return@withContext null
 
         val key = "v3_strict_verified|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"

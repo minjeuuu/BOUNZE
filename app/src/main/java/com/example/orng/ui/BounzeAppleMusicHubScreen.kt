@@ -1815,21 +1815,22 @@ private fun HubSectionTitle(
             .then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp)
+            Text(title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             if (onAction != null) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(20.dp))
             }
         }
         if (!actionLabel.isNullOrBlank() && onAction != null) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(tokens.palette.surface)
-                    .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.50f), CircleShape)
-                    .padding(horizontal = 11.dp, vertical = 4.dp)
-            ) {
-                Text(actionLabel, color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
-            }
+            Text(
+                text = actionLabel,
+                color = tokens.palette.accent,
+                fontFamily = tokens.bodyFont,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1854,7 +1855,7 @@ private fun EditorialMixTile(
                     end = Offset(480f, 320f)
                 )
             )
-            .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .border(0.7.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1891,9 +1892,9 @@ private fun ConnectedPlaylistSquareCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(tokens.palette.surface2)
-                .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.48f), RoundedCornerShape(14.dp))
+                .border(0.6.dp, tokens.palette.borderColor.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
         ) {
             if (playlist.artworkUrl.startsWith("http")) {
                 AsyncImage(model = playlist.artworkUrl, contentDescription = playlist.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -2014,10 +2015,10 @@ private fun HubTrackRow(
             }
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(tokens.palette.surface2)
-                    .border(1.3.dp, tokens.palette.borderColor.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+                    .border(0.6.dp, tokens.palette.borderColor.copy(alpha = 0.16f), RoundedCornerShape(9.dp))
             ) {
                 if (item.thumbnailUrl.startsWith("http")) {
                     AsyncImage(model = YouTubeCatalogService.upgradeArtworkUrl(item.thumbnailUrl, 320), contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -2026,7 +2027,7 @@ private fun HubTrackRow(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(item.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 val sub = cleanHubSubtitle(item.artist, item.album, item.title)
                 val dur = formatHubDuration(item.durationSec)
                 val meta = listOfNotNull(sub.takeIf { it.isNotBlank() }, dur.takeIf { it.isNotBlank() }).joinToString(" \u2022 ")
@@ -2039,11 +2040,10 @@ private fun HubTrackRow(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(HubBounzeSky.copy(alpha = 0.85f))
-                    .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.60f), CircleShape)
+                    .background(tokens.palette.surface2.copy(alpha = 0.85f))
                     .clickable(onClick = onVideo)
             ) {
-                Icon(Icons.Rounded.OndemandVideo, contentDescription = "Video", tint = HubBounzeInkDark, modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.OndemandVideo, contentDescription = "Video", tint = tokens.palette.inkMuted, modifier = Modifier.size(16.dp))
             }
             if (onDelete != null) {
                 Box(

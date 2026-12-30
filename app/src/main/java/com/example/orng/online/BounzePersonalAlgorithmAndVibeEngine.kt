@@ -94,14 +94,7 @@ object BounzeSessionTasteFeedback {
     private val dislikedIds = ConcurrentHashMap.newKeySet<String>()
 
     fun primaryArtistKey(artistRaw: String): String =
-        artistRaw.split(",", "&", "feat.", "ft.", " x ", "·")
-            .firstOrNull()
-            .orEmpty()
-            .replace(" - Topic", "", ignoreCase = true)
-            .replace("VEVO", "", ignoreCase = true)
-            .lowercase(Locale.US)
-            .replace(Regex("""[^\p{L}\p{N}]"""), "")
-            .trim()
+        BounzeArtistChannelNormalizer.canonicalArtistKey(artistRaw)
 
     fun recordEngagement(videoId: String, artist: String, weight: Int = 2) {
         if (videoId.isNotBlank()) {
@@ -215,8 +208,9 @@ object BounzePersonalAlgorithmAndVibeEngine {
         thumbnailUrl: String = "",
         durationSec: Long = 0L
     ) {
-        val cleanTitle = title.trim()
-        val cleanArtist = artist.replace(" - Topic", "", ignoreCase = true).trim()
+        val credit = BounzeArtistChannelNormalizer.normalizeTrack(title, artist)
+        val cleanTitle = credit.title.ifBlank { title.trim() }
+        val cleanArtist = credit.artist.ifBlank { BounzeArtistChannelNormalizer.normalizeArtistName(artist) }
         if (cleanTitle.isBlank() || cleanArtist.isBlank() || cleanArtist.equals("Unknown Artist", true)) return
 
         val k = trackKey(cleanArtist, cleanTitle)
@@ -367,12 +361,9 @@ object BounzePersonalAlgorithmAndVibeEngine {
             // Rank user's REAL top artists by real play count + subscriptions + likes + local recents
             val artistScores = LinkedHashMap<String, Pair<String, Int>>()
             fun bumpArtist(rawName: String, weight: Int) {
-                val clean = rawName
-                    .replace(" - Topic", "", ignoreCase = true)
-                    .split(",", "&", "feat.", "ft.", "·")
-                    .firstOrNull()?.trim().orEmpty()
-                val nk = normKey(clean)
-                if (nk.length < 2 || clean.equals("YouTube Music", true) || clean.equals("Unknown Artist", true) || clean.equals("Imported", true)) return
+                val clean = BounzeArtistChannelNormalizer.primaryArtistName(rawName)
+                val nk = BounzeArtistChannelNormalizer.canonicalArtistKey(clean)
+                if (nk.length < 2 || clean.equals("YouTube Music", true) || clean.equals("Unknown Artist", true) || clean.equals("Imported", true) || BounzeArtistChannelNormalizer.isUmbrellaLabelChannel(clean)) return
                 val prev = artistScores[nk]
                 artistScores[nk] = clean to ((prev?.second ?: 0) + weight)
             }
@@ -542,11 +533,9 @@ object BounzePersonalAlgorithmAndVibeEngine {
         localLibraryPool: List<YtMusicItem> = emptyList(),
         forceRefresh: Boolean = false
     ): SmartQueueVibeBundle = withContext(Dispatchers.IO) {
-        val cleanTitle = seedTitle.trim()
-        val cleanArtist = seedArtist
-            .replace(" - Topic", "", ignoreCase = true)
-            .replace("VEVO", "", ignoreCase = true)
-            .trim()
+        val seedCredit = BounzeArtistChannelNormalizer.normalizeTrack(seedTitle, seedArtist)
+        val cleanTitle = seedCredit.title.ifBlank { seedTitle.trim() }
+        val cleanArtist = seedCredit.artist.ifBlank { BounzeArtistChannelNormalizer.normalizeArtistName(seedArtist) }
         val sKey = trackKey(cleanArtist, cleanTitle)
         if (cleanTitle.isBlank()) {
             return@withContext SmartQueueVibeBundle(cleanTitle, cleanArtist, sKey)

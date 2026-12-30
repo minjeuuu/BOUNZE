@@ -2221,7 +2221,7 @@ private fun EditorialCategoryCard(
                     end = Offset(520f, 320f)
                 )
             )
-            .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .border(0.7.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

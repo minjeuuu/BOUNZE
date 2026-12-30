@@ -76,7 +76,7 @@ object BounzeFullTrackAudioAnalyzer {
 
     private fun storeFor(context: Context): AnalysisStore {
         return diskStore ?: synchronized(this) {
-            diskStore ?: AnalysisStore(File(context.cacheDir, "bounze_audio_reports")).also { diskStore = it }
+            diskStore ?: AnalysisStore(context.applicationContext).also { diskStore = it }
         }
     }
 
@@ -328,7 +328,7 @@ object BounzeFullTrackAudioAnalyzer {
                             activeSampleRate = newRate
                             activeChannels = newCh
                             activeEncoding = newEnc
-                            pass.close()
+                            pass?.close()
                             pass = WholeSongMeterPass(
                                 sampleRate = activeSampleRate,
                                 channels = activeChannels,
@@ -394,7 +394,7 @@ object BounzeFullTrackAudioAnalyzer {
                                 }
                                 val framesInBuf = sampleCount / activeChannels
                                 if (framesInBuf > 0) {
-                                    pass.add(floatScratch, framesInBuf)
+                                    pass?.add(floatScratch, framesInBuf)
                                 }
                             }
                         }
@@ -405,9 +405,12 @@ object BounzeFullTrackAudioAnalyzer {
                         val now = SystemClock.elapsedRealtime()
                         if (now - lastUiReportAt >= 200L) {
                             lastUiReportAt = now
-                            val decodedMs = pass.decodedMs
-                            val prog = (decodedMs.toFloat() / expectedDurationMs.toFloat()).coerceIn(0.02f, 0.98f)
-                            onProgress(prog, decodedMs, expectedDurationMs, pass.spectrogramPreview())
+                            val currentPass = pass
+                            if (currentPass != null) {
+                                val decodedMs = currentPass.decodedMs
+                                val prog = (decodedMs.toFloat() / expectedDurationMs.toFloat()).coerceIn(0.02f, 0.98f)
+                                onProgress(prog, decodedMs, expectedDurationMs, currentPass.spectrogramPreview())
+                            }
                         }
                     }
                 }
@@ -415,7 +418,7 @@ object BounzeFullTrackAudioAnalyzer {
 
             if (!isStillActive()) throw CancellationException()
             val tookMs = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(1L)
-            return pass.finish(tookMs)
+            return (pass ?: error("Audio decoder produced no PCM frames")).finish(tookMs)
         } catch (t: Throwable) {
             pass?.close()
             throw t
