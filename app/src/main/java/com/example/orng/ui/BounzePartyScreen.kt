@@ -130,34 +130,6 @@ fun BounzePartyScreen(
     onShowToast: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    com.example.orng.ui.studio.BounzeRedesignedOpenAuxScreen(
-        tracks = tracks,
-        currentTrack = currentTrack,
-        currentPositionMs = currentPositionMs,
-        isPlaying = isPlaying,
-        currentLrcText = currentLrcText,
-        currentLrcOffsetMs = currentLrcOffsetMs,
-        defaultDisplayName = defaultDisplayName,
-        onImportedSharedTrack = onImportedSharedTrack,
-        onShowToast = onShowToast,
-        modifier = modifier
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LegacyBounzePartyScreen(
-    tracks: List<TrackEntity>,
-    currentTrack: TrackEntity?,
-    currentPositionMs: Long,
-    isPlaying: Boolean,
-    currentLrcText: String,
-    currentLrcOffsetMs: Long,
-    defaultDisplayName: String,
-    onImportedSharedTrack: (ImportedBounzePack) -> Unit,
-    onShowToast: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
     val tokens = LocalOrngTokens.current
     val context = LocalContext.current
     val view = LocalView.current

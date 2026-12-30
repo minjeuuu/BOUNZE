@@ -1950,7 +1950,7 @@ private fun RetroMuseRootApp(
                                                 onShowToast = { vm.showToast(it) }
                                             )
 
-                                            3 -> com.example.orng.ui.studio.BounzeRedesignedSearchTabScreen(
+                                            3 -> SearchTabScreen(
                                                 tracks = tracks,
                                                 lyrics = allLyrics,
                                                 playlists = playlists,

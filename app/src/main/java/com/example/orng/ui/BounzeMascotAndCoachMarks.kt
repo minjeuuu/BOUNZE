@@ -788,33 +788,6 @@ fun BounzeMascotCanvas(
     choreoSeed: Int = 0,
     modifier: Modifier = Modifier.size(72.dp)
 ) {
-    com.example.orng.ui.studio.BounzeMascotV3Renderer(
-        mood = mood,
-        accentColor = accentColor,
-        secondaryColor = secondaryColor,
-        forceLightRim = forceLightRim,
-        stableBodyColor = stableBodyColor,
-        beatPulse = beatPulse,
-        vocalLevel = vocalLevel,
-        energy = energy,
-        choreoSeed = choreoSeed,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun LegacyBounzeMascotCanvasBackup(
-    mood: BounzyMood = BounzyMood.HAPPY_BOUNCE,
-    accentColor: Color = Color(0xFFCCFF00),
-    secondaryColor: Color = Color(0xFFFF9DE2),
-    forceLightRim: Boolean = false,
-    stableBodyColor: Boolean = false,
-    beatPulse: Float = 0f,
-    vocalLevel: Float = 0f,
-    energy: Float = 0.5f,
-    choreoSeed: Int = 0,
-    modifier: Modifier = Modifier.size(72.dp)
-) {
     val inf = rememberInfiniteTransition(label = "bounzy_anim")
     val bouncePhase by inf.animateFloat(
         initialValue = 0f,

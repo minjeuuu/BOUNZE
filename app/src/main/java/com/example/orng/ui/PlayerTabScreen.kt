@@ -5573,7 +5573,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_RADIO" -> {
-                com.example.orng.ui.studio.BounzeStudioRetroRadioStage(
+                RetroRadioBrutalStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5583,21 +5583,17 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "REEL_TO_REEL" -> {
-                val progFrac = if (playback.durationMs > 0L) {
-                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
-                } else 0.35f
-                com.example.orng.ui.studio.BounzeStudioReelToReelStage(
+                ReelToReelBrutalStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
-                    progressFraction = progFrac,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "BOOMBOX" -> {
-                com.example.orng.ui.studio.BounzeStudioBoomboxStage(
+                BoomboxBrutalStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5606,7 +5602,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DRUM_MACHINE" -> {
-                com.example.orng.ui.studio.BounzeStudioMpcDrumMachineStage(
+                DrumMachineBrutalStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5626,7 +5622,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HOLO_CARD" -> {
-                com.example.orng.ui.studio.BounzeStudioHoloPhotocardStage(
+                HolographicPhotocardStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5635,7 +5631,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "POLAROID" -> {
-                com.example.orng.ui.studio.BounzeStudioPolaroidFilmStage(
+                PolaroidInstantFilmStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5644,7 +5640,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "HANDHELD_DMG" -> {
-                com.example.orng.ui.studio.BounzeStudioHandheldDmgStage(
+                HandheldDotMatrixStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5663,7 +5659,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "CLEAR_WALKMAN" -> {
-                com.example.orng.ui.studio.BounzeStudioClearWalkmanStage(
+                ClearShellWalkmanStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5739,7 +5735,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "SWISS_POSTER" -> {
-                com.example.orng.ui.studio.BounzeStudioSwissPosterStage(
+                SwissBrutalPosterStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5748,7 +5744,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "BAUHAUS_GRID" -> {
-                com.example.orng.ui.studio.BounzeStudioBauhausGridStage(
+                BauhausKineticGridStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5757,7 +5753,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RISO_PRINT" -> {
-                com.example.orng.ui.studio.BounzeStudioRisographPrintStage(
+                RisographHalftoneDeckStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5766,7 +5762,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "DUAL_DJ" -> {
-                com.example.orng.ui.studio.BounzeStudioDualDjDeckStage(
+                DualDjDeckStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5776,7 +5772,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "NEON_JUKEBOX" -> {
-                com.example.orng.ui.studio.BounzeStudioNeonJukeboxStage(
+                NeonJukeboxStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
@@ -5785,17 +5781,18 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "ZINE_POSTER" -> {
-                com.example.orng.ui.studio.BounzeStudioZineSpreadStage(
+                ZinePosterStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
+                    beatPulseBorderEnabled = false,
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             settings.nowPlayingStageMode == "DOT_MATRIX_SCOPE" -> {
-                com.example.orng.ui.studio.BounzeStudioDotMatrixScopeStage(
+                DotMatrixOscilloscopeStage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     track = track,
@@ -5804,7 +5801,7 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_D3" -> {
-                com.example.orng.ui.studio.BounzeStudioRetroD3Stage(
+                RetroD3VisualizerStage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     trackTitle = track.title,
@@ -6452,96 +6449,42 @@ private fun PlayerLiveLyricAndSpecStrip(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Stage-Matched Distinct Inline Live Lyric Strip (unique typography, frame & accent per stage!)
+        // 1. Clean Minimal Live Lyric Preview Row
         val lyricPreviewText = activeLyricLine.trim()
             .ifBlank { firstTriLineFallback }
-            .ifBlank { "Tap to open synced lyrics" }
-        val lyricTheme = remember(stageStyleId) {
-            com.example.orng.ui.studio.resolveStageLyricsThemeForStyle(stageStyleId)
-        }
-        val stripShape = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> RoundedCornerShape(6.dp)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE -> RoundedCornerShape(4.dp)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.COLLECTIBLE_HALO -> RoundedCornerShape(999.dp)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> RoundedCornerShape(8.dp)
-            else -> RoundedCornerShape(14.dp)
-        }
-        val stripBg = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> Color(0xFF142014)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> Color(0xFF1C1814)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES ->
-                if (tokens.palette.isDark) Color(0xFF1A1715) else Color(0xFFF6F1E5)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> Color(0xFF10131C)
-            else -> if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface
-        }
-        val stripTextColor = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> Color(0xFFA8F56E)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> Color(0xFFFFD08A)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> Color(0xFFF8FAFC)
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES ->
-                if (tokens.palette.isDark) Color(0xFFF5EFE3) else Color(0xFF1E1A16)
-            else -> stageInk
-        }
-        val stripFont = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> androidx.compose.ui.text.font.FontFamily.Serif
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO,
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> tokens.monoFont
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE,
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> tokens.displayFont
-            else -> tokens.bodyFont
-        }
-        val stripBadgeTag = when (lyricTheme) {
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.VINYL_LINER_NOTES -> "LP"
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.TAPE_JCARD_MONO -> "CrO2"
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX -> "LCD"
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE -> "ED"
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.COLLECTIBLE_HALO -> "HALO"
-            com.example.orng.ui.studio.BounzeStageLyricsTheme.STAGE_TELEPROMPTER -> "LIVE"
-            else -> "SYNC"
-        }
+            .ifBlank { "Lyrics" }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(stripShape)
-                .background(stripBg)
-                .border(1.8.dp, if (lyricTheme == com.example.orng.ui.studio.BounzeStageLyricsTheme.LCD_DOT_MATRIX) Color(0xFF4C7A34) else tokens.palette.borderColor, stripShape)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface)
+                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                 .bouncyClick { onOpenLyrics() }
-                .padding(horizontal = 11.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(tokens.palette.accent)
-                    .border(1.2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = stripBadgeTag,
-                    color = tokens.palette.onAccent,
-                    fontFamily = tokens.monoFont,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = tokens.palette.accent,
+                modifier = Modifier.size(16.dp)
+            )
             AnimatedContent(
                 targetState = lyricPreviewText,
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) },
-                label = "stage_matched_inline_lyric",
+                label = "inline_lyric_preview",
                 modifier = Modifier.weight(1f)
             ) { line ->
                 Text(
                     text = line,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = stripFont,
-                        fontWeight = if (lyricTheme == com.example.orng.ui.studio.BounzeStageLyricsTheme.EDITORIAL_MAGAZINE) FontWeight.Black else FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontFamily = tokens.bodyFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp
                     ),
-                    color = stripTextColor,
+                    color = stageInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -6549,7 +6492,7 @@ private fun PlayerLiveLyricAndSpecStrip(
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Open lyrics",
-                tint = stripTextColor.copy(alpha = 0.65f),
+                tint = stageMuted,
                 modifier = Modifier.size(18.dp)
             )
         }

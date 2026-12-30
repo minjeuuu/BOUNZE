@@ -817,32 +817,30 @@ fun BounzeEditorialArtistProfileScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(horizontal = 16.dp, vertical = 18.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(fgPrimary.copy(alpha = 0.08f))
+                            .border(1.8.dp, fgPrimary.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                            .clickable { showAboutModal = true }
+                            .padding(16.dp)
                     ) {
-                        com.example.orng.ui.studio.BounzeEditorialExpandableAboutArtistCard(
-                            artistName = state.artistName,
-                            heroImageModel = state.heroImageModel,
-                            editorialBio = state.editorialBio.orEmpty(),
-                            originOrGenre = state.relatedUnitsAndMembers.firstOrNull()?.relationRole.orEmpty(),
-                            activeYears = state.albums.mapNotNull { it.originalYear.takeIf { y -> y.isNotBlank() } }.minOrNull()?.let { "$it - Present" }.orEmpty(),
-                            monthlyListenersLabel = "${state.albums.size + state.singlesAndEps.size} releases",
-                            accentColor = state.accentColor
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .clip(RoundedCornerShape(50))
-                                .background(state.accentColor)
-                                .border(1.8.dp, Color(0xFF111114), RoundedCornerShape(50))
-                                .clickable { showAboutModal = true }
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Text("About ${state.artistName}", color = fgPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                            Text("More", color = state.accentColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (!state.editorialBio.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "FULL PORTRAIT & SIGNATURE",
-                                color = Color(0xFF111114),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black
+                                text = state.editorialBio,
+                                color = fgMuted,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -1113,18 +1111,5 @@ fun BounzeAlbumReleaseDossierFooter(
                 Text(dossier.copyrightLine, color = muted, fontSize = 12.sp)
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        com.example.orng.ui.studio.BounzeEditorialAlbumCreditsDossierCard(
-            albumTitle = dossier.albumTitle,
-            artistName = dossier.recordLabel?.ifBlank { dossier.releaseType } ?: dossier.releaseType,
-            releaseDate = dossier.originalFirstReleaseDate.ifBlank { dossier.editionYear.orEmpty() },
-            recordLabel = dossier.recordLabel.orEmpty(),
-            composers = "",
-            producers = "",
-            lyricists = "",
-            engineers = "",
-            codecSpec = dossier.audioFormatSummary.ifBlank { "Lossless Studio Master" },
-            copyright = dossier.copyrightLine.orEmpty()
-        )
     }
 }

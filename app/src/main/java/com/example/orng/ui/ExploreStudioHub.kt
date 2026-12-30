@@ -2036,31 +2036,6 @@ private fun LiveWebRadioScreen(
         item {
             val isStreamActive = currentStreamUrl.startsWith("http://") || currentStreamUrl.startsWith("https://")
             val activeStationObj = stations.firstOrNull { it.streamUrl == currentStreamUrl || it.name == currentStreamTitle }
-            com.example.orng.ui.studio.BounzeRedesignedWorldRadioTunerConsole(
-                stationName = if (isStreamActive && currentStreamTitle.isNotBlank()) currentStreamTitle else "BOUNZE WORLD FM TUNER",
-                stationCountry = activeStationObj?.country?.ifBlank { selectedCountry.name } ?: selectedCountry.name,
-                stationGenre = activeStationObj?.genre?.ifBlank { activeGenreLabel } ?: activeGenreLabel,
-                stationBitrate = (streamHealth?.icyBitrateKbps?.takeIf { it > 0 } ?: activeStationObj?.bitrateKbps ?: 128).let { "${it} kbps" },
-                stationCodec = if ((activeStationObj?.bitrateKbps ?: 0) >= 256) "AAC+ HI-RES" else "MP3 / AAC",
-                isPlaying = isPlaying && isStreamActive,
-                isBuffering = isLoading,
-                detectedSongTitle = radioLyricsBundle.songTitle.ifBlank { liveIcyInfo?.rawStreamTitle.orEmpty() },
-                detectedSongArtist = radioLyricsBundle.songArtist.ifBlank { liveIcyInfo?.artist.orEmpty() },
-                telemetry = telemetry,
-                onTogglePlay = onTogglePlay,
-                onPrevStation = { switchStationByDelta(-1) },
-                onNextStation = { switchStationByDelta(1) },
-                onIdentifySong = { showSongDetectorModal = true },
-                onToggleFavorite = {
-                    val sid = activeStationObj?.id ?: currentStreamUrl
-                    if (sid.isNotBlank()) {
-                        favoriteStationIds = if (favoriteStationIds.contains(sid)) favoriteStationIds - sid else favoriteStationIds + sid
-                    }
-                },
-                isFavorite = (activeStationObj?.id ?: currentStreamUrl).let { it.isNotBlank() && favoriteStationIds.contains(it) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
             Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
                 Box(
                     modifier = Modifier
@@ -3303,26 +3278,6 @@ private fun AestheticLiveTvScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "tv_cinema_header_studio") {
-            com.example.orng.ui.studio.BounzeRedesignedLiveTvCinemaHeader(
-                channelName = activeChannel?.name ?: "BOUNZE LIVE TV CINEMA",
-                channelGroup = activeChannel?.category ?: activeCategoryLabel,
-                channelCountry = activeChannel?.countryCode ?: selectedCountry.code,
-                channelQuality = if (activeChannelHealth?.isReachable == true) "1080P HD" else "HLS LIVE",
-                channelCount = filteredChannels.size,
-                isLivePlaying = activeChannel != null,
-                isMuted = false,
-                onPrevChannel = { switchChannelByDelta(-1) },
-                onNextChannel = { switchChannelByDelta(1) },
-                onToggleMute = { onShowToast("Use device volume or player audio toggle") },
-                onOpenFullscreen = {
-                    val ch = activeChannel ?: filteredChannels.firstOrNull()
-                    if (ch != null) watchChannel(ch)
-                },
-                onDetectAudio = { showSongDetectorModal = true },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
         activeChannel?.let { ch ->
             item(key = "active_tv_${ch.id}") {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

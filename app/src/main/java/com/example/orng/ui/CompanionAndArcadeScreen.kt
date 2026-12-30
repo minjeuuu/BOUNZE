@@ -834,29 +834,15 @@ fun CompanionAndArcadeScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 when (activeId) {
-                                    "circle_pop" -> com.example.orng.ui.studio.BounzeRedesignedCirclePopGame(
-                                        currentTrack = currentTrack,
-                                        isPlaying = isPlaying,
-                                        telemetry = telemetry,
-                                        latencyMs = latencyMs,
-                                        onTogglePlay = onTogglePlay,
-                                        onRecordScore = { _, s, acc, _ ->
-                                            val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Circle Pop", currentTrack?.id, s, acc.toFloat(), grade, 0)
-                                        },
-                                        modifier = Modifier.fillMaxSize()
+                                    "circle_pop" -> BounzeCirclePopGame(
+                                        bpm = currentTrack?.bpm ?: 128,
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Circle Pop", currentTrack?.id, s, acc, g, 0) },
+                                        onExit = { activeGame = null }
                                     )
-                                    "melobeat_5k" -> com.example.orng.ui.studio.BounzeRedesignedMeloBeatGame(
-                                        currentTrack = currentTrack,
-                                        isPlaying = isPlaying,
-                                        telemetry = telemetry,
-                                        latencyMs = latencyMs,
-                                        onTogglePlay = onTogglePlay,
-                                        onRecordScore = { _, s, acc, _ ->
-                                            val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! MeloBeat", currentTrack?.id, s, acc.toFloat(), grade, 0)
-                                        },
-                                        modifier = Modifier.fillMaxSize()
+                                    "melobeat_5k" -> BounzeMeloBeatGame(
+                                        bpm = currentTrack?.bpm ?: 132,
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! MeloBeat", currentTrack?.id, s, acc, g, 0) },
+                                        onExit = { activeGame = null }
                                     )
                                     "rhythm_tap" -> RhythmTapGame(
                                         track = currentTrack,
@@ -876,14 +862,11 @@ fun CompanionAndArcadeScreen(
                                         onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Track Quiz", null, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
-                                    "lyric_blank" -> com.example.orng.ui.studio.BounzeRedesignedLyricFillGame(
+                                    "lyric_blank" -> LyricFillBlankGame(
                                         tracks = tracks,
                                         lyrics = lyrics,
-                                        onRecordScore = { _, s, acc, _ ->
-                                            val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Lyric Drop", null, s, acc.toFloat(), grade, 0)
-                                        },
-                                        modifier = Modifier.fillMaxSize()
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Lyric Drop", null, s, acc, g, 0) },
+                                        onExit = { activeGame = null }
                                     )
                                     "open_trivia" -> OpenTdbMusicTriviaGame(
                                         onFinish = { s, acc, g -> onRecordArcadeScore("BOUNZE! Music Trivia", null, s, acc, g, 0) },
@@ -894,13 +877,10 @@ fun CompanionAndArcadeScreen(
                                         onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Beat Catch", currentTrack?.id, s, acc, g, 0) },
                                         onExit = { activeGame = null }
                                     )
-                                    "memory_match" -> com.example.orng.ui.studio.BounzeRedesignedCoverFlipGame(
+                                    "memory_match" -> AlbumMemoryMatchGame(
                                         tracks = tracks,
-                                        onRecordScore = { _, s, acc, _ ->
-                                            val grade = when { acc >= 95 -> "S"; acc >= 85 -> "A"; acc >= 70 -> "B"; else -> "C" }
-                                            onRecordArcadeScore("BOUNZE! Crate Flip", null, s, acc.toFloat(), grade, 0)
-                                        },
-                                        modifier = Modifier.fillMaxSize()
+                                        onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Crate Flip", null, s, acc, g, 0) },
+                                        onExit = { activeGame = null }
                                     )
                                     "block_blast" -> BlockBlastGame(
                                         onFinish = { s, acc, g, _ -> onRecordArcadeScore("BOUNZE! Block Drop", null, s, acc, g, 0) },

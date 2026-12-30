@@ -74,6 +74,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.TransformOrigin
@@ -488,16 +493,6 @@ fun BounzeStudioFullLyricsScreen(
     val view = LocalView.current
     val listState = rememberLazyListState()
     var showToolsTray by remember { mutableStateOf(false) }
-    val activeStageKey = remember(settings.nowPlayingStageMode, settings.activeSkinId) {
-        if (settings.nowPlayingStageMode.equals("SKIN", ignoreCase = true)) settings.activeSkinId
-        else settings.nowPlayingStageMode
-    }
-    var overrideStageTheme by remember(activeStageKey) {
-        mutableStateOf<com.example.orng.ui.studio.BounzeStageLyricsTheme?>(null)
-    }
-    val effectiveStageTheme = overrideStageTheme
-        ?: remember(activeStageKey) { com.example.orng.ui.studio.resolveStageLyricsThemeForStyle(activeStageKey) }
-    val liveLyricsTelemetry by com.example.orng.audio.AudioAnalysisBus.telemetry.collectAsState()
     var terminalLyricsMode by remember { mutableStateOf(false) }
     var motionPreset by remember { mutableStateOf(com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW) }
     val chorusStartsMs = remember(triLineBundle.items, parsedLyrics.lines) {
@@ -604,14 +599,13 @@ fun BounzeStudioFullLyricsScreen(
                         .border(1.4.dp, bc.border, CircleShape)
                         .bouncyClick {
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            val themes = com.example.orng.ui.studio.BounzeStageLyricsTheme.entries
-                            val next = themes[(effectiveStageTheme.ordinal + 1) % themes.size]
-                            overrideStageTheme = next
+                            val presets = com.example.orng.ui.studio.BounzeLyricMotionPreset.values()
+                            motionPreset = presets[(motionPreset.ordinal + 1) % presets.size]
                         }
                         .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = effectiveStageTheme.label,
+                        text = motionPreset.label,
                         color = bc.ink,
                         fontFamily = tokens.monoFont,
                         fontSize = 9.sp,
@@ -791,52 +785,44 @@ fun BounzeStudioFullLyricsScreen(
                         Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
                 }
-            } else if (parsedLyrics.lines.isNotEmpty()) {
-                val translatedByIdx = remember(triLineBundle.items, healedTranslations, showTranslation) {
-                    if (!showTranslation) emptyMap()
-                    else buildMap {
-                        triLineBundle.items.forEachIndexed { i, it ->
-                            val tr = (healedTranslations[i] ?: it.line3Translation).trim()
-                            if (tr.isNotBlank()) put(i, tr)
-                        }
-                    }
-                }
-                val romanizedByIdx = remember(triLineBundle.items, showPronunciation) {
-                    if (!showPronunciation) emptyMap()
-                    else buildMap {
-                        triLineBundle.items.forEachIndexed { i, it ->
-                            val rom = it.line2Secondary.trim()
-                            if (rom.isNotBlank()) put(i, rom)
-                        }
-                    }
-                }
-                com.example.orng.ui.studio.BounzeStageMatchedLyricsViewport(
-                    stageStyleId = activeStageKey,
-                    lines = parsedLyrics.lines,
-                    translatedByIndex = translatedByIdx,
-                    romanizedByIndex = romanizedByIdx,
-                    positionMs = (playback.positionMs + offsetMs).coerceAtLeast(0L),
-                    isPlaying = playback.isPlaying,
-                    telemetry = liveLyricsTelemetry,
-                    accentColor = tokens.palette.accent,
-                    isDarkStage = bc.isDark,
-                    overrideTheme = overrideStageTheme,
-                    onSeekToMs = onSeekLyricLine,
-                    onLongPressLine = { _, _ -> onOpenLyricStory() },
-                    modifier = Modifier.fillMaxSize()
-                )
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 78.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.fillMaxSize().brutalElasticOverscroll()
+                    contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 92.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.07f to Color.Black,
+                                    0.84f to Color.Black,
+                                    1.0f to Color.Transparent
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                        .brutalElasticOverscroll()
                 ) {
                     itemsIndexed(triLineBundle.items, key = { idx, item -> "flyr_${idx}_${item.line1Original.hashCode()}" }) { idx, item ->
                         val isActive = idx == activeLyricIdx
                         val isPassed = activeLyricIdx >= 0 && idx < activeLyricIdx
                         val distFromActive = if (activeLyricIdx < 0) 0 else kotlin.math.abs(idx - activeLyricIdx)
                         val tsMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: 0L
+                        val targetBlurPx = when {
+                            isActive || listState.isScrollInProgress || activeLyricIdx < 0 -> 0f
+                            distFromActive == 1 -> 2.4f
+                            distFromActive == 2 -> 4.6f
+                            else -> 6.8f
+                        }
+                        val opticalBlurPx by animateFloatAsState(
+                            targetValue = targetBlurPx,
+                            animationSpec = tween(260),
+                            label = "lyr_blur_$idx"
+                        )
 
                         val lineScale by animateFloatAsState(
                             targetValue = when {
@@ -887,6 +873,13 @@ fun BounzeStudioFullLyricsScreen(
                             )
                         }
 
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && opticalBlurPx > 0.5f) {
+                                    renderEffect = BlurEffect(opticalBlurPx, opticalBlurPx, TileMode.Decal)
+                                }
+                            }
+                        ) {
                         com.example.orng.ui.studio.BounzeKineticLyricLineCard(
                             lineIndex = idx,
                             activeIndex = activeLyricIdx,
@@ -910,6 +903,7 @@ fun BounzeStudioFullLyricsScreen(
                                 if (tsMs > 0L) onSeekLyricLine(tsMs)
                             }
                         )
+                        }
                     }
                 }
             }
@@ -923,7 +917,7 @@ fun BounzeStudioFullLyricsScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, dynPal.canvasBottom.copy(alpha = 0.86f), dynPal.canvasBottom)
+                            listOf(Color.Transparent, dynPal.canvasBottom.copy(alpha = 0.42f))
                         )
                     )
                     .padding(horizontal = 18.dp, vertical = 10.dp)

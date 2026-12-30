@@ -667,43 +667,6 @@ fun BounzeAppleMusicHubScreen(
                             }
                         }
 
-                        // 0. EDITORIAL HUB HERO SPOTLIGHT (Live Greeting, Featured Art & Interactive Mood Chips)
-                        item(key = "home_editorial_hero_spotlight") {
-                            Spacer(Modifier.height(10.dp))
-                            var selectedSpotlightMood by remember { mutableStateOf("focus") }
-                            val hourNow = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-                            val greetingLabel = when (hourNow) {
-                                in 5..11 -> "Good morning"
-                                in 12..17 -> "Good afternoon"
-                                in 18..22 -> "Good evening"
-                                else -> "Late night"
-                            }
-                            val spotTrack = personalAlgoFeed.listenAgainTracks.firstOrNull()
-                                ?: personalAlgoFeed.quickPicksForYou.firstOrNull()
-                                ?: chartTracks.firstOrNull()
-                            com.example.orng.ui.studio.BounzeEditorialHubHeroSpotlight(
-                                greeting = greetingLabel,
-                                listenerName = googleAccount.displayName.ifBlank { "Listener" },
-                                featuredTitle = spotTrack?.title ?: "Your Mix",
-                                featuredArtist = spotTrack?.artist ?: "BOUNZE!",
-                                featuredSubtitle = spotTrack?.album?.ifBlank { "Picked for you" } ?: "Picked for you",
-                                featuredArtUrl = spotTrack?.thumbnailUrl,
-                                selectedMoodId = selectedSpotlightMood,
-                                onSelectMood = { mId ->
-                                    selectedSpotlightMood = mId
-                                    playMoodOrStationQuery(mId.uppercase(Locale.US), "$mId music mix")
-                                },
-                                onPlayFeatured = {
-                                    spotTrack?.let { tr ->
-                                        val pool = (personalAlgoFeed.listenAgainTracks + personalAlgoFeed.quickPicksForYou + chartTracks).distinctBy { it.videoId }
-                                        (com.example.orng.online.BounzeSmartQueueBridge.onPlayTrackWithQueue?.invoke(tr, pool) ?: onPlayAudio(tr))
-                                    }
-                                },
-                                onOpenQuickSearch = { showExploreDrillDown = true },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                            )
-                        }
-
                         // 1. FEATURED FULL-BLEED EDITORIAL CAROUSEL
                         item(key = "home_featured_carousel") {
                             Spacer(Modifier.height(14.dp))
