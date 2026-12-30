@@ -26,3 +26,4 @@ antigravity-account-switch-cli/
 # Ignore local helper shell scripts
 *.sh
 .bounze_backup*/
+rust-dsp/target/

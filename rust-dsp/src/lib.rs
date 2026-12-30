@@ -259,7 +259,7 @@ fn next_unit_noise(state: &mut u32) -> f32 {
 
 #[no_mangle]
 pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeProcessStereoPcm(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
     pcm_array: JFloatArray,
     spatial_width: jfloat,
@@ -288,4 +288,83 @@ pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativePro
         return -2;
     }
     (len / 2) as jint
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeComputeSpectrum64(
+    env: JNIEnv,
+    _class: JClass,
+    mono_samples: JFloatArray,
+    out_bins: JFloatArray,
+) -> jint {
+    let in_len = match env.get_array_length(&mono_samples) {
+        Ok(n) if n > 0 => n as usize,
+        _ => return 0,
+    };
+    let out_len = match env.get_array_length(&out_bins) {
+        Ok(n) if n > 0 => n as usize,
+        _ => return 0,
+    };
+    let mut samples = vec![0.0_f32; in_len];
+    if env.get_float_array_region(&mono_samples, 0, &mut samples).is_err() {
+        return -1;
+    }
+    let mut bins32 = [0.0_f32; 32];
+    compute_fft_32_bins(&samples, &mut bins32);
+    let mut out_vec = vec![0.0_f32; out_len];
+    for (i, slot) in out_vec.iter_mut().enumerate() {
+        let src_f = (i as f32) * (31.0 / (out_len.saturating_sub(1).max(1) as f32));
+        let lo = (src_f.floor() as usize).min(31);
+        let hi = (lo + 1).min(31);
+        let frac = src_f - (lo as f32);
+        *slot = bins32[lo] * (1.0 - frac) + bins32[hi] * frac;
+    }
+    if env.set_float_array_region(&out_bins, 0, &out_vec).is_err() {
+        return -2;
+    }
+    out_len as jint
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn master_chain_respects_true_peak_ceiling() {
+        let mut pcm = vec![0.0_f32; 512];
+        for i in 0..256 {
+            let t = i as f32 * 0.12;
+            pcm[i * 2] = t.sin() * 1.4;
+            pcm[i * 2 + 1] = t.cos() * 1.4;
+        }
+        process_master_chain_in_place(&mut pcm, 1.25, 0.2, 0.4, 0.25, 0.95, true);
+        for &s in &pcm {
+            assert!(s.is_finite(), "Sample must stay finite");
+            assert!(s.abs() <= 1.0, "Sample exceeded unity: {s}");
+        }
+    }
+
+    #[test]
+    fn spectrum_detects_pure_sine_energy() {
+        let mut mono = vec![0.0_f32; 256];
+        let freq_bin = 16.0_f32;
+        for (i, slot) in mono.iter_mut().enumerate() {
+            *slot = (2.0 * PI * freq_bin * (i as f32) / 256.0).sin();
+        }
+        let mut bins = [0.0_f32; 32];
+        compute_fft_32_bins(&mono, &mut bins);
+        let max_energy = bins.iter().copied().fold(0.0_f32, f32::max);
+        assert!(max_energy > 0.25, "Expected clear sine bin peak, got {max_energy}");
+    }
+
+    #[test]
+    fn biquad_eq_bank_stays_stable() {
+        let gains = [3.5, 2.0, 0.0, -1.5, 0.5, 1.0, 2.5, 3.0, 1.5, 1.0];
+        let mut bank = TenBandEqBank::new(48_000.0, &gains);
+        for i in 0..1024 {
+            let x = ((i as f32) * 0.08).sin() * 0.5;
+            let (l, r) = bank.process_frame(x, -x);
+            assert!(l.is_finite() && r.is_finite());
+        }
+    }
 }

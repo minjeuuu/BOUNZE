@@ -24,6 +24,32 @@ object BounzeRustDspBridge {
         enableDither: Int
     ): Int
 
+    @JvmStatic
+    private external fun nativeComputeSpectrum64(
+        monoSamples: FloatArray,
+        outBins: FloatArray
+    ): Int
+
+    fun computeSpectrum64(monoSamples: FloatArray, outBins: FloatArray): Int {
+        if (monoSamples.isEmpty() || outBins.isEmpty()) return 0
+        if (isNativeRustLoaded) {
+            val res = runCatching { nativeComputeSpectrum64(monoSamples, outBins) }.getOrDefault(-1)
+            if (res > 0) return res
+        }
+        val step = (monoSamples.size / outBins.size).coerceAtLeast(1)
+        for (b in outBins.indices) {
+            var peak = 0f
+            val start = b * step
+            val end = (start + step).coerceAtMost(monoSamples.size)
+            for (i in start until end) {
+                val v = abs(monoSamples[i])
+                if (v > peak) peak = v
+            }
+            outBins[b] = peak.coerceIn(0f, 1f)
+        }
+        return outBins.size
+    }
+
     fun processStereoFloat32(
         pcm: FloatArray,
         spatialWidth: Float,
