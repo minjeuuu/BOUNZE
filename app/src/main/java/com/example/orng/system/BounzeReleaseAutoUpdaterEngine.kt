@@ -1,6 +1,7 @@
 package com.example.orng.system
 
 import android.app.UiModeManager
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -703,6 +704,66 @@ object BounzeReleaseAutoUpdaterEngine {
      * opens the system "Install unknown apps" screen for BOUNZE! and returns `false` so the UI
      * can display a clear prompt to tap Install again once enabled.
      */
+    /**
+     * Computes the SHA-256 hex digest of the primary signing certificate for either the
+     * currently installed BOUNZE! package or an un-installed APK archive on disk.
+     */
+    private fun extractSigningCertSha256(context: Context, apkFile: File?): String? {
+        return try {
+            val pm = context.packageManager
+            val pkgInfo: PackageInfo? = if (apkFile == null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageInfo(
+                        context.packageName,
+                        PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+                    )
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+                }
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageArchiveInfo(
+                        apkFile.absolutePath,
+                        PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+                    )
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+                }
+            }
+            val sigBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = pkgInfo?.signingInfo
+                val sigs = if (info?.hasMultipleSigners() == true) info.apkContentsSigners else info?.signingCertificateHistory
+                sigs?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                pkgInfo?.signatures?.firstOrNull()?.toByteArray()
+            }
+            sigBytes?.let { bytes ->
+                MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Checks whether [apkFile] is signed with the same certificate as the installed BOUNZE! app.
+     * Returns true when both match or when verification cannot be determined; false on a proven mismatch.
+     */
+    fun isSigningCertificateCompatible(context: Context, apkFile: File): Boolean {
+        val installedCert = extractSigningCertSha256(context, null) ?: return true
+        val archiveCert = extractSigningCertSha256(context, apkFile) ?: return true
+        return installedCert.equals(archiveCert, ignoreCase = true)
+    }
+
     fun launchApkInstaller(context: Context, apkFile: File): Boolean {
         if (!apkFile.exists() || !apkFile.isFile || apkFile.length() < MIN_VALID_APK_SIZE_BYTES) {
             _downloadState.value = BounzeUpdateDownloadState.Error(
@@ -717,6 +778,13 @@ object BounzeReleaseAutoUpdaterEngine {
             return false
         }
 
+        if (!isSigningCertificateCompatible(context, apkFile)) {
+            _downloadState.value = BounzeUpdateDownloadState.Error(
+                "This release uses BOUNZE!'s permanent release signing key. Uninstall your previous build once and install the downloaded APK — all future updates will install in 1 tap."
+            )
+            return false
+        }
+
         _requiresInstallPermissionPrompt.value = false
 
         return try {
@@ -724,6 +792,7 @@ object BounzeReleaseAutoUpdaterEngine {
             val contentUri = FileProvider.getUriForFile(context, authority, apkFile)
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(contentUri, "application/vnd.android.package-archive")
+                clipData = ClipData.newRawUri("BOUNZE Update", contentUri)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)

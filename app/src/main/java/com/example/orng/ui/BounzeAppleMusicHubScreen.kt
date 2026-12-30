@@ -622,7 +622,6 @@ fun BounzeAppleMusicHubScreen(
                                     modifier = Modifier
                                         .clip(CircleShape)
                                         .background(tokens.palette.accent)
-                                        .border(1.8.dp, tokens.palette.borderColor, CircleShape)
                                         .clickable { showReplay26Dialog = true }
                                         .padding(horizontal = 14.dp, vertical = 8.dp)
                                 ) {
@@ -631,7 +630,10 @@ fun BounzeAppleMusicHubScreen(
                                         color = tokens.palette.onAccent,
                                         fontFamily = tokens.displayFont,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = "Open Bounzeback", tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
                                 }
@@ -641,7 +643,7 @@ fun BounzeAppleMusicHubScreen(
                                     modifier = Modifier
                                         .clip(CircleShape)
                                         .background(tokens.palette.surface)
-                                        .border(1.6.dp, tokens.palette.borderColor, CircleShape)
+                                        .border(1.dp, tokens.palette.borderColor.copy(alpha = 0.25f), CircleShape)
                                         .clickable { showHubMultiPlatformSync = true }
                                         .padding(horizontal = 13.dp, vertical = 8.dp)
                                 ) {
@@ -650,11 +652,11 @@ fun BounzeAppleMusicHubScreen(
                                         text = "Platforms",
                                         color = tokens.palette.ink,
                                         fontFamily = tokens.displayFont,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }

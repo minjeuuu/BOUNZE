@@ -1,6 +1,12 @@
 package com.example.orng.ui.studio
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,8 +18,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,11 +82,18 @@ fun BounzeRotaryKaraokeDialCard(
 
     val dbAttenuation = -(vocalRemovalStrength.coerceIn(0f, 1f) * 36f)
     val vocalStatusLabel = when {
-        vocalRemovalStrength < 0.08f -> "ORIGINAL MIX"
-        vocalRemovalStrength < 0.45f -> "GUIDE VOCAL"
-        vocalRemovalStrength < 0.80f -> "DUET BALANCE"
-        else -> "INSTRUMENTAL"
+        vocalRemovalStrength < 0.08f -> "Original Mix"
+        vocalRemovalStrength < 0.45f -> "Guide Vocal"
+        vocalRemovalStrength < 0.80f -> "Duet Balance"
+        else -> "Instrumental"
     }
+    val uvrInf = rememberInfiniteTransition(label = "uvr_stem_motion")
+    val uvrPhase by uvrInf.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "uvr_phase",
+    )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -86,8 +101,8 @@ fun BounzeRotaryKaraokeDialCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF141722))
-            .border(2.4.dp, Color(0xFFFF48B0), RoundedCornerShape(20.dp))
+            .background(Color(0xFF131620))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
             .padding(16.dp),
     ) {
         Row(
@@ -95,24 +110,59 @@ fun BounzeRotaryKaraokeDialCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column {
-                Text("2048-PT STFT KARAOKE DIAL", color = Color(0xFFFF9DE2), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                Text(vocalStatusLabel, color = Color(0xFFFAF9F6), fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("UVR Vocal Separator", color = Color(0xFFFF9DE2), fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                Text(vocalStatusLabel, color = Color(0xFFFAF9F6), fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(Color(0xFFCCFF00))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
                 Text(
                     text = String.format(Locale.US, "%.1f dB", dbAttenuation),
                     color = Color(0xFF111114),
                     fontFamily = tokens.monoFont,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
+        }
+
+        // Live Moving UVR Dual-Stem Separation Visualizer (Vocal Envelope vs Instrumental Bed)
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0A0D14))
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            val midY = size.height * 0.5f
+            val vocalGain = (1f - vocalRemovalStrength.coerceIn(0f, 1f)).coerceAtLeast(0.08f)
+            val instGain = (0.45f + vocalRemovalStrength.coerceIn(0f, 1f) * 0.55f)
+            val steps = 48
+            val instPath = Path()
+            val vocalPath = Path()
+            for (i in 0..steps) {
+                val frac = i / steps.toFloat()
+                val x = frac * size.width
+                val env = sin(frac * PI).toFloat()
+                val yInst = midY + sin(frac * 10f + uvrPhase) * (size.height * 0.34f * instGain * env)
+                val yVoc = midY + cos(frac * 14f - uvrPhase * 1.35f) * (size.height * 0.34f * vocalGain * env)
+                if (i == 0) {
+                    instPath.moveTo(x, yInst)
+                    vocalPath.moveTo(x, yVoc)
+                } else {
+                    instPath.lineTo(x, yInst)
+                    vocalPath.lineTo(x, yVoc)
+                }
+            }
+            drawPath(instPath, color = Color(0xFFCCFF00).copy(alpha = 0.85f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(vocalPath, color = Color(0xFFFF6BB5).copy(alpha = 0.30f + vocalGain * 0.65f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
 
         // Interactive 270-Degree Machined Rotary Knob

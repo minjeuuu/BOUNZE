@@ -21,7 +21,7 @@ android {
         applicationId = "dev.minjeuuu.bounze"
         minSdk = 24
         targetSdk = 35
-        versionCode = 424
+        versionCode = 425
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -74,6 +74,18 @@ android {
         debug {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debugConfig")
+        }
+    }
+
+    // Opt-in separate per-ABI APKs (-PenableAbiSplits=true) alongside the universal release APK
+    if (project.findProperty("enableAbiSplits")?.toString()?.equals("true", ignoreCase = true) == true) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = true
+            }
         }
     }
 
