@@ -459,33 +459,20 @@ fun BounzeAppleMusicHubScreen(
                             ) {
                                 if (onExitHubToLocal != null) {
                                     Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .size(40.dp)
-                                            .padding(end = 2.dp, bottom = 2.dp)
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(tokens.palette.surface)
+                                            .border(1.dp, tokens.palette.borderColor.copy(alpha = 0.25f), CircleShape)
+                                            .clickable { onExitHubToLocal() }
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .offset(x = 2.dp, y = 2.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(tokens.shadowColor)
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = "Back",
+                                            tint = tokens.palette.ink,
+                                            modifier = Modifier.size(19.dp)
                                         )
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(tokens.palette.surface)
-                                                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                                .clickable { onExitHubToLocal() }
-                                        ) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "Back",
-                                                tint = tokens.palette.ink,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
                                     }
                                 }
                                 BounzeMascotCanvas(

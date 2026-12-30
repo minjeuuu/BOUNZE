@@ -1501,90 +1501,14 @@ fun AppleMusicGlassSeekbar(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalOrngTokens.current
-    var isScrubbing by remember { mutableStateOf(false) }
-    val clamped = progress.coerceIn(0f, 1f)
-    val barHeight by animateFloatAsState(
-        targetValue = if (isScrubbing) 12f else 7f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "apple_capsule_h"
+    BounzeThinCapsuleSlider(
+        value = progress,
+        onValueChange = onSeekFraction,
+        onScrubbingChanged = onScrubbingChanged,
+        activeColor = if (tokens.palette.isDark) Color.White.copy(alpha = 0.92f) else tokens.palette.ink,
+        inactiveColor = if (tokens.palette.isDark) Color.White.copy(alpha = 0.22f) else tokens.palette.ink.copy(alpha = 0.18f),
+        modifier = modifier
     )
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .testTag("waveform_scrubber")
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        onScrubbingChanged(true)
-                        onSeekFraction((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                        onScrubbingChanged(false)
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            isScrubbing = true
-                            onScrubbingChanged(true)
-                        },
-                        onDragEnd = {
-                            isScrubbing = false
-                            onScrubbingChanged(false)
-                        },
-                        onDragCancel = {
-                            isScrubbing = false
-                            onScrubbingChanged(false)
-                        },
-                        onHorizontalDrag = { change, _ ->
-                            onSeekFraction((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                        }
-                    )
-                },
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(barHeight.dp)
-                    .clip(CircleShape)
-                    .background(tokens.palette.ink.copy(alpha = 0.18f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(clamped)
-                        .height(barHeight.dp)
-                        .clip(CircleShape)
-                        .background(if (tokens.palette.isDark) Color.White.copy(alpha = 0.92f) else tokens.palette.accent)
-                )
-            }
-        }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(tokens.palette.surface.copy(alpha = 0.62f))
-                .border(1.dp, tokens.palette.borderColor, RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = RetroMuseIcons.LosslessWave,
-                contentDescription = null,
-                tint = tokens.palette.ink,
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = "Lossless | $codecBadge",
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 10.sp),
-                color = tokens.palette.ink
-            )
-        }
-    }
 }
 
 @Composable
@@ -1873,8 +1797,8 @@ fun MiniPlayerBar(
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
     if (track == null) return
-    val shape = RoundedCornerShape(tokens.cardRadius)
-    val shadowDp = if (tokens.shadowOffset > 0.dp) 3.5.dp else 2.dp
+    val shape = RoundedCornerShape(20.dp)
+    val miniBorder = if (tokens.palette.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.borderColor.copy(alpha = 0.28f)
     var dragAccumY by remember { mutableFloatStateOf(0f) }
     var dragAccumX by remember { mutableFloatStateOf(0f) }
 
@@ -1903,20 +1827,13 @@ fun MiniPlayerBar(
         modifier = Modifier
             .widthIn(max = 1120.dp)
             .fillMaxWidth()
-            .padding(horizontal = if (useTabletBar) 16.dp else 12.dp, vertical = if (useTabletBar) 8.dp else 4.dp)
-            .padding(end = shadowDp, bottom = shadowDp)
+            .padding(horizontal = if (useTabletBar) 16.dp else 14.dp, vertical = if (useTabletBar) 8.dp else 4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = shadowDp, y = shadowDp)
-                .background(tokens.shadowColor, shape)
-        )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("mini_player_bar")
-                .border(tokens.borderWidth, tokens.palette.borderColor, shape)
+                .border(1.dp, miniBorder, shape)
                 .clip(shape)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
@@ -2191,11 +2108,11 @@ fun MiniPlayerBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                        .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GenerativeAlbumCover(track = track, size = 44.dp, cornerRadius = 11.dp)
-                    Spacer(Modifier.width(10.dp))
+                    GenerativeAlbumCover(track = track, size = 42.dp, cornerRadius = 10.dp)
+                    Spacer(Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -2214,15 +2131,15 @@ fun MiniPlayerBar(
                                 NeoBrutalMiniEqBars(
                                     isPlaying = true,
                                     barColor = tokens.palette.accent,
-                                    modifier = Modifier.size(width = 16.dp, height = 13.dp)
+                                    modifier = Modifier.size(width = 14.dp, height = 12.dp)
                                 )
                             }
                             Text(
                                 text = track.title,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = tokens.displayFont,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 color = tokens.palette.ink,
                                 maxLines = 1,
@@ -2232,80 +2149,46 @@ fun MiniPlayerBar(
                         }
                         Text(
                             text = if (isLiveRadio) {
-                                "${if (isPlaying) "LIVE RADIO" else "PAUSED"} | ${track.artist}"
+                                "${if (isPlaying) "Live Radio" else "Paused"} · ${track.artist}"
                             } else if (track.album.isNotBlank() && !track.album.equals(track.title, ignoreCase = true)) {
-                                "${track.artist} | ${track.album}"
+                                "${track.artist} · ${track.album}"
                             } else {
                                 track.artist
                             },
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    if (onOpenVideo != null) {
-                        IconButton(
-                            onClick = onOpenVideo,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("mini_video_button")
-                                .size(38.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.OndemandVideo,
-                                contentDescription = "Watch Video",
-                                tint = Color(0xFF111111),
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF7CD4FF))
-                                    .border(1.6.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                                    .padding(5.dp)
-                            )
-                        }
-                    } else if (onOpenQueue != null) {
-                        IconButton(
-                            onClick = onOpenQueue,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("mini_queue_button")
-                        ) {
-                            Icon(
-                                imageVector = RetroMuseIcons.QueueStack,
-                                contentDescription = "Open Queue",
-                                tint = tokens.palette.ink,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
+                    Spacer(Modifier.width(6.dp))
                     IconButton(
                         onClick = onTogglePlay,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
                             .testTag("mini_play_pause_button")
-                            .background(tokens.palette.accent, CircleShape)
-                            .border(tokens.borderWidth.coerceAtMost(2.dp), tokens.palette.borderColor, CircleShape)
-                            .size(40.dp)
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(if (tokens.palette.isDark) Color.White else tokens.palette.accent)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) RetroMuseIcons.PauseSolid else RetroMuseIcons.PlaySolid,
                             contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = tokens.palette.onAccent,
+                            tint = if (tokens.palette.isDark) Color(0xFF0E1016) else tokens.palette.onAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                    Spacer(Modifier.width(4.dp))
                     IconButton(
                         onClick = onSkipNext,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
                             .testTag("mini_next_button")
+                            .size(38.dp)
                     ) {
                         Icon(
                             imageVector = RetroMuseIcons.SkipNextTwin,
                             contentDescription = "Next track",
                             tint = tokens.palette.ink,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                     if (trailingBuddy != null) {
@@ -2315,17 +2198,19 @@ fun MiniPlayerBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .background(tokens.palette.surface2)
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 2.dp)
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(tokens.palette.ink.copy(alpha = 0.12f))
                 ) {
                     val clamped = progress.coerceIn(0f, 1f)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(clamped)
-                            .height(4.dp)
-                            .background(
-                                Brush.horizontalGradient(listOf(tokens.palette.accent, tokens.palette.cardHighlight))
-                            )
+                            .height(2.5.dp)
+                            .clip(CircleShape)
+                            .background(if (tokens.palette.isDark) Color.White.copy(alpha = 0.88f) else tokens.palette.accent)
                     )
                 }
             }

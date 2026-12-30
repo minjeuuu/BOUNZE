@@ -186,189 +186,178 @@ fun BounzeVisualStageLayoutPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.BottomCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xB8090A0F))
+                .background(Color(0xA6080A10))
                 .clickable(onClick = onDismiss)
-                .padding(horizontal = 12.dp, vertical = 20.dp)
+                .padding(horizontal = 10.dp, vertical = 14.dp)
         ) {
-            Box(
+            val sheetBorder = if (tokens.palette.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.borderColor.copy(alpha = 0.25f)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = false, onClick = {})
-                    .padding(end = 4.dp, bottom = 4.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(tokens.palette.surface)
+                    .border(1.dp, sheetBorder, RoundedCornerShape(28.dp))
+                    .navigationBarsPadding()
+                    .padding(vertical = 18.dp)
             ) {
+                // Drag Handle + Header
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 4.dp, y = 4.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(Color(0xFF0A0B0F))
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(tokens.palette.inkMuted.copy(alpha = 0.35f))
                 )
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(tokens.palette.surface)
-                        .border(2.4.dp, tokens.palette.borderColor, RoundedCornerShape(26.dp))
-                        .navigationBarsPadding()
-                        .padding(vertical = 18.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 ) {
-                    // Header
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(horizontal = 18.dp)
-                    ) {
-                        Text(
-                            text = "Now Playing layout",
-                            color = tokens.palette.ink,
-                            fontFamily = tokens.displayFont,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                        Text(
-                            text = "${allChoices.size} Now Playing styles",
-                            color = tokens.palette.inkMuted,
-                            fontFamily = tokens.bodyFont,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                    Text(
+                        text = "Now Playing layout",
+                        color = tokens.palette.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${allChoices.size} styles · ${pendingChoice.title}",
+                        color = tokens.palette.inkMuted,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                // Live Phone-Frame Preview Carousel
+                LazyRow(
+                    state = listState,
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(filtered, key = { i, ch -> "${ch.id}_$i" }) { _, choice ->
+                        val isSelected = pendingChoice.id == choice.id
+                        StageVisualMockupCard(
+                            choice = choice,
+                            track = track,
+                            selected = isSelected,
+                            onClick = { pendingChoice = choice }
                         )
                     }
+                }
 
-                    // Visual Live-Preview Carousel of ALL 33 Stage Styles!
-                    LazyRow(
-                        state = listState,
-                        contentPadding = PaddingValues(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.fillMaxWidth()
+                // Clean Pill Category Filter Tabs
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                ) {
+                    listOf(
+                        "ALL" to "All",
+                        "CORE" to "Core & Editorial",
+                        "HARDWARE" to "Hardware",
+                        "VISUALIZERS" to "Visualizers",
+                        "COLLECTIBLES" to "Art & Cards"
+                    ).forEach { (cat, lbl) ->
+                        val active = selectedCategory == cat
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (active) tokens.palette.accent else tokens.palette.surface2)
+                                .clickable { selectedCategory = cat }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = lbl,
+                                color = if (active) tokens.palette.onAccent else tokens.palette.inkMuted,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                // Bottom Action Bar: Seekbars | Finish Studio | Cancel | Apply
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tokens.palette.surface2)
+                            .clickable(onClick = onOpenSeekbars)
+                            .padding(horizontal = 12.dp, vertical = 9.dp)
                     ) {
-                        itemsIndexed(filtered, key = { i, ch -> "${ch.id}_$i" }) { _, choice ->
-                            val isSelected = pendingChoice.id == choice.id
-                            StageVisualMockupCard(
-                                choice = choice,
-                                track = track,
-                                selected = isSelected,
-                                onClick = { pendingChoice = choice }
+                        Icon(Icons.Rounded.LinearScale, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
+                        Text("Seekbars", color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    if (pendingChoice.previewKind == "VINYL" || pendingChoice.previewKind == "REEL") {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tokens.palette.surface2)
+                                .clickable {
+                                    if (pendingChoice.previewKind == "VINYL") showVinylStudio = true else showTapeStudio = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                text = if (pendingChoice.previewKind == "VINYL") "Wax Finish" else "Reel Finish",
+                                color = tokens.palette.ink,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
 
-                    // Category Filter Pills (Segmented Style)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Spacer(Modifier.weight(1f))
+
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        listOf(
-                            "ALL" to "All (${allChoices.size})",
-                            "CORE" to "Core & Editorial",
-                            "HARDWARE" to "Hardware (16)",
-                            "VISUALIZERS" to "Visualizers",
-                            "COLLECTIBLES" to "Art & Cards"
-                        ).forEach { (cat, lbl) ->
-                            val active = selectedCategory == cat
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (active) tokens.palette.accent else tokens.palette.surface2)
-                                    .border(if (active) 1.8.dp else 1.2.dp, tokens.palette.borderColor, CircleShape)
-                                    .clickable { selectedCategory = cat }
-                                    .padding(horizontal = 13.dp, vertical = 7.dp)
-                            ) {
-                                Text(
-                                    text = lbl,
-                                    color = if (active) tokens.palette.onAccent else tokens.palette.ink,
-                                    fontFamily = tokens.displayFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Black
-                                )
-                            }
-                        }
+                        Text("Cancel", color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
 
-                    // Bottom Action Bar: Seekbars | Cancel | Apply
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(tokens.palette.surface2)
-                                .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                                .clickable(onClick = onOpenSeekbars)
-                                .padding(horizontal = 12.dp, vertical = 9.dp)
-                        ) {
-                            Icon(Icons.Rounded.LinearScale, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
-                            Text("Seekbars", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        if (pendingChoice.previewKind == "VINYL" || pendingChoice.previewKind == "REEL") {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(tokens.palette.surface2)
-                                    .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                                    .clickable {
-                                        if (pendingChoice.previewKind == "VINYL") showVinylStudio = true else showTapeStudio = true
+                            .clip(CircleShape)
+                            .background(tokens.palette.accent)
+                            .clickable {
+                                if (pendingChoice.stageMode == "SKIN" && pendingChoice.skinId != null) {
+                                    onSelectSkin(pendingChoice.skinId!!)
+                                    onSetStageMode("SKIN")
+                                } else {
+                                    if (pendingChoice.stageMode == "VISUALIZER" && settings.visualizerMode == "OFF") {
+                                        onSetVisualizerMode("FULL_BLEED")
                                     }
-                                    .padding(horizontal = 11.dp, vertical = 9.dp)
-                            ) {
-                                Text(
-                                    text = if (pendingChoice.previewKind == "VINYL") "Wax Finish" else "Reel Finish",
-                                    color = tokens.palette.ink,
-                                    fontFamily = tokens.displayFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.weight(1f))
-
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(tokens.palette.surface2)
-                                .border(1.5.dp, tokens.palette.borderColor, CircleShape)
-                                .clickable(onClick = onDismiss)
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text("Cancel", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(tokens.palette.accent)
-                                .border(1.8.dp, tokens.palette.borderColor, CircleShape)
-                                .clickable {
-                                    if (pendingChoice.stageMode == "SKIN" && pendingChoice.skinId != null) {
-                                        onSelectSkin(pendingChoice.skinId!!)
-                                        onSetStageMode("SKIN")
-                                    } else {
-                                        if (pendingChoice.stageMode == "VISUALIZER" && settings.visualizerMode == "OFF") {
-                                            onSetVisualizerMode("FULL_BLEED")
-                                        }
-                                        onSetStageMode(pendingChoice.stageMode)
-                                    }
-                                    onDismiss()
+                                    onSetStageMode(pendingChoice.stageMode)
                                 }
-                                .padding(horizontal = 20.dp, vertical = 10.dp)
-                        ) {
-                            Text("Apply", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black)
-                        }
+                                onDismiss()
+                            }
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        Text("Apply", color = tokens.palette.onAccent, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -400,161 +389,158 @@ private fun StageVisualMockupCard(
 ) {
     val tokens = LocalOrngTokens.current
     val artUri = track?.artUri
-    val cardBg = Color(0xFF14161E)
+    val cardBg = Color(0xFF12151E)
 
     Box(
         modifier = Modifier
-            .width(194.dp)
-            .height(332.dp)
-            .padding(end = 3.dp, bottom = 3.dp)
+            .width(196.dp)
+            .height(334.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(cardBg)
+            .border(
+                width = if (selected) 2.4.dp else 1.dp,
+                color = if (selected) tokens.palette.accent else Color.White.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .clickable(onClick = onClick)
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 3.dp, y = 3.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (selected) tokens.palette.accent else tokens.shadowColor)
+        // Subtle ambient album-art mesh tint behind the preview frame
+        BounzeArtworkMeshBackdrop(
+            artworkUrl = artUri,
+            fallbackSeedColor = choice.accent,
+            continuous = false,
+            modifier = Modifier.fillMaxSize()
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(22.dp))
-                .background(cardBg)
-                .border(
-                    width = if (selected) 2.6.dp else 1.6.dp,
-                    color = if (selected) tokens.palette.accent else tokens.palette.borderColor,
-                    shape = RoundedCornerShape(22.dp)
-                )
-                .clickable(onClick = onClick)
+                .background(Color.Black.copy(alpha = 0.28f))
+        )
+
+        // Top Visual Stage Preview (64% height)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.66f)
+                .align(Alignment.TopCenter)
         ) {
-            // Top Visual Stage Preview (64% height)
+            MiniStageArtworkPreview(
+                previewKind = choice.previewKind,
+                accent = choice.accent,
+                artUri = artUri
+            )
+        }
+
+        // Selected checkmark badge (top-right)
+        if (selected) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.64f)
-                    .align(Alignment.TopCenter)
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(tokens.palette.accent)
             ) {
-                MiniStageArtworkPreview(
-                    previewKind = choice.previewKind,
-                    accent = choice.accent,
-                    artUri = artUri
-                )
+                Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = tokens.palette.onAccent, modifier = Modifier.size(15.dp))
             }
+        }
 
-            // Selected badge (top-left)
-            if (selected) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(tokens.palette.accent)
-                        .border(1.5.dp, tokens.palette.borderColor, CircleShape)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = tokens.palette.onAccent, modifier = Modifier.size(15.dp))
-                }
-            }
-
-            // Right Vertical Rail Mini Silhouette ONLY for ReChord Vinyl & Tape Deck layouts!
-            val isRechordDeckPreview = choice.stageMode in setOf("PICTURE_VINYL", "REEL_TO_REEL") ||
-                choice.skinId in setOf(NowPlayingSkin.VINYL_TURNTABLE.id, NowPlayingSkin.CASSETTE_DECK.id)
-            if (isRechordDeckPreview) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 10.dp, bottom = 52.dp)
-                ) {
-                    listOf(
-                        Icons.Rounded.MoreHoriz to Color(0xFF282D3B),
-                        Icons.Rounded.FavoriteBorder to Color(0xFF282D3B),
-                        Icons.Rounded.SkipPrevious to Color(0xFF282D3B),
-                        Icons.Rounded.PlayArrow to Color(0xFFCCFF00),
-                        Icons.Rounded.SkipNext to Color(0xFF282D3B)
-                    ).forEach { (ic, bg) ->
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(bg)
-                                .border(1.dp, Color(0xFF0A0B0F), CircleShape)
-                        ) {
-                            Icon(ic, contentDescription = null, tint = if (bg == Color(0xFFCCFF00)) Color(0xFF111114) else Color.White, modifier = Modifier.size(12.dp))
-                        }
-                    }
-                }
-            }
-
-            // Bottom Stage Title + Subtitle + Authentic BOUNZE! Scrubber & Transport Silhouette
+        // Clean right vertical rail silhouette for Vinyl & Tape Deck layouts
+        val isVerticalRailDeck = choice.stageMode in setOf("PICTURE_VINYL", "REEL_TO_REEL") ||
+            choice.skinId in setOf(NowPlayingSkin.VINYL_TURNTABLE.id, NowPlayingSkin.CASSETTE_DECK.id)
+        if (isVerticalRailDeck) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEB11131A), Color(0xFF11131A))))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 10.dp, bottom = 50.dp)
             ) {
-                Text(
-                    text = choice.title,
-                    color = Color.White,
-                    fontFamily = tokens.displayFont,
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = if (isRechordDeckPreview) 28.dp else 4.dp)
-                )
-                Text(
-                    text = choice.subtitle,
-                    color = Color(0xFF94A3B8),
-                    fontFamily = tokens.monoFont,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = if (isRechordDeckPreview) 28.dp else 4.dp)
-                )
-                Spacer(Modifier.height(4.dp))
+                listOf(
+                    Icons.Rounded.MoreHoriz to Color.White.copy(alpha = 0.16f),
+                    Icons.Rounded.FavoriteBorder to Color.White.copy(alpha = 0.16f),
+                    Icons.Rounded.SkipPrevious to Color.White.copy(alpha = 0.16f),
+                    Icons.Rounded.PlayArrow to Color.White,
+                    Icons.Rounded.SkipNext to Color.White.copy(alpha = 0.16f)
+                ).forEach { (ic, bg) ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(bg)
+                    ) {
+                        Icon(ic, contentDescription = null, tint = if (bg == Color.White) Color(0xFF0E1016) else Color.White, modifier = Modifier.size(12.dp))
+                    }
+                }
+            }
+        }
+
+        // Bottom Stage Title + Subtitle + Hairline Scrubber & Clean Transport Silhouette
+        Column(
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0D1018), Color(0xF20D1018))))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = choice.title,
+                color = Color.White,
+                fontFamily = tokens.displayFont,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp)
+            )
+            Text(
+                text = choice.subtitle,
+                color = Color.White.copy(alpha = 0.65f),
+                fontFamily = tokens.bodyFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp)
+            )
+            Spacer(Modifier.height(5.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.22f))
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
+                        .fillMaxWidth(0.56f)
+                        .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(Color(0xFF2B3040))
+                        .background(Color.White.copy(alpha = 0.90f))
+                )
+            }
+            if (!isVerticalRailDeck) {
+                Spacer(Modifier.height(5.dp))
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(16.dp))
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .fillMaxWidth(0.58f)
-                            .fillMaxHeight()
+                            .size(24.dp)
                             .clip(CircleShape)
-                            .background(choice.accent)
-                    )
-                }
-                if (!isRechordDeckPreview) {
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
+                            .background(Color.White)
                     ) {
-                        Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(14.dp))
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(choice.accent)
-                                .border(1.2.dp, Color(0xFF0A0B0F), RoundedCornerShape(7.dp))
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(14.dp))
-                        }
-                        Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(14.dp))
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF0E1016), modifier = Modifier.size(15.dp))
                     }
+                    Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(16.dp))
                 }
             }
         }

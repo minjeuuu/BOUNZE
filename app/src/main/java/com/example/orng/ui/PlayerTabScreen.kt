@@ -5094,9 +5094,32 @@ private fun BounzeMultiStyleScrubber(
 @Composable
 private fun ScrubberTimeLabels(positionMs: Long, durationMs: Long) {
     val tokens = LocalOrngTokens.current
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(formatDurationMs(positionMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink)
-        Text(formatDurationMs(durationMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = tokens.palette.inkMuted)
+    val isDarkMesh = tokens.palette.isDark || tokens.isIosGlass
+    val ink = if (isDarkMesh) Color.White.copy(alpha = 0.64f) else tokens.palette.inkMuted
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = formatDurationMs(positionMs),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = tokens.bodyFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            ),
+            color = ink
+        )
+        Text(
+            text = formatDurationMs(durationMs),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = tokens.bodyFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            ),
+            color = ink
+        )
     }
 }
 
@@ -6445,11 +6468,30 @@ private fun PlayerLiveLyricAndSpecStrip(
         add(if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "Stream" else "Local")
     }
 
+    val isDarkMesh = tokens.palette.isDark || tokens.isIosGlass
+    val pillBg = if (isDarkMesh) Color.White.copy(alpha = 0.11f) else tokens.palette.surface
+    val pillBorder = if (isDarkMesh) Color.White.copy(alpha = 0.16f) else tokens.palette.borderColor.copy(alpha = 0.35f)
+    val pillInk = if (isDarkMesh) Color.White.copy(alpha = 0.92f) else stageInk
+    val pillMuted = if (isDarkMesh) Color.White.copy(alpha = 0.64f) else stageMuted
+
+    val qualityTierLabel = when {
+        isAtmosSpec -> "Dolby Atmos"
+        isHiResSpec -> "Hi-Res Lossless"
+        isLosslessSpec -> "Lossless"
+        else -> normCodecSpec
+    }
+    val compactSpecText = buildList {
+        add(qualityTierLabel)
+        if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit / $khzText")
+        else if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
+    }.joinToString(" · ")
+
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Clean Minimal Live Lyric Preview Row
+        // 1. Clean Restrained Single-Line Live Lyric Preview
         val lyricPreviewText = activeLyricLine.trim()
             .ifBlank { firstTriLineFallback }
             .ifBlank { "Lyrics" }
@@ -6459,17 +6501,17 @@ private fun PlayerLiveLyricAndSpecStrip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (tokens.palette.isDark) Color(0xFF151822) else tokens.palette.surface)
-                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(pillBg)
+                .border(0.8.dp, pillBorder, RoundedCornerShape(14.dp))
                 .bouncyClick { onOpenLyrics() }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 9.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = tokens.palette.accent,
-                modifier = Modifier.size(16.dp)
+                tint = if (isDarkMesh) tokens.palette.accent else tokens.palette.ink,
+                modifier = Modifier.size(15.dp)
             )
             AnimatedContent(
                 targetState = lyricPreviewText,
@@ -6481,10 +6523,10 @@ private fun PlayerLiveLyricAndSpecStrip(
                     text = line,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = tokens.bodyFont,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 13.5.sp
                     ),
-                    color = stageInk,
+                    color = pillInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -6492,122 +6534,53 @@ private fun PlayerLiveLyricAndSpecStrip(
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Open lyrics",
-                tint = stageMuted,
-                modifier = Modifier.size(18.dp)
+                tint = pillMuted,
+                modifier = Modifier.size(17.dp)
             )
         }
 
-        // 2. Restored Neo-Brutalist Scrolling Hi-Res Spec Marquee (crisp geometric sans-serif | ZERO ugly monospace!)
-        Box(
+        // 2. Quiet Centered Audio Fidelity Badge (tappable to open Signal Path)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 2.dp, bottom = 2.dp)
+                .clip(CircleShape)
+                .background(if (isDarkMesh) Color.White.copy(alpha = 0.09f) else tokens.palette.surface2)
+                .border(0.8.dp, pillBorder, CircleShape)
+                .clickable { onOpenSignalPath() }
+                .padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 2.dp, y = 2.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(tokens.shadowColor)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Color(0xFF111218))
-                    .border(2.dp, tokens.palette.borderColor, RoundedCornerShape(11.dp))
-                    .clickable { onOpenSignalPath() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            initialDelayMillis = 0,
-                            repeatDelayMillis = 0,
-                            spacing = MarqueeSpacing(0.dp),
-                            velocity = 38.dp
-                        )
-                ) {
-                    val repeated = specItems + specItems + specItems + specItems
-                    repeated.forEach { specChip ->
-                        Text(
-                            text = specChip,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = tokens.bodyFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
-                                letterSpacing = 0.2.sp
-                            ),
-                            color = Color(0xFFCCFF00),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "|",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = tokens.bodyFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 12.sp
-                            ),
-                            color = Color(0xFFCCFF00).copy(alpha = 0.55f),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Spacer(Modifier.width(10.dp))
+            if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
+                androidx.compose.foundation.Canvas(modifier = Modifier.size(13.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val pth = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * 0.06f, h * 0.56f)
+                        cubicTo(w * 0.18f, h * 0.14f, w * 0.28f, h * 0.86f, w * 0.40f, h * 0.50f)
+                        cubicTo(w * 0.50f, h * 0.14f, w * 0.60f, h * 0.86f, w * 0.72f, h * 0.50f)
+                        cubicTo(w * 0.82f, h * 0.22f, w * 0.90f, h * 0.72f, w * 0.96f, h * 0.46f)
                     }
-                }
-
-                if (isAtmosSpec || isLosslessSpec || isHiResSpec) {
-                    Spacer(Modifier.width(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(if (isAtmosSpec) Color(0xFF7CD4FF) else Color(0xFFCCFF00))
-                            .border(1.4.dp, Color(0xFF111111), RoundedCornerShape(7.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
-                    ) {
-                        androidx.compose.foundation.Canvas(modifier = Modifier.size(13.dp)) {
-                            val w = size.width
-                            val h = size.height
-                            val pth = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w * 0.06f, h * 0.56f)
-                                cubicTo(w * 0.18f, h * 0.14f, w * 0.28f, h * 0.86f, w * 0.40f, h * 0.50f)
-                                cubicTo(w * 0.50f, h * 0.14f, w * 0.60f, h * 0.86f, w * 0.72f, h * 0.50f)
-                                cubicTo(w * 0.82f, h * 0.22f, w * 0.90f, h * 0.72f, w * 0.96f, h * 0.46f)
-                            }
-                            drawPath(
-                                pth,
-                                color = Color(0xFF111111),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                                    width = h * 0.14f,
-                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                )
-                            )
-                        }
-                        Text(
-                            text = when {
-                                isAtmosSpec -> "Dolby Atmos"
-                                isHiResSpec -> "Hi-Res"
-                                else -> "Lossless"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.bodyFont,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.sp
-                            ),
-                            color = Color(0xFF111111),
-                            maxLines = 1
+                    drawPath(
+                        pth,
+                        color = if (isDarkMesh) Color.White.copy(alpha = 0.82f) else tokens.palette.ink,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = h * 0.14f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
                         )
-                    }
+                    )
                 }
             }
+            Text(
+                text = compactSpecText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = tokens.bodyFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                ),
+                color = pillMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -6622,6 +6595,13 @@ private fun PlayerBottomDockBar(
     onSelectTab: (String) -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val isDarkMesh = tokens.palette.isDark || tokens.isIosGlass
+    val dockBg = if (isDarkMesh) Color.White.copy(alpha = 0.11f) else tokens.palette.surface
+    val dockBorder = if (isDarkMesh) Color.White.copy(alpha = 0.16f) else tokens.palette.borderColor.copy(alpha = 0.35f)
+    val dockInk = if (isDarkMesh) Color.White.copy(alpha = 0.78f) else stageInk
+    val activeBg = if (isDarkMesh) Color.White.copy(alpha = 0.22f) else tokens.palette.accent
+    val activeInk = if (isDarkMesh) Color.White else tokens.palette.onAccent
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -6632,76 +6612,62 @@ private fun PlayerBottomDockBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.2.dp)
-                    .background(tokens.palette.borderColor)
+                    .height(1.dp)
+                    .background(tokens.palette.borderColor.copy(alpha = 0.20f))
             )
         }
-        Box(
+        Row(
             modifier = Modifier
-                .then(if (isTabletPlayer) Modifier.widthIn(max = 640.dp) else Modifier)
+                .then(if (isTabletPlayer) Modifier.widthIn(max = 560.dp) else Modifier)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = if (useTabletSplitDeck) 5.dp else 8.dp)
-                .padding(end = 3.dp, bottom = 3.dp)
+                .clip(CircleShape)
+                .background(dockBg)
+                .border(0.8.dp, dockBorder, CircleShape)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 2.dp, y = 2.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.shadowColor)
+            val dockItems = listOf(
+                Triple("DECK", Icons.Rounded.Album, "Cover"),
+                Triple("LYRICS", Icons.Rounded.Lyrics, "Lyrics"),
+                Triple("QUEUE", Icons.Rounded.QueueMusic, "Queue"),
+                Triple("EQ", Icons.Rounded.Tune, "Effects"),
+                Triple("INFO", Icons.Rounded.Info, "Info")
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.surface)
-                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val dockItems = listOf(
-                    Triple("DECK", Icons.Rounded.Album, "Cover"),
-                    Triple("LYRICS", Icons.Rounded.Lyrics, "Lyrics"),
-                    Triple("QUEUE", Icons.Rounded.QueueMusic, "Queue"),
-                    Triple("EQ", Icons.Rounded.Tune, "Effects"),
-                    Triple("INFO", Icons.Rounded.Info, "Info")
-                )
-                dockItems.forEach { (key, icon, cd) ->
-                    val active = mode == key || (key == "DECK" && mode == "VIDEO")
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .coachAnchor("coach_player_dock_${key.lowercase()}")
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (active) tokens.palette.accent else Color.Transparent)
-                            .then(if (active) Modifier.border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp)) else Modifier)
-                            .bouncyClick { onSelectTab(key) }
-                            .testTag("np_dock_${key.lowercase()}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = cd,
-                            tint = if (active) tokens.palette.onAccent else stageInk,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            dockItems.forEach { (key, icon, cd) ->
+                val active = mode == key || (key == "DECK" && mode == "VIDEO")
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .coachAnchor("coach_player_dock_${key.lowercase()}")
+                        .clip(CircleShape)
+                        .background(if (active) activeBg else Color.Transparent)
+                        .bouncyClick { onSelectTab(key) }
+                        .testTag("np_dock_${key.lowercase()}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = cd,
+                        tint = if (active) activeInk else dockInk,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
-    
+
         val outDevLbl = rememberAudioOutputDeviceLabel()
         Text(
             text = outDevLbl,
-            color = tokens.palette.inkMuted,
-            fontFamily = tokens.monoFont,
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Bold,
+            color = if (isDarkMesh) Color.White.copy(alpha = 0.50f) else tokens.palette.inkMuted,
+            fontFamily = tokens.bodyFont,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 6.dp)
         )
     }
 }

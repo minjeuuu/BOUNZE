@@ -1,10 +1,21 @@
 package com.example.orng.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.unit.Dp
+import com.example.orng.ui.studio.BounzeArtworkMeshBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,9 +127,8 @@ fun resolveStageFriendlyLabel(stageMode: String, activeSkinName: String): String
 }
 
 /**
- * Museum-Grade Neo-Brutalist Studio Backdrop:
- * Keeps BOUNZE's crisp architectural grid while layering a lush, softly blended
- * album-artwork ambient aura behind the upper stage so every song colors the studio.
+ * Real 4-blob album-artwork mesh gradient backdrop on dark/glass themes (smooth 1.4s crossfade
+ * and battery-friendly settle-after-drift), and a softly album-tinted editorial paper canvas on light themes.
  */
 @Composable
 fun BounzeNowPlayingStudioBackdrop(
@@ -128,17 +139,143 @@ fun BounzeNowPlayingStudioBackdrop(
 ) {
     val tokens = LocalOrngTokens.current
     val dynPal = rememberDynamicNowPlayingPalette(track)
+    val artModel = track?.artUri?.takeIf { it.isNotBlank() }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (tokens.palette.isDark || tokens.isIosGlass) {
+            BounzeArtworkMeshBackdrop(
+                artworkUrl = artModel,
+                fallbackSeedColor = dynPal.canvasTop,
+                trackKey = track?.id ?: "np_idle",
+                continuous = false,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Subtle vertical legibility scrim so top bar, stage, and bottom transport read clearly
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.14f),
+                            0.45f to Color.Transparent,
+                            1.0f to Color.Black.copy(alpha = 0.34f)
+                        )
+                    )
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to dynPal.canvasTop.copy(alpha = 0.22f),
+                            0.48f to tokens.palette.bg,
+                            1.0f to dynPal.canvasBottom.copy(alpha = 0.18f)
+                        )
+                    )
+            )
+        }
+    }
+}
+
+/**
+ * Expanding hairline capsule scrubber modeled after flagship music players:
+ * - Single unified pointer gesture loop so both taps and drags land cleanly
+ * - 6.5dp idle capsule that springs to 12dp under your thumb with zero clunky knob
+ * - Generous invisible vertical touch target and optional feathered A-B loop window
+ */
+@Composable
+fun BounzeThinCapsuleSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onScrubbingChanged: (Boolean) -> Unit = {},
+    abStartFrac: Float? = null,
+    abEndFrac: Float? = null,
+    idleHeight: Dp = 6.5.dp,
+    activeHeight: Dp = 11.5.dp,
+    activeColor: Color? = null,
+    inactiveColor: Color? = null,
+) {
+    val tokens = LocalOrngTokens.current
+    val fillTint = activeColor ?: if (tokens.palette.isDark) Color.White.copy(alpha = 0.92f) else tokens.palette.ink
+    val trackTint = inactiveColor ?: if (tokens.palette.isDark) Color.White.copy(alpha = 0.22f) else tokens.palette.ink.copy(alpha = 0.16f)
+    val loopTint = tokens.palette.accent.copy(alpha = 0.50f)
+
+    var dragging by remember { mutableStateOf(false) }
+    val barHeight by animateDpAsState(
+        targetValue = if (dragging) activeHeight else idleHeight,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "bounze_thin_slider_h"
+    )
+    val clamped = value.coerceIn(0f, 1f)
+
     Box(
         modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0.0f to dynPal.canvasTop,
-                    0.55f to tokens.palette.bg,
-                    1.0f to dynPal.canvasBottom
+            .fillMaxWidth()
+            .height(activeHeight + 20.dp)
+            .testTag("waveform_scrubber")
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    dragging = true
+                    onScrubbingChanged(true)
+                    val w = size.width.coerceAtLeast(1).toFloat()
+                    onValueChange((down.position.x / w).coerceIn(0f, 1f))
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!pointer.pressed) {
+                            pointer.consume()
+                            break
+                        }
+                        if (pointer.positionChanged()) {
+                            onValueChange((pointer.position.x / w).coerceIn(0f, 1f))
+                            pointer.consume()
+                        }
+                    }
+
+                    dragging = false
+                    onScrubbingChanged(false)
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(barHeight)
+        ) {
+            val radius = CornerRadius(size.height / 2f, size.height / 2f)
+            drawRoundRect(color = trackTint, cornerRadius = radius)
+
+            if (abStartFrac != null && abEndFrac != null && abEndFrac > abStartFrac) {
+                val startX = (abStartFrac.coerceIn(0f, 1f) * size.width)
+                val endX = (abEndFrac.coerceIn(0f, 1f) * size.width)
+                if (endX > startX) {
+                    drawRoundRect(
+                        color = loopTint,
+                        topLeft = Offset(startX, 0f),
+                        size = Size(endX - startX, size.height),
+                        cornerRadius = radius
+                    )
+                }
+            }
+
+            val filledW = (size.width * clamped).coerceIn(0f, size.width)
+            if (filledW > 0f) {
+                drawRoundRect(
+                    color = fillTint,
+                    size = Size(filledW.coerceAtLeast(size.height).coerceAtMost(size.width), size.height),
+                    cornerRadius = radius
                 )
-            )
-    )
+            }
+        }
+    }
 }
 
 /**
@@ -173,6 +310,11 @@ fun BounzeRedesignedNowPlayingTopBar(
     val tokens = LocalOrngTokens.current
     var swipeDownY by remember { mutableFloatStateOf(0f) }
 
+    val isDarkGlass = tokens.palette.isDark || tokens.isIosGlass
+    val topBtnFill = if (isDarkGlass) Color.White.copy(alpha = 0.13f) else tokens.palette.surface.copy(alpha = 0.88f)
+    val topBtnBorder = if (isDarkGlass) Color.White.copy(alpha = 0.18f) else tokens.palette.borderColor.copy(alpha = 0.35f)
+    val topBtnInk = if (isDarkGlass) Color.White.copy(alpha = 0.94f) else stageInk
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,7 +326,7 @@ fun BounzeRedesignedNowPlayingTopBar(
             modifier = Modifier
                 .then(if (isTabletPlayer) Modifier.widthIn(max = 1480.dp) else Modifier)
                 .fillMaxWidth()
-                .padding(horizontal = if (isTabletPlayer) 24.dp else 16.dp, vertical = 6.dp)
+                .padding(horizontal = if (isTabletPlayer) 24.dp else 18.dp, vertical = 6.dp)
                 .height(42.dp)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
@@ -198,8 +340,8 @@ fun BounzeRedesignedNowPlayingTopBar(
                 }
         ) {
             StudioTopActuatorButton(
-                fillColor = tokens.palette.surface.copy(alpha = 0.88f),
-                borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                fillColor = topBtnFill,
+                borderColor = topBtnBorder,
                 onClick = { if (mode != "DECK") onBackToDeck() else onCollapse() },
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -209,20 +351,19 @@ fun BounzeRedesignedNowPlayingTopBar(
                 Icon(
                     Icons.Rounded.KeyboardArrowDown,
                     contentDescription = "Collapse or back",
-                    tint = stageInk,
+                    tint = topBtnInk,
                     modifier = Modifier.size(22.dp)
                 )
             }
 
             if (mode == "DECK") {
-                // Clean Apple/BOUNZE subtle grab handle (zero stage-style name banner on top)
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .width(38.dp)
-                        .height(4.5.dp)
+                        .width(36.dp)
+                        .height(4.dp)
                         .clip(CircleShape)
-                        .background(stageInk.copy(alpha = 0.28f))
+                        .background(topBtnInk.copy(alpha = 0.32f))
                         .bouncyClick { onCollapse() }
                 )
             } else {
@@ -238,10 +379,10 @@ fun BounzeRedesignedNowPlayingTopBar(
                         text = centerText,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ),
-                        color = stageInk,
+                        color = topBtnInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.Center)
@@ -257,12 +398,12 @@ fun BounzeRedesignedNowPlayingTopBar(
                 when (mode) {
                     "QUEUE" -> {
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface,
-                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            fillColor = topBtnFill,
+                            borderColor = topBtnBorder,
                             onClick = onOpenQueueManage,
                             modifier = Modifier.testTag("np_queue_manage_btn")
                         ) {
-                            Icon(Icons.Rounded.Reorder, contentDescription = "Manage Queue", tint = stageInk, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.Reorder, contentDescription = "Manage Queue", tint = topBtnInk, modifier = Modifier.size(19.dp))
                         }
                         StudioVideoToggleButton(
                             isVideoActive = false,
@@ -273,22 +414,22 @@ fun BounzeRedesignedNowPlayingTopBar(
 
                     "VIDEO" -> {
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface,
-                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            fillColor = topBtnFill,
+                            borderColor = topBtnBorder,
                             onClick = onEnterPip,
                             modifier = Modifier
                                 .coachAnchor("coach_video_pip")
                                 .testTag("np_video_pip_btn")
                         ) {
-                            Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = stageInk, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = topBtnInk, modifier = Modifier.size(18.dp))
                         }
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface,
-                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            fillColor = topBtnFill,
+                            borderColor = topBtnBorder,
                             onClick = onOpenTrackMenu,
                             modifier = Modifier.testTag("np_quick_tools_btn")
                         ) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "Options", tint = stageInk, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "Options", tint = topBtnInk, modifier = Modifier.size(19.dp))
                         }
                         StudioVideoToggleButton(
                             isVideoActive = true,
@@ -300,25 +441,25 @@ fun BounzeRedesignedNowPlayingTopBar(
                     else -> {
                         if (canOfferSplitDeck) {
                             StudioTopActuatorButton(
-                                fillColor = if (useTabletSplitDeck) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.88f),
-                                borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                                fillColor = if (useTabletSplitDeck) tokens.palette.accent else topBtnFill,
+                                borderColor = topBtnBorder,
                                 onClick = onToggleSplitDeck
                             ) {
                                 Icon(
                                     imageVector = if (useTabletSplitDeck) Icons.Rounded.ViewStream else Icons.Rounded.VerticalSplit,
                                     contentDescription = "Split Layout",
-                                    tint = if (useTabletSplitDeck) tokens.palette.onAccent else stageInk,
+                                    tint = if (useTabletSplitDeck) tokens.palette.onAccent else topBtnInk,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface.copy(alpha = 0.88f),
-                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            fillColor = topBtnFill,
+                            borderColor = topBtnBorder,
                             onClick = onOpenStageGrid,
                             modifier = Modifier.testTag("np_stage_layout_btn")
                         ) {
-                            Icon(Icons.Rounded.GridView, contentDescription = "Now Playing Layouts", tint = stageInk, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.GridView, contentDescription = "Now Playing Layouts", tint = topBtnInk, modifier = Modifier.size(18.dp))
                         }
                         StudioVideoToggleButton(
                             isVideoActive = videoSessionActive,
@@ -326,12 +467,12 @@ fun BounzeRedesignedNowPlayingTopBar(
                             onClick = onToggleVideo
                         )
                         StudioTopActuatorButton(
-                            fillColor = tokens.palette.surface.copy(alpha = 0.88f),
-                            borderColor = tokens.palette.borderColor.copy(alpha = 0.65f),
+                            fillColor = topBtnFill,
+                            borderColor = topBtnBorder,
                             onClick = onOpenTrackMenu,
                             modifier = Modifier.testTag("np_quick_tools_btn")
                         ) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "Track Menu", tint = stageInk, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "Track Menu", tint = topBtnInk, modifier = Modifier.size(19.dp))
                         }
                     }
                 }
@@ -341,8 +482,8 @@ fun BounzeRedesignedNowPlayingTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.5.dp)
-                    .background(tokens.palette.borderColor.copy(alpha = 0.35f))
+                    .height(1.dp)
+                    .background(tokens.palette.borderColor.copy(alpha = 0.22f))
             )
         }
     }
@@ -359,10 +500,10 @@ private fun StudioTopActuatorButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(38.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .background(fillColor)
-            .border(1.5.dp, borderColor, CircleShape)
+            .border(0.8.dp, borderColor, CircleShape)
             .bouncyClick(onClick = onClick),
         content = content
     )
@@ -375,15 +516,16 @@ private fun StudioVideoToggleButton(
     onClick: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val isDarkGlass = tokens.palette.isDark || tokens.isIosGlass
     StudioTopActuatorButton(
-        fillColor = if (isVideoActive) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.88f),
-        borderColor = if (isVideoActive) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.65f),
+        fillColor = if (isVideoActive) tokens.palette.accent else if (isDarkGlass) Color.White.copy(alpha = 0.13f) else tokens.palette.surface.copy(alpha = 0.88f),
+        borderColor = if (isVideoActive) Color.Transparent else if (isDarkGlass) Color.White.copy(alpha = 0.18f) else tokens.palette.borderColor.copy(alpha = 0.35f),
         onClick = onClick
     ) {
         Icon(
             imageVector = Icons.Rounded.Videocam,
             contentDescription = if (isVideoActive) "Back to Audio" else "Watch Music Video",
-            tint = if (isVideoActive) tokens.palette.onAccent else tokens.palette.ink,
+            tint = if (isVideoActive) tokens.palette.onAccent else if (isDarkGlass) Color.White.copy(alpha = 0.94f) else tokens.palette.ink,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -415,10 +557,8 @@ private fun classifyStageMaterial(stageMode: String, activeSkinName: String): St
 }
 
 /**
- * Universal Physical-Material Studio Surface:
- * Elevates ALL 20+ BOUNZE stage styles, skins & visualizers with realistic brushed-aluminum
- * bezels, corner machined screws, optical studio glass glare, or gallery lacquer sheen —
- * rendered via non-blocking drawWithContent so every tap/pinch/dial gesture works 100%.
+ * Clean, restrained stage frame that lets every artwork and hardware stage shine without
+ * artificial bevel overlays or diagonal glare triangles.
  */
 @Composable
 fun BounzeRealisticStageSurface(
@@ -431,62 +571,23 @@ fun BounzeRealisticStageSurface(
 ) {
     val m = stageMode.uppercase(Locale.US)
     val s = activeSkinName.uppercase(Locale.US)
-    val isSelfMetallic = m in setOf("PICTURE_VINYL", "CURVED_ARC", "COVER", "LP_PHOTO") ||
-        (m == "SKIN" && s in setOf("CASSETTE_DECK", "CD_DISCMAN", "MINIDISC", "VINYL_TURNTABLE", "EDITORIAL"))
-    if (isSelfMetallic) {
+    val isFrameless = m in setOf("PICTURE_VINYL", "CURVED_ARC", "COVER", "LP_PHOTO", "MORPH_GLOW") ||
+        (m == "SKIN" && s in setOf("CASSETTE_DECK", "CD_DISCMAN", "MINIDISC", "VINYL_TURNTABLE", "EDITORIAL", "IPOD_CLASSIC"))
+    if (isFrameless) {
         Box(modifier = modifier, content = content)
         return
     }
-    val isMetalHardware = m in setOf("RETRO_RADIO", "REEL_TO_REEL", "BOOMBOX", "DRUM_MACHINE", "VU_CONSOLE", "DUAL_DJ", "HANDHELD_DMG", "SKIN")
-    val isOpticalGlass = m in setOf("CRT_TV", "CLEAR_WALKMAN", "VISUALIZER", "DOT_MATRIX_SCOPE", "RETRO_D3", "NEON_JUKEBOX")
-
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .drawWithContent {
-                drawContent()
-                val w = size.width
-                val h = size.height
-                val cr = 20.dp.toPx()
-                if (isMetalHardware) {
-                    // Subtle brushed-titanium chamfer rim + top studio specular highlight (zero intruding screws over stage UI!)
-                    drawRoundRect(
-                        brush = Brush.linearGradient(
-                            listOf(Color(0x58FFFFFF), Color(0x1894A3B8), Color(0x42F8FAFC), Color(0x2E0F172A), Color(0x44E2E8F0)),
-                            start = Offset.Zero,
-                            end = Offset(w, h)
-                        ),
-                        cornerRadius = CornerRadius(cr, cr),
-                        style = Stroke(width = 3.2.dp.toPx())
-                    )
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            0.00f to Color.White.copy(alpha = 0.11f),
-                            0.10f to Color.Transparent,
-                            0.90f to Color.Transparent,
-                            1.00f to Color.Black.copy(alpha = 0.18f)
-                        ),
-                        cornerRadius = CornerRadius(cr, cr)
-                    )
-                } else if (isOpticalGlass) {
-                    val glare = Path().apply {
-                        moveTo(w * 0.03f, 0f); lineTo(w * 0.34f, 0f); lineTo(w * 0.10f, h * 0.36f); lineTo(0f, h * 0.24f); close()
-                    }
-                    drawPath(glare, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)))
-                    drawRoundRect(
-                        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent, Color.White.copy(alpha = 0.16f))),
-                        cornerRadius = CornerRadius(cr, cr),
-                        style = Stroke(width = 1.6.dp.toPx())
-                    )
-                }
-            },
+        modifier = modifier.clip(RoundedCornerShape(18.dp)),
         content = content
     )
 }
 
 /**
- * Redesigned Tactile Neo-Brutalist Studio Transport Console:
- * Machined Shuffle/Repeat pills + Brushed-Rim Prev/Next actuators + Flagship Lime Play/Pause Actuator.
+ * Clean, breathable flagship Transport Console:
+ * - On dark/mesh backdrops: luminous borderless transport glyphs + sculpted circular Play/Pause
+ *   with tactile spring compression (no heavy black drop shadows or artificial bevel rings).
+ * - On light editorial themes: crisp ink glyphs with refined accent Play/Pause centerpiece.
  */
 @Composable
 fun BounzeRedesignedTransportDeck(
@@ -502,200 +603,149 @@ fun BounzeRedesignedTransportDeck(
     onCycleRepeat: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
+    val isDarkMesh = tokens.palette.isDark || tokens.isIosGlass
+    val primaryInk = if (isDarkMesh) Color.White else stageInk
+    val mutedInk = if (isDarkMesh) Color.White.copy(alpha = 0.56f) else stageMuted
+
     val playScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.0f else 0.97f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 360f),
+        targetValue = if (isPlaying) 1.0f else 0.96f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 340f),
         label = "studio_play_scale"
     )
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Shuffle
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(42.dp)
-                .padding(end = 2.dp, bottom = 2.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(
+                    if (isShuffleOn) {
+                        if (isDarkMesh) Color.White.copy(alpha = 0.16f) else tokens.palette.accent.copy(alpha = 0.24f)
+                    } else Color.Transparent
+                )
+                .bouncyClick(onClick = onCycleShuffle)
                 .coachAnchor("coach_player_shuffle")
                 .testTag("np_shuffle_btn")
         ) {
+            Icon(
+                Icons.Rounded.Shuffle,
+                contentDescription = "Shuffle",
+                tint = if (isShuffleOn) (if (isDarkMesh) tokens.palette.accent else tokens.palette.ink) else mutedInk,
+                modifier = Modifier.size(21.dp)
+            )
             if (isShuffleOn) {
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 2.dp, y = 2.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tokens.shadowColor)
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isShuffleOn) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.72f))
-                    .border(
-                        width = if (isShuffleOn) 2.dp else 1.4.dp,
-                        color = if (isShuffleOn) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .bouncyClick(onClick = onCycleShuffle)
-            ) {
-                Icon(
-                    Icons.Rounded.Shuffle,
-                    contentDescription = "Shuffle",
-                    tint = if (isShuffleOn) tokens.palette.onAccent else stageMuted,
-                    modifier = Modifier.size(20.dp)
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 5.dp)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (isDarkMesh) tokens.palette.accent else tokens.palette.ink)
                 )
             }
         }
 
-        MachinedTransportCircleButton(
-            sizeDp = 54,
-            fillBrush = Brush.verticalGradient(
-                listOf(tokens.palette.surface, tokens.palette.surface2)
-            ),
-            borderColor = tokens.palette.borderColor,
-            shadowDp = 3f,
-            onClick = onPrev,
-            modifier = Modifier.testTag("np_prev_btn")
+        // Previous
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .bouncyClick(onClick = onPrev)
+                .testTag("np_prev_btn")
         ) {
             Icon(
                 Icons.Rounded.SkipPrevious,
                 contentDescription = "Previous",
-                tint = stageInk,
-                modifier = Modifier.size(27.dp)
+                tint = primaryInk,
+                modifier = Modifier.size(36.dp)
             )
         }
 
-        MachinedTransportCircleButton(
-            sizeDp = (74 * playScale).toInt().coerceIn(70, 76),
-            fillBrush = Brush.verticalGradient(
-                listOf(tokens.palette.accent, tokens.palette.accent)
-            ),
-            borderColor = tokens.palette.borderColor,
-            shadowDp = 4f,
-            showMetallicRim = true,
-            onClick = onTogglePlay,
+        // Play / Pause centerpiece
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
+                .size(72.dp)
+                .graphicsLayer {
+                    scaleX = playScale
+                    scaleY = playScale
+                }
+                .clip(CircleShape)
+                .background(if (isDarkMesh) Color.White else tokens.palette.accent)
+                .then(
+                    if (!isDarkMesh) Modifier.border(1.8.dp, tokens.palette.borderColor, CircleShape)
+                    else Modifier
+                )
+                .bouncyClick(onClick = onTogglePlay)
                 .coachAnchor("coach_player_play")
                 .testTag("np_play_pause_btn")
         ) {
             Icon(
-                if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = tokens.palette.onAccent,
-                modifier = Modifier.size(35.dp)
+                tint = if (isDarkMesh) Color(0xFF0E1016) else tokens.palette.onAccent,
+                modifier = Modifier.size(36.dp)
             )
         }
 
-        MachinedTransportCircleButton(
-            sizeDp = 54,
-            fillBrush = Brush.verticalGradient(
-                listOf(tokens.palette.surface, tokens.palette.surface2)
-            ),
-            borderColor = tokens.palette.borderColor,
-            shadowDp = 3f,
-            onClick = onNext,
-            modifier = Modifier.testTag("np_next_btn")
+        // Next
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .bouncyClick(onClick = onNext)
+                .testTag("np_next_btn")
         ) {
             Icon(
                 Icons.Rounded.SkipNext,
                 contentDescription = "Next",
-                tint = stageInk,
-                modifier = Modifier.size(27.dp)
+                tint = primaryInk,
+                modifier = Modifier.size(36.dp)
             )
         }
 
+        // Repeat
         val repeatActive = repeatMode != RepeatModeState.OFF
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .padding(end = 2.dp, bottom = 2.dp)
-                .coachAnchor("coach_player_repeat")
-                .testTag("np_repeat_btn")
-        ) {
-            if (repeatActive) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .offset(x = 2.dp, y = 2.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tokens.shadowColor)
-                )
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (repeatActive) tokens.palette.accent else tokens.palette.surface.copy(alpha = 0.72f))
-                    .border(
-                        width = if (repeatActive) 2.dp else 1.4.dp,
-                        color = if (repeatActive) tokens.palette.borderColor else tokens.palette.borderColor.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .bouncyClick(onClick = onCycleRepeat)
-            ) {
-                Icon(
-                    if (repeatMode == RepeatModeState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    contentDescription = "Repeat",
-                    tint = if (repeatActive) tokens.palette.onAccent else stageMuted,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MachinedTransportCircleButton(
-    sizeDp: Int,
-    fillBrush: Brush,
-    borderColor: Color,
-    shadowDp: Float,
-    showMetallicRim: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val tokens = LocalOrngTokens.current
-    Box(
-        modifier = modifier
-            .size((sizeDp + shadowDp).dp)
-            .padding(end = shadowDp.dp, bottom = shadowDp.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = shadowDp.dp, y = shadowDp.dp)
-                .clip(CircleShape)
-                .background(tokens.shadowColor)
-        )
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .fillMaxSize()
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(fillBrush)
-                .border(2.4.dp, borderColor, CircleShape)
-                .drawWithContent {
-                    drawContent()
-                    drawCircle(
-                        brush = Brush.verticalGradient(
-                            0.0f to Color.White.copy(alpha = if (showMetallicRim) 0.45f else 0.24f),
-                            0.45f to Color.Transparent,
-                            1.0f to Color.Black.copy(alpha = 0.14f)
-                        ),
-                        radius = size.minDimension * 0.46f,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
-                .bouncyClick(onClick = onClick),
-            content = content
-        )
+                .background(
+                    if (repeatActive) {
+                        if (isDarkMesh) Color.White.copy(alpha = 0.16f) else tokens.palette.accent.copy(alpha = 0.24f)
+                    } else Color.Transparent
+                )
+                .bouncyClick(onClick = onCycleRepeat)
+                .coachAnchor("coach_player_repeat")
+                .testTag("np_repeat_btn")
+        ) {
+            Icon(
+                if (repeatMode == RepeatModeState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                contentDescription = "Repeat",
+                tint = if (repeatActive) (if (isDarkMesh) tokens.palette.accent else tokens.palette.ink) else mutedInk,
+                modifier = Modifier.size(21.dp)
+            )
+            if (repeatActive) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 5.dp)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (isDarkMesh) tokens.palette.accent else tokens.palette.ink)
+                )
+            }
+        }
     }
 }
