@@ -51,6 +51,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 9.3.1
+          fi
           chmod +x ./gradlew
           ./gradlew assembleRelease -PenableAbiSplits=true --no-daemon
           ls -lh app/build/outputs/apk/release/
