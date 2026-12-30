@@ -1,0 +1,303 @@
+name: Build Multi-Platform Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to attach all multi-platform artifacts to (leave empty to build artifacts only)"
+        required: false
+        default: "v1.3.0"
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  android-apks:
+    name: Android Universal + ABI-Split + TV APKs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Decode Permanent Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d '[:space:]%' | base64 --decode > "${{ runner.temp }}/bounze-release.jks"
+            echo "KEYSTORE_FILE=${{ runner.temp }}/bounze-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PATH=${{ runner.temp }}/bounze-release.jks" >> "$GITHUB_ENV"
+            echo "Permanent release keystore decoded successfully."
+          else
+            echo "No KEYSTORE_BASE64 secret configured."
+            exit 1
+          fi
+
+      - name: Build Universal & Separate Per-ABI Signed Release APKs
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease -PenableAbiSplits=true --no-daemon
+          ls -lh app/build/outputs/apk/release/
+          mkdir -p dist-android
+          for f in app/build/outputs/apk/release/*.apk; do
+            base=$(basename "$f")
+            case "$base" in
+              *universal*)
+                cp "$f" dist-android/BOUNZE-release.apk
+                cp "$f" dist-android/BOUNZE-tv-release.apk
+                ;;
+              *arm64-v8a*)
+                cp "$f" dist-android/BOUNZE-arm64-v8a.apk
+                ;;
+              *armeabi-v7a*)
+                cp "$f" dist-android/BOUNZE-armeabi-v7a.apk
+                ;;
+              *x86_64*)
+                cp "$f" dist-android/BOUNZE-x86_64.apk
+                ;;
+            esac
+          done
+          ls -lh dist-android/
+          test -f dist-android/BOUNZE-release.apk
+          test -f dist-android/BOUNZE-arm64-v8a.apk
+          test -f dist-android/BOUNZE-armeabi-v7a.apk
+          test -f dist-android/BOUNZE-x86_64.apk
+          test -f dist-android/BOUNZE-tv-release.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bounze-android-apks
+          path: dist-android/*.apk
+          if-no-files-found: error
+
+  windows-exe:
+    name: Windows x64 Desktop (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Standalone Portable BOUNZE-Windows-x64.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-win | Out-Null
+          Set-Location desktop-win
+
+          @'
+          {
+            "name": "bounze-desktop",
+            "version": "1.3.0",
+            "description": "BOUNZE! Music Desktop",
+            "main": "main.js",
+            "author": "Matthew Corpuz",
+            "license": "MIT",
+            "build": {
+              "appId": "dev.minjeuuu.bounze.desktop",
+              "productName": "BOUNZE",
+              "win": {
+                "target": [
+                  {
+                    "target": "portable",
+                    "arch": ["x64"]
+                  }
+                ],
+                "artifactName": "BOUNZE-Windows-x64.exe",
+                "signAndEditExecutable": false
+              }
+            }
+          }
+          '@ | Set-Content -Encoding UTF8 package.json
+
+          @'
+          const { app, BrowserWindow, shell } = require('electron');
+
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 820,
+              minWidth: 960,
+              minHeight: 640,
+              backgroundColor: '#0E1016',
+              autoHideMenuBar: true,
+              title: 'BOUNZE!',
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            });
+
+            win.webContents.setWindowOpenHandler(({ url }) => {
+              shell.openExternal(url);
+              return { action: 'deny' };
+            });
+
+            win.loadURL('https://minjeuuu.github.io/BOUNZE/');
+          }
+
+          app.whenReady().then(() => {
+            createWindow();
+            app.on('activate', () => {
+              if (BrowserWindow.getAllWindows().length === 0) createWindow();
+            });
+          });
+
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          '@ | Set-Content -Encoding UTF8 main.js
+
+          npm install --no-audit --no-fund --save-dev electron@31.7.7 electron-builder@25.1.8
+          npx electron-builder --win portable --x64 --publish never
+          Get-ChildItem -Path dist -Recurse
+          if (!(Test-Path "dist/BOUNZE-Windows-x64.exe")) {
+            throw "Expected dist/BOUNZE-Windows-x64.exe was not generated"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bounze-windows-x64
+          path: desktop-win/dist/BOUNZE-Windows-x64.exe
+          if-no-files-found: error
+
+  ios-unsigned-ipa:
+    name: Unsigned iOS Package (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Unsigned BOUNZE-unsigned.ipa (arm64 iOS 15+)
+        run: |
+          mkdir -p ios-build/Payload/BOUNZE.app
+          cat > ios-build/Payload/BOUNZE.app/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDisplayName</key><string>BOUNZE!</string>
+            <key>CFBundleExecutable</key><string>BOUNZE</string>
+            <key>CFBundleIdentifier</key><string>dev.minjeuuu.bounze</string>
+            <key>CFBundleName</key><string>BOUNZE</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.3.0</string>
+            <key>CFBundleVersion</key><string>427</string>
+            <key>LSRequiresIPhoneOS</key><true/>
+            <key>MinimumOSVersion</key><string>15.0</string>
+            <key>UILaunchScreen</key><dict/>
+            <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+            <key>UISupportedInterfaceOrientations</key>
+            <array>
+              <string>UIInterfaceOrientationPortrait</string>
+              <string>UIInterfaceOrientationLandscapeLeft</string>
+              <string>UIInterfaceOrientationLandscapeRight</string>
+            </array>
+          </dict>
+          </plist>
+          PLIST
+
+          cat > ios-build/BounzeApp.swift <<'SWIFT'
+          import UIKit
+          import WebKit
+
+          final class BounzeViewController: UIViewController {
+              override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+              override func viewDidLoad() {
+                  super.viewDidLoad()
+                  view.backgroundColor = UIColor(red: 0.055, green: 0.063, blue: 0.086, alpha: 1.0)
+                  let config = WKWebViewConfiguration()
+                  config.allowsInlineMediaPlayback = true
+                  config.mediaTypesRequiringUserActionForPlayback = []
+                  let web = WKWebView(frame: view.bounds, configuration: config)
+                  web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                  web.isOpaque = false
+                  web.backgroundColor = view.backgroundColor
+                  web.scrollView.backgroundColor = view.backgroundColor
+                  if let url = URL(string: "https://minjeuuu.github.io/BOUNZE/") {
+                      web.load(URLRequest(url: url))
+                  }
+                  view.addSubview(web)
+              }
+          }
+
+          @main
+          final class AppDelegate: UIResponder, UIApplicationDelegate {
+              var window: UIWindow?
+
+              func application(
+                  _ application: UIApplication,
+                  didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+              ) -> Bool {
+                  let win = UIWindow(frame: UIScreen.main.bounds)
+                  win.rootViewController = BounzeViewController()
+                  win.makeKeyAndVisible()
+                  window = win
+                  return true
+              }
+          }
+          SWIFT
+
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          swiftc -sdk "$SDK" -target arm64-apple-ios15.0 -parse-as-library -O \
+            -framework UIKit -framework WebKit \
+            ios-build/BounzeApp.swift -o ios-build/Payload/BOUNZE.app/BOUNZE
+          chmod +x ios-build/Payload/BOUNZE.app/BOUNZE
+          (cd ios-build && zip -qry BOUNZE-unsigned.ipa Payload)
+          ls -lh ios-build/BOUNZE-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bounze-ios-unsigned-ipa
+          path: ios-build/BOUNZE-unsigned.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Multi-Platform Assets to GitHub Release
+    runs-on: ubuntu-latest
+    needs: [android-apks, windows-exe, ios-unsigned-ipa]
+    if: ${{ (github.event_name == 'release') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-release-assets
+          merge-multiple: true
+
+      - name: Generate Unified SHA256SUMS.txt & Upload to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          cd all-release-assets
+          ls -lh
+          sha256sum BOUNZE-*.apk BOUNZE-*.exe BOUNZE-*.ipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" \
+            BOUNZE-release.apk \
+            BOUNZE-arm64-v8a.apk \
+            BOUNZE-armeabi-v7a.apk \
+            BOUNZE-x86_64.apk \
+            BOUNZE-tv-release.apk \
+            BOUNZE-Windows-x64.exe \
+            BOUNZE-unsigned.ipa \
+            SHA256SUMS.txt \
+            --repo "${{ github.repository }}" \
+            --clobber
