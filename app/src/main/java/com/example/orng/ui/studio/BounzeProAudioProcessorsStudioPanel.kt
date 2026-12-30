@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
@@ -348,7 +349,9 @@ fun BounzeProAudioProcessorsStudioPanel(
                             color = if (sel) tokens.palette.onAccent else tokens.palette.ink,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

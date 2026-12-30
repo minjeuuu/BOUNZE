@@ -231,7 +231,7 @@ fun BounzeMixItStudioDialog(
                                 .clickable { selectedDecade = dec }
                                 .padding(vertical = 8.dp),
                         ) {
-                            Text(dec, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text(dec, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -292,8 +292,8 @@ fun BounzeMixItStudioDialog(
                                 .padding(horizontal = 11.dp, vertical = 8.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("${idx + 1}. ${t.title}", color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${t.artist} | ${t.bpm} BPM | ${t.genre}", color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${idx + 1}. ${t.title}", color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text("${t.artist} | ${t.bpm} BPM | ${t.genre}", color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                             Icon(Icons.Rounded.Tune, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(16.dp))
                         }

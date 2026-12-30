@@ -2142,7 +2142,8 @@ private fun TvCinemaQualityPill(
                 fontSize = if (compact) 9.sp else 10.sp,
                 letterSpacing = 0.6.sp,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -2197,7 +2198,8 @@ private fun TvCinemaMetadataTag(
                 fontSize = if (compact) 9.sp else 10.sp,
                 letterSpacing = 0.45.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -2505,7 +2507,9 @@ private fun TvCinemaMasterStatusRail(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 10.sp,
                         letterSpacing = 0.8.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2524,7 +2528,9 @@ private fun TvCinemaMasterStatusRail(
                         fontSize = 9.5.sp,
                         letterSpacing = 0.7.sp,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.5.dp),
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2549,7 +2555,9 @@ private fun TvCinemaMasterStatusRail(
                         fontSize = 9.5.sp,
                         letterSpacing = 0.5.sp,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.5.dp),
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2653,7 +2661,10 @@ private fun TvCinemaChannelTickerBay(
                             fontWeight = FontWeight.Bold,
                             fontSize = 7.5.sp,
                             letterSpacing = 1.sp,
-                            lineHeight = 8.sp
+                            lineHeight = 8.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = identity.virtualNumber,
@@ -2687,7 +2698,8 @@ private fun TvCinemaChannelTickerBay(
                             fontSize = 18.sp,
                             lineHeight = 21.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -2713,7 +2725,8 @@ private fun TvCinemaChannelTickerBay(
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.5.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2777,7 +2790,9 @@ private fun TvCinemaChannelTickerBay(
                     fontFamily = monoFont,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 9.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 TvCinemaEpgProgressTrack(
                     progress = epgSlot.progressFraction,
@@ -2792,7 +2807,9 @@ private fun TvCinemaChannelTickerBay(
                     fontFamily = monoFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3006,7 +3023,9 @@ private fun TvCinemaZapperRocker(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 11.5.sp,
                         letterSpacing = 0.4.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3066,7 +3085,9 @@ private fun TvCinemaZapperRocker(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 11.5.sp,
                         letterSpacing = 0.4.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
@@ -3176,7 +3197,9 @@ private fun TvCinemaHardwareActionButton(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 8.5.sp,
                     letterSpacing = 0.6.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3279,7 +3302,9 @@ private fun TvCinemaSongIdActionButton(
                         fontSize = 11.5.sp,
                         letterSpacing = 0.5.sp,
                         lineHeight = 12.5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = if (isListening) "ACOUSTIC LOCK" else "1-TAP DETECT",
@@ -3289,7 +3314,9 @@ private fun TvCinemaSongIdActionButton(
                         fontSize = 7.8.sp,
                         letterSpacing = 0.5.sp,
                         lineHeight = 9.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3409,7 +3436,8 @@ private fun TvCinemaEngineeringTelemetryDrawer(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Surface(
@@ -3462,7 +3490,9 @@ private fun TvEngineeringMetricCell(
                 fontWeight = FontWeight.Bold,
                 fontSize = 8.sp,
                 letterSpacing = 0.8.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = value,
@@ -3471,7 +3501,8 @@ private fun TvEngineeringMetricCell(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 11.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = subValue,
@@ -3480,7 +3511,8 @@ private fun TvEngineeringMetricCell(
                 fontWeight = FontWeight.Medium,
                 fontSize = 8.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -3669,7 +3701,8 @@ fun BounzeRedesignedTvChannelCard(
                             lineHeight = 17.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f, fill = false),
+                            softWrap = false,
                         )
 
                         if (isActive) {
@@ -3698,7 +3731,9 @@ fun BounzeRedesignedTvChannelCard(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 8.5.sp,
                                         letterSpacing = 0.7.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -3757,7 +3792,8 @@ fun BounzeRedesignedTvChannelCard(
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -3766,7 +3802,9 @@ fun BounzeRedesignedTvChannelCard(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
 
@@ -3804,7 +3842,9 @@ fun BounzeRedesignedTvChannelCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.sp,
                         letterSpacing = 0.4.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4271,7 +4311,8 @@ private fun TvEpgCategoryChip(
                 fontSize = 11.sp,
                 letterSpacing = 0.6.sp,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             if (isSelected) {
                 Box(

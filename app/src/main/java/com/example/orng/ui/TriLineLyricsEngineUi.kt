@@ -469,7 +469,8 @@ private fun TriLineModalTopBar(
                     ),
                     color = fg,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = subtitle,
@@ -479,7 +480,8 @@ private fun TriLineModalTopBar(
                     ),
                     color = subFg,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             trailing?.invoke()
@@ -875,7 +877,9 @@ fun TriLineKaraokeLyricsStage(
                                         fontSize = 9.sp
                                     ),
                                     color = Color(0xFF111111),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -930,7 +934,10 @@ fun TriLineKaraokeLyricsStage(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = Color(0xFF111111)
+                            color = Color(0xFF111111),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1312,7 +1319,8 @@ private fun RadioAutoPositionStrip(
                 ),
                 color = fg,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Box(
@@ -1329,7 +1337,10 @@ private fun RadioAutoPositionStrip(
                     fontWeight = FontWeight.Black,
                     fontSize = 8.sp
                 ),
-                color = Color(0xFFCCFF00)
+                color = Color(0xFFCCFF00),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1562,14 +1573,17 @@ fun RadioTriLineLyricsCard(
                                 fontSize = 9.5.sp
                             ),
                             color = Color(0xFFCCFF00),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = if (songTitle.isNotBlank()) "$songTitle | $songArtist" else stationName,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1688,7 +1702,8 @@ fun RadioTriLineLyricsCard(
                         color = tokens.palette.inkMuted,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     if (bundle.parsed.isSynced) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

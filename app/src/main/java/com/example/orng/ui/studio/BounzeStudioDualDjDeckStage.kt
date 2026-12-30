@@ -646,7 +646,10 @@ private fun DjTopSilkscreenBar(
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 fontFamily = tokens.monoFont,
-                letterSpacing = 1.2.sp
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -737,7 +740,8 @@ private fun DjDualChannelWaveformDisplay(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = track.artist.ifBlank { "BOUNZE PRO DECK" },
@@ -745,7 +749,8 @@ private fun DjDualChannelWaveformDisplay(
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -1540,7 +1545,10 @@ private fun DjCenterMixerStrip(
             fontSize = 8.sp,
             fontWeight = FontWeight.Black,
             fontFamily = tokens.monoFont,
-            letterSpacing = 1.sp
+            letterSpacing = 1.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
 
         // Upper Section: Twin 10-Segment LED Meters Flanking 3-Band EQ + Color FX Knobs
@@ -1945,7 +1953,10 @@ private fun DjHorizontalCrossfaderBay(
                 color = DjDeckACyan.copy(alpha = 0.55f + (1f - crossfader) * 0.45f),
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Black,
-                fontFamily = tokens.monoFont
+                fontFamily = tokens.monoFont,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "MAGVEL CROSSFADER",

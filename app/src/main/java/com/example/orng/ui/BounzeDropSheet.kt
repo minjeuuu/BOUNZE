@@ -291,7 +291,10 @@ fun BounzeDropModalScreen(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = tokens.palette.ink
+                            color = tokens.palette.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "INSTANT AUDIO + FULL TAGS + ART + LRC",
@@ -422,14 +425,16 @@ fun BounzeDropModalScreen(
                                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
                                                 color = if (picked) Color(0xFF111111) else tokens.palette.ink,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                             Text(
                                                 text = "${cand.artist} | ${cand.album}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = if (picked) Color(0xFF282433) else tokens.palette.inkMuted,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                         }
                                         Icon(

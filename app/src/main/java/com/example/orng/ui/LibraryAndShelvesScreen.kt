@@ -494,7 +494,8 @@ private fun LibraryModalHeader(
                     ),
                     color = primaryInk,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = subtitle,
@@ -504,7 +505,8 @@ private fun LibraryModalHeader(
                     ),
                     color = secondaryInk,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             trailingAction?.invoke()
@@ -790,7 +792,9 @@ fun LibraryAndShelvesScreen(
                                             letterSpacing = (-0.4).sp
                                         ),
                                         color = tokens.palette.ink,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         text = "${cleanTracks.size} Local Tracks",
@@ -801,7 +805,8 @@ fun LibraryAndShelvesScreen(
                                         ),
                                         color = tokens.palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -923,7 +928,9 @@ fun LibraryAndShelvesScreen(
                                                     letterSpacing = 0.6.sp
                                                 ),
                                                 color = Color(0xFF111111),
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
@@ -957,7 +964,9 @@ fun LibraryAndShelvesScreen(
                                                         fontWeight = FontWeight.Black
                                                     ),
                                                     color = Color(0xFF111111),
-                                                    maxLines = 1
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -984,7 +993,9 @@ fun LibraryAndShelvesScreen(
                                                         fontWeight = FontWeight.Black
                                                     ),
                                                     color = Color(0xFF111111),
-                                                    maxLines = 1
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -1114,7 +1125,8 @@ fun LibraryAndShelvesScreen(
                                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                     color = Color(0xFF282630),
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    softWrap = false,
                                                 )
                                             }
                                         }
@@ -1626,7 +1638,8 @@ fun LibraryAndShelvesScreen(
                                             ),
                                             color = tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         val runtimeStr = formatTotalRuntime(currentTrackListForActions)
                                         val subLine = if (selectedArtistAlbumKey != null) {
@@ -1639,7 +1652,8 @@ fun LibraryAndShelvesScreen(
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -2690,7 +2704,9 @@ fun LibraryAndShelvesScreen(
                                         fontSize = 9.5.sp
                                     ),
                                     color = if (active) Color(0xFFCCFF00) else tokens.palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -2809,7 +2825,8 @@ fun LibraryAndShelvesScreen(
                                                 color = tokens.palette.ink,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
+                                                softWrap = false,
                                             )
                                             if (checked) {
                                                 Box(
@@ -3100,7 +3117,7 @@ fun LibraryAndShelvesScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(lead.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(lead.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                                 Text("${lead.artist} | ${grp.size} copies", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted)
                                             }
                                             OrngPillBadge(text = "INSPECT", useMono = true, bgColor = Color(0xFFFFD84D), contentColor = Color(0xFF111111))
@@ -3121,7 +3138,7 @@ fun LibraryAndShelvesScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(tr.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(tr.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                                 Text(
                                                     "${tr.artist} | ${if (tr.artUri.isNullOrBlank()) "Missing Art" else "Missing Genre"}",
                                                     style = MaterialTheme.typography.labelSmall,
@@ -3165,7 +3182,7 @@ fun LibraryAndShelvesScreen(
                                 containerColor = Color(0xFFFFD84D),
                                 modifier = Modifier.fillMaxWidth().height(50.dp)
                             ) {
-                                Text("CREATE NEW PLAYLIST MIX", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("CREATE NEW PLAYLIST MIX", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (playlists.isEmpty()) {
@@ -3573,8 +3590,8 @@ private fun LibrarySongDetectorModal(
                                 ) {
                                     GenerativeAlbumCover(track = track, size = 46.dp, cornerRadius = 8.dp)
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(track.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${track.artist} | ${track.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text("${track.artist} | ${track.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                             OrngPillBadge(text = "$confidence% MATCH", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                             OrngPillBadge(
@@ -3639,8 +3656,8 @@ private fun LibrarySongDetectorModal(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${item.artist} | ${item.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(item.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text("${item.artist} | ${item.album}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                     OrngPillBadge(text = "STREAM", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                                 }
@@ -3740,7 +3757,10 @@ private fun LazyListScope.RenderTracksByViewMode(
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.sp
                         ),
-                        color = Color(0xFFCCFF00)
+                        color = Color(0xFFCCFF00),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "${discTracks.size} TRACKS | ${formatTotalRuntime(discTracks)}",
@@ -3863,14 +3883,16 @@ private fun TrackGridTile(
                 ),
                 color = if (isCurrent) Color(0xFF111111) else tokens.palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = track.artist,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = if (dense) 8.5.sp else 10.sp),
                 color = if (isCurrent) Color(0xFF282433) else tokens.palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -3915,7 +3937,8 @@ private fun PowerampCategoryRow(
                 color = tokens.palette.ink,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (count >= 0) {
                 OrngPillBadge(
@@ -3975,7 +3998,8 @@ private fun PowerampCategoryGridTile(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -4007,7 +4031,9 @@ private fun PowerampActionPill(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.ExtraBold),
             color = ink,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -4254,7 +4280,10 @@ private fun ShelfControlsBar(
                         Text(
                             text = "AUTO-SORT",
                             style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                            color = Color(0xFF111111)
+                            color = Color(0xFF111111),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -4531,14 +4560,16 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                         ),
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${allShelfTracks.size} BOOKS | ${items.size.coerceAtLeast(allShelfTracks.map { it.album }.distinct().size)} EDITIONS | ${shelf.category.uppercase(Locale.US)}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Row(
@@ -4813,7 +4844,8 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                                                     )
                                                 }
                                             }
-                                            .graphicsLayer { rotationZ = -90f }
+                                            .graphicsLayer { rotationZ = -90f },
+                                            softWrap = false,
                                     )
                                 }
                                 // Embossed gold/accent footer foil band
@@ -5059,14 +5091,16 @@ private fun LazyListScope.RenderLazyShelfCabinet(
                                                 ),
                                                 color = Color.White,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                             Text(
                                                 text = trk.artist,
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
                                                 color = Color(0xFFCCFF00),
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                         }
                                     }
@@ -5181,7 +5215,7 @@ private fun ShelfInspectionModal(
                                 containerColor = Color(0xFFCCFF00),
                                 modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Text("PLAY EDITION", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("PLAY EDITION", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(
                                 onClick = { flippedBack = !flippedBack },
@@ -5213,7 +5247,8 @@ private fun ShelfInspectionModal(
                                                 color = tokens.palette.ink,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
+                                                softWrap = false,
                                             )
                                             Text(
                                                 formatDurationMs(t.durationMs),
@@ -5469,14 +5504,16 @@ private fun PastelGroupListRow(
                     ),
                     color = tokens.palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             OrngPillBadge(text = countText, bgColor = tokens.palette.surface2, useMono = true)
@@ -5587,7 +5624,9 @@ private fun PastelBentoCard(
                                     fontSize = 9.sp
                                 ),
                                 color = Color(0xFFCCFF00),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -5633,7 +5672,8 @@ private fun PastelBentoCard(
                         color = cardInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = if (isArtistMode) TextAlign.Center else TextAlign.Start
+                        textAlign = if (isArtistMode) TextAlign.Center else TextAlign.Start,
+                        softWrap = false,
                     )
                     Text(
                         text = subtitle,
@@ -5641,7 +5681,8 @@ private fun PastelBentoCard(
                         color = cardInk.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = if (isArtistMode) TextAlign.Center else TextAlign.Start
+                        textAlign = if (isArtistMode) TextAlign.Center else TextAlign.Start,
+                        softWrap = false,
                     )
                 }
             }
@@ -5733,7 +5774,8 @@ internal fun TrackRowCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = rowMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (!compact) {
                     Row(
@@ -5758,7 +5800,8 @@ internal fun TrackRowCard(
                             ),
                             color = rowMuted,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -5853,14 +5896,16 @@ internal fun TrackRowCard(
                             ),
                             color = Color(0xFF111111),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${track.artist} | ${formatDurationMs(track.durationMs)}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = Color(0xFF282433),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     NeoBrutalCircleButton(
@@ -5935,7 +5980,8 @@ internal fun TrackRowCard(
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -5976,7 +6022,7 @@ internal fun TrackRowCard(
                                 containerColor = tokens.palette.surface,
                                 modifier = Modifier.weight(1f).height(50.dp)
                             ) {
-                                Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(
                                 onClick = {
@@ -5986,7 +6032,7 @@ internal fun TrackRowCard(
                                 containerColor = Color(0xFFFF6B6B),
                                 modifier = Modifier.weight(1f).height(50.dp)
                             ) {
-                                Text("DELETE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("DELETE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -6010,7 +6056,8 @@ private fun HighlightedText(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = baseColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         return
     }
@@ -6021,7 +6068,8 @@ private fun HighlightedText(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = baseColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         return
     }
@@ -6032,7 +6080,7 @@ private fun HighlightedText(
         }
         append(text.substring(idx + q.length))
     }
-    Text(text = annotated, style = MaterialTheme.typography.titleMedium, color = baseColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(text = annotated, style = MaterialTheme.typography.titleMedium, color = baseColor, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
 }
 
 @Composable
@@ -6157,14 +6205,16 @@ private fun CdCoverShowcaseGrid(
                                     ),
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = "${lead.artist} | ${albumTracks.size} tracks",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -6266,14 +6316,16 @@ private fun PhotoBookShowcaseSpread(
                             ),
                             color = tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = lead.artist,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Spacer(Modifier.height(2.dp))
                         albumTracks.take(4).forEachIndexed { tIdx, tr ->
@@ -6287,7 +6339,8 @@ private fun PhotoBookShowcaseSpread(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -6432,7 +6485,8 @@ private fun VinylFlipDeck3D(
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             NeoBrutalOptionPill(
                                 label = "SPIN VINYL",
@@ -6457,14 +6511,16 @@ private fun VinylFlipDeck3D(
                                 ),
                                 color = Color(0xFF141218),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = "${lead.artist} | ${albumTracks.size} tracks",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = Color(0xFF2E2A38),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         OrngPillBadge(

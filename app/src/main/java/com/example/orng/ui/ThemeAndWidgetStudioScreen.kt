@@ -804,13 +804,17 @@ fun ThemeAndWidgetStudioScreen(
                                                     fontSize = 17.sp
                                                 ),
                                                 color = rowInk,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
                                                 text = shortFontDescription(pairing),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = sampleBody),
                                                 color = rowInk.copy(alpha = 0.80f),
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                         if (selected) {
@@ -2015,7 +2019,10 @@ private fun CustomThemeBuilderFullScreen(
                             Text(
                                 text = "CANCEL",
                                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                color = tokens.palette.ink
+                                color = tokens.palette.ink,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         BrutalMechanicalButton(

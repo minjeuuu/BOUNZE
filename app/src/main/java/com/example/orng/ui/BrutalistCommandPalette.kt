@@ -282,7 +282,8 @@ fun BrutalistCommandPaletteOverlay(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         BasicTextField(
@@ -331,7 +332,8 @@ fun BrutalistCommandPaletteOverlay(
                                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                                 color = Color(0xFF111111),
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
                         }
@@ -400,8 +402,8 @@ fun BrutalistCommandPaletteOverlay(
                             ) {
                                 GenerativeAlbumCover(track = t, size = 38.dp, cornerRadius = 8.dp)
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.ink)
                             }

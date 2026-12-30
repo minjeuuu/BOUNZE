@@ -336,7 +336,8 @@ fun BounzeAllWorldLanguagesPickerDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = "${lang.isoCode.uppercase(Locale.US)} · ${lang.region} · ${lang.scriptFamily}",

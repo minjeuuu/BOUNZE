@@ -232,7 +232,8 @@ fun BounzeAudiophileProLabDialog(
                             ),
                             color = if (selected) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -270,7 +271,10 @@ fun BounzeAudiophileProLabDialog(
                                         fontFamily = tokens.monoFont,
                                         fontWeight = FontWeight.Black
                                     ),
-                                    color = Color(0xFF111111)
+                                    color = Color(0xFF111111),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -360,7 +364,8 @@ fun BounzeAudiophileProLabDialog(
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
                                             color = if (isActive) Color(0xFF111111) else tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = "${prof.source} | ${prof.formFactor} | Preamp ${prof.preampDb} dB",
@@ -1450,7 +1455,8 @@ fun BounzeLyricsTimingAndVocabDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = tokens.palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -1581,7 +1587,8 @@ private fun NeoLabBtn(
             ),
             color = textColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }

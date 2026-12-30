@@ -249,7 +249,8 @@ fun RealManifestAppIconTile(
                 color = if (selected) Color(0xFF111111) else tokens.palette.ink,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }

@@ -815,7 +815,8 @@ private fun RicochetLedPill(
             ),
             color = textColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -877,7 +878,9 @@ private fun RicochetTopStudioBar(
                             letterSpacing = 0.8.sp
                         ),
                         color = palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     RicochetLedPill(
                         label = when {
@@ -908,7 +911,8 @@ private fun RicochetTopStudioBar(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -1034,7 +1038,9 @@ private fun RicochetModeSwitcherDeck(
                                 letterSpacing = 0.6.sp
                             ),
                             color = animatedInk,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         val countLabel = when {
                             entry == RicochetMode.SEND_BEAM && peerCount > 0 -> "$peerCount"
@@ -1697,7 +1703,9 @@ private fun RicochetAcousticSonarStage(
                                     fontSize = 8.5.sp
                                 ),
                                 color = if (isLocked) RicochetInkObsidian else RicochetInkSnow,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -1767,7 +1775,8 @@ private fun RicochetAcousticSonarStage(
                         ),
                         color = primaryAccent,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "LOCAL IP ${localWifiIp.ifBlank { "OFFLINE" }} • ${placedPeers.size} NEARBY PEER${if (placedPeers.size == 1) "" else "S"} DETECTED",
@@ -1777,7 +1786,8 @@ private fun RicochetAcousticSonarStage(
                         ),
                         color = RicochetInkSlate,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1800,7 +1810,10 @@ private fun RicochetAcousticSonarStage(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 9.5.sp
                             ),
-                            color = primaryAccent
+                            color = primaryAccent,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 } else {
@@ -1822,7 +1835,10 @@ private fun RicochetAcousticSonarStage(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 9.5.sp
                             ),
-                            color = RicochetSonarCyan
+                            color = RicochetSonarCyan,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1948,7 +1964,8 @@ private fun RicochetKineticLaunchCard(
                         ),
                         color = if (pullRatio > 0.72f) RicochetPlasmaPink else RicochetPhosphorLime,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -2021,14 +2038,16 @@ private fun RicochetKineticLaunchCard(
                             ),
                             color = palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${leadTrack.artist} • ${leadTrack.album}",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2150,7 +2169,8 @@ private fun RicochetKineticLaunchCard(
                             ),
                             color = palette.sendOnAccent,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2184,7 +2204,8 @@ private fun RicochetKineticLaunchCard(
                             ),
                             color = RicochetInkObsidian,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2223,7 +2244,9 @@ private fun RicochetKineticLaunchCard(
                                 fontSize = 10.sp
                             ),
                             color = RicochetSonarCyan,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2256,7 +2279,9 @@ private fun RicochetKineticLaunchCard(
                                 fontSize = 10.sp
                             ),
                             color = RicochetVuAmber,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2297,7 +2322,8 @@ private fun RicochetSegmentedLedBar(
                 color = RicochetInkSnow,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                softWrap = false,
             )
             if (speedLabel.isNotBlank()) {
                 Text(
@@ -2504,7 +2530,9 @@ private fun RicochetScopeAndLibrarySelector(
                                 fontSize = 10.sp
                             ),
                             color = if (selected) RicochetInkObsidian else palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "$badgeNum TRK",
@@ -2514,7 +2542,9 @@ private fun RicochetScopeAndLibrarySelector(
                                 fontSize = 8.5.sp
                             ),
                             color = if (selected) RicochetInkObsidian.copy(alpha = 0.78f) else palette.inkMuted,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2653,7 +2683,10 @@ private fun RicochetScopeAndLibrarySelector(
                                         fontWeight = FontWeight.Black,
                                         fontSize = 9.5.sp
                                     ),
-                                    color = RicochetAlertRed
+                                    color = RicochetAlertRed,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -2710,7 +2743,8 @@ private fun RicochetScopeAndLibrarySelector(
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                             color = if (isPicked) RicochetInkObsidian else palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = "${grp.artistLabel} • ${grp.tracks.size} TRACKS • ${formatDurationMmSs(grp.totalDurationMs)}",
@@ -2720,7 +2754,8 @@ private fun RicochetScopeAndLibrarySelector(
                                             ),
                                             color = if (isPicked) RicochetInkObsidian.copy(alpha = 0.78f) else palette.inkMuted,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     if (grp.hasHiRes || grp.hasLossless) {
@@ -2801,7 +2836,8 @@ private fun RicochetScopeAndLibrarySelector(
                                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
                                             color = if (isPicked) RicochetInkObsidian else palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = "${cand.artist} • ${cand.codec.uppercase(Locale.US)} ${formatSampleRateKhz(cand.sampleRateHz)}",
@@ -2811,7 +2847,8 @@ private fun RicochetScopeAndLibrarySelector(
                                             ),
                                             color = if (isPicked) RicochetInkObsidian.copy(alpha = 0.78f) else palette.inkMuted,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     Text(
@@ -2911,7 +2948,8 @@ private fun RicochetBundleInspectorCard(
                         ),
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "ZERO-REENCODE BNZD CONTAINER • BIT-EXACT PAYLOAD",
@@ -2921,7 +2959,8 @@ private fun RicochetBundleInspectorCard(
                         ),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -3024,7 +3063,10 @@ private fun RicochetBundleInspectorCard(
                         fontWeight = FontWeight.Black,
                         fontSize = 9.sp
                     ),
-                    color = RicochetInkSlate
+                    color = RicochetInkSlate,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${manifest.trackCount} TRACK${if (manifest.trackCount == 1) "" else "S"} • ${formatBytesMb(manifest.totalPayloadBytes)}",
@@ -3144,7 +3186,9 @@ private fun RicochetBundleInspectorCard(
                                 fontSize = 8.5.sp
                             ),
                             color = RicochetInkSlate,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3158,7 +3202,8 @@ private fun RicochetBundleInspectorCard(
                     ),
                     color = RicochetInkSnow,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Icon(
@@ -3208,7 +3253,9 @@ private fun RicochetInspectorMetricTile(
                     letterSpacing = 0.5.sp
                 ),
                 color = RicochetInkSlate,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
@@ -3220,7 +3267,8 @@ private fun RicochetInspectorMetricTile(
             ),
             color = RicochetInkSnow,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         Text(
             text = secondaryValue,
@@ -3230,7 +3278,8 @@ private fun RicochetInspectorMetricTile(
             ),
             color = accent.copy(alpha = 0.9f),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -3442,7 +3491,8 @@ private fun RicochetCanvasQrTransferCard(
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = RicochetInkSnow,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "Scan QR or enter Drop Code in RECEIVE RADAR on any Wi-Fi, 4G, or 5G device.",
@@ -3702,7 +3752,8 @@ private fun RicochetReceiveTelemetryConsole(
                     ),
                     color = RicochetInkSnow,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
 
                 Text(
@@ -3714,7 +3765,8 @@ private fun RicochetReceiveTelemetryConsole(
                     ),
                     color = RicochetSonarCyan,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -3904,7 +3956,10 @@ private fun RicochetReceiveTelemetryConsole(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black
                     ),
-                    color = palette.ink
+                    color = palette.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -4126,7 +4181,8 @@ private fun RicochetLiveSpeedAndByteMeter(
                     color = RicochetInkSnow,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    softWrap = false,
                 )
                 Text(
                     text = "${(progress * 100f).roundToInt()}%",
@@ -4261,7 +4317,8 @@ private fun RicochetDiscoveredPeersDeck(
                         ),
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = if (peers.isEmpty()) "Listening on Wi-Fi / Hotspot NSD + UDP 49188"
@@ -4269,7 +4326,8 @@ private fun RicochetDiscoveredPeersDeck(
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -4315,7 +4373,10 @@ private fun RicochetDiscoveredPeersDeck(
                             fontWeight = FontWeight.Black,
                             fontSize = 9.sp
                         ),
-                        color = RicochetSonarCyan
+                        color = RicochetSonarCyan,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4476,7 +4537,8 @@ private fun RicochetDiscoveredPeersDeck(
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                     color = RicochetInkSnow,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 // 3-Bar Canvas Signal Strength Indicator
                                 Canvas(modifier = Modifier.size(16.dp, 12.dp)) {
@@ -4500,7 +4562,8 @@ private fun RicochetDiscoveredPeersDeck(
                                 ),
                                 color = RicochetInkSlate,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -4628,7 +4691,8 @@ private fun RicochetSessionVaultLedger(
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
                             color = RicochetInkSnow,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${entry.artist} • ${entry.transportLabel} • ${entry.codecBadge}${if (entry.hasLrc) " • LRC" else ""}",
@@ -4638,7 +4702,8 @@ private fun RicochetSessionVaultLedger(
                             ),
                             color = RicochetInkSlate,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 

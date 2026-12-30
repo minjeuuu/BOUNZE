@@ -170,32 +170,37 @@ fun BounzeMultiPlatformSyncDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF151923))
-                            .border(1.8.dp, Color(0xFF22C55E).copy(alpha = 0.65f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .border(1.dp, Color(0xFF22C55E).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                             Text(
-                                text = "${accounts.size} ACTIVE LIVE SESSIONS",
+                                text = "${accounts.size} Active Sessions",
                                 color = Color(0xFF8CFF9B),
-                                fontFamily = tokens.monoFont,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
+                                fontFamily = tokens.displayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Refresh playlists, likes & profiles across all linked apps",
+                                text = "Refresh playlists, likes & profiles",
                                 color = Color(0xFFB8C4D8),
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(50))
                                 .background(Color(0xFFCCFF00))
-                                .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
                                 .clickable(enabled = !busy) {
                                     busy = true
                                     statusBanner = "Syncing all ${accounts.size} connected platforms..."
@@ -215,19 +220,22 @@ fun BounzeMultiPlatformSyncDialog(
                                             BounzeConnectedPlatformStreamBridge.syncAllConnectedAccounts(context)
                                         }.getOrDefault(0)
                                         busy = false
-                                        statusBanner = "Synced $syncedCount of ${accounts.size} accounts ($fullCount full libraries updated)."
+                                        statusBanner = "Synced $syncedCount of ${accounts.size} accounts ($fullCount libraries updated)."
                                         onShowToast(statusBanner)
                                     }
                                 }
-                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Icon(Icons.Rounded.Sync, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(14.dp))
                             Text(
-                                text = "SYNC ALL",
+                                text = "Sync All",
                                 color = Color(0xFF111114),
-                                fontFamily = tokens.monoFont,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -423,6 +431,7 @@ fun BounzeMultiPlatformSyncDialog(
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             if (liveBundle.playlists.isNotEmpty()) {
                                 Text(
@@ -516,6 +525,7 @@ fun BounzeMultiPlatformSyncDialog(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
+                                        softWrap = false,
                                     )
                                     if (isLinked) {
                                         Icon(

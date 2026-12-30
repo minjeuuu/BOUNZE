@@ -197,10 +197,10 @@ fun BounzeAutoMashupPanel() {
                                         .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(5.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
-                                    Text("$lbl · ${tr.bpm} BPM", color = if (isA) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1)
+                                    Text("$lbl · ${tr.bpm} BPM", color = if (isA) tokens.palette.onAccent else tokens.palette.ink, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text(tr.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tr.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                         }
                     }
@@ -247,6 +247,7 @@ fun BounzeAutoMashupPanel() {
                             fontSize = 12.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     BrutalMechanicalButton(
@@ -596,8 +597,8 @@ fun BounzeSoundLabToolsPanel() {
                                 Icon(Icons.Rounded.Album, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(24.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("${item.format.uppercase()} | ${item.catalogCode}", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp)
-                                    Text(item.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${item.artist} | ${item.pressingNote}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(item.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text("${item.artist} | ${item.pressingNote}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

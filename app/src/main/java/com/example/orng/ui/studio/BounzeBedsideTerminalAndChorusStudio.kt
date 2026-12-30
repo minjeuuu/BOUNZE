@@ -259,7 +259,7 @@ fun BounzeBedsideNightstandDialog(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     Icon(Icons.Rounded.NightlightRound, contentDescription = null, tint = clockColor, modifier = Modifier.size(16.dp))
-                    Text("BEDSIDE | $tintLabel", color = clockColor, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text("BEDSIDE | $tintLabel", color = clockColor, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
 
                 Box(
@@ -334,8 +334,8 @@ fun BounzeBedsideNightstandDialog(
                         LayoutArtwork(track?.artUri, Modifier.fillMaxSize())
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(track?.title ?: "Standby", color = Color(0xFFFAF9F6), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(track?.artist ?: "BOUNZE! Nightstand", color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track?.title ?: "Standby", color = Color(0xFFFAF9F6), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(track?.artist ?: "BOUNZE! Nightstand", color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
                 Row(
@@ -414,6 +414,7 @@ fun BounzeTerminalLyricsView(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         LazyColumn(

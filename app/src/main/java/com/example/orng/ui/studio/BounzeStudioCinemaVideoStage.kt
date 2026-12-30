@@ -1440,7 +1440,8 @@ private fun CinemaToastFeedbackPill(
                 ),
                 color = palette.primaryInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -1499,7 +1500,9 @@ private fun CinemaLockedBadgeOverlay(
                 letterSpacing = 0.6.sp
             ),
             color = palette.primaryInk,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1979,7 +1982,9 @@ private fun CinemaAudioReturnPill(
                 letterSpacing = 0.7.sp
             ),
             color = palette.primaryInk,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2030,7 +2035,8 @@ private fun CinemaTrackIdentityHeader(
                 ),
                 color = palette.primaryInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Text(
@@ -2044,7 +2050,8 @@ private fun CinemaTrackIdentityHeader(
             color = palette.secondaryInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 17.dp)
+            modifier = Modifier.padding(start = 17.dp),
+            softWrap = false,
         )
     }
 }
@@ -2114,7 +2121,9 @@ private fun CinemaSponsorSkipBadge(
                 fontFeatureSettings = "tnum"
             ),
             color = palette.sponsorMint,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2190,7 +2199,9 @@ private fun CinemaActionPillButton(
                 letterSpacing = 0.6.sp
             ),
             color = contentTint,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2264,7 +2275,9 @@ private fun CinemaDownloadMp4Pill(
                 letterSpacing = 0.6.sp
             ),
             color = if (isPulsing) palette.downloadAmber else palette.primaryInk,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2525,7 +2538,10 @@ private fun CinemaStudioQuickSheet(
                     fontSize = 9.5.sp,
                     letterSpacing = 0.6.sp
                 ),
-                color = palette.secondaryInk
+                color = palette.secondaryInk,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2586,7 +2602,8 @@ private fun CinemaStudioChip(
             ),
             color = if (selected) palette.onAccent else palette.primaryInk,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2928,7 +2945,9 @@ private fun CinemaCenterTransportCluster(
                         letterSpacing = 0.7.sp
                     ),
                     color = palette.secondaryInk,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3771,7 +3790,10 @@ private fun CinemaInstrumentalCadencePill(
                 fontSize = 8.5.sp,
                 letterSpacing = 0.7.sp
             ),
-            color = palette.mutedInk
+            color = palette.mutedInk,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -3917,7 +3939,10 @@ private fun CinemaBottomProgressScrubber(
                                 fontSize = 8.5.sp,
                                 letterSpacing = 0.6.sp
                             ),
-                            color = palette.sponsorMint
+                            color = palette.sponsorMint,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

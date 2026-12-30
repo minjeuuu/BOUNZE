@@ -1182,7 +1182,8 @@ private fun JukeboxTitleStripAndCoinBay(
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
             }
 
@@ -1212,7 +1213,8 @@ private fun JukeboxTitleStripAndCoinBay(
                     fontStyle = FontStyle.Italic,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
@@ -1251,7 +1253,10 @@ private fun JukeboxTitleStripAndCoinBay(
                 fontSize = 7.2.sp,
                 fontWeight = FontWeight.Black,
                 fontFamily = tokens.monoFont,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
 
             // Recessed vertical coin slot slit
@@ -1504,7 +1509,8 @@ private fun JukeboxNeonColorwayBar(
                     fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
                     fontFamily = tokens.monoFont,
                     maxLines = 1,
-                    overflow = TextOverflow.Clip
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
                 )
             }
         }

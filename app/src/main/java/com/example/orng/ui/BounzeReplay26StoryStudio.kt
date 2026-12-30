@@ -1052,8 +1052,8 @@ private fun ReplaySlide2BiggestDay(snapshot: BounzeReplay26Snapshot, accent: Col
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(top.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(top.subtitle, color = Color(0xFFCBD5E1), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(top.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(top.subtitle, color = Color(0xFFCBD5E1), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -1182,7 +1182,7 @@ private fun ReplaySlide5TopArtistsList(snapshot: BounzeReplay26Snapshot, accent:
                         Icon(Icons.Rounded.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                     }
                 }
-                Text(art.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = if (idx == 0) 24.sp else 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(art.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = if (idx == 0) 24.sp else 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
             }
         }
     }
@@ -1244,8 +1244,8 @@ private fun ReplaySlide7RestTopSongs(snapshot: BounzeReplay26Snapshot, accent: C
                     if (song.artworkUrl.isNotBlank()) AsyncImage(model = song.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(song.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(song.subtitle, color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(song.subtitle, color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -1264,8 +1264,8 @@ private fun ReplaySlide8TopAlbums(snapshot: BounzeReplay26Snapshot, accent: Colo
                     if (alb.artworkUrl.isNotBlank()) AsyncImage(model = alb.artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(alb.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = if (idx == 0) 21.sp else 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(alb.subtitle, color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(alb.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = if (idx == 0) 21.sp else 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(alb.subtitle, color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -1315,7 +1315,7 @@ private fun ReplaySlide10Summary(snapshot: BounzeReplay26Snapshot, accent: Color
                 snapshot.topArtists.take(5).forEachIndexed { idx, a ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${idx + 1}", color = accent, fontFamily = tokens.monoFont, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                        Text(a.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(a.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -1324,7 +1324,7 @@ private fun ReplaySlide10Summary(snapshot: BounzeReplay26Snapshot, accent: Color
                 snapshot.topSongs.take(5).forEachIndexed { idx, s ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${idx + 1}", color = accent, fontFamily = tokens.monoFont, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                        Text(s.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }

@@ -199,7 +199,8 @@ fun GlobalTranslationLanguageSelectorBlock(
                         ),
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "BROWSE ALL $totalCount LANGUAGES",
@@ -210,7 +211,8 @@ fun GlobalTranslationLanguageSelectorBlock(
                         ),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Icon(
@@ -367,7 +369,8 @@ fun TranslationLanguagePickerModal(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     BasicTextField(
@@ -586,7 +589,8 @@ fun TranslationLanguagePickerModal(
                                             ),
                                             color = primaryInk,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         val subLine = buildString {
                                             if (lang.nativeName.isNotBlank() &&
@@ -606,7 +610,8 @@ fun TranslationLanguagePickerModal(
                                             ),
                                             color = subInk,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
 

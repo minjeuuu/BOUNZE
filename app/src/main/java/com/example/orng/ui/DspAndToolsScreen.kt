@@ -259,7 +259,9 @@ fun DspAndToolsScreen(
                                     fontSize = 12.sp
                                 ),
                                 color = if (selected) tokens.palette.onAccent else tokens.palette.ink,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -361,7 +363,9 @@ fun DspAndToolsScreen(
                                                     fontWeight = FontWeight.Black
                                                 ),
                                                 color = Color(0xFFFFFFFF),
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                         Box(
@@ -834,7 +838,7 @@ fun DspAndToolsScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text("${fidelityReport.gradeLabel} | ${dacRoute.routeKind.label}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
-                                                Text(fidelityReport.resamplingStatus, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(fidelityReport.resamplingStatus, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                             OrngPillBadge(
                                                 text = "${fidelityReport.score0To100}/100",
@@ -1215,7 +1219,10 @@ fun DspAndToolsScreen(
                                                         fontWeight = FontWeight.Black,
                                                         letterSpacing = 0.8.sp
                                                     ),
-                                                    color = Color(0xFFCCFF00)
+                                                    color = Color(0xFFCCFF00),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -1245,7 +1252,9 @@ fun DspAndToolsScreen(
                                                             fontSize = 8.5.sp
                                                         ),
                                                         color = if (sel) Color(0xFF111111) else tokens.palette.ink,
-                                                        maxLines = 1
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
                                             }
@@ -1366,7 +1375,9 @@ fun DspAndToolsScreen(
                                                             fontSize = 10.sp
                                                         ),
                                                         color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
-                                                        maxLines = 1
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
                                             }
@@ -1424,7 +1435,9 @@ fun DspAndToolsScreen(
                                                                 fontSize = 8.5.sp
                                                             ),
                                                             color = if (activeAmb) Color(0xFF111111) else tokens.palette.ink,
-                                                            maxLines = 1
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
                                                         )
                                                     }
                                                 }
@@ -1550,7 +1563,10 @@ fun DspAndToolsScreen(
                                                 Text(
                                                     text = "EXIT",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                                    color = Color.White
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -1839,7 +1855,7 @@ fun DspAndToolsScreen(
                             containerColor = Color(0xFFCCFF00),
                             modifier = Modifier.fillMaxWidth().height(52.dp)
                         ) {
-                            Text("SAVE PROFILE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            Text("SAVE PROFILE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -2421,7 +2437,7 @@ private fun EqPresetManagerOverlay(
                             containerColor = Color(0xFFCCFF00),
                             modifier = Modifier.fillMaxWidth().height(52.dp)
                         ) {
-                            Text("SAVE NEW NAME", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            Text("SAVE NEW NAME", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -2637,7 +2653,9 @@ private fun NeoBrutalVerticalFader(
                 fontSize = 8.5.sp
             ),
             color = tokens.palette.ink,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         val isTabletFader = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 680
         val railHeight = if (isTabletFader) 204.dp else 168.dp
@@ -2705,7 +2723,9 @@ private fun NeoBrutalVerticalFader(
                 fontSize = 8.5.sp
             ),
             color = if (abs(valueDb) > 0.4f) tokens.palette.ink else tokens.palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2832,7 +2852,7 @@ fun OrngWrappedCard(tracks: List<TrackEntity>, events: List<ListeningEventEntity
                 } else {
                     topTracks.forEachIndexed { idx, t ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${idx + 1}. ${t.title}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text("${idx + 1}. ${t.title}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                             Text("${t.playCount} plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
                         }
                     }

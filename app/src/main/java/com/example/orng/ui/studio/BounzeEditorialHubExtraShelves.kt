@@ -221,8 +221,8 @@ fun BounzeEditorialHubExtraShelves(
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(entry.displayTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(entry.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(entry.displayTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text(entry.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                         }
                     }
@@ -268,7 +268,7 @@ fun BounzeEditorialHubExtraShelves(
                                 .padding(12.dp),
                         ) {
                             Text(chart.code, color = if (sel) Color(0xFF111114) else chart.accent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                            Text(chart.country, color = if (sel) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(chart.country, color = if (sel) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             Text("TOP 50 LIVE", color = if (sel) Color(0xFF111114).copy(alpha = 0.72f) else tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -318,7 +318,7 @@ fun BounzeEditorialHubExtraShelves(
                             ) {
                                 Text(card.badge, color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
                             }
-                            Text(card.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(card.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             Text(card.subtitle, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }

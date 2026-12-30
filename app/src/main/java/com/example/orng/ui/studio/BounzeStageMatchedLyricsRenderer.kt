@@ -1491,7 +1491,9 @@ private fun StageSyncReturnPill(
             fontSize = 12.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = if (theme == BounzeStageLyricsTheme.LCD_DOT_MATRIX || theme == BounzeStageLyricsTheme.TAPE_JCARD_MONO) 1.sp else 0.3.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1828,7 +1830,8 @@ private fun LiquidStanzaDivider(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.6.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -2375,7 +2378,8 @@ private fun VinylLinerFolioHeader(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.3.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -2386,7 +2390,9 @@ private fun VinylLinerFolioHeader(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.6.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(modifier = Modifier.height(7.dp))
@@ -2928,7 +2934,9 @@ private fun TapeJCardHeaderStrip(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -2974,7 +2982,9 @@ private fun TapeJCardHeaderStrip(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.8.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3008,7 +3018,9 @@ private fun TapeStanzaPerforationRow(
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.1.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Box(
             modifier = Modifier
@@ -3061,7 +3073,9 @@ private fun TapeInterludeLeaderStrip(
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Box(
             modifier = Modifier
@@ -3244,7 +3258,9 @@ private fun TapeJCardLyricRow(
                     fontFamily = tokens.monoFont,
                     fontSize = if (metrics.isCompact) 10.sp else 11.sp,
                     fontWeight = if (isActive) FontWeight.Black else FontWeight.Medium,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
                 if (isActive) {
@@ -3549,7 +3565,9 @@ private fun LcdStatusMatrixHeader(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = if (blinkOn) "●" else "○",
@@ -3594,7 +3612,9 @@ private fun LcdStatusMatrixHeader(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -3623,7 +3643,8 @@ private fun LcdStanzaSeparatorRow(
         letterSpacing = 1.2.sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        softWrap = false,
     )
 }
 
@@ -3666,7 +3687,9 @@ private fun LcdInterludeMatrixBar(
             fontFamily = tokens.monoFont,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -4033,7 +4056,8 @@ private fun EditorialMastheadHeader(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.4.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -4241,7 +4265,9 @@ private fun EditorialMagazineLyricRow(
                 fontFamily = tokens.monoFont,
                 fontSize = 8.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             if (isActive) {
                 Box(
@@ -5668,7 +5694,9 @@ private fun StageTeleprompterNextCueStrip(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 1.4.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -5683,7 +5711,8 @@ private fun StageTeleprompterNextCueStrip(
                     fontSize = (14.5f * metrics.fontScaleFactor).sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (nextTranslation.isNotBlank()) {
                     Text(
@@ -5692,7 +5721,8 @@ private fun StageTeleprompterNextCueStrip(
                         fontFamily = tokens.bodyFont,
                         fontSize = (11.5f * metrics.fontScaleFactor).sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -5704,7 +5734,9 @@ private fun StageTeleprompterNextCueStrip(
                     fontFamily = tokens.monoFont,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Black,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

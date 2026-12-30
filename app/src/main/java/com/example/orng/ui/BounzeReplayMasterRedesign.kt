@@ -434,7 +434,9 @@ fun BounzeReplayGrandFinaleSlide(
                     fontSize = 10.5.sp,
                     letterSpacing = 1.1.sp,
                     maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 60.dp)
+                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 60.dp),
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -653,7 +655,8 @@ private fun ReplayFullBleedPosterPreview(
                         fontWeight = FontWeight.Black,
                         fontSize = 22.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -764,7 +767,7 @@ private fun ReplayFullBleedPosterPreview(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("0${idx + 1}", color = accentA, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 11.sp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("$t | $a", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("$t | $a", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                         }
                     }
@@ -791,7 +794,7 @@ private fun ReplayFullBleedPosterPreview(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("BOUNZE! OFFICIAL PRESSING", color = surfaceInk, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp)
+                    Text("BOUNZE! OFFICIAL PRESSING", color = surfaceInk, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text("${summary.periodSubtitle.uppercase()} | ${persona.auraTag}", color = surfaceInk.copy(alpha = 0.72f), fontFamily = monoFont, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -821,7 +824,7 @@ private fun MiniStatStamp(
             .padding(horizontal = 9.dp, vertical = 8.dp)
     ) {
         Text(label, color = ink.copy(alpha = 0.8f), fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp)
-        Text(value, color = ink, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = ink, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -858,9 +861,9 @@ private fun PosterRosterBox(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("${idx + 1}", color = if (boxBg.luminance() > 0.45f) hardInk else badgeColor, fontFamily = monoFont, fontWeight = FontWeight.Black, fontSize = 11.sp)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(primary, color = ink, fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(primary, color = ink, fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     if (secondary.isNotBlank()) {
-                        Text(secondary, color = ink.copy(alpha = 0.65f), fontFamily = monoFont, fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(secondary, color = ink.copy(alpha = 0.65f), fontFamily = monoFont, fontSize = 8.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }

@@ -388,7 +388,8 @@ private fun StudioExportActionRow(
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -406,7 +407,8 @@ private fun StudioExportActionRow(
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -555,7 +557,8 @@ fun BrutalistCreativeStudioScreen(
                                 ),
                                 color = Color(0xFF111111),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = "PRINT & EXPORT PNG",
@@ -565,7 +568,8 @@ fun BrutalistCreativeStudioScreen(
                                 ),
                                 color = Color(0xFF282433),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -612,7 +616,8 @@ fun BrutalistCreativeStudioScreen(
                                         ),
                                         color = if (activeTab) Color(0xFF111111) else tokens.palette.ink,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -652,7 +657,8 @@ fun BrutalistCreativeStudioScreen(
                                 color = tokens.palette.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             Box(
                                 modifier = Modifier
@@ -713,7 +719,9 @@ fun BrutalistCreativeStudioScreen(
                                                 fontSize = 9.5.sp
                                             ),
                                             color = if (sel) Color(0xFF111111) else tokens.palette.ink,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -782,7 +790,8 @@ fun BrutalistCreativeStudioScreen(
                                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                                                             color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
                                                             maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            softWrap = false,
                                                         )
                                                     }
                                                 }
@@ -812,7 +821,8 @@ fun BrutalistCreativeStudioScreen(
                                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                                                             color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
                                                             maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            softWrap = false,
                                                         )
                                                     }
                                                 }
@@ -842,7 +852,8 @@ fun BrutalistCreativeStudioScreen(
                                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                                                             color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
                                                             maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            softWrap = false,
                                                         )
                                                     }
                                                 }
@@ -1033,7 +1044,8 @@ private fun ReceiptAndTicketGeneratorTab(
                                                 color = Color(0xFF111111),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                                softWrap = false,
                                             )
                                             Text(priceStr, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                                         }
@@ -1132,7 +1144,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                     GenerativeAlbumCover(track = headliner, size = 78.dp, cornerRadius = 10.dp)
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text((headliner?.artist ?: "BOUNZE! LIVE").uppercase(Locale.US), style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text("HEADLINER: ${headliner?.title ?: "TOP ROTATION SET"}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF222222), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("HEADLINER: ${headliner?.title ?: "TOP ROTATION SET"}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF222222), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                 }
                                 Canvas(modifier = Modifier.fillMaxWidth().height(16.dp)) {
@@ -1155,7 +1167,7 @@ private fun ReceiptAndTicketGeneratorTab(
                                             .border(2.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
-                                        Text("VERIFIED FAN", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                        Text("VERIFIED FAN", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -1203,8 +1215,8 @@ private fun ReceiptAndTicketGeneratorTab(
                                         GenerativeAlbumCover(track = headliner, size = 56.dp, cornerRadius = 8.dp)
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("PASSENGER TRACK", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp), color = Color(0xFF555555))
-                                            Text((headliner?.title ?: "NO TRACK").uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(headliner?.artist ?: "BOUNZE! Audio", style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text((headliner?.title ?: "NO TRACK").uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                            Text(headliner?.artist ?: "BOUNZE! Audio", style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                         }
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1252,7 +1264,8 @@ private fun ReceiptAndTicketGeneratorTab(
                                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                                         color = Color(0xFF111111),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = "RECORDED: $dateStr | ${topTracks.size} TRACKS | $totalMin MIN",
@@ -1556,7 +1569,7 @@ private fun SwissPosterStudioTab(
                                 GenerativeAlbumCover(track = heroTrack, size = 124.dp, cornerRadius = 8.dp)
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("ROTATION INDEX", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = fgCol.copy(alpha = 0.8f))
+                                Text("ROTATION INDEX", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = fgCol.copy(alpha = 0.8f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 val artistOnlyTracks = remember(topTracks, heroTrack) {
                                     val artistKey = heroTrack?.artist?.trim().orEmpty()
                                     val sameArtist = if (artistKey.isNotBlank()) {
@@ -1570,7 +1583,8 @@ private fun SwissPosterStudioTab(
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = fgCol,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -1690,10 +1704,11 @@ private fun PolaroidZineStudioTab(
                                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                                 color = frameInk,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(selectedTrack?.artist ?: "Artist", style = MaterialTheme.typography.labelSmall, color = frameInk.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
+                                Text(selectedTrack?.artist ?: "Artist", style = MaterialTheme.typography.labelSmall, color = frameInk.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp), softWrap = false)
                                 Text("$today | ${selectedTrack?.bpm ?: 120} BPM", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = frameInk.copy(alpha = 0.72f))
                             }
                         }
@@ -2487,7 +2502,7 @@ private fun CdBookletStudioTab(
                                         .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
-                                    Text("COMPACT DISC", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111))
+                                    Text("COMPACT DISC", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             } else {
                                 val useTwoCols = fullTracklist.size > 11
@@ -2532,7 +2547,8 @@ private fun CdBookletStudioTab(
                                             style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                                             color = Color.White,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         if (useTwoCols) {
                                             val mid = (fullTracklist.size + 1) / 2
@@ -2559,7 +2575,8 @@ private fun CdBookletStudioTab(
                                                                 color = Color.White.copy(alpha = 0.90f),
                                                                 maxLines = 1,
                                                                 overflow = TextOverflow.Ellipsis,
-                                                                modifier = Modifier.weight(1f)
+                                                                modifier = Modifier.weight(1f),
+                                                                softWrap = false,
                                                             )
                                                             if (tDur > 0L) {
                                                                 Text(
@@ -2588,7 +2605,8 @@ private fun CdBookletStudioTab(
                                                                 color = Color.White.copy(alpha = 0.90f),
                                                                 maxLines = 1,
                                                                 overflow = TextOverflow.Ellipsis,
-                                                                modifier = Modifier.weight(1f)
+                                                                modifier = Modifier.weight(1f),
+                                                                softWrap = false,
                                                             )
                                                             if (tDur > 0L) {
                                                                 Text(
@@ -2619,7 +2637,8 @@ private fun CdBookletStudioTab(
                                                             color = Color.White.copy(alpha = 0.90f),
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f)
+                                                            modifier = Modifier.weight(1f),
+                                                            softWrap = false,
                                                         )
                                                         if (tDur > 0L) {
                                                             Text(
@@ -2638,7 +2657,8 @@ private fun CdBookletStudioTab(
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
                                         color = Color.White.copy(alpha = 0.68f),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -2739,7 +2759,7 @@ private fun MixtapeSideABBuilderTab(
                                         .clickable { tapeLengthMin = len }
                                         .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
-                                    Text("C-$len", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = if (tapeLengthMin == len) Color(0xFFCCFF00) else Color(0xFF111111))
+                                    Text("C-$len", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = if (tapeLengthMin == len) Color(0xFFCCFF00) else Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -2846,7 +2866,8 @@ private fun MixtapeSideABBuilderTab(
                                     color = tokens.palette.ink,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    softWrap = false,
                                 )
                                 Box(
                                     modifier = Modifier
@@ -3006,7 +3027,8 @@ private fun TrackGridPicker(
                         style = MaterialTheme.typography.labelSmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 BasicTextField(
@@ -3072,14 +3094,16 @@ private fun TrackGridPicker(
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                             color = if (isSel) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = t.artist,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
                             color = if (isSel) Color(0xFF222222) else tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }

@@ -2327,7 +2327,8 @@ private fun KineticEditorialLineHeader(
             fontFamily = monoFont,
             letterSpacing = 1.4.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         if (timing.matchedPhonemeTag.isNotBlank() && timing.syncConfidence >= 0.45f) {
             Box(
@@ -2951,7 +2952,8 @@ fun BounzeLyricMotionPresetBar(
                     fontFamily = tokens.bodyFont,
                     letterSpacing = 0.15.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
 
                 if (isSelected) {
@@ -3209,7 +3211,8 @@ fun BounzeKineticVocalSyncRibbon(
                     fontFamily = tokens.monoFont,
                     letterSpacing = 0.9.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = "·",
@@ -3223,7 +3226,9 @@ fun BounzeKineticVocalSyncRibbon(
                     fontWeight = FontWeight.Bold,
                     fontFamily = tokens.monoFont,
                     letterSpacing = 0.8.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -3242,7 +3247,8 @@ fun BounzeKineticVocalSyncRibbon(
                 fontWeight = FontWeight.Medium,
                 fontFamily = tokens.bodyFont,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -3645,7 +3651,9 @@ fun BounzeInstrumentalBreakConnectorCard(
                     fontWeight = FontWeight.Black,
                     fontFamily = tokens.monoFont,
                     letterSpacing = 1.1.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (nextLinePreview.isNotBlank()) {
@@ -3656,7 +3664,8 @@ fun BounzeInstrumentalBreakConnectorCard(
                     fontWeight = FontWeight.Medium,
                     fontFamily = tokens.bodyFont,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }

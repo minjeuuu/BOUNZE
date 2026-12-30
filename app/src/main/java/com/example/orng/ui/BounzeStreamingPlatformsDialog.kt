@@ -490,8 +490,8 @@ fun BounzeStreamingPlatformsDialog(
                                                 }
                                             }
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(tr.title, fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(tr.artist, fontSize = 12.sp, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(tr.title, fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text(tr.artist, fontSize = 12.sp, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                             Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.ink)
                                         }
@@ -526,7 +526,9 @@ fun BounzeStreamingPlatformsDialog(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 10.sp,
                                     color = if (sel) Color(0xFF111111) else tokens.palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -592,7 +594,8 @@ fun BounzeStreamingPlatformsDialog(
                                                         fontSize = 15.5.sp,
                                                         color = tokens.palette.ink,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        softWrap = false,
                                                     )
                                                     Text(
                                                         text = if (connected) "Signed in \u2022 Tap to manage or sign out" else svc.credentialHint,
@@ -600,7 +603,8 @@ fun BounzeStreamingPlatformsDialog(
                                                         fontSize = 12.sp,
                                                         color = tokens.palette.inkMuted,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        softWrap = false,
                                                     )
                                                 }
                                             }
@@ -810,8 +814,8 @@ fun BounzeStreamingPlatformsDialog(
                                                 }
                                             }
                                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(pl.title, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 15.sp, color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${pl.service.displayName} \u2022 ${maxOf(pl.trackCount, pl.tracks.size)} tracks", fontFamily = tokens.bodyFont, fontSize = 11.5.sp, color = tokens.palette.inkMuted, maxLines = 1)
+                                                Text(pl.title, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 15.sp, color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text("${pl.service.displayName} \u2022 ${maxOf(pl.trackCount, pl.tracks.size)} tracks", fontFamily = tokens.bodyFont, fontSize = 11.5.sp, color = tokens.palette.inkMuted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                             }
                                             if (pl.isSavedLocally) {
                                                 Icon(
@@ -1307,7 +1311,7 @@ private fun BounzePlatformWebSignInDialog(
                                 .clickable(onClick = onDisconnect)
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("SIGN OUT", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111))
+                            Text("SIGN OUT", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     } else {
                         Box(
@@ -1318,7 +1322,7 @@ private fun BounzePlatformWebSignInDialog(
                                 .clickable { triggerLiveWebSync(webViewRef, manualTap = true) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("SYNC LIBRARY", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111))
+                            Text("SYNC LIBRARY", fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp, color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

@@ -1764,7 +1764,8 @@ private fun WalkmanSeatedClearCassette(
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.5.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = track.artist.ifBlank { "BOUNZE STUDIO" },
@@ -1773,7 +1774,8 @@ private fun WalkmanSeatedClearCassette(
                     fontWeight = FontWeight.Medium,
                     fontSize = 7.5.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -2170,7 +2172,9 @@ private fun WalkmanBinarySlideSwitch(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 6.sp,
                 letterSpacing = 0.3.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -2286,7 +2290,10 @@ private fun WalkmanTintCycleSwitch(
                 fontFamily = tokens.monoFont,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 6.sp,
-                letterSpacing = 0.4.sp
+                letterSpacing = 0.4.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 

@@ -2260,7 +2260,8 @@ fun BounzeEditorialHubHeroSpotlight(
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
 
                         Text(
@@ -2394,7 +2395,8 @@ private fun EditorialHeroTopBar(
                     fontSize = 10.5.sp,
                     letterSpacing = 1.4.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -2406,7 +2408,8 @@ private fun EditorialHeroTopBar(
                 fontSize = if (isWideLayout) 25.sp else 21.sp,
                 letterSpacing = (-0.4).sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -2488,7 +2491,9 @@ private fun EditorialHeroTopBar(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 9.sp,
                         letterSpacing = 0.9.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = if (showMascotReaction) "LET'S SPIN" else activeMood.mascotReactionLine,
@@ -2496,7 +2501,9 @@ private fun EditorialHeroTopBar(
                         fontFamily = tokens.bodyFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2712,7 +2719,8 @@ private fun EditorialHeroFeaturedCopyColumn(
                 fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.weight(1f, fill = false),
+                softWrap = false,
             )
 
             BounzeEditorialAcousticRibbonCanvas(
@@ -2798,7 +2806,8 @@ private fun EditorialKickerPill(
             fontSize = 9.5.sp,
             letterSpacing = 1.0.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2874,7 +2883,9 @@ private fun EditorialTactilePlayButton(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 14.5.sp,
                 letterSpacing = 0.15.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -2935,7 +2946,9 @@ private fun EditorialQuickSearchPill(
                 fontFamily = tokens.bodyFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -3091,7 +3104,9 @@ private fun EditorialMoodChip(
             fontFamily = tokens.bodyFont,
             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
             fontSize = 12.5.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -3280,7 +3295,10 @@ fun BounzeEditorialExpandableAboutArtistCard(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 10.sp,
-                            letterSpacing = 1.5.sp
+                            letterSpacing = 1.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         EditorialVerifiedSealGlyph(
                             fillColor = onScrimAccent,
@@ -3433,7 +3451,10 @@ fun BounzeEditorialExpandableAboutArtistCard(
                                     fontWeight = FontWeight.Medium,
                                     fontStyle = FontStyle.Italic,
                                     fontSize = 13.sp,
-                                    lineHeight = 19.sp
+                                    lineHeight = 19.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -3627,7 +3648,8 @@ private fun EditorialArtistStatGlassPill(
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -3711,7 +3733,8 @@ fun BounzeEditorialAlbumVersionsCarousel(
                         fontSize = if (isWide) 20.sp else 18.sp,
                         letterSpacing = (-0.3).sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3950,7 +3973,9 @@ private fun EditorialAlbumVersionSleeveCard(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 8.5.sp,
                         letterSpacing = 0.7.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -3990,7 +4015,8 @@ private fun EditorialAlbumVersionSleeveCard(
                 fontSize = 13.5.sp,
                 lineHeight = 17.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
 
             Text(
@@ -4000,7 +4026,8 @@ private fun EditorialAlbumVersionSleeveCard(
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
 
             Spacer(modifier = Modifier.height(2.dp))

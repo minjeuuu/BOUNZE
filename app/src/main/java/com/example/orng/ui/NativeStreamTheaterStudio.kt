@@ -452,7 +452,8 @@ fun NativeStreamTheaterOverlay(
                                 ),
                                 color = Color.White,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = if (isHlsStream) "$displayArtist | HLS M3U8" else displayArtist,
@@ -462,7 +463,8 @@ fun NativeStreamTheaterOverlay(
                                 ),
                                 color = Color(0xFFCCFF00),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     } else {
@@ -671,7 +673,9 @@ fun NativeStreamTheaterOverlay(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 9.5.sp
                                 ),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -705,7 +709,9 @@ fun NativeStreamTheaterOverlay(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 9.5.sp
                                 ),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -742,7 +748,9 @@ fun NativeStreamTheaterOverlay(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 9.5.sp
                                 ),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -776,7 +784,9 @@ fun NativeStreamTheaterOverlay(
                                     fontWeight = FontWeight.Black,
                                     fontSize = 9.5.sp
                                 ),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -875,7 +885,8 @@ fun NativeStreamTheaterOverlay(
                                         repeatDelayMillis = 1400,
                                         spacing = MarqueeSpacing(26.dp),
                                         velocity = 34.dp
-                                    )
+                                    ),
+                                    overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = buildString {
@@ -888,7 +899,8 @@ fun NativeStreamTheaterOverlay(
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -962,7 +974,10 @@ fun NativeStreamTheaterOverlay(
                                 Text(
                                     "NEXT",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
-                                    color = Color(0xFF111111)
+                                    color = Color(0xFF111111),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(18.dp))
                             }
@@ -1081,14 +1096,16 @@ fun NativeStreamTheaterOverlay(
                             ),
                             color = if (isActive) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${if (isAudioItem) "AUDIO" else "VIDEO"} | ${item.artist}${if (item.durationSec > 0L) " | ${formatDurationMs(item.durationSec * 1000L)}" else ""}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = if (isActive) Color(0xFF282433) else tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -1171,14 +1188,17 @@ fun NativeStreamTheaterOverlay(
                                 fontSize = 9.sp
                             ),
                             color = Color(0xFFCCFF00),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "$displayTitle | $displayArtist",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color.White,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1197,7 +1217,10 @@ fun NativeStreamTheaterOverlay(
                             fontWeight = FontWeight.Black,
                             fontSize = 9.5.sp
                         ),
-                        color = Color(0xFF111111)
+                        color = Color(0xFF111111),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1466,7 +1489,8 @@ fun NativeLiveRadioConsole(
                         ),
                         color = Color.White,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
 
                     Text(
@@ -1482,7 +1506,8 @@ fun NativeLiveRadioConsole(
                         softWrap = false,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(28.dp))
+                            .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(28.dp)),
+                            overflow = TextOverflow.Ellipsis,
                     )
 
                     AnimatedRadioFrequencyDial(
@@ -1640,14 +1665,16 @@ fun NativeLiveRadioConsole(
                             ),
                             color = if (isCurrent) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${station.genre.uppercase()} | ${station.country} | ${station.bitrateKbps} KBPS",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = if (isCurrent) Color(0xFF282433) else tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -1729,14 +1756,16 @@ fun NativeFloatingMiniStreamBar(
                     ),
                     color = Color.White,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = Color(0xFFCCFF00),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 

@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -202,7 +203,7 @@ fun BounzeInteractiveArrowGuidesDialog(
                                         .background(Color(0xFF23283A))
                                         .clickable { stepIdx-- },
                                 ) {
-                                    Text("PREV", color = Color.White, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Text("PREV", color = Color.White, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Box(

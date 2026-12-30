@@ -393,7 +393,10 @@ fun BounzeStudioDotMatrixScopeStage(
                     color = if (telemetry.isClipping) Color(0xFFFF365B) else Color(0xFF7D8592),
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 7.5.sp
+                    fontSize = 7.5.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -623,7 +626,9 @@ private fun PhosphorKeyButton(
                 fontFamily = monoFont,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 7.5.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1346,7 +1351,8 @@ fun BounzeStudioRetroD3Stage(
                         fontSize = 12.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        letterSpacing = 0.6.sp
+                        letterSpacing = 0.6.sp,
+                        softWrap = false,
                     )
                     Text(
                         text = "DRAG TO BANK CAMERA • ${palette.label} SHADER",

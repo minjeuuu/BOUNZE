@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -181,7 +182,10 @@ fun BounzeAudioOutputSheet(
                 fontFamily = tokens.displayFont,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
-                modifier = Modifier.padding(bottom = 4.dp)
+                modifier = Modifier.padding(bottom = 4.dp),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
 
             // 1. Phone Speaker Row
@@ -313,9 +317,9 @@ private fun AudioOutputOptionCard(
             Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         if (selected) {
@@ -327,9 +331,9 @@ private fun AudioOutputOptionCard(
 }
 
 /**
- * Poweramp + Brio Grade Live Audio Analysis & Hardware Pipeline Suite:
+ * Studio Live Audio Analysis & Hardware Pipeline Suite:
  * - Tab 1 (Signal Path): Fidelity Score Gauge + 5-Stage Connected Signal Chain (Source -> Decoder -> Resampler -> 64-Bit DSP -> Output Device)
- * - Tab 2 (Spectrogram): Real-time 64x32 rolling color waterfall spectrogram (4 palettes) + 32-band peak-hold logarithmic RTA spectrum
+ * - Tab 2 (Spectrogram): Real-time 96x48 interpolated waterfall spectrogram (6 scientific colormaps, Log/Linear scale, Freeze, dBFS scale) + 48-band smooth spline & peak-hold RTA spectrum
  * - Tab 3 (Scope & Meters): Live waveform oscilloscope + L/R dBFS peak meters + LUFS loudness + stereo phase correlation + clipping counter + Precision Rack
  */
 @Composable
@@ -351,18 +355,33 @@ fun BounzeTimelineAudioPipelineDialog(
     }
 
     var activeTab by remember { mutableIntStateOf(0) } // 0=Signal Path, 1=Spectrogram, 2=Scope & Meters
-    var spectrogramPaletteIdx by remember { mutableIntStateOf(0) } // 0=Thermal, 1=Emerald, 2=Magma, 3=Theme
+    var spectrogramPaletteIdx by remember { mutableIntStateOf(0) } // 0=Magma, 1=Inferno, 2=Viridis, 3=Emerald, 4=Ice, 5=Studio
+    var spectrogramLogScale by remember { mutableStateOf(true) }
+    var spectrogramFrozen by remember { mutableStateOf(false) }
+    var showRtaSpline by remember { mutableStateOf(true) }
     val spectrogramHistory = remember { mutableStateListOf<FloatArray>() }
-    val rtaPeakHold = remember { FloatArray(32) }
+    val rtaPeakHold = remember { FloatArray(48) }
     var clipOversCount by remember(track?.id) { mutableLongStateOf(0L) }
 
-    LaunchedEffect(liveTelemetry) {
-        val bins = FloatArray(32) { i -> liveTelemetry.fftBins.getOrElse(i) { 0f }.coerceIn(0f, 1f) }
-        for (i in 0 until 32) {
-            rtaPeakHold[i] = max(bins[i], (rtaPeakHold[i] - 0.018f).coerceAtLeast(0f))
+    LaunchedEffect(liveTelemetry, spectrogramFrozen) {
+        val srcBins = liveTelemetry.fftBins
+        val srcCount = srcBins.size.coerceAtLeast(1)
+        val upsampled = FloatArray(48) { idx ->
+            val pos = (idx.toFloat() / 47f) * (srcCount - 1)
+            val lo = pos.toInt().coerceIn(0, srcCount - 1)
+            val hi = (lo + 1).coerceIn(0, srcCount - 1)
+            val frac = pos - lo
+            val vLo = srcBins.getOrElse(lo) { 0f }.coerceIn(0f, 1f)
+            val vHi = srcBins.getOrElse(hi) { 0f }.coerceIn(0f, 1f)
+            (vLo + (vHi - vLo) * frac).coerceIn(0f, 1f)
         }
-        spectrogramHistory.add(bins)
-        if (spectrogramHistory.size > 64) spectrogramHistory.removeAt(0)
+        if (!spectrogramFrozen) {
+            for (i in 0 until 48) {
+                rtaPeakHold[i] = max(upsampled[i], (rtaPeakHold[i] - 0.014f).coerceAtLeast(0f))
+            }
+            spectrogramHistory.add(upsampled)
+            if (spectrogramHistory.size > 96) spectrogramHistory.removeAt(0)
+        }
         if (liveTelemetry.isClipping || liveTelemetry.peakLevel >= 0.99f) {
             clipOversCount++
         }
@@ -407,24 +426,36 @@ fun BounzeTimelineAudioPipelineDialog(
     fun spectrogramColor(v: Float, paletteIdx: Int): Color {
         val c = v.coerceIn(0f, 1f)
         return when (paletteIdx) {
-            0 -> when { // Poweramp Thermal (Deep Navy -> Cobalt -> Cyan -> Gold -> Coral -> White)
-                c < 0.18f -> lerp(Color(0xFF070B14), Color(0xFF1E3A8A), c / 0.18f)
-                c < 0.42f -> lerp(Color(0xFF1E3A8A), Color(0xFF06B6D4), (c - 0.18f) / 0.24f)
-                c < 0.68f -> lerp(Color(0xFF06B6D4), Color(0xFFFACC15), (c - 0.42f) / 0.26f)
-                c < 0.88f -> lerp(Color(0xFFFACC15), Color(0xFFF97316), (c - 0.68f) / 0.20f)
-                else -> lerp(Color(0xFFF97316), Color(0xFFFFFFFF), (c - 0.88f) / 0.12f)
+            0 -> when { // Scientific Magma (Obsidian -> Indigo -> Orchid -> Coral -> Soft Cream)
+                c < 0.22f -> lerp(Color(0xFF06050D), Color(0xFF2E1163), c / 0.22f)
+                c < 0.50f -> lerp(Color(0xFF2E1163), Color(0xFFB5367A), (c - 0.22f) / 0.28f)
+                c < 0.78f -> lerp(Color(0xFFB5367A), Color(0xFFFB8761), (c - 0.50f) / 0.28f)
+                else -> lerp(Color(0xFFFB8761), Color(0xFFFCFDBF), (c - 0.78f) / 0.22f)
             }
-            1 -> when { // Studio Emerald (Black -> Pine -> Emerald -> Mint -> White)
+            1 -> when { // Scientific Inferno (Deep Navy -> Cobalt -> Cyan -> Gold -> White)
+                c < 0.20f -> lerp(Color(0xFF070B14), Color(0xFF1E3A8A), c / 0.20f)
+                c < 0.45f -> lerp(Color(0xFF1E3A8A), Color(0xFF06B6D4), (c - 0.20f) / 0.25f)
+                c < 0.72f -> lerp(Color(0xFF06B6D4), Color(0xFFFACC15), (c - 0.45f) / 0.27f)
+                c < 0.90f -> lerp(Color(0xFFFACC15), Color(0xFFF97316), (c - 0.72f) / 0.18f)
+                else -> lerp(Color(0xFFF97316), Color(0xFFFFFFFF), (c - 0.90f) / 0.10f)
+            }
+            2 -> when { // Scientific Viridis (Deep Violet -> Teal -> Jade -> Lime Yellow)
+                c < 0.28f -> lerp(Color(0xFF0B0718), Color(0xFF3B528B), c / 0.28f)
+                c < 0.58f -> lerp(Color(0xFF3B528B), Color(0xFF21918C), (c - 0.28f) / 0.30f)
+                c < 0.82f -> lerp(Color(0xFF21918C), Color(0xFF5EC962), (c - 0.58f) / 0.24f)
+                else -> lerp(Color(0xFF5EC962), Color(0xFFFDE725), (c - 0.82f) / 0.18f)
+            }
+            3 -> when { // Studio Emerald (Black -> Pine -> Emerald -> Mint -> White)
                 c < 0.30f -> lerp(Color(0xFF050D0A), Color(0xFF065F46), c / 0.30f)
                 c < 0.70f -> lerp(Color(0xFF065F46), Color(0xFF10B981), (c - 0.30f) / 0.40f)
                 else -> lerp(Color(0xFF10B981), Color(0xFFECFDF5), (c - 0.70f) / 0.30f)
             }
-            2 -> when { // Magma (Black -> Indigo -> Violet -> Crimson -> Amber)
-                c < 0.30f -> lerp(Color(0xFF080510), Color(0xFF4C1D95), c / 0.30f)
-                c < 0.65f -> lerp(Color(0xFF4C1D95), Color(0xFFDB2777), (c - 0.30f) / 0.35f)
-                else -> lerp(Color(0xFFDB2777), Color(0xFFFDE68A), (c - 0.65f) / 0.35f)
+            4 -> when { // Arctic Ice (Midnight -> Cobalt -> Sky -> Pure White)
+                c < 0.32f -> lerp(Color(0xFF060B16), Color(0xFF1D4ED8), c / 0.32f)
+                c < 0.72f -> lerp(Color(0xFF1D4ED8), Color(0xFF38BDF8), (c - 0.32f) / 0.40f)
+                else -> lerp(Color(0xFF38BDF8), Color(0xFFF0F9FF), (c - 0.72f) / 0.28f)
             }
-            else -> lerp(Color(0xFF0A0C12), if (tokens.palette.accent.luminance() < 0.35f) Color(0xFF38BDF8) else tokens.palette.accent, c)
+            else -> lerp(Color(0xFF090C12), if (tokens.palette.accent.luminance() < 0.35f) Color(0xFFCCFF00) else tokens.palette.accent, c)
         }
     }
 
@@ -470,7 +501,8 @@ fun BounzeTimelineAudioPipelineDialog(
                                 fontFamily = tokens.bodyFont,
                                 fontSize = 12.5.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -483,7 +515,7 @@ fun BounzeTimelineAudioPipelineDialog(
                                 .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                                 .padding(4.dp)
                         ) {
-                            listOf("Signal Path", "Spectrogram", "Scope & Meters").forEachIndexed { idx, label ->
+                            listOf("Signal", "Spectrogram", "Meters").forEachIndexed { idx, label ->
                                 val sel = activeTab == idx
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -492,15 +524,17 @@ fun BounzeTimelineAudioPipelineDialog(
                                         .clip(RoundedCornerShape(9.dp))
                                         .background(if (sel) tokens.palette.accent else Color.Transparent)
                                         .clickable { activeTab = idx }
-                                        .padding(vertical = 8.dp)
+                                        .padding(vertical = 8.dp, horizontal = 4.dp)
                                 ) {
                                     Text(
                                         text = label,
                                         color = if (sel) tokens.palette.onAccent else tokens.palette.ink,
                                         fontFamily = tokens.displayFont,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Black,
-                                        maxLines = 1
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -666,14 +700,20 @@ fun BounzeTimelineAudioPipelineDialog(
                             }
 
                             1 -> {
-                                // POWERAMP-GRADE LIVE WATERFALL SPECTROGRAM + 32-BAND PEAK-HOLD RTA
+                                // STUDIO HIGH-RESOLUTION 96x48 WATERFALL SPECTROGRAM + 48-BAND SPLINE PEAK-HOLD RTA
+                                val latestCol = spectrogramHistory.lastOrNull()
+                                val nyquistKhz = (srcSr / 2000f)
+                                val activeTopBand = latestCol?.indexOfLast { it > 0.08f }?.coerceAtLeast(0) ?: 0
+                                val estCutoffKhz = ((activeTopBand + 1) / 48f) * nyquistKhz
+                                val cardRim = if (tokens.palette.isDark) Color.White.copy(alpha = 0.12f) else tokens.palette.borderColor.copy(alpha = 0.30f)
+
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(tokens.palette.surface)
-                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                        .border(1.dp, cardRim, RoundedCornerShape(18.dp))
                                         .padding(14.dp)
                                 ) {
                                     Row(
@@ -681,121 +721,270 @@ fun BounzeTimelineAudioPipelineDialog(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("LIVE SPECTROGRAM", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            listOf("Thermal", "Emerald", "Magma", "Theme").forEachIndexed { idx, pName ->
-                                                val sel = spectrogramPaletteIdx == idx
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(7.dp))
-                                                        .background(if (sel) tokens.palette.accent else tokens.palette.surface2)
-                                                        .clickable { spectrogramPaletteIdx = idx }
-                                                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                                                ) {
-                                                    Text(pName, color = if (sel) tokens.palette.onAccent else tokens.palette.inkMuted, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                                }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Live Spectrogram",
+                                                color = tokens.palette.ink,
+                                                fontFamily = tokens.displayFont,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "Shelf ~${String.format(Locale.US, "%.1f", estCutoffKhz.coerceIn(0f, nyquistKhz))} kHz · Nyquist ${String.format(Locale.US, "%.1f", nyquistKhz)} kHz",
+                                                color = tokens.palette.inkMuted,
+                                                fontFamily = tokens.bodyFont,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(tokens.palette.surface2)
+                                                    .clickable { spectrogramLogScale = !spectrogramLogScale }
+                                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (spectrogramLogScale) "Log" else "Linear",
+                                                    color = tokens.palette.ink,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(if (spectrogramFrozen) tokens.palette.accent else tokens.palette.surface2)
+                                                    .clickable { spectrogramFrozen = !spectrogramFrozen }
+                                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (spectrogramFrozen) "Frozen" else "Live",
+                                                    color = if (spectrogramFrozen) tokens.palette.onAccent else tokens.palette.ink,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
                                             }
                                         }
                                     }
 
-                                    // 64x32 Rolling Waterfall Heatmap Canvas
+                                    // 6 Scientific Colormap Selector (single-line scrollable strip)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                    ) {
+                                        listOf("Magma", "Inferno", "Viridis", "Emerald", "Ice", "Studio").forEachIndexed { idx, pName ->
+                                            val sel = spectrogramPaletteIdx == idx
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(if (sel) tokens.palette.accent else tokens.palette.surface2)
+                                                    .clickable { spectrogramPaletteIdx = idx }
+                                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = pName,
+                                                    color = if (sel) tokens.palette.onAccent else tokens.palette.inkMuted,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 96x48 Rolling High-Resolution Waterfall Heatmap Canvas
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(172.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFF070A12))
-                                            .border(1.2.dp, tokens.palette.borderColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                            .height(194.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Color(0xFF06080F))
+                                            .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
                                     ) {
                                         Canvas(modifier = Modifier.fillMaxSize()) {
-                                            val cols = 64
-                                            val rows = 32
+                                            val cols = 96
+                                            val rows = 48
                                             val cellW = size.width / cols.toFloat()
                                             val cellH = size.height / rows.toFloat()
                                             val snap = spectrogramHistory.toList()
                                             val offset = (cols - snap.size).coerceAtLeast(0)
                                             snap.forEachIndexed { cIdx, column ->
                                                 val x = (offset + cIdx) * cellW
-                                                for (band in 0 until rows) {
-                                                    val energy = column[band]
-                                                    val y = size.height - ((band + 1) * cellH)
-                                                    drawRect(
-                                                        color = spectrogramColor(energy, spectrogramPaletteIdx),
-                                                        topLeft = Offset(x, y),
-                                                        size = Size(cellW + 0.8f, cellH + 0.8f)
-                                                    )
+                                                for (row in 0 until rows) {
+                                                    val normRow = row.toFloat() / (rows - 1).toFloat()
+                                                    val mappedIdx = if (spectrogramLogScale) {
+                                                        ((normRow * normRow) * (column.size - 1)).toInt()
+                                                    } else {
+                                                        (normRow * (column.size - 1)).toInt()
+                                                    }.coerceIn(0, column.lastIndex)
+                                                    val energy = column[mappedIdx]
+                                                    if (energy > 0.015f) {
+                                                        val y = size.height - ((row + 1) * cellH)
+                                                        drawRect(
+                                                            color = spectrogramColor(energy, spectrogramPaletteIdx),
+                                                            topLeft = Offset(x, y),
+                                                            size = Size(cellW + 0.9f, cellH + 0.9f)
+                                                        )
+                                                    }
                                                 }
                                             }
-                                            // Subtle frequency reference grid lines
-                                            listOf(0.20f, 0.45f, 0.72f).forEach { frac ->
+                                            // Crisp subtle frequency grid lines
+                                            listOf(0.22f, 0.48f, 0.74f).forEach { frac ->
                                                 val y = size.height * (1f - frac)
-                                                drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+                                                drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), strokeWidth = 0.8f)
                                             }
                                         }
-                                        // Frequency axis overlay
+                                        // Crisp frequency axis overlay
                                         Column(
                                             verticalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)
                                         ) {
-                                            Text("16 kHz", color = Color.White.copy(alpha = 0.65f), fontFamily = tokens.monoFont, fontSize = 8.sp)
-                                            Text("2 kHz", color = Color.White.copy(alpha = 0.65f), fontFamily = tokens.monoFont, fontSize = 8.sp)
-                                            Text("250 Hz", color = Color.White.copy(alpha = 0.65f), fontFamily = tokens.monoFont, fontSize = 8.sp)
-                                            Text("32 Hz", color = Color.White.copy(alpha = 0.65f), fontFamily = tokens.monoFont, fontSize = 8.sp)
+                                            val topLbl = if (nyquistKhz >= 22f) "22 kHz" else "16 kHz"
+                                            listOf(topLbl, if (spectrogramLogScale) "4 kHz" else "12 kHz", if (spectrogramLogScale) "500 Hz" else "6 kHz", "32 Hz").forEach { lbl ->
+                                                Text(
+                                                    text = lbl,
+                                                    color = Color.White.copy(alpha = 0.72f),
+                                                    fontFamily = tokens.monoFont,
+                                                    fontSize = 8.5.sp,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
+                                    }
+
+                                    // dBFS Color Intensity Legend Bar (-84 dB -> 0 dB)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("-84 dB", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                        Canvas(modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape)) {
+                                            val stops = (0..10).map { i ->
+                                                val t = i / 10f
+                                                t to spectrogramColor(t, spectrogramPaletteIdx)
+                                            }.toTypedArray()
+                                            drawRect(brush = Brush.horizontalGradient(colorStops = stops))
+                                        }
+                                        Text("0 dB", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
 
-                                // 32-Band Real-Time RTA Spectrum Analyzer with Peak-Hold Caps
+                                // 48-Band Real-Time RTA Spectrum Analyzer with Smooth Spline + Peak-Hold Caps
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(tokens.palette.surface)
-                                        .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                                        .border(1.dp, cardRim, RoundedCornerShape(18.dp))
                                         .padding(14.dp)
                                 ) {
-                                    Text("32-BAND RTA SPECTRUM (PEAK HOLD)", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "48-Band RTA Spectrum",
+                                            color = tokens.palette.ink,
+                                            fontFamily = tokens.displayFont,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(if (showRtaSpline) tokens.palette.accent else tokens.palette.surface2)
+                                                .clickable { showRtaSpline = !showRtaSpline }
+                                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = if (showRtaSpline) "Curve On" else "Bars Only",
+                                                color = if (showRtaSpline) tokens.palette.onAccent else tokens.palette.inkMuted,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(148.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFF0A0D16))
+                                            .height(156.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(Color(0xFF070A12))
+                                            .border(0.8.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
                                             .padding(horizontal = 8.dp, vertical = 10.dp)
                                     ) {
                                         Canvas(modifier = Modifier.fillMaxSize()) {
-                                            val n = 32
-                                            val gap = 2.dp.toPx()
-                                            val barW = ((size.width - gap * (n - 1)) / n).coerceAtLeast(2f)
+                                            val n = 48
+                                            val gap = 1.6.dp.toPx()
+                                            val barW = ((size.width - gap * (n - 1)) / n).coerceAtLeast(1.8f)
+                                            val col = latestCol ?: FloatArray(n)
                                             listOf(0.25f, 0.50f, 0.75f).forEach { g ->
                                                 val gy = size.height * g
-                                                drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
+                                                drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, gy), Offset(size.width, gy), strokeWidth = 0.8f)
                                             }
+                                            val splinePath = Path()
                                             for (i in 0 until n) {
-                                                val v = liveTelemetry.fftBins.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+                                                val v = col.getOrElse(i) { 0f }.coerceIn(0f, 1f)
                                                 val pk = rtaPeakHold[i].coerceIn(v, 1f)
                                                 val x = i * (barW + gap)
                                                 val bh = (v * size.height).coerceAtLeast(2f)
-                                                val barCol = spectrogramColor((0.35f + v * 0.65f), spectrogramPaletteIdx)
+                                                val topY = size.height - bh
+                                                val barCol = spectrogramColor((0.30f + v * 0.70f), spectrogramPaletteIdx)
                                                 drawRoundRect(
-                                                    color = barCol,
-                                                    topLeft = Offset(x, size.height - bh),
+                                                    color = barCol.copy(alpha = if (showRtaSpline) 0.72f else 0.94f),
+                                                    topLeft = Offset(x, topY),
                                                     size = Size(barW, bh),
                                                     cornerRadius = CornerRadius(2f, 2f)
                                                 )
                                                 val pkY = (size.height - pk * size.height).coerceIn(0f, size.height - 2f)
                                                 drawRect(
-                                                    color = Color.White.copy(alpha = 0.90f),
+                                                    color = Color.White.copy(alpha = 0.88f),
                                                     topLeft = Offset(x, pkY),
-                                                    size = Size(barW, 2.dp.toPx())
+                                                    size = Size(barW, 1.8.dp.toPx())
+                                                )
+                                                val cx = x + barW * 0.5f
+                                                if (i == 0) splinePath.moveTo(cx, topY) else splinePath.lineTo(cx, topY)
+                                            }
+                                            if (showRtaSpline) {
+                                                drawPath(
+                                                    path = splinePath,
+                                                    color = Color.White.copy(alpha = 0.82f),
+                                                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
                                                 )
                                             }
                                         }
                                     }
                                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                         listOf("32", "100", "250", "500", "1k", "2k", "5k", "10k", "16k").forEach { hz ->
-                                            Text(hz, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp)
+                                            Text(hz, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

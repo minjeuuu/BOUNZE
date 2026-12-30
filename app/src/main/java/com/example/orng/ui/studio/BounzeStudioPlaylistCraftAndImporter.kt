@@ -1183,7 +1183,9 @@ fun BounzePlaylistCoverMosaicTile(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.8.sp,
                     color = Color(0xFFFDFDFF),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1217,7 +1219,9 @@ private fun BounzeMosaicArtCell(
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,
             color = fallbackAccent.copy(alpha = 0.42f),
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         AsyncImage(
             model = remember(artUrl) {
@@ -1580,7 +1584,8 @@ private fun BounzeStudioLiveCoverStage(
                 color = tokens.palette.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                softWrap = false,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -1596,7 +1601,8 @@ private fun BounzeStudioLiveCoverStage(
                 color = tokens.palette.inkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                softWrap = false,
             )
         }
     }
@@ -1997,7 +2003,8 @@ private fun BounzeGradientAuraCoverPreview(
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                softWrap = false,
             )
             Text(
                 text = if (analytics.averageBpm > 0) "${analytics.averageBpm} BPM \u2022 AURA EDITION" else "BOUNZE! AURA EDITION",
@@ -2032,7 +2039,10 @@ private fun BounzeGradientAuraCoverPreview(
                     fontFamily = tokens.monoFont,
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2139,7 +2149,8 @@ private fun BounzePlaylistSurfacePreviewStrip(
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${analytics.trackCount} tracks \u2022 ${analytics.formattedRuntime} \u2022 ${analytics.dominantGenre}",
@@ -2147,7 +2158,8 @@ private fun BounzePlaylistSurfacePreviewStrip(
                 fontSize = 11.sp,
                 color = tokens.palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Box(
@@ -2777,7 +2789,8 @@ private fun BounzePlaylistStudioHeader(
                     letterSpacing = 0.5.sp,
                     color = tokens.palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Box(
                     modifier = Modifier
@@ -2791,7 +2804,10 @@ private fun BounzePlaylistStudioHeader(
                         fontFamily = tokens.monoFont,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = tokens.palette.ink
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2801,7 +2817,8 @@ private fun BounzePlaylistStudioHeader(
                 fontSize = 11.5.sp,
                 color = tokens.palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -2827,7 +2844,10 @@ private fun BounzePlaylistStudioHeader(
                 fontFamily = tokens.displayFont,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = saveFg
+                color = saveFg,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -2893,7 +2913,8 @@ private fun BounzePlaylistStudioTabBar(
                     fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
                     color = contentColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (badgeText != null) {
                     Spacer(modifier = Modifier.width(4.dp))
@@ -2960,7 +2981,8 @@ private fun BounzePlaylistStudioFooterBar(
                         fontWeight = FontWeight.ExtraBold,
                         color = tokens.palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = buildString {
@@ -2971,7 +2993,8 @@ private fun BounzePlaylistStudioFooterBar(
                         fontSize = 10.5.sp,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3012,7 +3035,10 @@ private fun BounzePlaylistStudioFooterBar(
                         fontFamily = tokens.displayFont,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
-                        color = saveInk
+                        color = saveInk,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3286,7 +3312,8 @@ private fun BounzeCraftCoverStyleSelector(
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = style.subtitle,
@@ -3294,7 +3321,8 @@ private fun BounzeCraftCoverStyleSelector(
                                     fontSize = 10.sp,
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -3398,7 +3426,8 @@ private fun BounzeCraftAccentSwatchesGrid(
                                 fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
                                 color = if (active) tokens.palette.ink else tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -3457,7 +3486,10 @@ private fun BounzeCraftIdentitySection(
                         fontFamily = tokens.monoFont,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = tokens.palette.ink
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3511,7 +3543,8 @@ private fun BounzeCraftIdentitySection(
                             fontSize = 14.sp,
                             color = tokens.palette.inkMuted.copy(alpha = 0.7f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     BasicTextField(
@@ -3642,7 +3675,10 @@ private fun BounzeCraftIdentitySection(
                             .clip(RoundedCornerShape(999.dp))
                             .background(tokens.palette.surface2)
                             .clickable { onDescriptionChange("") }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3740,7 +3776,8 @@ private fun BounzeCraftMoodTagsSection(
                                 color = chipFg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             if (active) {
                                 Icon(
@@ -3928,7 +3965,9 @@ private fun BounzeMiniStatPill(
             fontSize = 8.5.sp,
             fontWeight = FontWeight.Bold,
             color = tokens.palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
@@ -3938,7 +3977,8 @@ private fun BounzeMiniStatPill(
             fontWeight = FontWeight.Black,
             color = tokens.palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -4361,7 +4401,9 @@ private fun BounzeSummaryMetricCell(
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp,
             color = tokens.palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
@@ -4371,7 +4413,8 @@ private fun BounzeSummaryMetricCell(
             fontWeight = FontWeight.Black,
             color = tokens.palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         Spacer(modifier = Modifier.height(3.dp))
         Box(
@@ -4554,7 +4597,10 @@ private fun BounzeTracksSortControlStrip(
                             .background(Color(0xFFEF4444).copy(alpha = 0.12f))
                             .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(999.dp))
                             .clickable(onClick = onClearAll)
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4629,7 +4675,8 @@ private fun BounzeRemovedTrackUndoBanner(
             color = tokens.palette.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            softWrap = false,
         )
         Spacer(modifier = Modifier.width(8.dp))
         Row(
@@ -4652,7 +4699,10 @@ private fun BounzeRemovedTrackUndoBanner(
                 fontFamily = tokens.monoFont,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
-                color = contrastInkFor(accentColor)
+                color = contrastInkFor(accentColor),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -4726,7 +4776,10 @@ private fun BounzeEmptySelectedTracksCard(
                 fontFamily = tokens.displayFont,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = contrastInkFor(accentColor)
+                color = contrastInkFor(accentColor),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -4783,7 +4836,8 @@ private fun BounzeSelectedPlaylistTrackRow(
                 fontWeight = FontWeight.Bold,
                 color = tokens.palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${track.artist} \u2022 ${formatTrackDuration(track.durationMs)}",
@@ -4791,7 +4845,8 @@ private fun BounzeSelectedPlaylistTrackRow(
                 fontSize = 11.sp,
                 color = tokens.palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -4997,7 +5052,8 @@ private fun BounzeLibraryPickerHeaderAndFilters(
                         fontSize = 13.sp,
                         color = tokens.palette.inkMuted.copy(alpha = 0.72f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 BasicTextField(
@@ -5102,7 +5158,8 @@ private fun BounzeLibraryPickerTrackRow(
                     color = tokens.palette.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false),
+                    softWrap = false,
                 )
                 if (track.isFavorite) {
                     Icon(
@@ -5122,7 +5179,8 @@ private fun BounzeLibraryPickerTrackRow(
                 fontSize = 11.sp,
                 color = tokens.palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${track.codec.uppercase(Locale.US)} \u2022 ${formatTrackDuration(track.durationMs)}" +
@@ -5130,7 +5188,9 @@ private fun BounzeLibraryPickerTrackRow(
                 fontFamily = tokens.monoFont,
                 fontSize = 9.5.sp,
                 color = tokens.palette.inkMuted.copy(alpha = 0.85f),
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -5535,7 +5595,8 @@ private fun BounzeImportSubModeBar(
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = fg,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -5743,7 +5804,8 @@ private fun BounzeImportUrlInputPanel(
                             fontSize = 13.sp,
                             color = tokens.palette.inkMuted.copy(alpha = 0.72f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     BasicTextField(
@@ -6032,7 +6094,10 @@ private fun BounzeImportTextM3uInputPanel(
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color(0xFFEF4444).copy(alpha = 0.12f))
                         .clickable { onBodyChange("") }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -6134,7 +6199,8 @@ private fun BounzeSavedExternalImportsPanel(
                             fontWeight = FontWeight.Bold,
                             color = tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${pl.service.displayName} \u2022 ${max(pl.trackCount, pl.tracks.size)} songs",
@@ -6205,7 +6271,10 @@ private fun BounzeImportWorkbenchPlaceholder(
             fontFamily = tokens.displayFont,
             fontSize = 15.sp,
             fontWeight = FontWeight.Black,
-            color = tokens.palette.ink
+            color = tokens.palette.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = "Fetch any public streaming playlist URL or parse an M3U8 / \"Artist - Title\" list. BOUNZE! will automatically match songs against your $localTrackCount local tracks so you can import them in 1 tap.",
@@ -6297,7 +6366,8 @@ private fun BounzeImportMatchSummaryCard(
                     fontWeight = FontWeight.Black,
                     color = tokens.palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = "Matched ${summary.totalMatched} of ${summary.candidates.size} tracks locally",
@@ -6557,7 +6627,8 @@ private fun BounzeImportCandidateRow(
                     fontWeight = FontWeight.Bold,
                     color = tokens.palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = buildString {
@@ -6570,7 +6641,8 @@ private fun BounzeImportCandidateRow(
                     fontSize = 11.sp,
                     color = tokens.palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 if (candidate.matchedTrack != null) {
                     Text(
@@ -6581,7 +6653,8 @@ private fun BounzeImportCandidateRow(
                         color = confColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp)
+                        modifier = Modifier.padding(top = 2.dp),
+                        softWrap = false,
                     )
                 }
             }
@@ -6693,7 +6766,8 @@ private fun BounzeImportCandidateRow(
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = "${localTrack.artist} \u2022 ${formatTrackDuration(localTrack.durationMs)}",
@@ -6701,7 +6775,8 @@ private fun BounzeImportCandidateRow(
                                     fontSize = 10.5.sp,
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             Text(

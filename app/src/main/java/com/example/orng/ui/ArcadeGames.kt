@@ -149,7 +149,8 @@ private fun CoreGameCalloutPop(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -500,7 +501,9 @@ fun RhythmTapGame(
                         text = "${notes.size} notes | $difficulty | ${scrollSpeed}x",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -510,7 +513,7 @@ fun RhythmTapGame(
                     containerColor = Color(0xFFFFD84D),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(if (paused) "RESUME" else "PAUSE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text(if (paused) "RESUME" else "PAUSE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -581,7 +584,7 @@ fun RhythmTapGame(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
-                    Text("START FULL SONG", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text("START FULL SONG", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else if (finished) {
@@ -589,7 +592,7 @@ fun RhythmTapGame(
             val accPct = if (totalJudged > 0) ((hits.toFloat() / totalJudged) * 100).toInt() else 100
             OrngCard(containerColor = Color(0xFFCCFF00)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("SONG CLEAR!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text("SONG CLEAR!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = "SCORE $score | ACC $accPct% | MAX COMBO ${bestCombo}x",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
@@ -612,7 +615,7 @@ fun RhythmTapGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false)
+                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(
                             onClick = onExit,
@@ -620,7 +623,7 @@ fun RhythmTapGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1064,7 +1067,7 @@ fun GuessTheTrackGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00))
+                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(
                             onClick = onExit,
@@ -1072,7 +1075,7 @@ fun GuessTheTrackGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1086,7 +1089,7 @@ fun GuessTheTrackGame(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
-                    Text("PLAY MYSTERY VINYL", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text("PLAY MYSTERY VINYL", style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else {
@@ -1395,7 +1398,7 @@ fun LyricFillBlankGame(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(vertical = 12.dp)
                     ) {
-                        Text("PLAY STUDIO DEMO PACK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                        Text("PLAY STUDIO DEMO PACK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1424,7 +1427,7 @@ fun LyricFillBlankGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false)
+                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(
                             onClick = onExit,
@@ -1432,7 +1435,7 @@ fun LyricFillBlankGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1504,15 +1507,15 @@ fun LyricFillBlankGame(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GenerativeAlbumCover(track = q.track, size = 42.dp, cornerRadius = 8.dp)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(q.songTitle, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(q.artist, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(q.songTitle, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text(q.artist, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                     }
 
                     Box(modifier = Modifier.fillMaxWidth().height(1.4.dp).background(Color.White.copy(alpha = 0.14f)))
 
                     if (q.prevLine.isNotBlank()) {
-                        Text(q.prevLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.48f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(q.prevLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.48f), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                     Text(
                         text = q.blankedLine,
@@ -1524,7 +1527,7 @@ fun LyricFillBlankGame(
                         color = Color(0xFFCCFF00)
                     )
                     if (q.nextLine.isNotBlank()) {
-                        Text(q.nextLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.48f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(q.nextLine, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.48f), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
 
                     val firstLetter = q.answer.firstOrNull()?.uppercaseChar() ?: '?'
@@ -1578,7 +1581,7 @@ fun LyricFillBlankGame(
                     containerColor = if (typed.trim().isNotEmpty()) Color(0xFFCCFF00) else tokens.palette.surface2,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
                 ) {
-                    Text("GO", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text("GO", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -1851,7 +1854,7 @@ fun BeatCatcherGame(
         if (ended) {
             OrngCard(containerColor = Color(0xFF8CFF9B)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("RUN COMPLETE!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                    Text("RUN COMPLETE!", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text("SCORE $score | BEST COMBO ${bestCombo}x", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrutalMechanicalButton(
@@ -1860,7 +1863,7 @@ fun BeatCatcherGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false)
+                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(
                             onClick = onExit,
@@ -1868,7 +1871,7 @@ fun BeatCatcherGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -2139,7 +2142,8 @@ fun AlbumMemoryMatchGame(
                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrutalMechanicalButton(
@@ -2155,7 +2159,7 @@ fun AlbumMemoryMatchGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 11.dp)
                         ) {
-                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false)
+                            Text("PLAY AGAIN", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(
                             onClick = onExit,
@@ -2163,7 +2167,7 @@ fun AlbumMemoryMatchGame(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 11.dp)
                         ) {
-                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false)
+                            Text("ARCADE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -2255,7 +2259,8 @@ fun AlbumMemoryMatchGame(
                                 color = Color(0xFFCCFF00),
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

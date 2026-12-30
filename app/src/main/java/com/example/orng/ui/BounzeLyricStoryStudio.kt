@@ -449,7 +449,9 @@ private fun LegacyBounzeLyricStoryStudioDialog(
                                     text = if (isExporting) "EXPORTING..." else "IG STORY",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                     color = tokens.palette.onAccent,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -465,7 +467,9 @@ private fun LegacyBounzeLyricStoryStudioDialog(
                                     text = "SAVE PNG",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                     color = tokens.palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -481,7 +485,9 @@ private fun LegacyBounzeLyricStoryStudioDialog(
                                     text = "SHARE",
                                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                     color = tokens.palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -627,7 +633,8 @@ private fun LyricStoryLivePreviewCard(
                             ),
                             color = if (pal.isDark) Color.White else pal.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = track.artist,
@@ -638,7 +645,8 @@ private fun LyricStoryLivePreviewCard(
                             ),
                             color = if (pal.isDark) Color.White.copy(alpha = 0.80f) else pal.subInk,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         if (showBounzeLogo) {
                             Text(

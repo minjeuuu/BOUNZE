@@ -613,7 +613,9 @@ private fun OnlineTrackResultRow(
                                 fontSize = 9.sp
                             ),
                             color = tokens.palette.accent,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -668,7 +670,8 @@ private fun OnlineTrackResultRow(
                         ),
                         color = tokens.palette.accent,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Box(
                         modifier = Modifier
@@ -827,7 +830,8 @@ private fun SearchTopStreamSpotlightCard(
                         color = Color.White,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.fillMaxWidth().searchMarquee()
+                        modifier = Modifier.fillMaxWidth().searchMarquee(),
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = buildString {
@@ -844,7 +848,8 @@ private fun SearchTopStreamSpotlightCard(
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.fillMaxWidth().searchMarquee()
+                        modifier = Modifier.fillMaxWidth().searchMarquee(),
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

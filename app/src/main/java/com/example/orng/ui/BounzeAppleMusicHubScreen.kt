@@ -494,7 +494,9 @@ fun BounzeAppleMusicHubScreen(
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         text = when (activeSection) {
@@ -508,7 +510,8 @@ fun BounzeAppleMusicHubScreen(
                                         fontWeight = FontWeight.Black,
                                         letterSpacing = (-0.8).sp,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -648,7 +651,10 @@ fun BounzeAppleMusicHubScreen(
                                         color = tokens.palette.ink,
                                         fontFamily = tokens.displayFont,
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -839,14 +845,16 @@ fun BounzeAppleMusicHubScreen(
                                                                 fontSize = 12.sp,
                                                                 fontWeight = FontWeight.Black,
                                                                 maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                softWrap = false,
                                                             )
                                                             Text(
                                                                 text = item.artist,
                                                                 color = tokens.palette.inkMuted,
                                                                 fontSize = 10.sp,
                                                                 maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                softWrap = false,
                                                             )
                                                         }
                                                     }
@@ -909,7 +917,8 @@ fun BounzeAppleMusicHubScreen(
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Black,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                         }
                                     }
@@ -1000,8 +1009,8 @@ fun BounzeAppleMusicHubScreen(
                                                 if (art.startsWith("http")) AsyncImage(model = art, contentDescription = alb.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                             }
                                             Spacer(Modifier.height(7.dp))
-                                            Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                            Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                         }
                                     }
                                 }
@@ -1088,8 +1097,8 @@ fun BounzeAppleMusicHubScreen(
                                                     }
                                                 }
                                                 Spacer(modifier = Modifier.height(7.dp))
-                                                Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                         }
                                         repeat(aCols - row.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -1128,7 +1137,7 @@ fun BounzeAppleMusicHubScreen(
                                                     }
                                                 }
                                                 Spacer(modifier = Modifier.height(8.dp))
-                                                Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                         }
                                         repeat(arCols - row.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -1193,7 +1202,7 @@ fun BounzeAppleMusicHubScreen(
                                             }
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(vid.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                Text(vid.artist.replace(" - Topic", "", ignoreCase = true), color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1)
+                                                Text(vid.artist.replace(" - Topic", "", ignoreCase = true), color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.14f), thickness = 0.8.dp, modifier = Modifier.padding(start = 154.dp, end = 20.dp))
@@ -1384,7 +1393,7 @@ fun BounzeAppleMusicHubScreen(
                                             .border(1.4.dp, tokens.palette.borderColor, CircleShape)
                                             .padding(horizontal = 11.dp, vertical = 6.dp)
                                     ) {
-                                        Text("SYNC", color = HubBounzeInkDark, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+                                        Text("SYNC", color = HubBounzeInkDark, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -1468,8 +1477,8 @@ fun BounzeAppleMusicHubScreen(
                                                 }
                                             }
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(dl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(dl.artist, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1)
+                                                Text(dl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text(dl.artist, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                             }
                                             Icon(
                                                 imageVector = Icons.Rounded.DeleteOutline,
@@ -1703,7 +1712,7 @@ fun BounzeAppleMusicHubScreen(
                             .navigationBarsPadding()
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         Text(tr.artist.replace(" - Topic", "", ignoreCase = true), color = tokens.palette.inkMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                         HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.20f), thickness = 0.8.dp)
                         Row(
@@ -1862,8 +1871,8 @@ private fun EditorialMixTile(
                 .background(Brush.verticalGradient(0.0f to Color.Transparent, 1.0f to Color.Black.copy(alpha = 0.42f)))
         )
         Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            Text(mix.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(mix.subtitle, color = Color.White.copy(alpha = 0.80f), fontFamily = tokens.monoFont, fontSize = 10.sp, maxLines = 1)
+            Text(mix.title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(mix.subtitle, color = Color.White.copy(alpha = 0.80f), fontFamily = tokens.monoFont, fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1891,10 +1900,10 @@ private fun ConnectedPlaylistSquareCard(
             }
         }
         Spacer(modifier = Modifier.height(7.dp))
-        Text(playlist.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(playlist.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         val badge = playlist.service.displayName
         val countTxt = if (playlist.trackCount > 0) "$badge \u2022 ${playlist.trackCount} songs" else badge
-        Text(countTxt, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(countTxt, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -1935,7 +1944,8 @@ private fun ServiceStatusPill(
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -1957,7 +1967,7 @@ private fun HubTokenInputField(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         if (value.isEmpty()) {
-            Text(placeholder, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(placeholder, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         BasicTextField(
             value = value,
@@ -2014,12 +2024,12 @@ private fun HubTrackRow(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 val sub = cleanHubSubtitle(item.artist, item.album, item.title)
                 val dur = formatHubDuration(item.durationSec)
                 val meta = listOfNotNull(sub.takeIf { it.isNotBlank() }, dur.takeIf { it.isNotBlank() }).joinToString(" \u2022 ")
                 if (meta.isNotBlank()) {
-                    Text(meta, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(meta, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
             Box(

@@ -847,7 +847,8 @@ private fun UpdateCapsuleCrestHero(
                             letterSpacing = 0.6.sp,
                             color = palette.heroInk,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -865,7 +866,9 @@ private fun UpdateCapsuleCrestHero(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1339,7 +1342,8 @@ private fun VersionTransitionCapsuleStrip(
                 fontSize = 12.sp,
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -1402,7 +1406,8 @@ private fun VersionTransitionCapsuleStrip(
                     fontSize = 12.sp,
                     color = palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -1432,7 +1437,9 @@ private fun HeroTelemetryStatChip(
             fontSize = 8.5.sp,
             letterSpacing = 0.7.sp,
             color = palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
@@ -1441,7 +1448,8 @@ private fun HeroTelemetryStatChip(
             fontSize = 11.5.sp,
             color = palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -1607,7 +1615,8 @@ private fun PreFlightReadyStrip(
                 fontSize = 12.sp,
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = if (hasSha256Sidecar) {
@@ -1620,7 +1629,8 @@ private fun PreFlightReadyStrip(
                 fontSize = 11.sp,
                 color = palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -1691,7 +1701,8 @@ private fun ConnectingStageCard(
                     fontSize = 10.5.sp,
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -1804,7 +1815,10 @@ private fun ActiveDownloadingTelemetryCard(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 12.sp,
-                        color = palette.onAccent
+                        color = palette.onAccent,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -1823,7 +1837,8 @@ private fun ActiveDownloadingTelemetryCard(
                         fontSize = 10.sp,
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -2016,7 +2031,8 @@ private fun TelemetryMetricPill(
             fontSize = 10.sp,
             color = palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2048,7 +2064,10 @@ private fun SmallCancelPill(
             fontFamily = tokens.bodyFont,
             fontWeight = FontWeight.Bold,
             fontSize = 11.sp,
-            color = palette.danger
+            color = palette.danger,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2110,7 +2129,8 @@ private fun VerifyingIntegrityStageCard(
                         fontSize = 10.sp,
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -2245,7 +2265,8 @@ private fun Sha256VerifiedSealCard(
                     fontSize = 10.5.sp,
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -2269,7 +2290,10 @@ private fun Sha256VerifiedSealCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.5.sp,
                     letterSpacing = 0.7.sp,
-                    color = palette.inkMuted
+                    color = palette.inkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = if (showFullHash) sha256Hex else "${sha256Hex.take(18)}...${sha256Hex.takeLast(12)}",
@@ -2351,7 +2375,10 @@ private fun Sha256VerifiedSealCard(
                             fontFamily = tokens.bodyFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
-                            color = palette.onWarning
+                            color = palette.onWarning,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Box(
@@ -2369,7 +2396,10 @@ private fun Sha256VerifiedSealCard(
                             fontFamily = tokens.bodyFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
-                            color = palette.ink
+                            color = palette.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2521,7 +2551,8 @@ private fun ApkVariantSelectorDeck(
                             fontSize = 10.5.sp,
                             color = palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2540,7 +2571,10 @@ private fun ApkVariantSelectorDeck(
                         fontFamily = tokens.monoFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.5.sp,
-                        color = palette.inkMuted
+                        color = palette.inkMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2679,7 +2713,8 @@ private fun ApkVariantRowCard(
                     color = palette.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false),
+                    softWrap = false,
                 )
 
                 if (isRecommended) {
@@ -2846,7 +2881,10 @@ private fun EditorialAnnouncementReader(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.5.sp,
-                            color = palette.inkMuted
+                            color = palette.inkMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3459,7 +3497,10 @@ private fun EmptyFilteredNotesCard(
                 fontFamily = tokens.bodyFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.5.sp,
-                color = palette.onAccent
+                color = palette.onAccent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -3623,7 +3664,8 @@ private fun MetadataKeyValueRow(
             fontSize = 11.sp,
             color = palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -3913,7 +3955,8 @@ private fun PrimaryInstallCtaButton(
                 letterSpacing = 0.6.sp,
                 color = contentFg,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
 
             if (sizeBadge != null) {
@@ -3977,7 +4020,8 @@ private fun SecondaryActionDockButton(
             color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            softWrap = false,
         )
         if (label == "GitHub") {
             Spacer(modifier = Modifier.width(4.dp))

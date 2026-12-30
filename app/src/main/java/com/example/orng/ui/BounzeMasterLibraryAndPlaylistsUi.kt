@@ -161,8 +161,8 @@ private fun MembershipStatCardFrame(
             }
             Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(memberName, color = Color.White, fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(memberSub, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(memberName, color = Color.White, fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(memberSub, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("MEMBER SINCE", color = Color.White.copy(alpha = 0.62f), fontFamily = tokens.monoFont, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
@@ -206,7 +206,7 @@ fun BounzeMasterPlaylistsCarousel(
                             Icon(Icons.Rounded.ThumbUp, contentDescription = "Liked Music", tint = Color.White, modifier = Modifier.size(62.dp))
                         }
                     }
-                    Text("Liked Music", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text("Liked Music", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text(if (likedCount > 0) "Auto playlist | $likedCount" else "Auto playlist", color = tokens.palette.inkMuted, fontSize = 12.sp)
                 }
             }
@@ -227,7 +227,7 @@ fun BounzeMasterPlaylistsCarousel(
                             Icon(Icons.Rounded.Add, contentDescription = "New playlist", tint = tokens.palette.ink, modifier = Modifier.size(44.dp))
                         }
                     }
-                    Text("New playlist", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text("New playlist", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text("Create in BOUNZE", color = tokens.palette.inkMuted, fontSize = 12.sp)
                 }
             }
@@ -248,7 +248,7 @@ fun BounzeMasterPlaylistsCarousel(
                             Icon(Icons.Rounded.Download, contentDescription = "Import Playlists", tint = Color(0xFF111114), modifier = Modifier.size(44.dp))
                         }
                     }
-                    Text("Import & Sync", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text("Import & Sync", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text("Spotify, Apple, YT", color = tokens.palette.inkMuted, fontSize = 12.sp)
                 }
             }
@@ -274,9 +274,9 @@ fun BounzeMasterPlaylistsCarousel(
                             BounzePlatformBrandLogo(service = pl.service, modifier = Modifier.align(Alignment.TopStart).padding(7.dp).size(26.dp))
                         }
                     }
-                    Text(pl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(pl.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     val cnt = maxOf(pl.trackCount, pl.tracks.size)
-                    Text(if (cnt > 0) "${pl.service.displayName} | $cnt" else pl.service.displayName, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (cnt > 0) "${pl.service.displayName} | $cnt" else pl.service.displayName, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -305,8 +305,8 @@ fun BounzeLibraryArtistsAndSubscriptionsSection(
                             if (img.startsWith("http")) AsyncImage(model = img, contentDescription = art.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             else Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(44.dp).align(Alignment.Center))
                         }
-                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(art.subscribersText.ifBlank { "Your Artist" }, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(art.subscribersText.ifBlank { "Your Artist" }, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -328,9 +328,9 @@ fun BounzeLibraryArtistsAndSubscriptionsSection(
                             if (img.startsWith("http")) AsyncImage(model = img, contentDescription = art.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             else Icon(Icons.Rounded.Person, contentDescription = null, tint = tokens.palette.inkMuted, modifier = Modifier.size(42.dp).align(Alignment.Center))
                         }
-                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         if (art.subscribersText.isNotBlank()) {
-                            Text(art.subscribersText, color = tokens.palette.inkMuted, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(art.subscribersText, color = tokens.palette.inkMuted, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                     }
                 }
@@ -399,7 +399,7 @@ fun BounzeCreatePlaylistDialog(
                             .clickable(onClick = onDismiss)
                             .padding(vertical = 11.dp)
                     ) {
-                        Text("Cancel", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -411,7 +411,7 @@ fun BounzeCreatePlaylistDialog(
                             .clickable(enabled = nameInput.isNotBlank()) { onCreate(nameInput.trim()) }
                             .padding(vertical = 11.dp)
                     ) {
-                        Text("Create", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black)
+                        Text("Create", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

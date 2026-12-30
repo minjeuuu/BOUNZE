@@ -387,7 +387,8 @@ fun BounzeStudioSwissPosterStage(
                             fontSize = 11.5.sp,
                             letterSpacing = 0.9.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -488,7 +489,8 @@ fun BounzeStudioSwissPosterStage(
                                 fontSize = 7.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             Text(
                                 text = formatEditorialDuration(track.durationMs),
@@ -627,7 +629,8 @@ fun BounzeStudioSwissPosterStage(
                             fontSize = 7.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                         Text(
                             text = "KEY: ${track.musicalKey.ifBlank { "—" }}",
@@ -1099,7 +1102,8 @@ fun BounzeStudioBauhausGridStage(
                         fontSize = 15.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        letterSpacing = 0.4.sp
+                        letterSpacing = 0.4.sp,
+                        softWrap = false,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -1109,7 +1113,8 @@ fun BounzeStudioBauhausGridStage(
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.5.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1404,7 +1409,8 @@ fun BounzeStudioRisographPrintStage(
                         lineHeight = 21.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(x = (-shiftDp * 0.45f).dp, y = (-shiftDp * 0.35f).dp)
+                        modifier = Modifier.offset(x = (-shiftDp * 0.45f).dp, y = (-shiftDp * 0.35f).dp),
+                        softWrap = false,
                     )
                     // Shadow Plate B (shifted down-right)
                     Text(
@@ -1416,7 +1422,8 @@ fun BounzeStudioRisographPrintStage(
                         lineHeight = 21.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(x = (shiftDp * 0.45f).dp, y = (shiftDp * 0.35f).dp)
+                        modifier = Modifier.offset(x = (shiftDp * 0.45f).dp, y = (shiftDp * 0.35f).dp),
+                        softWrap = false,
                     )
                     // Overprint core registration pass
                     Text(
@@ -1427,7 +1434,8 @@ fun BounzeStudioRisographPrintStage(
                         fontSize = 21.sp,
                         lineHeight = 21.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1563,7 +1571,8 @@ fun BounzeStudioRisographPrintStage(
                                 fontFamily = tokens.monoFont,
                                 fontSize = 8.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -1832,7 +1841,8 @@ fun BounzeStudioZineSpreadStage(
                                 fontSize = 7.5.sp,
                                 letterSpacing = 0.6.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = "LIMITED XEROX EDITION • ${track.year}",
@@ -2048,7 +2058,8 @@ fun BounzeStudioZineSpreadStage(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 8.5.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -2255,7 +2266,8 @@ private fun ZineDossierRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            softWrap = false,
         )
     }
 }

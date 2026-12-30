@@ -1048,7 +1048,9 @@ fun NeoBrutalCornerStamp(
                     letterSpacing = 0.6.sp
                 ),
                 color = textColor,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1079,7 +1081,9 @@ fun NeoBrutalTapeLabel(
                 letterSpacing = 0.9.sp
             ),
             color = textColor,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1262,7 +1266,9 @@ fun NeoBrutalStatusPill(
                 fontSize = 9.sp
             ),
             color = pillInk,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1336,7 +1342,8 @@ fun NeoBrutalSquashBadge(
                 ),
                 color = ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -1391,7 +1398,8 @@ fun NeoBrutalPerforatedTicketCard(
                     color = headerInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Text(
                     text = stubCode,
@@ -1519,7 +1527,9 @@ fun NeoBrutalRotarySealBadge(
                     lineHeight = 10.sp
                 ),
                 color = textInk,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             if (bottomLine.isNotBlank()) {
                 Text(
@@ -1531,7 +1541,9 @@ fun NeoBrutalRotarySealBadge(
                         lineHeight = 9.sp
                     ),
                     color = textInk,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

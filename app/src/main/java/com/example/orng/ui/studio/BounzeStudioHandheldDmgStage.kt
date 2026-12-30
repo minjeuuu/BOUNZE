@@ -803,7 +803,9 @@ private fun DmgShellEditionStrip(
                     fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
                     fontFamily = monoFont,
                     letterSpacing = 0.4.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -845,7 +847,9 @@ private fun DmgLcdPaletteMiniBar(
                     fontSize = 6.2.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = monoFont,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1140,7 +1144,9 @@ private fun DmgDisplayLensAssembly(
                     fontFamily = monoFont,
                     letterSpacing = 0.4.sp,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 6.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
                 // Right dual pin-stripe segment
@@ -1224,7 +1230,9 @@ private fun DmgDisplayLensAssembly(
                         fontWeight = FontWeight.Bold,
                         fontFamily = monoFont,
                         letterSpacing = 0.2.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -1625,7 +1633,9 @@ private fun DmgFourShadeDotMatrixLcd(
                     fontSize = 7.5.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = monoFont,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
                 // 4-Channel Chiptune Activity Dots (PU1, PU2, WAV, NOI)
@@ -1653,7 +1663,9 @@ private fun DmgFourShadeDotMatrixLcd(
                         fontSize = 7.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = monoFont,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1716,7 +1728,8 @@ private fun DmgFourShadeDotMatrixLcd(
                         fontWeight = FontWeight.Black,
                         fontFamily = monoFont,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = track.artist.uppercase(Locale.US),
@@ -1725,7 +1738,8 @@ private fun DmgFourShadeDotMatrixLcd(
                         fontWeight = FontWeight.Bold,
                         fontFamily = monoFont,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -1747,7 +1761,8 @@ private fun DmgFourShadeDotMatrixLcd(
                     fontFamily = monoFont,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(

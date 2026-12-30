@@ -224,7 +224,10 @@ fun BounzeVisualStageLayoutPickerDialog(
                         color = tokens.palette.ink,
                         fontFamily = tokens.displayFont,
                         fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "${allChoices.size} styles · ${pendingChoice.title}",
@@ -305,7 +308,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                             .padding(horizontal = 12.dp, vertical = 9.dp)
                     ) {
                         Icon(Icons.Rounded.LinearScale, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
-                        Text("Seekbars", color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Seekbars", color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     if (pendingChoice.previewKind == "VINYL" || pendingChoice.previewKind == "REEL") {
@@ -336,7 +339,7 @@ fun BounzeVisualStageLayoutPickerDialog(
                             .clickable(onClick = onDismiss)
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text("Cancel", color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Cancel", color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     Box(
@@ -495,7 +498,8 @@ private fun StageVisualMockupCard(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp)
+                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp),
+                softWrap = false,
             )
             Text(
                 text = choice.subtitle,
@@ -505,7 +509,8 @@ private fun StageVisualMockupCard(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp)
+                modifier = Modifier.padding(end = if (isVerticalRailDeck) 28.dp else 4.dp),
+                softWrap = false,
             )
             Spacer(Modifier.height(5.dp))
             Box(
@@ -660,7 +665,7 @@ private fun MiniStageArtworkPreview(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFFFAF6EE)).padding(4.dp)) {
                         ArtBox(Modifier.size(26.dp).clip(RoundedCornerShape(4.dp)))
-                        Text("SIDE A | METAL", color = Color(0xFF111114), fontSize = 7.5.sp, fontWeight = FontWeight.Black)
+                        Text("SIDE A | METAL", color = Color(0xFF111114), fontSize = 7.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0A0C12)).border(1.2.dp, Color(0xFF94A3B8), RoundedCornerShape(8.dp))) {
                         Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFFE2E8F0)).border(3.dp, Color(0xFF3F2B1D), CircleShape))

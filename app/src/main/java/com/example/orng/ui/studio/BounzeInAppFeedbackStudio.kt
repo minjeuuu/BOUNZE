@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -139,7 +140,7 @@ fun BounzeInAppFeedbackDialog(
                             .padding(vertical = 10.dp),
                     ) {
                         Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = if (!isBugReport) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(16.dp))
-                        Text("Questions & Ideas", color = if (!isBugReport) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black)
+                        Text("Questions & Ideas", color = if (!isBugReport) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +154,7 @@ fun BounzeInAppFeedbackDialog(
                             .padding(vertical = 10.dp),
                     ) {
                         Icon(Icons.Rounded.BugReport, contentDescription = null, tint = if (isBugReport) Color(0xFF111114) else tokens.palette.ink, modifier = Modifier.size(16.dp))
-                        Text("Report a Problem", color = if (isBugReport) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black)
+                        Text("Report a Problem", color = if (isBugReport) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 

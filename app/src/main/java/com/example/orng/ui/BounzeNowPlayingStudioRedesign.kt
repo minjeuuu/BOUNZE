@@ -385,7 +385,8 @@ fun BounzeRedesignedNowPlayingTopBar(
                         color = topBtnInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
+                        softWrap = false,
                     )
                 }
             }

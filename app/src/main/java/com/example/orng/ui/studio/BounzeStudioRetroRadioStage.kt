@@ -1834,7 +1834,8 @@ private fun AcousticTweedGrilleAndSleeveBay(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
@@ -1859,7 +1860,8 @@ private fun AcousticTweedGrilleAndSleeveBay(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1924,7 +1926,9 @@ private fun AcousticTweedGrilleAndSleeveBay(
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.3.sp,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

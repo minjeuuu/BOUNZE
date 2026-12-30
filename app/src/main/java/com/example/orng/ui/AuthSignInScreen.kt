@@ -409,14 +409,16 @@ fun AuthSignInDialog(
                                                 ),
                                                 color = tokens.palette.ink,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                             Text(
                                                 text = account.email.ifBlank { account.uid },
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                                 color = tokens.palette.inkMuted,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                         }
                                         Box(
@@ -499,7 +501,8 @@ fun AuthSignInDialog(
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f),
+                                            softWrap = false,
                                         )
                                         Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy ID", tint = tokens.palette.ink, modifier = Modifier.size(15.dp))
                                     }
@@ -746,7 +749,9 @@ fun AuthSignInDialog(
                                             fontWeight = FontWeight.Black
                                         ),
                                         color = Color(0xFF111111),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 BrutalMechanicalButton(
@@ -761,7 +766,9 @@ fun AuthSignInDialog(
                                             fontWeight = FontWeight.Black
                                         ),
                                         color = Color(0xFF111114),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -1150,7 +1157,8 @@ private fun AuthInputBox(
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.palette.inkMuted.copy(alpha = 0.65f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 BasicTextField(

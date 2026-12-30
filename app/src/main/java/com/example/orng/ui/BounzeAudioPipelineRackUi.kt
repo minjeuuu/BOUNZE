@@ -106,7 +106,10 @@ fun BounzeAudioPipelineRackPanel(
                             color = tokens.palette.ink,
                             fontFamily = tokens.displayFont,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = if (cfg.bitPerfectBypass) "PURE BIT-PERFECT BYPASS" else "64-BIT FLOAT | ${cfg.activeStageCount()} ACTIVE STAGES",
@@ -295,8 +298,8 @@ private fun PipelineStageNode(
             .background(Color(0xFF1C202B))
             .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
-        Text(top, color = accent, fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(bot, color = Color.White, fontFamily = tokens.monoFont, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(top, color = accent, fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(bot, color = Color.White, fontFamily = tokens.monoFont, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 

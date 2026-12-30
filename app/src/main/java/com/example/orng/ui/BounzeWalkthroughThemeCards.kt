@@ -241,7 +241,8 @@ fun BounzeWalkthroughThemeSquare(
                     fontSize = 10.sp,
                     letterSpacing = 0.6.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }

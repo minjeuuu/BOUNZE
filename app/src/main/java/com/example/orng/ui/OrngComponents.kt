@@ -628,7 +628,8 @@ fun OrngCard(
                             ),
                             color = barInk,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Row(
@@ -689,7 +690,9 @@ fun MarqueeTickerRibbon(
             ),
             color = ribbonInk,
             maxLines = 1,
-            modifier = Modifier.basicMarquee()
+            modifier = Modifier.basicMarquee(),
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -782,14 +785,16 @@ fun WorlyCurvedHeaderCard(
                         style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold),
                         color = onWave,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = onWave.copy(alpha = 0.88f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -844,7 +849,8 @@ fun OrngPillBadge(
             ),
             color = fg,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -1008,7 +1014,8 @@ fun GenerativeAlbumCover(
                     ),
                     color = Color(0xFF111111),
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1919,7 +1926,8 @@ fun MiniPlayerBar(
                                         color = tokens.palette.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        softWrap = false,
                                     )
                                 }
                                 Text(
@@ -1933,7 +1941,8 @@ fun MiniPlayerBar(
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -2144,7 +2153,8 @@ fun MiniPlayerBar(
                                 color = tokens.palette.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false),
+                                softWrap = false,
                             )
                         }
                         Text(
@@ -2158,7 +2168,8 @@ fun MiniPlayerBar(
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Spacer(Modifier.width(6.dp))
@@ -2803,7 +2814,8 @@ fun NeoBrutalTickerBar(
                         ),
                         color = fg,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (idx < repeated.lastIndex) {
                         Spacer(Modifier.width(12.dp))
@@ -2959,7 +2971,8 @@ fun BounzeBrutalConfirmModal(
                             ),
                             color = tokens.palette.ink,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     BrutalMechanicalButton(
@@ -2980,7 +2993,8 @@ fun BounzeBrutalConfirmModal(
                             ),
                             color = if (isDestructive) Color.White else Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3027,7 +3041,8 @@ fun BounzeSectionBanner(
                 ),
                 color = tokens.palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (!badge.isNullOrBlank()) {
                 OrngPillBadge(text = badge, bgColor = badgeColor, contentColor = Color(0xFF111111), useMono = true)
@@ -3084,7 +3099,8 @@ fun BounzeMetricBadgeTile(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = value,
@@ -3094,7 +3110,8 @@ fun BounzeMetricBadgeTile(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (!subtext.isNullOrBlank()) {
                 Text(
@@ -3102,7 +3119,8 @@ fun BounzeMetricBadgeTile(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 8.5.sp),
                     color = Color(0xFF282433),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -3297,7 +3315,8 @@ fun BounzeLoadingPulseBanner(
             ),
             color = accentColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         BoxWithConstraints(
             modifier = Modifier

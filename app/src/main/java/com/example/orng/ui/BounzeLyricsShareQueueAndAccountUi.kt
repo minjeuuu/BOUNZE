@@ -163,8 +163,8 @@ fun BounzeImmersiveLyricsReader(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(trackTitle, color = Color(0xFFFAF9F6), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(artistName, color = Color(0xFFFAF9F6).copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(trackTitle, color = Color(0xFFFAF9F6), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(artistName, color = Color(0xFFFAF9F6).copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -312,7 +312,7 @@ fun BounzeImmersiveLyricsReader(
                                 selectedIndices = emptySet()
                             }
                     ) {
-                        Text("Cancel", color = Color(0xFFFAF9F6), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Cancel", color = Color(0xFFFAF9F6), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -347,7 +347,7 @@ fun BounzeImmersiveLyricsReader(
                             .border(2.dp, Color(0xFF111114), CircleShape)
                             .clickable { showTranslation = !showTranslation }
                     ) {
-                        Text("TR", color = if (showTranslation) Color(0xFF111114) else Color(0xFFFAF9F6), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("TR", color = if (showTranslation) Color(0xFF111114) else Color(0xFFFAF9F6), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     Text(
@@ -370,7 +370,7 @@ fun BounzeImmersiveLyricsReader(
                             .border(2.dp, Color(0xFF111114), CircleShape)
                             .clickable { showPronunciation = !showPronunciation }
                     ) {
-                        Text("PR", color = if (showPronunciation) Color(0xFF111114) else Color(0xFFFAF9F6), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("PR", color = if (showPronunciation) Color(0xFF111114) else Color(0xFFFAF9F6), fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -473,8 +473,8 @@ fun BounzeShareLyricsExportSheet(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(trackTitle, color = preset.fg, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(artistName, color = preset.fg.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(trackTitle, color = preset.fg, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(artistName, color = preset.fg.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
                 Spacer(modifier = Modifier.height(14.dp))
@@ -625,7 +625,7 @@ fun BounzeEditorialQueueSheet(
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("AutoPlay", color = Color(0xFFFAF9F6), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("AutoPlay", color = Color(0xFFFAF9F6), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 Text("Similar music selected to play next", color = Color(0xFFA9A9B5), fontSize = 12.sp)
             }
             Box(
@@ -636,7 +636,7 @@ fun BounzeEditorialQueueSheet(
                     .clickable(onClick = onSaveQueueAsPlaylist)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Text("Save", color = Color(0xFF111114), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text("Save", color = Color(0xFF111114), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
 
@@ -671,9 +671,10 @@ fun BounzeEditorialQueueSheet(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
-                        Text(entry.artist, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.artist, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                     Canvas(modifier = Modifier.size(width = 18.dp, height = 14.dp)) {
                         drawLine(Color(0xFFA9A9B5), Offset(0f, size.height * 0.30f), Offset(size.width, size.height * 0.30f), 3f, StrokeCap.Round)
@@ -693,7 +694,8 @@ fun BounzeEditorialQueueSheet(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                    softWrap = false,
             )
         }
 
@@ -791,8 +793,8 @@ fun BounzeAccountSwitcherPopover(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(acc.displayName, color = Color(0xFFFAF9F6), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(acc.handle, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1)
+                            Text(acc.displayName, color = Color(0xFFFAF9F6), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text(acc.handle, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             if (!acc.statusLine.isNullOrBlank()) {
                                 Text(acc.statusLine, color = Color(0xFFC8FF2E), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }

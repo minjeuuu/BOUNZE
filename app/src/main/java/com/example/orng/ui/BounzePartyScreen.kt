@@ -676,7 +676,9 @@ fun BounzePartyScreen(
                                             text = if (member.isHost) "${member.name} (HOST)" else member.name,
                                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                             color = if (member.isHost) Color(0xFF111111) else tokens.palette.ink,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -1070,7 +1072,7 @@ fun BounzePartyScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                                 Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(t.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                             Icon(Icons.Rounded.Add, contentDescription = "Add", tint = tokens.palette.ink)
                                         }
@@ -1110,7 +1112,7 @@ fun BounzePartyScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                                 Text(yt.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                Text("${yt.artist} | ONLINE STREAM", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${yt.artist} | ONLINE STREAM", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                             Icon(Icons.Rounded.Add, contentDescription = "Add Stream", tint = tokens.palette.ink)
                                         }

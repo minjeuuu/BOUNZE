@@ -316,7 +316,7 @@ fun BounzeSongCreditsSheetDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("SONG CREDITS & LINER NOTES", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                        Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                     Box(
                         contentAlignment = Alignment.Center,

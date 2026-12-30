@@ -1070,7 +1070,8 @@ fun BounzeRedesignedVisualizerCanvasStage(
                     fontWeight = FontWeight.Medium,
                     color = scheme.hudInkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -1174,7 +1175,8 @@ private fun VisualizerStageHeaderBar(
                 fontWeight = FontWeight.Bold,
                 color = scheme.chassisInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1187,7 +1189,9 @@ private fun VisualizerStageHeaderBar(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
                     color = scheme.chassisInkMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (isClipping) {
                     Box(
@@ -1318,7 +1322,10 @@ private fun VisualizerMicroTelemetryHud(
                 fontSize = 8.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.6.sp,
-                color = scheme.hudInkMuted
+                color = scheme.hudInkMuted,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = dbfsText,
@@ -1326,7 +1333,9 @@ private fun VisualizerMicroTelemetryHud(
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = dbfsColor,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -1365,7 +1374,10 @@ private fun VisualizerMicroTelemetryHud(
                     fontSize = 8.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.6.sp,
-                    color = scheme.hudInkMuted
+                    color = scheme.hudInkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
@@ -1374,7 +1386,9 @@ private fun VisualizerMicroTelemetryHud(
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = scheme.hudInk,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -1614,7 +1628,9 @@ private fun VisualizerStylePillSelectorBar(
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                     color = contentColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3946,7 +3962,8 @@ fun BounzeRedesignedModalSheetFrame(
                                     letterSpacing = 0.9.sp,
                                     color = badgeInk,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -4100,7 +4117,8 @@ internal fun BounzeStudioModalSectionCard(
                 fontWeight = FontWeight.Bold,
                 color = headingInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (sectionTag.isNotBlank()) {
                 Text(
@@ -4110,7 +4128,9 @@ internal fun BounzeStudioModalSectionCard(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.7.sp,
                     color = mutedInk,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -4168,7 +4188,9 @@ internal fun BounzeStudioModalMetricChip(
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.7.sp,
             color = labelInk,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
@@ -4177,7 +4199,8 @@ internal fun BounzeStudioModalMetricChip(
             fontWeight = FontWeight.Bold,
             color = valueInk,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }

@@ -82,7 +82,7 @@ fun BounzeBinaryTagInspectorDialog(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("BINARY TAG & SIGNAL INSPECTOR", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                    Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -131,7 +131,7 @@ fun BounzeBinaryTagInspectorDialog(
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                     ) {
                         Text(k, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                        Text(v, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(v, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -171,7 +171,7 @@ fun BounzeQueueUndoRedoPill(
                 modifier = Modifier.clickable(onClick = onUndo),
             ) {
                 Icon(Icons.Rounded.Undo, contentDescription = "Undo Queue", tint = Color(0xFFCCFF00), modifier = Modifier.size(16.dp))
-                Text("UNDO${if (label.isNotBlank()) " ($label)" else ""}", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text("UNDO${if (label.isNotBlank()) " ($label)" else ""}", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         if (canRedo) {

@@ -1538,7 +1538,8 @@ private fun CoverFlipConsoleHeader(
                             letterSpacing = 0.7.sp,
                             color = pillText,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1617,7 +1618,9 @@ private fun CoverFlipTelemetryStrip(
                     fontSize = 8.5.sp,
                     letterSpacing = 1.0.sp,
                     color = palette.inkMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -1626,7 +1629,9 @@ private fun CoverFlipTelemetryStrip(
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp,
                     color = if (streakHot) accentReadable else palette.ink,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = if (comboStreak >= 3) "ON FIRE" else if (comboStreak == 2) "HOT" else "BASE",
@@ -1635,7 +1640,9 @@ private fun CoverFlipTelemetryStrip(
                     fontSize = 8.sp,
                     letterSpacing = 0.7.sp,
                     color = if (streakHot) accentReadable else palette.inkMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1670,7 +1677,9 @@ private fun CoverFlipLcdTile(
                 fontSize = 8.5.sp,
                 letterSpacing = 1.0.sp,
                 color = palette.inkMuted,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -1680,7 +1689,8 @@ private fun CoverFlipLcdTile(
                 fontSize = 15.sp,
                 color = valueColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = caption,
@@ -1689,7 +1699,9 @@ private fun CoverFlipLcdTile(
                 fontSize = 8.sp,
                 letterSpacing = 0.6.sp,
                 color = palette.inkMuted,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1767,7 +1779,8 @@ private fun CoverFlipMascotStageBar(
                     letterSpacing = 0.9.sp,
                     color = accentReadable,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = "$matchedPairs / $totalPairs",
@@ -2117,7 +2130,8 @@ private fun CoverFlipCardFrontFace(
                     lineHeight = if (compactMode) 10.sp else 12.sp,
                     color = Color(0xFFFAFBFD),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = card.artist,
@@ -2126,7 +2140,8 @@ private fun CoverFlipCardFrontFace(
                     fontSize = if (compactMode) 7.sp else 8.sp,
                     color = Color(0xFFD6DCE8),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -2456,7 +2471,8 @@ private fun CoverFlipVictoryScorecard(
                         fontSize = 18.sp,
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${formatCommaNumber(breakdown.totalScore)} TOTAL PTS",
@@ -2588,7 +2604,9 @@ private fun CoverFlipVictoryScorecard(
                     fontSize = 11.sp,
                     letterSpacing = 0.6.sp,
                     color = palette.ink,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2618,7 +2636,9 @@ private fun CoverFlipVictoryMiniStat(
             fontSize = 8.sp,
             letterSpacing = 0.7.sp,
             color = palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
@@ -2627,7 +2647,9 @@ private fun CoverFlipVictoryMiniStat(
             fontWeight = FontWeight.Black,
             fontSize = 13.sp,
             color = palette.ink,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2749,7 +2771,8 @@ private fun CoverFlipMatchedCrateShelf(
                             fontSize = 11.sp,
                             color = palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "+${entry.pointsAwarded} PTS • ${entry.comboCount}×",
@@ -2757,7 +2780,9 @@ private fun CoverFlipMatchedCrateShelf(
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             color = accentReadable,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2821,7 +2846,9 @@ private fun CoverFlipActionDeck(
                     fontSize = 10.5.sp,
                     letterSpacing = 0.6.sp,
                     color = if (canPeek || isPeeking) palette.ink else palette.inkMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2853,7 +2880,9 @@ private fun CoverFlipActionDeck(
                     fontSize = 11.sp,
                     letterSpacing = 0.8.sp,
                     color = onAccentInk,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3177,7 +3206,8 @@ fun BounzeEditorialAlbumCreditsDossierCard(
                         letterSpacing = 1.25.sp,
                         color = accentReadable,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -3188,7 +3218,8 @@ fun BounzeEditorialAlbumCreditsDossierCard(
                         lineHeight = 20.sp,
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "$safeArtistName  •  $safeReleaseDate",
@@ -3197,7 +3228,8 @@ fun BounzeEditorialAlbumCreditsDossierCard(
                         fontSize = 12.sp,
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3247,7 +3279,9 @@ fun BounzeEditorialAlbumCreditsDossierCard(
                         fontSize = 9.5.sp,
                         letterSpacing = 0.7.sp,
                         color = tierBadgeFg,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -3267,7 +3301,8 @@ fun BounzeEditorialAlbumCreditsDossierCard(
                         fontSize = 9.5.sp,
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3588,7 +3623,8 @@ private fun DossierLedgerColumnCell(
             letterSpacing = 1.25.sp,
             color = accentReadable,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
 
         if (items.isEmpty()) {
@@ -3777,7 +3813,9 @@ private fun DossierSpecMiniCell(
             fontSize = 7.5.sp,
             letterSpacing = 0.8.sp,
             color = palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
@@ -3787,7 +3825,8 @@ private fun DossierSpecMiniCell(
             fontSize = 10.sp,
             color = valueColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -4303,7 +4342,9 @@ fun BounzeEditorialAnimatedTrackRow(
                             maxLines = 1,
                             style = TextStyle(
                                 fontFeatureSettings = "tnum"
-                            )
+                            ),
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -4334,7 +4375,8 @@ fun BounzeEditorialAnimatedTrackRow(
                     lineHeight = 18.sp,
                     color = titleColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
 
                 Row(
@@ -4368,7 +4410,8 @@ fun BounzeEditorialAnimatedTrackRow(
                             color = if (isCurrentTrack) palette.ink.copy(alpha = 0.78f) else palette.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f, fill = false),
+                            softWrap = false,
                         )
                     }
                 }
@@ -4385,7 +4428,9 @@ fun BounzeEditorialAnimatedTrackRow(
                 style = TextStyle(
                     fontFeatureSettings = "tnum"
                 ),
-                modifier = Modifier.padding(start = 2.dp)
+                modifier = Modifier.padding(start = 2.dp),
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
 
             // 5. Tactile Overflow Action Button
@@ -4639,7 +4684,9 @@ private fun EditorialQualityMicroPill(
             lineHeight = 9.5.sp,
             letterSpacing = 0.45.sp,
             color = pillFg,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

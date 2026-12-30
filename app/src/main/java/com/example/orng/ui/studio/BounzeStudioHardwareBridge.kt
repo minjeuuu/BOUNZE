@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.Context
 import androidx.compose.foundation.background
@@ -380,6 +381,8 @@ fun BounzeVinylPressingCustomizerStrip(
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -416,6 +419,8 @@ fun BounzeVinylPressingCustomizerStrip(
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -474,6 +479,8 @@ fun BounzeTapeDeckCustomizerStrip(
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -499,6 +506,8 @@ fun BounzeTapeDeckCustomizerStrip(
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -519,6 +528,8 @@ fun BounzeTapeDeckCustomizerStrip(
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

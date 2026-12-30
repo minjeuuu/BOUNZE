@@ -694,7 +694,8 @@ fun ExploreStudioHub(
                                         ),
                                         color = tokens.palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = "${tracks.size} tracks · ${lyrics.size} lyrics",
@@ -704,7 +705,8 @@ fun ExploreStudioHub(
                                         ),
                                         color = tokens.palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -783,14 +785,16 @@ fun ExploreStudioHub(
                                             ),
                                             color = tokens.palette.onAccent,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = "Artists, albums, charts & music videos",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = tokens.palette.onAccent.copy(alpha = 0.78f),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -833,13 +837,16 @@ fun ExploreStudioHub(
                                             style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold),
                                             color = tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = if (account.isSignedIn) "Synced" else "Sign in",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = tokens.palette.inkMuted,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -869,13 +876,17 @@ fun ExploreStudioHub(
                                             text = "Platforms",
                                             style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold),
                                             color = tokens.palette.ink,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
                                             text = "${syncedPlatformsCnt.size} / 16 linked",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = tokens.palette.inkMuted,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -932,8 +943,8 @@ fun ExploreStudioHub(
                                                 Icon(icon, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(19.dp))
                                             }
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                         }
                                     }
@@ -987,8 +998,8 @@ fun ExploreStudioHub(
                                                 Icon(icon, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(19.dp))
                                             }
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                         }
                                     }
@@ -1051,14 +1062,16 @@ fun ExploreStudioHub(
                                             ),
                                             color = tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = tile.subtitle,
                                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
                                             color = tokens.palette.inkMuted,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -1970,7 +1983,10 @@ private fun LiveWebRadioScreen(
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.8.sp
                                 ),
-                                color = Color(0xFFCCFF00)
+                                color = Color(0xFFCCFF00),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
 
@@ -2049,7 +2065,8 @@ private fun LiveWebRadioScreen(
                                 color = Color.White,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.fillMaxWidth().bounzeMarquee()
+                                modifier = Modifier.fillMaxWidth().bounzeMarquee(),
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = exactSongHeader?.let { "NOW AIRING: $it" }
@@ -2062,7 +2079,8 @@ private fun LiveWebRadioScreen(
                                 color = Color(0xFFCCFF00),
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.fillMaxWidth().bounzeMarquee()
+                                modifier = Modifier.fillMaxWidth().bounzeMarquee(),
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
 
@@ -2203,7 +2221,9 @@ private fun LiveWebRadioScreen(
                                                 fontSize = 7.5.sp
                                             ),
                                             color = if (isCurrentPreset) Color(0xFF282433) else Color(0xFF94A3B8),
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -2298,7 +2318,8 @@ private fun LiveWebRadioScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color(0xFF8C92A8),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     BasicTextField(
@@ -2329,7 +2350,10 @@ private fun LiveWebRadioScreen(
                                             fontWeight = FontWeight.Black,
                                             fontSize = 9.sp
                                         ),
-                                        color = Color(0xFF111111)
+                                        color = Color(0xFF111111),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -2426,7 +2450,8 @@ private fun LiveWebRadioScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color(0xFF666670),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 BasicTextField(
@@ -2519,7 +2544,8 @@ private fun LiveWebRadioScreen(
                                 ),
                                 color = if (showRadioFilters) Color(0xFF111111) else Color.White,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         Icon(
@@ -2614,7 +2640,8 @@ private fun LiveWebRadioScreen(
                                             ),
                                             color = if (active) Color(0xFF111111) else Color.White,
                                             maxLines = 1,
-                                            softWrap = false
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -2639,7 +2666,8 @@ private fun LiveWebRadioScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color(0xFF8C92A8),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     BasicTextField(
@@ -2716,7 +2744,8 @@ private fun LiveWebRadioScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
                                     color = if (isNow) Color(0xFF111111) else tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -2899,7 +2928,8 @@ private fun LiveWebRadioScreen(
                                 ),
                                 color = if (isActive) Color.White else Color(0xFFCCFF00),
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -3210,7 +3240,8 @@ private fun AestheticLiveTvScreen(
                                     color = Color.White,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.fillMaxWidth().bounzeMarquee()
+                                    modifier = Modifier.fillMaxWidth().bounzeMarquee(),
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 val healthTag = activeChannelHealth?.let { h ->
                                     if (h.isReachable) " | ${h.latencyMs}MS OK" else " | TRY NEXT CH"
@@ -3221,7 +3252,8 @@ private fun AestheticLiveTvScreen(
                                     color = Color(0xFFCCFF00),
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.fillMaxWidth().bounzeMarquee()
+                                    modifier = Modifier.fillMaxWidth().bounzeMarquee(),
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3371,7 +3403,7 @@ private fun AestheticLiveTvScreen(
                             Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF111111), modifier = Modifier.size(17.dp))
                             Box(modifier = Modifier.weight(1f)) {
                                 if (searchQuery.isEmpty()) {
-                                    Text("Search", style = MaterialTheme.typography.bodySmall, color = Color(0xFF666670), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Search", style = MaterialTheme.typography.bodySmall, color = Color(0xFF666670), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 BasicTextField(
                                     value = searchQuery,
@@ -3446,7 +3478,8 @@ private fun AestheticLiveTvScreen(
                                 ),
                                 color = if (showTvFilters) Color(0xFF111111) else Color.White,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         Icon(
@@ -3495,7 +3528,8 @@ private fun AestheticLiveTvScreen(
                                             ),
                                             color = if (active) Color(0xFF111111) else Color.White,
                                             maxLines = 1,
-                                            softWrap = false
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -3520,7 +3554,8 @@ private fun AestheticLiveTvScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color(0xFF8C92A8),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     BasicTextField(
@@ -3548,7 +3583,10 @@ private fun AestheticLiveTvScreen(
                                             fontFamily = tokens.monoFont,
                                             fontWeight = FontWeight.Black
                                         ),
-                                        color = Color(0xFF111111)
+                                        color = Color(0xFF111111),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -3589,7 +3627,8 @@ private fun AestheticLiveTvScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
                                     color = if (isNow) Color(0xFF111111) else tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -3723,7 +3762,8 @@ private fun AestheticLiveTvScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                                 color = if (isSelected) Color.White else Color(0xFFCCFF00),
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -3744,7 +3784,10 @@ private fun AestheticLiveTvScreen(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = Color(0xFF111111)
+                            color = Color(0xFF111111),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

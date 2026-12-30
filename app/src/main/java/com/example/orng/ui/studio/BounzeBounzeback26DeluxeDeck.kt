@@ -551,7 +551,7 @@ private fun BounzebackSlideBody(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF202536)).padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             Text("0${i + 1}", color = accent, fontFamily = tokens.monoFont, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                            Text(label, color = Color.White, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(label, color = Color.White, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                             Text("${plays}x", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                     }
@@ -596,10 +596,10 @@ private fun BounzebackSlideBody(
                 }
             }
             7 -> {
-                Text("AUDIOPHILE FIDELITY BADGE", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text("AUDIOPHILE FIDELITY BADGE", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
                 Text("${summary.losslessPercent}%", color = accent, fontFamily = tokens.displayFont, fontSize = 58.sp, fontWeight = FontWeight.Black)
-                Text("LOSSLESS & HI-RES LIBRARY", color = Color.White, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("LOSSLESS & HI-RES LIBRARY", color = Color.White, fontFamily = tokens.monoFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
                 Text("Average library tempo: ${summary.averageBpm} BPM", color = Color(0xFFCBD5E1), fontSize = 14.sp)
             }

@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -367,7 +368,7 @@ fun BounzeCustomIconForgeCard(
                                     .clickable { onApplyIconId(selectedEdition.aliasId) }
                                     .padding(horizontal = 9.dp, vertical = 5.dp),
                             ) {
-                                Text("APPLY ICON", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text("APPLY ICON", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             Box(
                                 modifier = Modifier

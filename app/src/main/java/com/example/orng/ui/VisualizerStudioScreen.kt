@@ -164,14 +164,16 @@ fun VisualizerTunerSheetContent(
                                 ),
                                 color = tokens.palette.ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 "${VisualizerRegistry.totalCombinations} live combos | ${VisualizerRegistry.geometries.size} Brutal Engines",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -358,7 +360,8 @@ fun VisualizerTunerSheetContent(
                             ),
                             color = Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -682,7 +685,7 @@ fun VisualizerTunerSheetContent(
                                 containerColor = tokens.palette.surface,
                                 modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(
                                 onClick = {
@@ -692,7 +695,7 @@ fun VisualizerTunerSheetContent(
                                 containerColor = Color(0xFFCCFF00),
                                 modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Text("SAVE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("SAVE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -734,7 +737,7 @@ fun VisualizerTunerSheetContent(
                                 containerColor = tokens.palette.surface,
                                 modifier = Modifier.weight(1f).height(48.dp)
                             ) {
-                                Text("CLOSE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                                Text("CLOSE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(
                                 onClick = {
@@ -965,13 +968,17 @@ fun PowerampFullScreenVisualizerDialog(
                     text = track?.title ?: "BOUNZE! Visualizer",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                     color = Color.White,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${track?.artist ?: "Swipe left/right to change preset"} | $activeGeoName",
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont),
                     color = Color(0xFFCBD5E1),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -1037,7 +1044,8 @@ fun PowerampFullScreenVisualizerDialog(
                                 ),
                                 color = if (appWideEnabled) Color(0xFF111111) else Color.White,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Box(

@@ -705,7 +705,8 @@ fun BounzePerfectedSearchTabScreen(
                                     color = if (isVoiceListening) tokens.palette.ink else tokens.palette.inkMuted,
                                     fontSize = 14.5.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             BasicTextField(
@@ -858,8 +859,8 @@ fun BounzePerfectedSearchTabScreen(
                                             ) {
                                                 GenerativeAlbumCover(track = tr, size = 48.dp, cornerRadius = 8.dp)
                                                 Column(modifier = Modifier.weight(1f)) {
-                                                    Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text("${tr.artist} · ${tr.album}", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                    Text("${tr.artist} · ${tr.album}", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                                 }
                                             }
                                             HorizontalDivider(
@@ -889,7 +890,7 @@ fun BounzePerfectedSearchTabScreen(
                                                     .clickable { onPlayTrack(tr, listOf(tr)) }
                                                     .padding(horizontal = 20.dp, vertical = 10.dp)
                                             ) {
-                                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                                 Text("\"$line\"", color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                             HorizontalDivider(
@@ -955,8 +956,8 @@ fun BounzePerfectedSearchTabScreen(
                                                 }
                                             }
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${tr.artist} · $plName", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                                Text("${tr.artist} · $plName", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                             }
                                         }
                                         HorizontalDivider(
@@ -1022,7 +1023,8 @@ fun BounzePerfectedSearchTabScreen(
                                     color = tokens.palette.inkMuted,
                                     fontSize = 12.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             if (detectedDirectVideoId != null) {
@@ -1113,7 +1115,8 @@ fun BounzePerfectedSearchTabScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
+                                        softWrap = false,
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
@@ -1213,14 +1216,16 @@ fun BounzePerfectedSearchTabScreen(
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = trk.artist,
                                             color = tokens.palette.inkMuted,
                                             fontSize = 12.sp,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -1366,8 +1371,8 @@ fun BounzePerfectedSearchTabScreen(
                                             }
                                         }
                                         Spacer(modifier = Modifier.height(6.dp))
-                                        Text(stub.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(stub.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(stub.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text(stub.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                 }
                             }
@@ -1483,7 +1488,8 @@ fun BounzePerfectedSearchTabScreen(
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Black,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = "ARTIST",
@@ -1560,9 +1566,9 @@ fun BounzePerfectedSearchTabScreen(
                                         }
                                     }
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(heroTrack.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(heroTrack.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                         val sub = cleanEditorialSubtitle(heroTrack.artist, heroTrack.album, heroTrack.title)
-                                        Text("Song${if (sub.isNotBlank()) " \u2022 $sub" else ""}", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("Song${if (sub.isNotBlank()) " \u2022 $sub" else ""}", color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -1827,8 +1833,8 @@ fun BounzePerfectedSearchTabScreen(
                                         }
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(art.subscribersText.ifBlank { "Artist" }, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1)
+                                        Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text(art.subscribersText.ifBlank { "Artist" }, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = tokens.palette.inkMuted)
                                 }
@@ -1894,7 +1900,7 @@ fun BounzePerfectedSearchTabScreen(
                                         Text(vid.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         val sub = cleanEditorialSubtitle(vid.artist, "", vid.title)
                                         val dur = formatSearchDurationSec(vid.durationSec)
-                                        Text(listOf(sub, dur).filter { it.isNotBlank() }.joinToString(" \u2022 "), color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1)
+                                        Text(listOf(sub, dur).filter { it.isNotBlank() }.joinToString(" \u2022 "), color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                     Icon(
                                         imageVector = Icons.Rounded.MoreVert,
@@ -2046,7 +2052,7 @@ fun BounzePerfectedSearchTabScreen(
                         Text(item.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val sub = cleanEditorialSubtitle(item.artist, item.album, item.title)
                         if (sub.isNotBlank()) {
-                            Text(sub, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(sub, color = tokens.palette.inkMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                     }
                 }
@@ -2114,7 +2120,7 @@ fun BounzePerfectedSearchTabScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
-                Text(trk.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(trk.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 Text(trk.artist, color = tokens.palette.inkMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.20f), thickness = 0.8.dp)
 
@@ -2269,7 +2275,9 @@ private fun EditorialCategoryCard(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = category.title,
@@ -2279,7 +2287,8 @@ private fun EditorialCategoryCard(
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.2).sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -2331,7 +2340,8 @@ private fun EditorialOnlineTrackRow(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 val sub = cleanEditorialSubtitle(item.artist, item.album, item.title)
                 val dur = formatSearchDurationSec(item.durationSec)
@@ -2345,7 +2355,8 @@ private fun EditorialOnlineTrackRow(
                         color = tokens.palette.inkMuted,
                         fontSize = 12.5.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -2412,13 +2423,13 @@ private fun EditorialSearchAlbumCard(
             }
         }
         Spacer(modifier = Modifier.height(7.dp))
-        Text(album.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(album.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         val sub = listOfNotNull(
             album.artist.takeIf { it.isNotBlank() },
             album.year.takeIf { it.isNotBlank() }
         ).joinToString(" \u2022 ")
         if (sub.isNotBlank()) {
-            Text(sub, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -2472,10 +2483,10 @@ private fun EditorialSearchVideoCard(
             }
         }
         Spacer(modifier = Modifier.height(7.dp))
-        Text(video.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(video.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         val artist = video.artist.replace(" - Topic", "", ignoreCase = true).trim()
         if (artist.isNotBlank()) {
-            Text(artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -2520,11 +2531,12 @@ private fun EditorialLocalTrackRow(
                     fontSize = 15.sp,
                     fontWeight = if (isPlaying) FontWeight.Black else FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 val sub = cleanEditorialSubtitle(track.artist, track.album, track.title)
                 if (sub.isNotBlank()) {
-                    Text(sub, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sub, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
             Box(
@@ -2586,7 +2598,8 @@ private fun EditorialLyricMatchRow(
                 fontFamily = tokens.monoFont,
                 fontSize = 11.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         HorizontalDivider(color = tokens.palette.borderColor.copy(alpha = 0.14f), thickness = 0.8.dp, modifier = Modifier.padding(horizontal = 20.dp))

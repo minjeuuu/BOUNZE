@@ -417,7 +417,8 @@ fun BounzeUnifiedBottomTransportDeck(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -487,20 +488,14 @@ fun BounzeStudioFullLyricsScreen(
     var terminalLyricsMode by remember { mutableStateOf(false) }
     var motionPreset by remember { mutableStateOf(com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW) }
 
-    // Smooth 60/120fps frame-interpolated clock for Concert Poster Expressive Lyrics
-    val posterClockMs = remember { mutableLongStateOf((playback.positionMs + offsetMs).coerceAtLeast(0L)) }
-    LaunchedEffect(playback.positionMs, offsetMs, playback.isPlaying, posterLyricsMode) {
-        val anchorMs = (playback.positionMs + offsetMs).coerceAtLeast(0L)
-        posterClockMs.longValue = anchorMs
-        if (!playback.isPlaying || !posterLyricsMode) return@LaunchedEffect
-        val startNanos = System.nanoTime()
-        while (true) {
-            withFrameNanos { frameNanos ->
-                val elapsedMs = ((frameNanos - startNanos) / 1_000_000L).coerceIn(0L, 4_000L)
-                posterClockMs.longValue = anchorMs + elapsedMs
-            }
-        }
-    }
+    // Frame-steered zero-jitter lyric clock driving both Concert Poster and Fluid word-sync modes
+    val precisionLyricClock = com.example.orng.ui.studio.rememberBounzePrecisionLyricClock(
+        trackKey = track?.id ?: "lyrics_idle",
+        positionMs = playback.positionMs,
+        offsetMs = offsetMs,
+        isPlaying = playback.isPlaying,
+        active = true
+    )
 
     val posterEntries = remember(triLineBundle.items, parsedLyrics.lines, showTranslation, showPronunciation, healedTranslations.size) {
         if (triLineBundle.items.isEmpty()) emptyList()
@@ -606,7 +601,8 @@ fun BounzeStudioFullLyricsScreen(
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = track?.artist.orEmpty().ifBlank { providerName },
@@ -614,7 +610,8 @@ fun BounzeStudioFullLyricsScreen(
                     fontFamily = tokens.bodyFont,
                     fontSize = 11.5.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -640,7 +637,9 @@ fun BounzeStudioFullLyricsScreen(
                         fontFamily = tokens.bodyFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Box(
@@ -754,7 +753,7 @@ fun BounzeStudioFullLyricsScreen(
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Jump to Chorus", color = tokens.palette.onAccent, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Jump to Chorus", color = tokens.palette.onAccent, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Box(
@@ -786,7 +785,7 @@ fun BounzeStudioFullLyricsScreen(
             if (posterLyricsMode && posterEntries.isNotEmpty()) {
                 PosterExpressiveLyrics(
                     entries = posterEntries,
-                    clock = posterClockMs,
+                    clock = precisionLyricClock,
                     color = bc.ink,
                     fontFamily = tokens.displayFont,
                     baseSize = (settings.lyricsFontSizeSp.coerceIn(22f, 34f) * 1.18f).sp,
@@ -827,7 +826,7 @@ fun BounzeStudioFullLyricsScreen(
                             .bouncyClick(onClick = onFetchLyrics)
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {
@@ -937,7 +936,7 @@ fun BounzeStudioFullLyricsScreen(
                             motionPreset = motionPreset,
                             activeLinePlan = if (isActive) playerActiveLinePlan else null,
                             vocalSnap = playerVocalSnap,
-                            positionMs = playback.positionMs + offsetMs,
+                            positionMs = precisionLyricClock.longValue,
                             isPlaying = playback.isPlaying,
                             primaryInk = bc.ink,
                             mutedInk = bc.inkMuted,
@@ -987,7 +986,10 @@ fun BounzeStudioFullLyricsScreen(
                     modifier = Modifier
                         .clip(CircleShape)
                         .clickable(onClick = onOpenLyricsSource)
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                 )
 
                 Box(
@@ -1178,7 +1180,9 @@ fun BounzeStudioCleanQueueScreen(
                             fontFamily = tokens.bodyFont,
                             fontSize = 11.5.sp,
                             fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1219,7 +1223,8 @@ fun BounzeStudioCleanQueueScreen(
                     fontFamily = tokens.bodyFont,
                     fontSize = 12.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             if (activeTab != "UP_NEXT") {
@@ -1382,7 +1387,8 @@ fun BounzeStudioCleanQueueScreen(
                                         fontSize = 15.5.sp,
                                         fontWeight = FontWeight.Black,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = qTrack.artist,
@@ -1391,7 +1397,8 @@ fun BounzeStudioCleanQueueScreen(
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 Icon(
@@ -1453,8 +1460,8 @@ fun BounzeStudioCleanQueueScreen(
                                     }
                                 }
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 Box(
                                     contentAlignment = Alignment.Center,

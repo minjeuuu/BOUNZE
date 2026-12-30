@@ -302,6 +302,7 @@ fun BounzeFlagshipLandscapeStudioStage(
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = track?.artist?.ifBlank { "Unknown Artist" } ?: "Select a song to start",
@@ -311,6 +312,7 @@ fun BounzeFlagshipLandscapeStudioStage(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {

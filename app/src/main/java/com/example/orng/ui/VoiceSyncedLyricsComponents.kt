@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.TextStyle
@@ -410,7 +411,8 @@ fun VoiceSyncedSyllableLine(
                     text = word.text,
                     style = wordStyle,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

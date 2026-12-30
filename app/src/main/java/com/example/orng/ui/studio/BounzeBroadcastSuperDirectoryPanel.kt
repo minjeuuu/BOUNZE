@@ -115,7 +115,7 @@ fun BounzeBroadcastSuperDirectoryDialog(
                             .clickable { activeTab = idx }
                             .padding(vertical = 8.dp),
                     ) {
-                        Text(lbl, color = if (sel) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(lbl, color = if (sel) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -200,7 +200,7 @@ fun BounzeBroadcastSuperDirectoryDialog(
                                     Icon(Icons.Rounded.LiveTv, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(feed.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(feed.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     Text("${feed.regionOrCategory}  |  ${feed.format} Live Directory", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp)
                                 }
                             }
@@ -237,13 +237,14 @@ private fun BroadcastRadioStationRow(
             Icon(Icons.Rounded.PlayArrow, contentDescription = "Tune", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(st.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(st.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(
                 text = st.nowPlayingHint.ifBlank { "${st.countryCode} | ${st.genre}" },
                 color = tokens.palette.inkMuted,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Box(

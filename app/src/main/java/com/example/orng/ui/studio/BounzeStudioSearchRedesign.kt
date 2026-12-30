@@ -2234,7 +2234,8 @@ private fun StudioPinnedSearchHeader(
                             ),
                             color = palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Box(
                             modifier = Modifier
@@ -2251,7 +2252,9 @@ private fun StudioPinnedSearchHeader(
                                     letterSpacing = 0.8.sp
                                 ),
                                 color = StudioSearchEngine.readableOnColor(palette.accent),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2264,7 +2267,8 @@ private fun StudioPinnedSearchHeader(
                         ),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -2299,7 +2303,9 @@ private fun StudioPinnedSearchHeader(
                                     fontSize = 11.sp
                                 ),
                                 color = palette.ink,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2409,7 +2415,8 @@ private fun StudioPinnedSearchHeader(
                                 ),
                                 color = palette.inkMuted.copy(alpha = 0.78f),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         BasicTextField(
@@ -2619,7 +2626,9 @@ private fun StudioScopeCapsuleBar(
                         fontSize = 12.sp
                     ),
                     color = fgColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (showCounts && scopeItem != StudioSearchScope.ALL && count > 0) {
                     Box(
@@ -2639,7 +2648,9 @@ private fun StudioScopeCapsuleBar(
                                 fontSize = 9.sp
                             ),
                             color = if (isSelected) fgColor else palette.inkMuted,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2691,7 +2702,8 @@ private fun StudioSectionHeader(
                     color = palette.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false),
+                    softWrap = false,
                 )
                 if (!countBadge.isNullOrBlank()) {
                     Box(
@@ -2709,7 +2721,9 @@ private fun StudioSectionHeader(
                                 fontSize = 10.sp
                             ),
                             color = palette.inkMuted,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2724,7 +2738,8 @@ private fun StudioSectionHeader(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -2750,7 +2765,9 @@ private fun StudioSectionHeader(
                         fontSize = 11.sp
                     ),
                     color = palette.ink,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
@@ -2821,7 +2838,8 @@ private fun StudioRecentSearchesRail(
                         color = palette.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 172.dp)
+                        modifier = Modifier.widthIn(max = 172.dp),
+                        softWrap = false,
                     )
                     Box(
                         modifier = Modifier
@@ -2910,7 +2928,9 @@ private fun StudioLocalLibraryQuickStrip(
                             fontSize = 12.sp
                         ),
                         color = accentFg,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2946,7 +2966,9 @@ private fun StudioLocalLibraryQuickStrip(
                                 fontSize = 12.sp
                             ),
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2983,7 +3005,9 @@ private fun StudioLocalLibraryQuickStrip(
                                 fontSize = 12.sp
                             ),
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3017,7 +3041,9 @@ private fun StudioLocalLibraryQuickStrip(
                                 fontSize = 12.sp
                             ),
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3101,7 +3127,8 @@ private fun StudioLocalLibraryQuickStrip(
                                 ),
                                 color = if (isPlaying) palette.accent else palette.ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = track.artist,
@@ -3111,7 +3138,8 @@ private fun StudioLocalLibraryQuickStrip(
                                 ),
                                 color = palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -3186,7 +3214,8 @@ private fun StudioActiveDownloadsBanner(
                         color = palette.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        softWrap = false,
                     )
                     Text(
                         text = buildString {
@@ -3200,7 +3229,9 @@ private fun StudioActiveDownloadsBanner(
                             fontSize = 10.sp
                         ),
                         color = palette.accent,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Box(
@@ -3277,7 +3308,9 @@ private fun StudioGenreAndEraDiscoverySection(
                             fontSize = 11.sp
                         ),
                         color = palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3367,7 +3400,8 @@ private fun StudioGenreAndEraDiscoverySection(
                                 ),
                                 color = palette.ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -3450,7 +3484,9 @@ private fun StudioGenreBentoCard(
                         letterSpacing = 0.6.sp
                     ),
                     color = badgeFg,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -3465,7 +3501,8 @@ private fun StudioGenreBentoCard(
                     ),
                     color = Color.White,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = tile.subtitle,
@@ -3476,7 +3513,8 @@ private fun StudioGenreBentoCard(
                     ),
                     color = Color(0xFFD5D9E6),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -3637,7 +3675,9 @@ private fun StudioTopResultHeroCard(
                             letterSpacing = 0.8.sp
                         ),
                         color = primaryButtonFg,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (!metaBadge.isNullOrBlank()) {
@@ -3656,7 +3696,9 @@ private fun StudioTopResultHeroCard(
                                 fontSize = 9.sp
                             ),
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3718,7 +3760,8 @@ private fun StudioTopResultHeroCard(
                         ),
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = subtitle,
@@ -3729,7 +3772,8 @@ private fun StudioTopResultHeroCard(
                         ),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -3891,7 +3935,8 @@ private fun StudioHeroActionPill(
             ),
             color = fg,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -4013,7 +4058,9 @@ private fun StudioOnlineSongRow(
                                 fontSize = 8.sp
                             ),
                             color = Color.White,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -4033,7 +4080,8 @@ private fun StudioOnlineSongRow(
                     ),
                     color = palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = subtitleText,
@@ -4044,7 +4092,8 @@ private fun StudioOnlineSongRow(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -4157,7 +4206,9 @@ private fun StudioOnlineSongRow(
                         fontSize = 9.sp
                     ),
                     color = palette.accent,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -4269,7 +4320,8 @@ private fun StudioLocalTrackRow(
                 ),
                 color = if (isCurrentTrack) palette.accent else palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -4290,7 +4342,9 @@ private fun StudioLocalTrackRow(
                                 fontSize = 8.sp
                             ),
                             color = palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -4303,7 +4357,8 @@ private fun StudioLocalTrackRow(
                     color = palette.inkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
             }
         }
@@ -4513,7 +4568,9 @@ private fun StudioAlbumCoverCard(
                             fontSize = 8.sp
                         ),
                         color = StudioSearchEngine.readableOnColor(palette.accent),
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4534,7 +4591,9 @@ private fun StudioAlbumCoverCard(
                             fontSize = 9.sp
                         ),
                         color = Color.White,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4550,7 +4609,8 @@ private fun StudioAlbumCoverCard(
                 ),
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = album.artist.ifBlank { album.releaseType },
@@ -4560,7 +4620,8 @@ private fun StudioAlbumCoverCard(
                 ),
                 color = palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -4689,7 +4750,8 @@ private fun StudioArtistCircleCard(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            softWrap = false,
         )
         Text(
             text = artist.subscribersText.ifBlank { "Artist" },
@@ -4701,7 +4763,8 @@ private fun StudioArtistCircleCard(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            softWrap = false,
         )
     }
 }
@@ -4873,7 +4936,9 @@ private fun StudioMusicVideoCard(
                         fontSize = 8.sp
                     ),
                     color = if (isDownloaded) palette.accent else Color.White,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // Bottom-right duration badge
@@ -4894,7 +4959,9 @@ private fun StudioMusicVideoCard(
                             fontSize = 9.sp
                         ),
                         color = Color.White,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4919,7 +4986,8 @@ private fun StudioMusicVideoCard(
                     ),
                     color = palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = buildString {
@@ -4932,7 +5000,8 @@ private fun StudioMusicVideoCard(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Box(
@@ -5028,7 +5097,8 @@ private fun StudioLyricMatchCard(
                     ),
                     color = palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = match.track.artist,
@@ -5038,7 +5108,8 @@ private fun StudioLyricMatchCard(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -5058,7 +5129,9 @@ private fun StudioLyricMatchCard(
                             fontSize = 10.sp
                         ),
                         color = palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -5097,7 +5170,8 @@ private fun StudioLyricMatchCard(
                     ),
                     color = palette.inkMuted.copy(alpha = 0.72f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Text(
@@ -5121,7 +5195,8 @@ private fun StudioLyricMatchCard(
                     ),
                     color = palette.inkMuted.copy(alpha = 0.72f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -5174,7 +5249,8 @@ private fun StudioPlaylistMatchRow(
                 ),
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${match.trackCount} tracks • ${match.matchReason}",
@@ -5184,7 +5260,8 @@ private fun StudioPlaylistMatchRow(
                 ),
                 color = palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -5291,7 +5368,8 @@ private fun StudioDirectLinkBannerCard(
                     ),
                     color = palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = if (playlistCount > 0) "$playlistCount tracks ready to stream"
@@ -5302,7 +5380,8 @@ private fun StudioDirectLinkBannerCard(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -5493,7 +5572,9 @@ private fun StudioLocalSortControlRow(
                         fontSize = 11.sp
                     ),
                     color = fg,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -5584,7 +5665,8 @@ private fun StudioOfflineVaultQuickStrip(
                             ),
                             color = palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -5604,7 +5686,9 @@ private fun StudioOfflineVaultQuickStrip(
                                         fontSize = 8.sp
                                     ),
                                     color = palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
@@ -5616,7 +5700,8 @@ private fun StudioOfflineVaultQuickStrip(
                                 color = palette.inkMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                         }
                     }
@@ -5678,7 +5763,8 @@ private fun StudioAcousticIdSpotlightCard(
                 ),
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "Identify music playing around you in seconds",
@@ -5688,7 +5774,8 @@ private fun StudioAcousticIdSpotlightCard(
                 ),
                 color = palette.inkMuted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -5707,7 +5794,9 @@ private fun StudioAcousticIdSpotlightCard(
                     fontSize = 11.sp
                 ),
                 color = palette.ink,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -5764,7 +5853,8 @@ private fun StudioSheetActionRow(
                 ),
                 color = palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -5775,7 +5865,8 @@ private fun StudioSheetActionRow(
                     ),
                     color = palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -5864,7 +5955,8 @@ private fun StudioOnlineTrackActionSheet(
                         ),
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = buildString {
@@ -5877,7 +5969,8 @@ private fun StudioOnlineTrackActionSheet(
                         ),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -6010,7 +6103,8 @@ private fun StudioLocalTrackActionSheet(
                         ),
                         color = palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${track.artist} • ${track.technicalBadge}",
@@ -6020,7 +6114,8 @@ private fun StudioLocalTrackActionSheet(
                         ),
                         color = palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -7102,7 +7197,8 @@ fun BounzeRedesignedSearchTabScreen(
                     ),
                     color = pillFg,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }

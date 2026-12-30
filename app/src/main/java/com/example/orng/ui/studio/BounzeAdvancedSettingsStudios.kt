@@ -668,7 +668,7 @@ private fun WebDavNasLibraryPanel(
                         .border(1.3.dp, tokens.palette.accent, RoundedCornerShape(12.dp))
                         .padding(12.dp),
                 ) {
-                    Text("SIDECAR .LRC LOADED", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text("SIDECAR .LRC LOADED", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text(activeLrcPreview.orEmpty(), color = tokens.palette.ink, fontSize = 11.5.sp)
                 }
             }
@@ -702,6 +702,7 @@ private fun WebDavNasLibraryPanel(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             listOf(tr.artistGuess, tr.folderAlbum).filter { it.isNotBlank() }.joinToString(" · "),
@@ -709,6 +710,7 @@ private fun WebDavNasLibraryPanel(
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1033,6 +1035,7 @@ private fun WorldLanguagesPickerPanel(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${lang.region} | ${lang.scriptFamily}${if (lang.isRtl) " | RTL" else ""}",
@@ -1087,11 +1090,11 @@ private fun DiscordRpcRulebookPanel(context: Context, onShowToast: (String) -> U
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0xFF5865F2)),
                         ) {
-                            Text("B!", color = Color.White, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text("B!", color = Color.White, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-                        Text("Midnight Velvet", color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                        Text("Midnight Velvet", color = Color.White, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         Text("by BOUNZE! Studio", color = Color(0xFFB5BAC1), fontSize = 12.5.sp)
                         Text(
                             text = buildString {
@@ -1224,7 +1227,7 @@ private fun StudioInputField(label: String, value: String, hint: String, onValue
                 .border(1.5.dp, tokens.palette.borderColor.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
                 .padding(horizontal = 10.dp, vertical = 9.dp),
         ) {
-            if (value.isEmpty()) Text(hint, color = tokens.palette.inkMuted.copy(alpha = 0.7f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value.isEmpty()) Text(hint, color = tokens.palette.inkMuted.copy(alpha = 0.7f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,

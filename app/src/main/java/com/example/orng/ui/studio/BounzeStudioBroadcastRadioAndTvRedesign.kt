@@ -910,7 +910,8 @@ private fun BroadcastQualityPill(
             letterSpacing = 0.5.sp,
             color = fg,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -960,7 +961,8 @@ private fun BroadcastMetadataChip(
             fontSize = 10.5.sp,
             color = fg,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2059,7 +2061,8 @@ fun BounzeRedesignedWorldRadioTunerConsole(
                         lineHeight = 22.sp,
                         color = colors.inkPrimary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -2108,7 +2111,9 @@ fun BounzeRedesignedWorldRadioTunerConsole(
                             fontSize = 16.sp,
                             letterSpacing = 0.6.sp,
                             color = lcdAccent,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = activeBand.unitSuffix,
@@ -2294,7 +2299,8 @@ private fun WorldRadioLiveSongIdBanner(
                         fontSize = 13.sp,
                         color = safePrimaryInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = artist.ifBlank {
@@ -2305,7 +2311,8 @@ private fun WorldRadioLiveSongIdBanner(
                         fontSize = 11.sp,
                         color = safeSecondaryInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -2473,7 +2480,9 @@ private fun WorldRadioTransportDeck(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 0.6.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2528,7 +2537,9 @@ private fun WorldRadioTransportDeck(
                     fontSize = 12.sp,
                     letterSpacing = 0.9.sp,
                     color = colors.onAccent,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2555,7 +2566,9 @@ private fun WorldRadioTransportDeck(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 0.6.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
@@ -2815,7 +2828,9 @@ fun BounzeRedesignedRadioStationCard(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.5.sp,
                                 color = badgeFg,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "MHz",
@@ -2823,7 +2838,9 @@ fun BounzeRedesignedRadioStationCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 7.5.sp,
                                 color = ensureBroadcastMutedInk(colors.inkTertiary, badgeBg, badgeFg),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2847,7 +2864,8 @@ fun BounzeRedesignedRadioStationCard(
                         color = safePrimaryInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false),
+                        softWrap = false,
                     )
                     if (isActive) {
                         val liveBg = if (isPlaying) colors.tallyLiveCrimson else colors.accent
@@ -2895,7 +2913,8 @@ fun BounzeRedesignedRadioStationCard(
                             color = safeSecondaryInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                     }
                 }

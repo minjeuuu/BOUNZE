@@ -255,7 +255,8 @@ fun CompanionAndArcadeScreen(
                                 ),
                                 color = Color(0xFF111111),
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -329,7 +330,9 @@ fun CompanionAndArcadeScreen(
                                         fontSize = 9.sp
                                     ),
                                     color = Color(0xFFCCFF00),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
@@ -363,7 +366,8 @@ fun CompanionAndArcadeScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                                     color = Color(0xFF111111),
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -435,7 +439,8 @@ fun CompanionAndArcadeScreen(
                                     ),
                                     color = if (isSel) Color(0xFFCCFF00) else tokens.palette.ink,
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -514,7 +519,8 @@ fun CompanionAndArcadeScreen(
                                                         ),
                                                         color = Color(0xFF111111),
                                                         maxLines = 1,
-                                                        softWrap = false
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
                                             }
@@ -533,7 +539,8 @@ fun CompanionAndArcadeScreen(
                                                     ),
                                                     color = Color.White,
                                                     maxLines = 1,
-                                                    softWrap = false
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -600,7 +607,8 @@ fun CompanionAndArcadeScreen(
                                                     ),
                                                     color = Color(0xFF111111),
                                                     maxLines = 1,
-                                                    softWrap = false
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
                                         }
@@ -664,7 +672,8 @@ fun CompanionAndArcadeScreen(
                                         ),
                                         color = if (active) Color(0xFFFFD84D) else tokens.palette.ink,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -726,7 +735,8 @@ fun CompanionAndArcadeScreen(
                                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                         color = tokens.palette.inkMuted,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -739,7 +749,8 @@ fun CompanionAndArcadeScreen(
                                         ),
                                         color = tokens.palette.accent,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -796,7 +807,8 @@ fun CompanionAndArcadeScreen(
                                         ),
                                         color = Color(0xFF111111),
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -957,7 +969,8 @@ private fun ArcadeSummaryStatCard(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = value,
@@ -967,7 +980,8 @@ private fun ArcadeSummaryStatCard(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1147,7 +1161,10 @@ private fun OpenTdbMusicTriviaGame(
                         Text(
                             text = "Round Complete",
                             style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                            color = tokens.palette.ink
+                            color = tokens.palette.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "$correctCount of ${questions.size} correct (${(acc * 100f).roundToInt()}%) · $score points",

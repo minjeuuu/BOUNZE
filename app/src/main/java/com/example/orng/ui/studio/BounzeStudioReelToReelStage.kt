@@ -556,7 +556,9 @@ fun BounzeStudioReelToReelStage(
                                         fontFamily = tokens.monoFont,
                                         fontSize = 8.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -1999,7 +2001,8 @@ private fun StudioMasterBoxLabelCard(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
 
             Row(
@@ -2020,7 +2023,8 @@ private fun StudioMasterBoxLabelCard(
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -2157,7 +2161,9 @@ private fun AluminumIlluminatedKey(
                     fontFamily = tokens.monoFont,
                     fontSize = 7.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

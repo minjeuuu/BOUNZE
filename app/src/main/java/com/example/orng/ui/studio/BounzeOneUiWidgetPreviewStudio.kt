@@ -353,7 +353,10 @@ fun BounzeOneUiWidgetPreviewStudio(
                                 text = "5G",
                                 color = statusInk,
                                 fontSize = 9.5.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Icon(
                                 imageVector = Icons.Rounded.Wifi,
@@ -374,7 +377,10 @@ fun BounzeOneUiWidgetPreviewStudio(
                                     text = "94",
                                     color = statusInk,
                                     fontSize = 8.5.sp,
-                                    fontWeight = FontWeight.Black
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -539,7 +545,8 @@ fun BounzeOneUiWidgetPreviewStudio(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        softWrap = false,
                                     )
                                 }
 
@@ -591,14 +598,16 @@ fun BounzeOneUiWidgetPreviewStudio(
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = track?.artist?.ifBlank { "BOUNZE Studio" } ?: "BOUNZE Studio",
                                             color = if (wallpaper.isDark) Color(0xFFCBD5E1) else Color(0xFF475569),
                                             fontSize = 9.5.sp,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                     Icon(
@@ -671,7 +680,9 @@ private fun OneUiSquircleAppIcon(
             color = labelColor,
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

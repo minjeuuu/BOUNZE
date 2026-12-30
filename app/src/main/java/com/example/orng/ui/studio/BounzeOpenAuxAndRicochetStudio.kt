@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.Context
 import android.content.Intent
@@ -212,7 +213,7 @@ fun BounzeOpenAuxAndRicochetHubDialog(
                                                 .clickable { hostRoomCode = BounzeOpenAuxAndRicochetProtocol.generateRoomCode() }
                                                 .padding(horizontal = 12.dp),
                                         ) {
-                                            Text("NEW CODE", color = Color.White, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                                            Text("NEW CODE", color = Color.White, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

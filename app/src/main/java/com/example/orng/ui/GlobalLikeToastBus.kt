@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -106,7 +107,9 @@ fun GlobalTopLikeToastOverlay(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.Black
                     ),
                     color = if (current.liked) Color.Black else Color.White,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

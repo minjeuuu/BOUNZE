@@ -159,7 +159,8 @@ fun BounzeBrutalKeyButton(
                 fontSize = 11.sp,
                 letterSpacing = 0.65.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (!badgeText.isNullOrBlank()) {
                 Spacer(Modifier.width(6.dp))
@@ -176,7 +177,9 @@ fun BounzeBrutalKeyButton(
                         fontWeight = FontWeight.Black,
                         fontSize = 9.sp,
                         letterSpacing = 0.4.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -428,14 +428,16 @@ fun LyricsAndStudioScreen(
                                     ),
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = track?.artist ?: "Import audio to view synced lyrics",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -569,7 +571,8 @@ fun LyricsAndStudioScreen(
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             if (!fetchStatus.isLoading && !isListeningAudio) {
                                 Icon(
@@ -794,14 +797,14 @@ private fun NeoBrutalKaraokeLyricsViewer(
                                 containerColor = Color(0xFFCCFF00),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                Text("AUTO-FIND", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("AUTO-FIND", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(
                                 onClick = onStartAudioDetect,
                                 containerColor = Color(0xFFFF9DE2),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                Text("LISTEN & DETECT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("LISTEN & DETECT", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         NeoBrutalOptionPill(label = "OPEN LRC STUDIO", selected = false, onClick = onOpenStudio)
@@ -1148,7 +1151,9 @@ private fun LrcStudioPane(
                             fontSize = 9.5.sp
                         ),
                         color = if (sel) Color(0xFF111111) else tokens.palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1191,7 +1196,10 @@ private fun LrcStudioPane(
                 Text(
                     text = "COPY",
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                    color = Color(0xFF111111)
+                    color = Color(0xFF111111),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             BrutalMechanicalButton(

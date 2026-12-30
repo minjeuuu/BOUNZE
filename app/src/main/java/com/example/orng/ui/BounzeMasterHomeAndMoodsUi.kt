@@ -379,7 +379,7 @@ fun BounzeSwitchAccountDialog(
                             Icon(Icons.Rounded.Person, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(22.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(handle, color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(handle, color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             Text("$connectedCount connected platform(s)", color = Color(0xFF282B36), fontSize = 12.sp)
                         }
                         Icon(Icons.Rounded.Check, contentDescription = "Active", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
@@ -548,9 +548,9 @@ private fun FeaturedEditorialHeroCard(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                Text(eyebrow, color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFCBD5E1), fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(eyebrow, color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(title, color = Color.White, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(subtitle, color = Color(0xFFCBD5E1), fontFamily = tokens.bodyFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
@@ -617,8 +617,8 @@ fun BounzeDenseFourRowTrackPager(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(tr.artist, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text(tr.artist, color = tokens.palette.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
@@ -684,7 +684,7 @@ fun BounzeFindYourMoodRail(
                             BounzeMoodVectorGlyph(iconKey = mood.iconKey, modifier = Modifier.size(96.dp))
                         }
                     }
-                    Text(mood.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(mood.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -717,7 +717,7 @@ fun BounzeAll28MoodsFullscreenDialog(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                     }
-                    Text("Find Your Mood", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text("Find Your Mood", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
 
                 LazyColumn(
@@ -745,7 +745,7 @@ fun BounzeAll28MoodsFullscreenDialog(
                                             BounzeMoodVectorGlyph(iconKey = mood.iconKey, modifier = Modifier.size(104.dp))
                                         }
                                     }
-                                    Text(mood.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(mood.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -788,7 +788,7 @@ fun BounzeExploreDrillDownDialog(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                         }
-                        Text("Explore", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                        Text("Explore", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 32.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -804,8 +804,8 @@ fun BounzeExploreDrillDownDialog(
                                             if (img.startsWith("http")) AsyncImage(model = img, contentDescription = alb.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                         }
                                         Spacer(Modifier.height(6.dp))
-                                        Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(alb.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text(alb.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                 }
                             }
@@ -888,7 +888,7 @@ fun BounzeRadioDrillDownDialog(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink)
                         }
-                        Text("Radio", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                        Text("Radio", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 28.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 items(stations, key = { "rad_${it.first.first}" }) { (meta, query) ->
@@ -910,8 +910,8 @@ fun BounzeRadioDrillDownDialog(
                                 Icon(Icons.Rounded.Radio, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(24.dp))
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(stTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(stSub, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text(stSub, color = tokens.palette.inkMuted, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFCCFF00)).border(1.6.dp, Color(0xFF111114), CircleShape)) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = "Play Radio", tint = Color(0xFF111114), modifier = Modifier.size(20.dp))
@@ -970,14 +970,14 @@ fun BounzeMixedForYouSection(
                                     .padding(horizontal = 10.dp, vertical = 7.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Text(mTitle, color = Color.White, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                    Text(mTitle, color = Color.White, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     Text(String.format(Locale.US, "%02d", idx + 1), color = badgeCol, fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Black)
                                 }
                             }
                         }
                     }
-                    Text(mTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(mArtists, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(mTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(mArtists, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }

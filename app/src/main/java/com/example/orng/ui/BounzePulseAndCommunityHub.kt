@@ -247,7 +247,9 @@ fun BounzePulseArchiveDialog(
                                 fontSize = 9.5.sp
                             ),
                             color = if (active) Color(0xFF111111) else tokens.palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -306,8 +308,8 @@ fun BounzePulseArchiveDialog(
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(trk.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(trk.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(trk.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text(trk.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                         Text(
                             text = "${plays}x",
@@ -338,8 +340,8 @@ fun BounzePulseArchiveDialog(
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(artist, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted)
+                        Text(artist, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
+                        Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.inkMuted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -353,8 +355,8 @@ fun BounzePulseArchiveDialog(
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(alb, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted)
+                        Text(alb, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
+                        Text("$plays plays", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -521,7 +523,7 @@ fun BounzeSocialAndScrobbleDialog(
                             .padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = if (sel) Color(0xFF111111) else tokens.palette.ink, maxLines = 1)
+                        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = if (sel) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -656,7 +658,10 @@ fun BounzeSocialAndScrobbleDialog(
                                         Text(
                                             text = "DISCORD RICH PRESENCE",
                                             style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                                            color = tokens.palette.ink
+                                            color = tokens.palette.ink,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
                                             text = "Live 'Listening to BOUNZE!' status on your Discord profile",
@@ -721,7 +726,8 @@ fun BounzeSocialAndScrobbleDialog(
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
                                             color = tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = if (scrobble.discordUsername.isNotBlank()) "@${scrobble.discordUsername}" else "Signed in directly via BOUNZE!",
@@ -1425,7 +1431,7 @@ fun BounzeCollectorAndAboutDialog(
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (sel) Color(0xFFCCFF00) else tokens.palette.surface).border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)).clickable { activeTab = idx }.padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = if (sel) Color(0xFF111111) else tokens.palette.ink, maxLines = 1)
+                        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp), color = if (sel) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1622,6 +1628,6 @@ private fun CommunityActionBtn(
             .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }

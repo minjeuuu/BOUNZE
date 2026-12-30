@@ -564,13 +564,16 @@ fun BounzeEditorialArtistProfileScreen(
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = latest.subtitle.ifBlank { "Latest Release" },
                                     color = fgMuted,
                                     fontSize = 13.sp,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
@@ -641,14 +644,16 @@ fun BounzeEditorialArtistProfileScreen(
                                                     fontSize = 15.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    softWrap = false,
                                                 )
                                                 Text(
                                                     text = song.subtitle,
                                                     color = fgMuted,
                                                     fontSize = 12.sp,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    softWrap = false,
                                                 )
                                             }
                                         }
@@ -763,8 +768,8 @@ fun BounzeEditorialArtistProfileScreen(
                                     .padding(14.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(sl.tourName, color = fgPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(sl.venueAndCity, color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(sl.tourName, color = fgPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(sl.venueAndCity, color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(sl.dateLabel, color = state.accentColor, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
@@ -887,8 +892,8 @@ private fun ArtistReleaseRow(
                         .border(2.dp, Color(0xFF111114), RoundedCornerShape(14.dp))
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(rel.title, color = fgPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${rel.originalYear} ${rel.releaseType}", color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(rel.title, color = fgPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text("${rel.originalYear} ${rel.releaseType}", color = fgMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
     }
@@ -933,7 +938,10 @@ fun BounzeAlbumEditorialDescriptionBlock(
                     text = "More",
                     color = Color(0xFF111114),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -990,7 +998,8 @@ fun BounzeAlbumEditorialReaderSheet(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     if (!dossier.sourceAttribution.isNullOrBlank()) {
                         Text(
@@ -1044,7 +1053,7 @@ fun BounzeAlbumEditorialReaderSheet(
                     .border(2.dp, Color(0xFF111114), RoundedCornerShape(12.dp))
                     .clickable(onClick = onDismiss)
             ) {
-                Text("Done", color = Color(0xFF111114), fontSize = 15.sp, fontWeight = FontWeight.Black)
+                Text("Done", color = Color(0xFF111114), fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }

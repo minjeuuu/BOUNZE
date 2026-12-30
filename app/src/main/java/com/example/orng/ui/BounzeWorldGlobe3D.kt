@@ -883,14 +883,16 @@ fun BounzeInteractive3DGlobeCard(
                         ),
                         color = tokens.palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${pins.size} nations · Pinch to zoom or tap beacon",
                         style = MaterialTheme.typography.labelSmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -991,7 +993,8 @@ fun BounzeInteractive3DGlobeCard(
                         ),
                         color = tokens.palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -1372,7 +1375,8 @@ fun BounzeInteractive3DGlobeCard(
                             ),
                             color = Color.White,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = String.format(Locale.US, "%+.1f°, %+.1f° · %.1fx", selectedPin.latDeg, selectedPin.lonDeg, zoomScale),
@@ -1404,7 +1408,8 @@ fun BounzeInteractive3DGlobeCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 BasicTextField(
@@ -1470,7 +1475,8 @@ fun BounzeInteractive3DGlobeCard(
                                 ),
                                 color = if (active) tokens.palette.onAccent else tokens.palette.ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }

@@ -367,6 +367,7 @@ fun PosterExpressiveTitle(
                                 alpha = p
                             }
                         },
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

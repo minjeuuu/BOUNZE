@@ -612,7 +612,9 @@ private fun ArcadeDifficultyPillBar(
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp,
                     letterSpacing = 0.8.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -689,7 +691,10 @@ private fun ArcadeComboFlameBadge(
                     color = ArcadeStudioPalette.StageObsidian,
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Black,
-                    fontSize = 9.sp
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -744,7 +749,8 @@ private fun ArcadeTrackTransportBar(
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = currentTrack?.artist?.ifBlank { "BOUNZE! Live Beat Engine" } ?: "Tap play to sync with your library",
@@ -752,7 +758,8 @@ private fun ArcadeTrackTransportBar(
                 fontFamily = tokens.bodyFont,
                 fontSize = 11.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -768,7 +775,10 @@ private fun ArcadeTrackTransportBar(
                     color = accentColor,
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -861,7 +871,8 @@ private fun ArcadeResultSummaryOverlay(
                         fontFamily = tokens.bodyFont,
                         fontSize = 11.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Box(
@@ -1041,7 +1052,9 @@ private fun ArcadeMiniMetricTile(
             color = ArcadeStudioPalette.CoolSilver,
             fontFamily = tokens.monoFont,
             fontSize = 9.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
@@ -1049,7 +1062,9 @@ private fun ArcadeMiniMetricTile(
             fontFamily = tokens.monoFont,
             fontWeight = FontWeight.Black,
             fontSize = 14.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -4287,7 +4302,8 @@ fun BounzeRedesignedLyricFillGame(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = currentQ.artistName,
@@ -4295,7 +4311,8 @@ fun BounzeRedesignedLyricFillGame(
                                     fontFamily = tokens.bodyFont,
                                     fontSize = 11.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }
@@ -4478,7 +4495,8 @@ fun BounzeRedesignedLyricFillGame(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }

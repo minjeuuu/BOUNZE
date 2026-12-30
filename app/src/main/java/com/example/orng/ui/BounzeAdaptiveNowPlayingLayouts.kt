@@ -643,7 +643,8 @@ fun BounzeScreenshotExactBottomFooter(
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable(onClick = onOpenAudioOutput)
+            modifier = Modifier.clickable(onClick = onOpenAudioOutput),
+            softWrap = false,
         )
     }
 }
@@ -991,8 +992,8 @@ fun BounzeLayeredVerticalRailLayout(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Playing from $sourceSubtitle", color = pal.mutedInk.copy(alpha = 0.86f), fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text("Playing from $sourceSubtitle", color = pal.mutedInk.copy(alpha = 0.86f), fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
 
                     Row(
@@ -1012,7 +1013,8 @@ fun BounzeLayeredVerticalRailLayout(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f, fill = false),
+                            softWrap = false,
                         )
                         Icon(Icons.Rounded.ChevronRight, contentDescription = "Open Lyrics", tint = pal.mutedInk, modifier = Modifier.size(18.dp))
                     }
@@ -1049,7 +1051,8 @@ fun BounzeLayeredVerticalRailLayout(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath)
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath),
+                softWrap = false,
             )
 
             BounzeNeoBrutalVolumeBar(
@@ -1168,7 +1171,7 @@ fun BounzeFullscreenHeroCoverLayout(
                     .clickable(onClick = onCollapse)
             ) {
                 Box(Modifier.width(38.dp).height(4.5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)))
-                Text("Playing from $sourceSubtitle", color = Color.White, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("Playing from $sourceSubtitle", color = Color.White, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
 
@@ -1187,13 +1190,14 @@ fun BounzeFullscreenHeroCoverLayout(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath)
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath),
+                softWrap = false,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -1229,7 +1233,7 @@ fun BounzeFullscreenHeroCoverLayout(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth().clickable { onSelectMode("LYRICS") }.padding(vertical = 2.dp)
             ) {
-                Text(lyricPreview, color = pal.primaryInk, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(lyricPreview, color = pal.primaryInk, fontFamily = tokens.bodyFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false), softWrap = false)
                 Icon(Icons.Rounded.ChevronRight, contentDescription = "Open Lyrics", tint = pal.mutedInk, modifier = Modifier.size(18.dp))
             }
 
@@ -1473,9 +1477,9 @@ fun BounzeCurvedArcHeroLyricsLayout(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Playing from $sourceSubtitle", color = pal.mutedInk.copy(alpha = 0.85f), fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text("Playing from $sourceSubtitle", color = pal.mutedInk.copy(alpha = 0.85f), fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
 
@@ -1494,7 +1498,7 @@ fun BounzeCurvedArcHeroLyricsLayout(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(specSummary, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable(onClick = onOpenSignalPath))
+                Text(specSummary, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable(onClick = onOpenSignalPath), softWrap = false)
                 BounzeNeoBrutalVolumeBar(volume = playback.volume, onVolumeChange = onVolumeChange, accentColor = pal.accent, mutedTint = pal.mutedInk)
                 BounzeScreenshotExactBottomFooter(
                     qualityLabel = qualityLbl,
@@ -1569,8 +1573,8 @@ fun BounzeCinemaVisualizerStageLayout(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (activeLyricLine.isNotBlank()) activeLyricLine else track.artist, color = pal.mutedInk, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(if (activeLyricLine.isNotBlank()) activeLyricLine else track.artist, color = pal.mutedInk, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).clip(CircleShape).background(pal.surfaceTint).bouncyClick(onClick = onPrev)) {
                     Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = pal.accent, modifier = Modifier.size(20.dp))
@@ -1692,8 +1696,8 @@ fun BounzeStudioConsoleAndGalleryLayout(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, color = pal.accent, fontFamily = tokens.displayFont, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -1729,7 +1733,7 @@ fun BounzeStudioConsoleAndGalleryLayout(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth().clickable { onSelectMode("LYRICS") }
             ) {
-                Text(lyricPreview, color = pal.primaryInk, fontFamily = tokens.bodyFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(lyricPreview, color = pal.primaryInk, fontFamily = tokens.bodyFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false), softWrap = false)
                 Icon(Icons.Rounded.ChevronRight, contentDescription = "Lyrics", tint = pal.mutedInk, modifier = Modifier.size(17.dp))
             }
 
@@ -1759,7 +1763,7 @@ fun BounzeStudioConsoleAndGalleryLayout(
                 }
             }
 
-            Text(specSummary, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath))
+            Text(specSummary, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath), softWrap = false)
 
             BounzeNeoBrutalVolumeBar(volume = playback.volume, onVolumeChange = onVolumeChange, accentColor = pal.accent, mutedTint = pal.mutedInk)
 
@@ -1877,7 +1881,8 @@ fun BounzeEditorialGalleryPrintLayout(
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${track.artist}${if (track.album.isNotBlank()) " · ${track.album}" else ""}",
@@ -1886,7 +1891,8 @@ fun BounzeEditorialGalleryPrintLayout(
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             if (lyricPreview.isNotBlank()) {
                 Text(
@@ -1897,7 +1903,8 @@ fun BounzeEditorialGalleryPrintLayout(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { onSelectMode("LYRICS") }
+                    modifier = Modifier.clickable { onSelectMode("LYRICS") },
+                    softWrap = false,
                 )
             }
             BounzeCompactInlineScrubber(
@@ -2069,8 +2076,8 @@ fun BounzeCollectibleShowcaseLayout(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(track.title, color = pal.primaryInk, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, color = pal.primaryInk, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(track.artist, color = pal.mutedInk, fontFamily = tokens.bodyFont, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -2098,7 +2105,8 @@ fun BounzeCollectibleShowcaseLayout(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { onSelectMode("LYRICS") }
+                    modifier = Modifier.clickable { onSelectMode("LYRICS") },
+                    softWrap = false,
                 )
             }
 
@@ -2134,7 +2142,8 @@ fun BounzeCollectibleShowcaseLayout(
                 fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath)
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onOpenSignalPath),
+                softWrap = false,
             )
         }
 
@@ -2166,8 +2175,8 @@ fun BounzeQueueMiniNowPlayingHeader(
     ) {
         GenerativeAlbumCover(track = track, size = 44.dp, cornerRadius = 9.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(track.artist, color = tokens.palette.inkMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -2266,7 +2275,8 @@ fun BounzeCompactLandscapeNowPlayingShell(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = track.artist,
@@ -2275,7 +2285,8 @@ fun BounzeCompactLandscapeNowPlayingShell(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2341,7 +2352,8 @@ fun BounzeCompactLandscapeNowPlayingShell(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
             }
 

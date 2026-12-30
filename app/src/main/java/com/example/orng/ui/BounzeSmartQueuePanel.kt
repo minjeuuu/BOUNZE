@@ -157,7 +157,8 @@ fun BounzeSmartQueueStudioPanel(
                         ),
                         color = if (active) tokens.palette.onAccent else tokens.palette.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -189,7 +190,8 @@ fun BounzeSmartQueueStudioPanel(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     val relSub = vibeBundle?.relatedArtistNames.orEmpty().take(3).joinToString(", ")
                     Text(
@@ -199,7 +201,8 @@ fun BounzeSmartQueueStudioPanel(
                         color = tokens.palette.inkMuted,
                         fontSize = 11.5.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 if (activeRecs.isNotEmpty()) {
@@ -214,7 +217,7 @@ fun BounzeSmartQueueStudioPanel(
                             }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("Play", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("Play", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Box(
@@ -266,14 +269,16 @@ fun BounzeSmartQueueStudioPanel(
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                 color = if (isCur) tokens.palette.onAccent else tokens.palette.ink,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = qTrack.artist,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isCur) tokens.palette.onAccent.copy(alpha = 0.78f) else tokens.palette.inkMuted,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         Text(
@@ -361,14 +366,16 @@ fun BounzeSmartQueueStudioPanel(
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                     color = tokens.palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = tr.artist,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = tokens.palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 if (rec.reasonTag.isNotBlank()) {
                                     Box(
@@ -385,7 +392,8 @@ fun BounzeSmartQueueStudioPanel(
                                             fontWeight = FontWeight.Black,
                                             color = tokens.palette.ink,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }

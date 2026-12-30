@@ -146,13 +146,13 @@ fun LaunchWalkthroughScreen(
     }
     val stepTitles = remember {
         listOf(
-            "WELCOME TO BOUNZE!",
-            "THEME, TIME & PALETTE",
-            "CHOOSE YOUR SEEKBAR",
-            "DIAL THE AUDIO ENGINE",
-            "LYRICS & KARAOKE",
-            "YOUR NAME & SIGN IN",
-            "READY TO SPIN"
+            "Welcome to BOUNZE!",
+            "Theme & Appearance",
+            "Choose Your Seekbar",
+            "Audio Engine",
+            "Lyrics & Karaoke",
+            "Profile & Sign In",
+            "Ready to Listen"
         )
     }
     val activeAccent = stepAccents[step.coerceIn(0, stepAccents.lastIndex)]
@@ -178,39 +178,45 @@ fun LaunchWalkthroughScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // 1. solid neo-brutalist header with interactive step pills
+            // 1. Clean Editorial Walkthrough Header with Interactive Spring Progress Steps
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(activeAccent)
+                    .background(tokens.palette.surface)
                     .statusBarsPadding()
                     .displayCutoutPadding()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = horizPad, vertical = 12.dp),
+                        .padding(horizontal = horizPad, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "SETUP | 0${step + 1} / 0$totalSteps",
+                            text = "Step ${step + 1} of $totalSteps",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
+                                fontFamily = tokens.bodyFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
                             ),
-                            color = Color(0xFF282433)
+                            color = tokens.palette.inkMuted,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Text(
                             text = stepTitles[step],
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = tokens.displayFont,
-                                fontWeight = FontWeight.Black
+                                fontWeight = FontWeight.Black,
+                                fontSize = 23.sp,
+                                letterSpacing = (-0.4).sp
                             ),
-                            color = Color(0xFF111111),
-                            softWrap = true
+                            color = tokens.palette.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     BounzeMascotCanvas(
@@ -223,19 +229,19 @@ fun LaunchWalkthroughScreen(
                             5 -> BounzyMood.HAPPY_BOUNCE
                             else -> BounzyMood.CELEBRATE
                         },
-                        accentColor = if (step == 0) Color(0xFFFFFBF0) else Color(0xFFCCFF00),
+                        accentColor = activeAccent,
                         secondaryColor = Color(0xFFFF9DE2),
-                        modifier = Modifier.size(54.dp)
+                        modifier = Modifier.size(50.dp)
                     )
                 }
 
-                // Tappable Step Indicators
+                // Tappable Pill Progress Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = horizPad)
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     for (i in 0 until totalSteps) {
                         val isDone = i < step
@@ -243,57 +249,27 @@ fun LaunchWalkthroughScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(22.dp)
-                                .clip(RoundedCornerShape(6.dp))
+                                .height(6.dp)
+                                .clip(CircleShape)
                                 .background(
                                     when {
-                                        isCurrent -> Color(0xFF111111)
-                                        isDone -> Color(0xFF111111).copy(alpha = 0.22f)
-                                        else -> Color(0x33FFFFFF)
+                                        isCurrent -> activeAccent
+                                        isDone -> activeAccent.copy(alpha = 0.55f)
+                                        else -> tokens.palette.ink.copy(alpha = 0.12f)
                                     }
                                 )
-                                .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(6.dp))
                                 .clickable {
                                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     step = i
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "0${i + 1}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = tokens.monoFont,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 9.sp
-                                ),
-                                color = if (isCurrent) activeAccent else Color(0xFF111111)
-                            )
-                        }
+                                }
+                        )
                     }
                 }
-
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = horizPad)
-                        .padding(bottom = 10.dp)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0x33111111))
-                        .border(1.8.dp, Color(0xFF111111), RoundedCornerShape(4.dp))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progressFrac)
-                            .fillMaxHeight()
-                            .background(Color(0xFF111111))
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.6.dp)
-                        .background(Color(0xFF111111))
+                        .height(1.dp)
+                        .background(tokens.palette.borderColor.copy(alpha = 0.18f))
                 )
             }
 
@@ -1331,190 +1307,231 @@ private fun WalkthroughProfileAndSignInStep(
         )
     }
 
-    OrngCard(containerColor = Color(0xFFCCFF00)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = "WHAT SHOULD BOUNZE! CALL YOU?",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = tokens.displayFont,
-                    fontWeight = FontWeight.Black
-                ),
-                color = Color(0xFF111111)
-            )
-            Text(
-                text = "Personalize your Home greeting, Bounzeback recaps, and Open Aux sessions.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF1D1D22)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFFAF9F4))
-                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-            ) {
-                if (displayName.isBlank()) {
-                    Text(
-                        text = "Enter your name or nickname...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF6B655B)
-                    )
-                }
-                BasicTextField(
-                    value = displayName,
-                    onValueChange = { updated ->
-                        displayName = updated.take(36)
-                        prefs.edit().putString("user_display_name", displayName.trim()).apply()
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color(0xFF111111),
-                        fontWeight = FontWeight.Black
-                    ),
-                    cursorBrush = SolidColor(Color(0xFF111111)),
-                    modifier = Modifier.fillMaxWidth()
+    val cardRim = if (tokens.palette.isDark) Color.White.copy(alpha = 0.12f) else tokens.palette.borderColor.copy(alpha = 0.25f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(tokens.palette.surface)
+            .border(1.dp, cardRim, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "What should BOUNZE! call you?",
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = tokens.displayFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+            ),
+            color = tokens.palette.ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "Personalizes your Home greeting, Bounzeback recaps, and Open Aux sessions.",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.palette.inkMuted
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(tokens.palette.surface2)
+                .border(1.dp, cardRim, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 13.dp)
+        ) {
+            if (displayName.isBlank()) {
+                Text(
+                    text = "Enter your name or nickname...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = tokens.palette.inkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            BasicTextField(
+                value = displayName,
+                onValueChange = { updated ->
+                    displayName = updated.take(36)
+                    prefs.edit().putString("user_display_name", displayName.trim()).apply()
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = tokens.palette.ink,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                cursorBrush = SolidColor(tokens.palette.ink),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 
-    OrngCard(containerColor = tokens.palette.surface) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(tokens.palette.surface)
+            .border(1.dp, cardRim, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "1-TAP REAL PLATFORM SIGN-IN",
-                style = MaterialTheme.typography.titleSmall.copy(
+                text = "Sign in to your music services",
+                style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = tokens.displayFont,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
                 ),
-                color = tokens.palette.ink
+                color = tokens.palette.ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Tap any service below to open its official sign-in page inside BOUNZE!. Your session syncs automatically with zero manual tokens.",
+                text = "Sign in directly with each service to sync your playlists, likes, and recommendations.",
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.palette.inkMuted
             )
+        }
 
-            // Real 1-Tap Official WebView Login Buttons (2-column grid, zero scrolling, zero fake stubs)
-            val quickLoginRows = listOf(
-                listOf(
-                    Triple("YouTube Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC, Color(0xFFFF4D4D)),
-                    Triple("Spotify", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY, Color(0xFF1DB954)),
-                ),
-                listOf(
-                    Triple("Apple Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.APPLE_MUSIC, Color(0xFFFA2D48)),
-                    Triple("TIDAL Hi-Res", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.TIDAL, Color(0xFF7CD4FF)),
-                ),
-                listOf(
-                    Triple("Qobuz Studio", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QOBUZ, Color(0xFF60A5FA)),
-                    Triple("Deezer", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.DEEZER, Color(0xFFA238FF)),
-                ),
-                listOf(
-                    Triple("Last.fm", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LAST_FM, Color(0xFFE63946)),
-                    Triple("ListenBrainz", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LISTENBRAINZ, Color(0xFFE9A03B)),
-                ),
-                listOf(
-                    Triple("NetEase", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.NETEASE, Color(0xFFE60026)),
-                    Triple("QQ Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QQ_MUSIC, Color(0xFF31C27C)),
-                ),
-            )
+        // Real 1-Tap Official WebView Login Grid (clean 2-column cards, zero text wraps)
+        val quickLoginRows = listOf(
+            listOf(
+                Triple("YouTube Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC, Color(0xFFFF4D4D)),
+                Triple("Spotify", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.SPOTIFY, Color(0xFF1DB954)),
+            ),
+            listOf(
+                Triple("Apple Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.APPLE_MUSIC, Color(0xFFFA2D48)),
+                Triple("TIDAL", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.TIDAL, Color(0xFF38BDF8)),
+            ),
+            listOf(
+                Triple("Qobuz", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QOBUZ, Color(0xFF60A5FA)),
+                Triple("Deezer", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.DEEZER, Color(0xFFA238FF)),
+            ),
+            listOf(
+                Triple("Last.fm", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LAST_FM, Color(0xFFE63946)),
+                Triple("ListenBrainz", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.LISTENBRAINZ, Color(0xFFE9A03B)),
+            ),
+            listOf(
+                Triple("NetEase", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.NETEASE, Color(0xFFE60026)),
+                Triple("QQ Music", com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.QQ_MUSIC, Color(0xFF31C27C)),
+            ),
+        )
 
-            quickLoginRows.forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { (label, plat, accent) ->
-                        val connected = syncedAccounts.containsKey(plat) ||
-                            (plat == com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC && account.isSignedIn)
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+        quickLoginRows.forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                pair.forEach { (label, plat, accent) ->
+                    val connected = syncedAccounts.containsKey(plat) ||
+                        (plat == com.example.orng.auth.BounzeMultiPlatformSyncEngine.SyncPlatform.YOUTUBE_MUSIC && account.isSignedIn)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (connected) accent.copy(alpha = 0.16f) else tokens.palette.surface2)
+                            .border(1.dp, if (connected) accent.copy(alpha = 0.65f) else cardRim, RoundedCornerShape(14.dp))
+                            .bouncyClick { activeWebLoginPlatform = plat }
+                            .padding(horizontal = 11.dp, vertical = 11.dp),
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (connected) Color(0xFF8CFF9B) else tokens.palette.surface2)
-                                .border(2.dp, if (connected) Color(0xFF111114) else accent, RoundedCornerShape(12.dp))
-                                .clickable { activeWebLoginPlatform = plat }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                        ) {
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(if (connected) Color(0xFF22C55E) else accent)
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                                color = if (connected) Color(0xFF111114) else tokens.palette.ink,
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                                color = tokens.palette.ink,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = if (connected) "SIGNED IN" else "SIGN IN",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                                color = if (connected) Color(0xFF111114) else accent,
+                                text = if (connected) "Connected" else "Sign in",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.Medium),
+                                color = if (connected) Color(0xFF22C55E) else tokens.palette.inkMuted,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (discordLinked) Color(0xFF8CFF9B) else Color(0xFF5865F2))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                        .clickable { showDiscordSignIn = true }
-                        .padding(vertical = 11.dp, horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (discordLinked) "DISCORD LINKED" else "DISCORD RPC",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = if (discordLinked) Color(0xFF111111) else Color.White,
-                        maxLines = 1
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF7CD4FF))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                        .clickable { showPlatformSyncHub = true }
-                        .padding(vertical = 11.dp, horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "MORE (ALL 16)",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = Color(0xFF111111),
-                        maxLines = 1
-                    )
-                }
-            }
-
-            // Skip for now
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.palette.surface2)
-                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                    .clickable {
-                        prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
-                        onSkipToFinish()
-                    }
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (discordLinked) Color(0xFF22C55E) else Color(0xFF5865F2))
+                    .bouncyClick { showDiscordSignIn = true }
                     .padding(vertical = 11.dp, horizontal = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "SKIP FOR NOW",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black
-                    ),
-                    color = tokens.palette.ink,
-                    maxLines = 1
+                    text = if (discordLinked) "Discord Linked" else "Discord RPC",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.bodyFont, fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(tokens.palette.surface2)
+                    .border(1.dp, cardRim, CircleShape)
+                    .bouncyClick { showPlatformSyncHub = true }
+                    .padding(vertical = 11.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "All 16 Platforms",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.bodyFont, fontWeight = FontWeight.Bold),
+                    color = tokens.palette.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .clickable {
+                    prefs.edit().putString("walkthrough_signin_mode", "SKIP").apply()
+                    onSkipToFinish()
+                }
+                .padding(vertical = 9.dp, horizontal = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Skip for now",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = tokens.bodyFont,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = tokens.palette.inkMuted,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

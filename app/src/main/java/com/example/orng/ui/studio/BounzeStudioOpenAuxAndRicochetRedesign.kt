@@ -444,7 +444,8 @@ private fun StudioTactileButton(
                 ),
                 color = effectiveInk,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -496,7 +497,8 @@ private fun StudioStatusPill(
             ),
             color = contentColor,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -1309,14 +1311,16 @@ private fun OpenAuxDeckPreviewStrip(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                 color = StudioInkLight,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${track.artist} · ${formatTrackCodecBadge(track)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = StudioMutedLight,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Icon(
@@ -1782,7 +1786,8 @@ private fun OpenAuxJoinConsoleCard(
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                             color = StudioInkLight,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = nearby.roomCode,
@@ -1799,7 +1804,8 @@ private fun OpenAuxJoinConsoleCard(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = StudioMutedLight,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 Box(
@@ -1815,7 +1821,10 @@ private fun OpenAuxJoinConsoleCard(
                                             fontFamily = tokens.monoFont,
                                             fontWeight = FontWeight.Black
                                         ),
-                                        color = StudioInkDark
+                                        color = StudioInkDark,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -2184,7 +2193,8 @@ private fun OpenAuxLiveRoomHeroCard(
                         ),
                         color = StudioElectricCyan,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "CODE ${partyState.roomCode} · ${partyState.members.size.coerceAtLeast(1)} IN ROOM",
@@ -2296,7 +2306,8 @@ private fun OpenAuxLiveRoomHeroCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = StudioMutedLight,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
 
                     // Mini animated acoustic equalizer bars
@@ -2365,7 +2376,8 @@ private fun OpenAuxLiveRoomHeroCard(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(horizontal = 10.dp)
+                                    .padding(horizontal = 10.dp),
+                                    softWrap = false,
                             )
                         }
                         Text(
@@ -2674,7 +2686,8 @@ private fun OpenAuxSpatialListenerStage(
                                 ),
                                 color = if (member.isHost) StudioInkDark else StudioInkLight,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -2990,7 +3003,9 @@ private fun OpenAuxSpeakerArrayCard(
                                 fontSize = 9.5.sp
                             ),
                             color = if (selected) StudioInkDark else palette.ink,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3145,14 +3160,16 @@ private fun OpenAuxCollaborativeQueueCard(
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                     color = palette.ink,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = "${item.artist} · Added by ${item.addedBy}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.inkMuted,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             Row(
@@ -3512,14 +3529,16 @@ private fun OpenAuxAddTrackModal(
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                         color = palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = "${track.artist} · ${formatStudioDuration(track.durationMs)}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 Box(
@@ -3583,14 +3602,16 @@ private fun OpenAuxAddTrackModal(
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                         color = palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = "${yt.artist} · ONLINE STREAM",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 Box(

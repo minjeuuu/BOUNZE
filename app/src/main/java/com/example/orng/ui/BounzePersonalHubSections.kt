@@ -104,7 +104,8 @@ fun BounzeAlgorithmStatusCard(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = if (playlistCount > 0 || connectedCount > 0)
@@ -170,7 +171,7 @@ fun BounzeRealPlaylistsShowcaseSection(
                     .clickable(onClick = onSeeAllLibrary)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text("ALL", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                Text("ALL", color = Color(0xFF111111), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -247,7 +248,8 @@ fun BounzeRealPlaylistsShowcaseSection(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         val countLbl = maxOf(pl.trackCount, pl.tracks.size)
                         Text(
@@ -255,7 +257,8 @@ fun BounzeRealPlaylistsShowcaseSection(
                             color = tokens.palette.inkMuted,
                             fontSize = 11.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -291,7 +294,8 @@ fun BounzeLiveAlgorithmShelfSection(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -338,8 +342,8 @@ fun BounzeLiveAlgorithmShelfSection(
                                     }
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(song.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(song.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(song.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(song.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.ink, modifier = Modifier.size(18.dp))
                             }
@@ -455,7 +459,8 @@ private fun BounzeHomeAlgoCardTile(
             fontWeight = FontWeight.Black,
             textAlign = if (isArtist) TextAlign.Center else TextAlign.Start,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         if (card.subtitle.isNotBlank()) {
             Text(
@@ -464,7 +469,8 @@ private fun BounzeHomeAlgoCardTile(
                 fontSize = 11.5.sp,
                 textAlign = if (isArtist) TextAlign.Center else TextAlign.Start,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -535,8 +541,8 @@ fun BounzePersonalTrackCarouselSection(
                             }
                         }
                         Spacer(Modifier.height(7.dp))
-                        Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -587,7 +593,7 @@ fun BounzeYourArtistsRailSection(
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(art.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }

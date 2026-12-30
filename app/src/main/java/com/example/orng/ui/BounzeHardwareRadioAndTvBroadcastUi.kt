@@ -181,8 +181,8 @@ fun BounzeHardwareRadioDeckScreen(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(state.stationName, color = Color(0xFFFAF9F6), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(state.cityAndCountry, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(state.stationName, color = Color(0xFFFAF9F6), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(state.cityAndCountry, color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = state.icyStreamTitle.ifBlank { "Live Broadcast Feed" },
@@ -191,7 +191,8 @@ fun BounzeHardwareRadioDeckScreen(
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -247,7 +248,7 @@ fun BounzeHardwareRadioDeckScreen(
                         .padding(vertical = 6.dp, horizontal = 2.dp)
                 ) {
                     Text("${slot.slotNumber}", color = Color(0xFFC8FF2E), fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black)
-                    Text(slot.shortLabel, color = Color(0xFFFAF9F6), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(slot.shortLabel, color = Color(0xFFFAF9F6), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -386,14 +387,16 @@ fun BounzeLiveTvBroadcastOverlay(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = state.currentShowTitle.ifBlank { "Live Broadcast" },
                             color = Color(0xFFFAF9F6),
                             fontSize = 13.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -492,14 +495,17 @@ fun BounzeInteractiveEpgGrid(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = if (prog.reminderSet) "${prog.timeRange} | Reminder ON" else prog.timeRange,
                                 color = if (prog.isLiveNow) Color(0xFFC8FF2E) else Color(0xFFA9A9B5),
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

@@ -1029,7 +1029,9 @@ private fun BoomboxTopBrandBezel(
                 fontWeight = FontWeight.Black,
                 fontSize = 10.sp,
                 letterSpacing = 1.1.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "METAL CrO2 • 4-SPEAKER SUPER WOOFER",
@@ -1038,7 +1040,9 @@ private fun BoomboxTopBrandBezel(
                 fontWeight = FontWeight.Medium,
                 fontSize = 6.5.sp,
                 letterSpacing = 0.7.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -1626,7 +1630,10 @@ private fun BoomboxGraphicEqualizerModule(
                 fontFamily = tokens.monoFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 6.sp,
-                letterSpacing = 0.6.sp
+                letterSpacing = 0.6.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = selectedPreset.label,
@@ -1797,7 +1804,9 @@ private fun BoomboxGraphicEqualizerModule(
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 5.8.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1955,7 +1964,8 @@ private fun BoomboxCassetteDeckWindow(
                 fontSize = 6.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                softWrap = false,
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
@@ -2297,7 +2307,9 @@ private fun BoomboxChromePianoKeyButton(
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Black,
                 lineHeight = 9.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = key.code,
@@ -2306,7 +2318,9 @@ private fun BoomboxChromePianoKeyButton(
                 fontSize = 5.2.sp,
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 6.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -2512,7 +2526,8 @@ private fun BoomboxFeetAndTelemetryStrip(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 8.5.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -2526,7 +2541,9 @@ private fun BoomboxFeetAndTelemetryStrip(
                 fontFamily = monoFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 7.5.sp,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

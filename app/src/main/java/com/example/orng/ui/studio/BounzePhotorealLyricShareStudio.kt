@@ -1029,7 +1029,8 @@ fun BounzePhotorealLyricShareDialog(
                                     fontSize = 11.sp,
                                     fontFamily = FontFamily.Monospace,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
 
@@ -1224,7 +1225,9 @@ fun BounzePhotorealLyricShareDialog(
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 letterSpacing = 0.6.sp,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
@@ -1408,7 +1411,9 @@ private fun StudioTopHeaderBar(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.9.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Box(
                         modifier = Modifier
@@ -1430,7 +1435,8 @@ private fun StudioTopHeaderBar(
                     color = studioInkMuted,
                     fontSize = 11.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -1608,7 +1614,8 @@ private fun TemplatePickerSection(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         LazyRow(
@@ -1662,7 +1669,8 @@ private fun TemplatePickerSection(
                         fontSize = 11.sp,
                         fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -1956,7 +1964,8 @@ private fun StudioTogglePill(
             fontSize = 10.sp,
             fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2163,7 +2172,9 @@ private fun StudioExportActionBar(
                         color = studioInk,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -2191,7 +2202,9 @@ private fun StudioExportActionBar(
                         color = onAcc,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -2226,7 +2239,9 @@ private fun StudioExportActionBar(
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2554,7 +2569,8 @@ private fun FrostedGlassPreview(
                                 fontSize = (12.5f * scale).sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = state.track.artist.ifBlank { "Unknown Artist" },
@@ -2562,7 +2578,8 @@ private fun FrostedGlassPreview(
                                 fontSize = (10.5f * scale).sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         Box(
@@ -2628,7 +2645,9 @@ private fun FrostedGlassPreview(
                                     fontSize = (7.8f * scale).sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         } else {
@@ -2835,7 +2854,9 @@ private fun VinylSleevePreview(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.7.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = state.track.album.ifBlank { state.track.title }.uppercase(Locale.US),
@@ -2843,7 +2864,8 @@ private fun VinylSleevePreview(
                                 fontSize = (11.5f * scale).sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = "${state.track.artist.ifBlank { "Unknown Artist" }} · ${state.track.bpm.coerceIn(60, 200)} BPM",
@@ -2851,7 +2873,8 @@ private fun VinylSleevePreview(
                                 fontSize = (9f * scale).sp,
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         if (state.showAlbumArt) {
@@ -2905,7 +2928,8 @@ private fun VinylSleevePreview(
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             if (state.showBounzeStamp) {
                                 Text(
@@ -3099,7 +3123,9 @@ private fun ConcertTicketPreview(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 0.9.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = state.track.title.ifBlank { "Untitled" }.uppercase(Locale.US),
@@ -3107,7 +3133,8 @@ private fun ConcertTicketPreview(
                                 fontSize = (12f * scale).sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = state.track.artist.ifBlank { "Unknown Artist" },
@@ -3115,7 +3142,8 @@ private fun ConcertTicketPreview(
                                 fontSize = (9.5f * scale).sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -3175,7 +3203,8 @@ private fun ConcertTicketPreview(
                                 fontSize = (7.5f * scale).sp,
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         if (state.showBounzeStamp) {
@@ -3407,14 +3436,16 @@ private fun LiquidMeshPreview(
                         fontSize = (11.5f * scale).sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = state.track.artist.ifBlank { "Unknown Artist" },
                         color = Color.White.copy(alpha = 0.78f),
                         fontSize = (9.5f * scale).sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Text(
@@ -3522,7 +3553,8 @@ private fun SwissEditorialPreview(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     if (state.showAlbumArt) {
@@ -3770,7 +3802,8 @@ private fun PolaroidPrintPreview(
                                     fontSize = (9f * scale).sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 if (state.showHiResSpec) {
                                     Text(
@@ -3912,7 +3945,9 @@ private fun CassetteJCardPreview(
                         fontSize = (7.5f * scale).sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -3945,7 +3980,8 @@ private fun CassetteJCardPreview(
                             fontSize = (11.5f * scale).sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "${state.track.artist.ifBlank { "Unknown" }} · ${deriveCatalogCode(state.track)}",
@@ -3953,7 +3989,8 @@ private fun CassetteJCardPreview(
                             fontSize = (8.5f * scale).sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         // Mini Dual-Spool Cassette Window Graphic
                         Canvas(
@@ -4250,14 +4287,16 @@ private fun OledNeonPreview(
                         fontSize = (12f * scale).sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = state.track.artist.ifBlank { "Unknown Artist" },
                         color = Color.White.copy(alpha = 0.68f),
                         fontSize = (9.5f * scale).sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 if (state.showBounzeStamp) {

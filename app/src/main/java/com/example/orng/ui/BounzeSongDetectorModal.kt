@@ -368,7 +368,9 @@ fun BounzeSongDetectorModal(
                                             fontSize = 10.sp
                                         ),
                                         color = if (selected) Color(0xFFCCFF00) else tokens.palette.ink,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -569,7 +571,10 @@ fun BounzeSongDetectorModal(
                                                         fontWeight = FontWeight.Black,
                                                         fontSize = 8.5.sp
                                                     ),
-                                                    color = Color(0xFF7CD4FF)
+                                                    color = Color(0xFF7CD4FF),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                                 previewLines.forEach { line ->
                                                     Text(
@@ -768,7 +773,7 @@ fun BounzeSongDetectorModal(
                                                 .clickable { onPlayDetectedSong(item) }
                                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                                         ) {
-                                            Text("PLAY", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111))
+                                            Text("PLAY", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                 }

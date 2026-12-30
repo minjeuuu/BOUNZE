@@ -1649,13 +1649,23 @@ fun PlayerTabScreen(
                     )
                 }
 
-                // 3B. Clean Neo-Brutalist Live Lyric Preview + Crisp Sans-Serif Audio Spec Strip
+                // 3B. Stage-Tailored Live Lyric Preview + Quiet Audio Fidelity Pill
                 if (track != null && mode == "DECK" && !isFullScreenPanel && !isDominantIpodMode && !isBorderlessVideoPip) {
+                    val nextLineFallback = if (activeLyricIdx >= 0) {
+                        triLineBundle.items.getOrNull(activeLyricIdx + 1)?.line1Original?.trim().orEmpty()
+                    } else {
+                        triLineBundle.items.getOrNull(1)?.line1Original?.trim().orEmpty()
+                    }
                     PlayerLiveLyricAndSpecStrip(
                         track = track,
-                        stageStyleId = resolvedCastStageStyleId,
+                        stageStyleId = settings.nowPlayingStageMode,
+                        activeSkinName = activeSkin.name,
                         activeLyricLine = activeLyricLine,
+                        nextLyricLine = nextLineFallback,
                         firstTriLineFallback = triLineBundle.items.firstOrNull()?.line1Original?.trim().orEmpty(),
+                        positionMs = playback.positionMs,
+                        isPlaying = playback.isPlaying,
+                        beatPulse = telemetry.beatPulse,
                         stageInk = stageInk,
                         stageMuted = stageMuted,
                         onOpenLyrics = {
@@ -2344,7 +2354,8 @@ private fun PlayerTrackTitleCard(
                             repeatDelayMillis = 1500,
                             spacing = MarqueeSpacing(28.dp),
                             velocity = 36.dp
-                        )
+                        ),
+                        overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = track?.artist ?: "Long-press for track options",
@@ -2363,7 +2374,8 @@ private fun PlayerTrackTitleCard(
                             repeatDelayMillis = 1800,
                             spacing = MarqueeSpacing(28.dp),
                             velocity = 32.dp
-                        )
+                        ),
+                        overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(modifier = Modifier.padding(end = 2.dp, bottom = 2.dp)) {
@@ -2541,14 +2553,16 @@ private fun PlayerQueueManageOverlay(
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Black),
                                         color = if (isCur) Color(0xFF111111) else tokens.palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = item.artist,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isCur) Color(0xFF282433) else tokens.palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 Box(
@@ -2842,14 +2856,16 @@ private fun PlayerLyricsModePanel(
                             softWrap = false,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp)
+                                .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1500, spacing = MarqueeSpacing(24.dp), velocity = 36.dp),
+                                overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = track?.artist.orEmpty().ifBlank { "BOUNZE!" },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFFE2E8F0),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Box(
@@ -2896,14 +2912,16 @@ private fun PlayerLyricsModePanel(
                         color = lyricsPrimaryInk,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.fillMaxWidth().basicMarquee()
+                        modifier = Modifier.fillMaxWidth().basicMarquee(),
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = track?.artist.orEmpty(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = lyricsMutedInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Box(
@@ -3098,7 +3116,7 @@ private fun PlayerLyricsModePanel(
                                 }.padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = lbl, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp), color = if (picked) Color(0xFF111111) else tokens.palette.ink, maxLines = 1)
+                                Text(text = lbl, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp), color = if (picked) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -3127,7 +3145,9 @@ private fun PlayerLyricsModePanel(
                                     text = preset.label.uppercase(Locale.US),
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.sp),
                                     color = if (picked) Color(0xFF111111) else tokens.palette.ink,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -3173,7 +3193,9 @@ private fun PlayerLyricsModePanel(
                                     text = "$shortLbl ${(gainVal * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.sp),
                                     color = if (isMuted && !isSolo) Color(0xFF94A3B8) else Color(0xFF111111),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -3195,7 +3217,7 @@ private fun PlayerLyricsModePanel(
                                 }.padding(vertical = 5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = lbl, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp), color = if (step == 0f && abs(settings.pitchShiftSemitones) < 0.05f) Color(0xFF111111) else tokens.palette.ink, maxLines = 1)
+                                Text(text = lbl, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp), color = if (step == 0f && abs(settings.pitchShiftSemitones) < 0.05f) Color(0xFF111111) else tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -3246,7 +3268,10 @@ private fun PlayerLyricsModePanel(
                                 Text(
                                     text = "$dot",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                                    color = if (lit) Color(0xFF111111) else Color.White
+                                    color = if (lit) Color(0xFF111111) else Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -3261,7 +3286,7 @@ private fun PlayerLyricsModePanel(
                     Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = if (lyricsFetchStatus.isLoading) lyricsFetchStatus.message else "NO LYRICS LOADED", style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), textAlign = TextAlign.Center)
                         Box(modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF111111)).bouncyClick { onFetchLyrics() }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            Text("FETCH LYRICS", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFFCCFF00))
+                            Text("FETCH LYRICS", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -3450,7 +3475,8 @@ private fun PlayerLyricsModePanel(
                         .weight(1f)
                         .padding(horizontal = 8.dp)
                         .bouncyClick { onOpenLyricsSource() },
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    softWrap = false,
                 )
 
                 Row(
@@ -3547,7 +3573,10 @@ private fun PlayerVideoModePanel(
                             Text(
                                 text = "FULL LYRICS",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         VideoReactionIconChip(Icons.Rounded.Favorite, Color(0xFFFF6B8B)) { onFireReaction(Icons.Rounded.Favorite, Color(0xFFFF6B8B)) }
@@ -3565,14 +3594,16 @@ private fun PlayerVideoModePanel(
                         softWrap = false,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1400, spacing = MarqueeSpacing(26.dp), velocity = 34.dp)
+                            .basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, repeatDelayMillis = 1400, spacing = MarqueeSpacing(26.dp), velocity = 34.dp),
+                            overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = track?.artist ?: "BOUNZE",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3676,8 +3707,8 @@ private fun PlayerVideoModePanel(
                     ) {
                         GenerativeAlbumCover(track = nextTrk, size = 40.dp, cornerRadius = 8.dp)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = nextTrk.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(text = "${nextTrk.artist} | ${formatDurationMs(nextTrk.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = nextTrk.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text(text = "${nextTrk.artist} | ${formatDurationMs(nextTrk.durationMs)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                         Box(
                             modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF7CD4FF)).border(1.8.dp, Color(0xFF111111), RoundedCornerShape(8.dp)),
@@ -3892,9 +3923,9 @@ private fun PlayerTrackMenuBottomSheet(
             ) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(title, color = tint, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = tint, fontFamily = tokens.displayFont, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     if (!subtitle.isNullOrBlank()) {
-                        Text(subtitle, color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(subtitle, color = Color(0xFF94A3B8), fontFamily = tokens.bodyFont, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
                 if (!badge.isNullOrBlank()) {
@@ -4129,9 +4160,9 @@ private fun PlayerSeekbarStudioDialog(
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         if (isSelected) Icon(Icons.Rounded.Check, contentDescription = "Active", tint = Color(0xFF111111), modifier = Modifier.size(16.dp))
-                                        Text(text = st.label, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = titleInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(text = st.label, style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = titleInk, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
-                                    Text(text = st.subtitle, style = MaterialTheme.typography.labelSmall, color = subInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(text = st.subtitle, style = MaterialTheme.typography.labelSmall, color = subInk, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 SeekbarStyleMiniPreview(styleId = st.id, activeColor = barActive, trackColor = barTrack, inkColor = titleInk)
                             }
@@ -4208,8 +4239,8 @@ private fun PlayerBookmarkStudioDialog(
                             Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 GenerativeAlbumCover(track = track, size = 50.dp, cornerRadius = 10.dp)
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(track.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(track.artist, style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 }
                                 OrngPillBadge(text = formatDurationMs(positionMs), bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                             }
@@ -4233,7 +4264,7 @@ private fun PlayerBookmarkStudioDialog(
                     }
                     item {
                         BrutalMechanicalButton(onClick = { onAddBookmark(track.id, positionMs, note.ifBlank { "Bookmark" }) }, containerColor = Color(0xFFCCFF00), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                            Text("SAVE BOOKMARK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            Text("SAVE BOOKMARK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (bookmarks.isNotEmpty()) {
@@ -4243,7 +4274,7 @@ private fun PlayerBookmarkStudioDialog(
                                 Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                                         OrngPillBadge(text = formatDurationMs(bm.positionMs), bgColor = Color(0xFFFFD84D), contentColor = Color(0xFF111111), useMono = true)
-                                        Text(bm.note.ifBlank { "Moment #${idx + 1}" }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(bm.note.ifBlank { "Moment #${idx + 1}" }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                     OrngPillBadge(text = "JUMP", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
                                 }
@@ -4309,10 +4340,10 @@ private fun PlayerDeleteConfirmDialog(
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BrutalMechanicalButton(onClick = onDismiss, containerColor = tokens.palette.surface, modifier = Modifier.weight(1f).height(50.dp)) {
-                            Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink)
+                            Text("CANCEL", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         BrutalMechanicalButton(onClick = onConfirmDelete, containerColor = Color(0xFFFF6B6B), modifier = Modifier.weight(1f).height(50.dp)) {
-                            Text("REMOVE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                            Text("REMOVE", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -4414,14 +4445,16 @@ private fun PlayerTrackInfoModePanel(
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = tokens.palette.accent,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${track?.album?.ifBlank { "Single" } ?: " - "}${if ((track?.year ?: 0) > 0) " | ${track?.year}" else ""}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     if ((track?.rating ?: 0) > 0) {
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -4472,7 +4505,8 @@ private fun PlayerTrackInfoModePanel(
                             ),
                             color = Color(0xFFCCFF00),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         OrngPillBadge(
                             text = "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
@@ -4649,7 +4683,8 @@ private fun PlayerTrackInfoModePanel(
                                 color = tokens.palette.inkMuted,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.width(120.dp)
+                                modifier = Modifier.width(120.dp),
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = value,
@@ -4712,8 +4747,8 @@ private fun PlayerTrackInfoModePanel(
                                 ) {
                                     OrngPillBadge(text = rel.relationType, bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(rel.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${rel.artist}${if (rel.year.isNotBlank()) " | ${rel.year}" else ""}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1)
+                                        Text(rel.title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                        Text("${rel.artist}${if (rel.year.isNotBlank()) " | ${rel.year}" else ""}", style = MaterialTheme.typography.labelSmall, color = tokens.palette.inkMuted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -4741,7 +4776,8 @@ private fun PlayerTrackInfoModePanel(
                         ),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4761,7 +4797,8 @@ private fun PlayerTrackInfoModePanel(
                         ),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 BrutalMechanicalButton(
@@ -4778,7 +4815,8 @@ private fun PlayerTrackInfoModePanel(
                         ),
                         color = tokens.palette.ink,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4827,7 +4865,9 @@ private fun InfoMetricTile(
                         fontSize = 8.5.sp
                     ),
                     color = Color(0xFF111111),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
@@ -4838,7 +4878,8 @@ private fun InfoMetricTile(
                 ),
                 color = tokens.palette.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -5138,7 +5179,7 @@ private fun PowerampMenuTile(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tokens.palette.ink, modifier = Modifier.size(21.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -5158,7 +5199,7 @@ private fun PowerampMenuRowTile(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(icon, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(18.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -6061,7 +6102,8 @@ private fun PlayerTabletSidePanel(
                             ),
                             color = if (sel) Color(0xFF111111) else tokens.palette.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -6162,7 +6204,10 @@ private fun PlayerTabletSidePanel(
                                         Text(
                                             text = "FETCH SYNCED LYRICS",
                                             style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                                            color = Color(0xFF111111)
+                                            color = Color(0xFF111111),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -6271,7 +6316,10 @@ private fun PlayerTabletSidePanel(
                                 Text(
                                     text = "MANAGE",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp),
-                                    color = Color(0xFF111111)
+                                    color = Color(0xFF111111),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
                                     imageVector = Icons.Rounded.ChevronRight,
@@ -6315,14 +6363,16 @@ private fun PlayerTabletSidePanel(
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                                         color = if (isNow) Color(0xFF111111) else tokens.palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                     Text(
                                         text = qTrack.artist,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isNow) Color(0xFF282433) else tokens.palette.inkMuted,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                                 if (isNow) {
@@ -6432,9 +6482,14 @@ private fun PlayerTabletSidePanel(
 @Composable
 private fun PlayerLiveLyricAndSpecStrip(
     track: TrackEntity,
-    stageStyleId: String = "ART",
+    stageStyleId: String = "COVER",
+    activeSkinName: String = "",
     activeLyricLine: String,
+    nextLyricLine: String = "",
     firstTriLineFallback: String,
+    positionMs: Long = 0L,
+    isPlaying: Boolean = false,
+    beatPulse: Float = 0f,
     stageInk: Color,
     stageMuted: Color,
     onOpenLyrics: () -> Unit,
@@ -6452,26 +6507,8 @@ private fun PlayerLiveLyricAndSpecStrip(
     } else {
         track.bitrateKbps
     }
-    val channelLabel = when {
-        isAtmosSpec -> "Dolby Atmos"
-        track.channels >= 6 -> "5.1 Surround"
-        track.channels == 1 -> "Mono"
-        else -> "Stereo"
-    }
-    val specItems = buildList {
-        add(normCodecSpec)
-        if (isLosslessSpec && track.bitDepth > 0) add("${track.bitDepth}-bit")
-        add(khzText)
-        if (displayBitrateKbps > 0) add("$displayBitrateKbps kbps")
-        add(channelLabel)
-        if (track.bpm > 0) add("${track.bpm} BPM")
-        add(if (track.id.startsWith("yt_") || track.id.startsWith("audius_") || track.id.startsWith("stream_")) "Stream" else "Local")
-    }
-
     val isDarkMesh = tokens.palette.isDark || tokens.isIosGlass
-    val pillBg = if (isDarkMesh) Color.White.copy(alpha = 0.11f) else tokens.palette.surface
     val pillBorder = if (isDarkMesh) Color.White.copy(alpha = 0.16f) else tokens.palette.borderColor.copy(alpha = 0.35f)
-    val pillInk = if (isDarkMesh) Color.White.copy(alpha = 0.92f) else stageInk
     val pillMuted = if (isDarkMesh) Color.White.copy(alpha = 0.64f) else stageMuted
 
     val qualityTierLabel = when {
@@ -6491,53 +6528,23 @@ private fun PlayerLiveLyricAndSpecStrip(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // 1. Clean Restrained Single-Line Live Lyric Preview
+        // 1. Stage-Matched Unique Inline Live Lyrics
         val lyricPreviewText = activeLyricLine.trim()
             .ifBlank { firstTriLineFallback }
             .ifBlank { "Lyrics" }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(pillBg)
-                .border(0.8.dp, pillBorder, RoundedCornerShape(14.dp))
-                .bouncyClick { onOpenLyrics() }
-                .padding(horizontal = 14.dp, vertical = 9.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MusicNote,
-                contentDescription = null,
-                tint = if (isDarkMesh) tokens.palette.accent else tokens.palette.ink,
-                modifier = Modifier.size(15.dp)
-            )
-            AnimatedContent(
-                targetState = lyricPreviewText,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) },
-                label = "inline_lyric_preview",
-                modifier = Modifier.weight(1f)
-            ) { line ->
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = tokens.bodyFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp
-                    ),
-                    color = pillInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Open lyrics",
-                tint = pillMuted,
-                modifier = Modifier.size(17.dp)
-            )
-        }
+        com.example.orng.ui.studio.BounzeStageUniqueInlineLyrics(
+            stageMode = stageStyleId,
+            activeSkinName = activeSkinName,
+            lyricLine = lyricPreviewText,
+            nextLyricLine = nextLyricLine,
+            positionMs = positionMs,
+            isPlaying = isPlaying,
+            beatPulse = beatPulse,
+            stageInk = stageInk,
+            stageMuted = stageMuted,
+            onOpenLyrics = onOpenLyrics
+        )
 
         // 2. Quiet Centered Audio Fidelity Badge (tappable to open Signal Path)
         Row(
@@ -6579,6 +6586,7 @@ private fun PlayerLiveLyricAndSpecStrip(
                 ),
                 color = pillMuted,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -6667,7 +6675,9 @@ private fun PlayerBottomDockBar(
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(bottom = 6.dp),
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

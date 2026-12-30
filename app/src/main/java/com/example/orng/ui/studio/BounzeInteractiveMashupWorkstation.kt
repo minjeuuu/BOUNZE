@@ -433,7 +433,7 @@ fun BounzeInteractiveMashupWorkstationDialog(
                                     }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
-                                Text("-150ms", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("-150ms", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -447,7 +447,7 @@ fun BounzeInteractiveMashupWorkstationDialog(
                                     }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
-                                Text("+150ms", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("+150ms", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -594,7 +594,7 @@ fun BounzeInteractiveMashupWorkstationDialog(
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = tokens.palette.ink, modifier = Modifier.size(14.dp))
-                            Text("Add Block", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Add Block", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -650,7 +650,7 @@ fun BounzeInteractiveMashupWorkstationDialog(
                         }
 
                         if (expanded) {
-                            Text("VOCAL FOCUS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            Text("VOCAL FOCUS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                                 MashupVocalSource.values().forEach { v ->
                                     val on = sec.vocalSource == v
@@ -827,8 +827,8 @@ private fun StudioDeckCard(
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, color = tokens.palette.inkMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(track.artist, color = tokens.palette.inkMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         // Live Deck Audio Level Bar
@@ -847,7 +847,7 @@ private fun StudioDeckCard(
                     .background(tokens.palette.accent),
             )
         }
-        Text("Tap to change song", color = tokens.palette.accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+        Text("Tap to change song", color = tokens.palette.accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -856,7 +856,7 @@ private fun StudioStatChip(label: String, value: String) {
     val tokens = LocalOrngTokens.current
     Column(horizontalAlignment = Alignment.Start) {
         Text(label, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-        Text(value, color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -1058,8 +1058,8 @@ private fun PickerRowItem(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Text(badge, color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
     }

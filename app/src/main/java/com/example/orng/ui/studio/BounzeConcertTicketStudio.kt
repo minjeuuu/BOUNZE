@@ -216,7 +216,7 @@ fun BounzeConcertTicketStudioDialog(
                             Icon(Icons.Rounded.ConfirmationNumber, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(18.dp))
                         }
                         Column {
-                            Text("BOUNZE! AUDIO PASS", color = Color.White, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                            Text("BOUNZE! AUDIO PASS", color = Color.White, fontFamily = tokens.displayFont, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             Text("DRAG TO TILT | COLLECTIBLE CONCERT TICKET", color = Color(0xFF94A3B8), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -333,6 +333,7 @@ fun BounzeConcertTicketStudioDialog(
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = "$artist | $album",
@@ -342,6 +343,7 @@ fun BounzeConcertTicketStudioDialog(
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = specLine,
@@ -351,6 +353,7 @@ fun BounzeConcertTicketStudioDialog(
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                         }

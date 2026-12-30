@@ -687,7 +687,7 @@ fun BounzeSmartMascotWardrobeCard(
                         ) {
                             Text(emotion.badge, color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
                         }
-                        Text("SMART BOUNZY", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
+                        Text("SMART BOUNZY", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
                         text = reactionText.ifBlank { emotion.tagline },

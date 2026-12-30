@@ -325,7 +325,9 @@ fun BrutalRotaryKnob(
                 letterSpacing = 0.8.sp
             ),
             color = tokens.palette.inkMuted,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Box(
             modifier = Modifier
@@ -466,7 +468,9 @@ fun BrutalRotaryKnob(
                     fontSize = 10.sp
                 ),
                 color = tokens.palette.ink,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "↺",
@@ -552,7 +556,8 @@ fun BrutalFlipToggleSwitch(
             ),
             color = if (checked) Color.White else tokens.palette.ink,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -805,7 +810,9 @@ fun BrutalMarqueeTicker(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { scaleY = pulseScale }
-                .basicMarquee(iterations = Int.MAX_VALUE, velocity = 42.dp)
+                .basicMarquee(iterations = Int.MAX_VALUE, velocity = 42.dp),
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1005,14 +1012,16 @@ fun BrutalElasticScrubber(
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                 color = stampColor,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = formatDurationMs(durationMs),
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                 color = stampColor,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1161,7 +1170,8 @@ fun RawTechSpecBadgeRow(
                     ),
                     color = Color(0xFF111111),
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

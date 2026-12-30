@@ -338,6 +338,7 @@ fun BounzePhotorealCdDiscmanStage(
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Text(
@@ -529,6 +530,9 @@ fun BounzePhotorealMiniDiscStage(
                             fontFamily = tokens.monoFont,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Box(
                             modifier = Modifier
@@ -564,6 +568,7 @@ fun BounzePhotorealMiniDiscStage(
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -805,6 +810,7 @@ fun BounzePhotorealCassetteStage(
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Box(
@@ -821,6 +827,9 @@ fun BounzePhotorealCassetteStage(
                             fontFamily = tokens.monoFont,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -837,7 +846,7 @@ fun BounzePhotorealCassetteStage(
                     .border(2.dp, Color(0xFF090A0E), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {
-                Text("HX-PRO", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                Text("HX-PRO", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
                     CassetteLedBar(level = if (isPlaying) leftVu else 0.08f)
                     CassetteLedBar(level = if (isPlaying) rightVu else 0.08f)
@@ -994,6 +1003,7 @@ fun BounzePhotorealIpodClassicStage(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = track?.album.orEmpty().ifBlank { "Lossless Library" },
@@ -1002,6 +1012,7 @@ fun BounzePhotorealIpodClassicStage(
                             fontSize = 10.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1170,7 +1181,7 @@ fun BounzePhotorealDualVuConsoleStage(
                     LayoutArtwork(track?.artUri, Modifier.fillMaxSize())
                 }
                 Column {
-                    Text("BOUNZE MODEL-VU2 MASTERING", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text("BOUNZE MODEL-VU2 MASTERING", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = track?.title ?: "Dual Analog Console",
                         color = Color(0xFFFAF9F6),
@@ -1179,6 +1190,7 @@ fun BounzePhotorealDualVuConsoleStage(
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -1208,7 +1220,7 @@ fun BounzePhotorealDualVuConsoleStage(
                 .border(1.6.dp, Color(0xFF334155), RoundedCornerShape(10.dp))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            Text("-1", color = Color(0xFFFF4D6D), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text("-1", color = Color(0xFFFF4D6D), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             val corr = (0.62f + ((smoothL - smoothR) * 0.25f)).coerceIn(0.25f, 0.96f)
             Box(
                 modifier = Modifier
@@ -1226,7 +1238,7 @@ fun BounzePhotorealDualVuConsoleStage(
                         .background(Color(0xFFCCFF00)),
                 )
             }
-            Text("+1 PHASE", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text("+1 PHASE", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1466,7 +1478,7 @@ fun BounzePhotorealCrtOscilloscopeStage(
                     .clickable { lissajousMode = false }
                     .padding(vertical = 8.dp),
             ) {
-                Text("WAVEFORM", color = if (!lissajousMode) Color(0xFF111114) else Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("WAVEFORM", color = if (!lissajousMode) Color(0xFF111114) else Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1478,7 +1490,7 @@ fun BounzePhotorealCrtOscilloscopeStage(
                     .clickable { lissajousMode = true }
                     .padding(vertical = 8.dp),
             ) {
-                Text("XY PHASE", color = if (lissajousMode) Color(0xFF111114) else Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("XY PHASE", color = if (lissajousMode) Color(0xFF111114) else Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 contentAlignment = Alignment.Center,

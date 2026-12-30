@@ -287,7 +287,10 @@ fun ListeningAnalyticsDashboard(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = Color(0xFFCCFF00)
+                            color = Color(0xFFCCFF00),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

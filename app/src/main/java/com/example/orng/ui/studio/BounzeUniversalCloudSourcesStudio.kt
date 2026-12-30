@@ -1097,7 +1097,8 @@ private fun CloudStudioHeroHeader(
                             fontSize = 16.sp,
                             letterSpacing = 0.6.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         if (isScanningAny) {
                             Box(
@@ -1111,7 +1112,10 @@ private fun CloudStudioHeroHeader(
                                     color = contrastingOnColor(accentColor),
                                     fontFamily = tokens.monoFont,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp
+                                    fontSize = 9.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -1179,7 +1183,8 @@ private fun HeroMetricCell(
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         Text(
             text = value,
@@ -1187,7 +1192,9 @@ private fun HeroMetricCell(
             fontFamily = tokens.monoFont,
             fontWeight = FontWeight.Black,
             fontSize = 15.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1242,7 +1249,9 @@ private fun CloudStudioWorkspaceBar(
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(5.dp))
                 Box(
@@ -1385,7 +1394,8 @@ private fun SavedConnectionsDeck(
                                 fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false),
+                                softWrap = false,
                             )
                             Box(
                                 modifier = Modifier
@@ -1414,7 +1424,8 @@ private fun SavedConnectionsDeck(
                             fontWeight = FontWeight.Medium,
                             fontSize = 10.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
 
                         Row(
@@ -1471,7 +1482,8 @@ private fun SavedConnectionsDeck(
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                softWrap = false,
                             )
                             Text(
                                 text = "${progress?.discoveredTracks ?: 0} FOUND",
@@ -1582,7 +1594,9 @@ private fun DeckActionChip(
             fontFamily = tokens.monoFont,
             fontWeight = FontWeight.Black,
             fontSize = 10.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1750,7 +1764,8 @@ private fun CloudSourcePickerTile(
                     fontSize = 11.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 if (savedCount > 0) {
                     Box(
@@ -1764,7 +1779,10 @@ private fun CloudSourcePickerTile(
                             color = contrastingOnColor(accent),
                             fontFamily = tokens.monoFont,
                             fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp
+                            fontSize = 8.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1776,7 +1794,8 @@ private fun CloudSourcePickerTile(
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -2169,7 +2188,8 @@ private fun CloudDynamicConnectionFormCard(
                     fontWeight = FontWeight.Black,
                     fontSize = 14.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = selectedType.authHint,
@@ -2178,7 +2198,8 @@ private fun CloudDynamicConnectionFormCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Box(
@@ -2194,7 +2215,10 @@ private fun CloudDynamicConnectionFormCard(
                     color = tokens.palette.inkMuted,
                     fontFamily = tokens.monoFont,
                     fontWeight = FontWeight.Black,
-                    fontSize = 9.5.sp
+                    fontSize = 9.5.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2455,7 +2479,8 @@ private fun CloudStudioTextField(
                         fontFamily = tokens.monoFont,
                         fontSize = 12.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 BasicTextField(
@@ -2588,7 +2613,8 @@ private fun LiveConnectionProbeTelemetryCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -2706,7 +2732,8 @@ private fun TelemetryPill(
             fontWeight = FontWeight.Black,
             fontSize = 11.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -2841,7 +2868,8 @@ private fun CloudAudioLibraryBrowserSection(
                             fontFamily = tokens.bodyFont,
                             fontSize = 12.5.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     BasicTextField(
@@ -3130,7 +3158,9 @@ private fun LibrarySourceFilterChip(
             fontFamily = tokens.monoFont,
             fontWeight = FontWeight.Black,
             fontSize = 10.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -3225,7 +3255,8 @@ private fun CloudAlbumCard(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 12.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = album.artistName,
@@ -3234,7 +3265,8 @@ private fun CloudAlbumCard(
                 fontWeight = FontWeight.Medium,
                 fontSize = 10.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             val sizeLabel = BounzeUniversalCloudMediaSourcesEngine.formatBytesReadable(album.totalSizeBytes)
             Text(
@@ -3247,7 +3279,8 @@ private fun CloudAlbumCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -3285,7 +3318,8 @@ private fun CloudExpandedAlbumDrawer(
                     fontWeight = FontWeight.Black,
                     fontSize = 14.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = "${album.artistName} • ${album.tracks.size} TRACKS",
@@ -3394,7 +3428,8 @@ private fun CloudAudioTrackRow(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 13.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = "${track.displayArtist} • ${track.displayAlbum}",
@@ -3403,7 +3438,8 @@ private fun CloudAudioTrackRow(
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -3881,7 +3917,8 @@ private fun CloudTelemetryAndDiagnosticsTab(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.5.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = when {
@@ -3894,7 +3931,8 @@ private fun CloudTelemetryAndDiagnosticsTab(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 9.5.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         if (t != null) {

@@ -242,7 +242,7 @@ fun BounzeSmartDiscoveryShelvesRow(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFF111114), modifier = Modifier.size(14.dp))
-                Text("MIX-IT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("MIX-IT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
 
@@ -303,7 +303,7 @@ fun BounzeSmartDiscoveryShelvesRow(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(shelf.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(shelf.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 Text(shelf.subtitle, color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -496,8 +496,8 @@ fun BounzeMixItSmartBuilderDialog(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tr.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text(tr.artist, color = tokens.palette.inkMuted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                         if (tr.bpm > 0) {
                             Text("${tr.bpm} BPM", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)

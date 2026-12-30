@@ -557,7 +557,8 @@ fun RealCode128Barcode(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp),
+                softWrap = false,
             )
         }
     }

@@ -388,7 +388,7 @@ fun BounzeMascotEncyclopedia108Dialog(
                                     darkBackdrop = tokens.palette.isDark,
                                     size = 64.dp,
                                 )
-                                Text(m.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(m.name, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 Text(m.quote, color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Box(
                                     modifier = Modifier

@@ -300,7 +300,8 @@ fun NowPlayingSheet(
                                         repeatDelayMillis = 1200,
                                         spacing = MarqueeSpacing(26.dp),
                                         velocity = 36.dp
-                                    )
+                                    ),
+                                    overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "${track.artist} | ${track.album}",
@@ -316,7 +317,8 @@ fun NowPlayingSheet(
                                         repeatDelayMillis = 1500,
                                         spacing = MarqueeSpacing(26.dp),
                                         velocity = 30.dp
-                                    )
+                                    ),
+                                    overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Box(
@@ -765,7 +767,7 @@ fun NowPlayingSheet(
                                     containerColor = Color(0xFFCCFF00),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                                 ) {
-                                    Text("SAVE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                    Text("SAVE", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -794,7 +796,8 @@ fun NowPlayingSheet(
                                     color = if (isCur) Color(0xFF111111) else tokens.palette.ink,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    softWrap = false,
                                 )
                                 IconButton(onClick = { if (idx > 0) onMoveQueueItem(idx, idx - 1) }, modifier = Modifier.size(34.dp)) {
                                     Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up", tint = if (isCur) Color(0xFF111111) else tokens.palette.ink, modifier = Modifier.size(16.dp))
@@ -875,7 +878,7 @@ fun NowPlayingSheet(
                                 containerColor = Color(0xFFCCFF00),
                                 modifier = Modifier.fillMaxWidth().height(52.dp)
                             ) {
-                                Text("SAVE BOOKMARK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                                Text("SAVE BOOKMARK", style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

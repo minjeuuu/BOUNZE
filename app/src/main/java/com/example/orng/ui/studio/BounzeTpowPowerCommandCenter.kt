@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -729,7 +730,7 @@ fun BounzePowerCommandCenterDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("CONSOLE OUTPUT", color = Color(0xFF7CD4FF), fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Text("CONSOLE OUTPUT", color = Color(0xFF7CD4FF), fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = "Copy Output",

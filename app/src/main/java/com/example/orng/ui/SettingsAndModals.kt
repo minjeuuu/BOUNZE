@@ -944,7 +944,10 @@ fun SeekbarStyleVisualSelectorList(
                         fontWeight = FontWeight.Black,
                         fontSize = 9.sp
                     ),
-                    color = Color(0xFFCCFF00)
+                    color = Color(0xFFCCFF00),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = SeekbarStyle.entries.firstOrNull { it.id == selectedStyleId }?.label ?: selectedStyleId,
@@ -1273,7 +1276,8 @@ fun SettingsFullScreen(
                                     ),
                                     color = headerSubInk,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
 
@@ -1346,7 +1350,8 @@ fun SettingsFullScreen(
                                         ),
                                         color = if (ovSelected) Color(0xFFCCFF00) else tokens.palette.ink,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -1387,7 +1392,8 @@ fun SettingsFullScreen(
                                         color = if (sel) Color(0xFF111111) else tokens.palette.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f),
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -1640,14 +1646,16 @@ fun SettingsFullScreen(
                                                                     ),
                                                                     color = tokens.palette.ink,
                                                                     maxLines = 1,
-                                                                    overflow = TextOverflow.Ellipsis
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                    softWrap = false,
                                                                 )
                                                                 Text(
                                                                     text = cat.subtitle,
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     color = tokens.palette.inkMuted,
                                                                     maxLines = 1,
-                                                                    overflow = TextOverflow.Ellipsis
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                    softWrap = false,
                                                                 )
                                                             }
                                                             OrngPillBadge(
@@ -1918,7 +1926,8 @@ private fun SettingsAccountSignInCard(
                     ),
                     color = if (account.isSignedIn) Color(0xFFCCFF00) else Color(0xFF111111),
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -2077,6 +2086,7 @@ private fun SettingsLiveQuickSwitchDeck(
                                 color = if (sw.active) Color(0xFF111111) else tokens.palette.ink,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                                 
                             )
                             Text(
@@ -2088,7 +2098,8 @@ private fun SettingsLiveQuickSwitchDeck(
                                 ),
                                 color = if (sw.active) Color(0xFF232533) else tokens.palette.inkMuted,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2169,7 +2180,8 @@ private fun SettingsCategoryBentoTile(
                         ),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2637,7 +2649,9 @@ private fun LookAndFeelSettingsPage(
                         text = "+ $label",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                         color = tokens.palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2669,7 +2683,9 @@ private fun LookAndFeelSettingsPage(
                         text = "+ $label",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                         color = tokens.palette.ink,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2900,7 +2916,8 @@ private fun AudioEngineSettingsPage(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             BrutalMechanicalButton(
@@ -2921,7 +2938,8 @@ private fun AudioEngineSettingsPage(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3559,7 +3577,9 @@ private fun HeadsetBluetoothSettingsPage(
                     text = "AUDIO ROUTER",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             BrutalMechanicalButton(
@@ -3579,7 +3599,9 @@ private fun HeadsetBluetoothSettingsPage(
                     text = "BLUETOOTH PAIR",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color(0xFF111111),
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -3864,7 +3886,7 @@ private fun BackupStorageSettingsPage(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
             ) {
-                Text("REPLAY GUIDES", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
+                Text("REPLAY GUIDES", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             BrutalMechanicalButton(
                 onClick = {
@@ -3903,7 +3925,7 @@ private fun BackupStorageSettingsPage(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
             ) {
-                Text("CONFIRM WIPE & RESET", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color.White)
+                Text("CONFIRM WIPE & RESET", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -4110,7 +4132,10 @@ private fun AboutAndDiagnosticsSettingsPage(
                     Text(
                         text = "RELEASE NOTES",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = tokens.palette.ink
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4937,7 +4962,10 @@ fun AudioSignalInfoDialog(
                                             Text(
                                                 text = "RATING",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                                                color = tokens.palette.inkMuted
+                                                color = tokens.palette.inkMuted,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -5370,14 +5398,16 @@ private fun InfoMiniMetricCell(
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 8.sp),
             color = Color(0xFF94A3B8),
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp),
             color = Color(0xFFCCFF00),
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -5812,7 +5842,10 @@ fun QueueManagerFullScreen(
                                     fontFamily = tokens.displayFont,
                                     fontWeight = FontWeight.Black
                                 ),
-                                color = Color(0xFF111111)
+                                color = Color(0xFF111111),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -5927,7 +5960,8 @@ fun TrackTagEditorDialog(
                                     ),
                                     color = tokens.palette.onAccent,
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -5994,7 +6028,8 @@ fun TrackTagEditorDialog(
                                                 ),
                                                 color = tokens.palette.ink,
                                                 maxLines = 1,
-                                                softWrap = false
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
@@ -6075,7 +6110,8 @@ fun TrackTagEditorDialog(
                                             ),
                                             color = tokens.palette.onAccent,
                                             maxLines = 1,
-                                            softWrap = false
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -6748,7 +6784,10 @@ fun LyricsSourceFullScreen(
                                 fontFamily = tokens.displayFont,
                                 fontWeight = FontWeight.Black
                             ),
-                            color = Color(0xFF111111)
+                            color = Color(0xFF111111),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Spacer(Modifier.height(navBottomInset + 20.dp))

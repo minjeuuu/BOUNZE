@@ -303,7 +303,8 @@ fun ZinePosterStage(
                         ),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -315,7 +316,8 @@ fun ZinePosterStage(
                             color = Color(0xFF333333),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                         Text(
                             text = "${track.bitDepth}B/${track.sampleRateHz / 1000}K",
@@ -590,7 +592,8 @@ fun KineticLyricPosterView(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .clickable { onSeekMs(prevLine.timestampMs) }
-                    .padding(vertical = 4.dp)
+                    .padding(vertical = 4.dp),
+                    softWrap = false,
             )
         } else {
             Spacer(Modifier.height(16.dp))
@@ -730,7 +733,8 @@ fun KineticLyricPosterView(
                         ),
                         color = tokens.palette.ink,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -747,7 +751,8 @@ fun KineticLyricPosterView(
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        softWrap = false,
                     )
                 }
             }

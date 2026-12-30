@@ -162,7 +162,7 @@ fun BounzeAudioPipelineFidelityModal(
                     .background(Color(0xFF56566A))
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Text("Audio Pipeline", color = Color(0xFFFAF9F6), fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text("Audio Pipeline", color = Color(0xFFFAF9F6), fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             Text("Live signal path, decoder to output", color = Color(0xFFA9A9B5), fontSize = 13.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -400,7 +400,8 @@ fun BounzeVinylAppearanceStudioScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -447,7 +448,7 @@ fun BounzeAbxBlindTestCard(
                 fontWeight = FontWeight.Bold
             )
         }
-        Text("A: $labelA  |  B: $labelB", color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("A: $labelA  |  B: $labelB", color = Color(0xFFA9A9B5), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             listOf("Play A" to onPlayA, "Play B" to onPlayB, "Play X" to { onPlayX(xIsA) }).forEach { (title, act) ->
@@ -482,7 +483,7 @@ fun BounzeAbxBlindTestCard(
                             xIsA = ((System.nanoTime() xor trialIndex.toLong()) and 1L) == 0L
                         }
                 ) {
-                    Text("X is A", color = Color(0xFF111114), fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Text("X is A", color = Color(0xFF111114), fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -498,7 +499,7 @@ fun BounzeAbxBlindTestCard(
                             xIsA = ((System.nanoTime() xor trialIndex.toLong()) and 1L) == 0L
                         }
                 ) {
-                    Text("X is B", color = Color(0xFF111114), fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Text("X is B", color = Color(0xFF111114), fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else {
@@ -523,7 +524,7 @@ fun BounzeAbxBlindTestCard(
                         correctCount = 0
                     }
             ) {
-                Text("Run New Test", color = Color(0xFFFAF9F6), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Run New Test", color = Color(0xFFFAF9F6), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }

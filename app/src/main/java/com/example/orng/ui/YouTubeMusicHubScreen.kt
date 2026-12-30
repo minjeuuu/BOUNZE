@@ -242,7 +242,9 @@ private fun PersonalPlaylistCard(
                     text = "${playlist.itemCount} TRACKS | ${playlist.privacyStatus.uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                     color = tokens.palette.inkMuted,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -443,7 +445,8 @@ private fun FeaturedStreamHeroCard(
                             ),
                             color = Color(0xFFCCFF00),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Row(
@@ -577,7 +580,8 @@ private fun OfflineVaultStreamCard(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                     color = tokens.palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
 
@@ -730,7 +734,8 @@ fun YouTubeMusicTrackCard(
                     ),
                     color = tokens.palette.ink,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Text(
                     text = buildString {
@@ -742,7 +747,8 @@ fun YouTubeMusicTrackCard(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 10.sp),
                     color = tokens.palette.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 val activeTask = activeVideoTask ?: activeAudioTask
                 if (activeTask != null) {
@@ -755,7 +761,8 @@ fun YouTubeMusicTrackCard(
                         ),
                         color = tokens.palette.accent,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -875,7 +882,8 @@ private fun InAppYouTubeOAuthDialog(
                     color = Color(0xFFCCFF00),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 OrngPillBadge(
                     text = "USE BROWSER",

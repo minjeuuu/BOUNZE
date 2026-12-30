@@ -448,7 +448,8 @@ private fun BrutalFramedCoverSkin(
                             ),
                             color = tokens.palette.ink,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -505,7 +506,8 @@ private fun BrutalFramedCoverSkin(
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
                                         color = Color(0xFFCCFF00),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -643,7 +645,8 @@ private fun StationeryCardSkin(
                         ),
                         color = deepInk,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -720,14 +723,16 @@ private fun StationeryCardSkin(
                             color = bodyInk,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500),
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = track?.artist ?: "BOUNZE! Audio",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                             color = bodyMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         // Mini live pixel EQ inside Y2K window
                         Canvas(
@@ -895,14 +900,16 @@ private fun NeobrutalCreamSkin(
                             color = ink,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500),
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = track?.artist ?: "BOUNZE! Audio",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = mutedInk,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         OrngPillBadge(
                             text = "${track?.codec ?: "HI-RES"} | ${track?.bpm ?: 120} BPM",
@@ -1488,7 +1495,7 @@ private fun IpodClassicSkin(
                     .clickable { photorealStudioMode = false }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -1619,7 +1626,9 @@ private fun IpodClassicSkin(
                                     fontSize = 10.sp
                                 ),
                                 color = Color(0xFF1A1D24),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1717,7 +1726,8 @@ private fun IpodClassicSkin(
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 10.sp),
                                         color = Color(0xFF14171F),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -1756,7 +1766,8 @@ private fun IpodClassicSkin(
                                                 color = if (highlighted) Color.White else Color(0xFF1A1D24),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
+                                                softWrap = false,
                                             )
                                             Text(
                                                 text = formatDurationMs(item.durationMs),
@@ -1836,21 +1847,24 @@ private fun IpodClassicSkin(
                                             color = Color(0xFF11141A),
                                             maxLines = 1,
                                             softWrap = false,
-                                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500)
+                                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500),
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
                                             text = track?.artist ?: "BOUNZE! Pod",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
                                             color = Color(0xFF475063),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = track?.album ?: "$trackIdx of ${queue.size.coerceAtLeast(1)}",
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                             color = Color(0xFF6B758A),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -2102,7 +2116,8 @@ private fun VinylTurntableSkin(
                             ),
                             color = if (oversizedMode) Color(0xFF111111) else Color(0xFFCCFF00),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (!oversizedMode) {
@@ -2136,7 +2151,8 @@ private fun VinylTurntableSkin(
                                     Color(0xFFCCFF00)
                                 },
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2170,7 +2186,8 @@ private fun VinylTurntableSkin(
                                 ),
                                 color = if (sel) Color(0xFF111111) else tokens.palette.ink,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2225,7 +2242,9 @@ private fun VinylTurntableSkin(
                                 fontFamily = tokens.monoFont,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -2523,7 +2542,7 @@ private fun CassetteDeckSkin(
                     .clickable { photorealStudioMode = false }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -2657,7 +2676,8 @@ private fun CassetteDeckSkin(
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = track?.artist ?: "BOUNZE! ANALOG",
@@ -2665,7 +2685,8 @@ private fun CassetteDeckSkin(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2781,7 +2802,7 @@ private fun CassetteDeckSkin(
                     }
                     // Center Magnetic Head Aperture with Copper Leaf Spring + Felt Pressure Pad & Interactive REW/PLAY/FF
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("REW", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onRewind))
+                        Text("REW", color = Color(0xFFE2E8F0), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable(onClick = onRewind), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Box(
                                 modifier = Modifier
@@ -2868,7 +2889,7 @@ private fun CdDiscmanSkin(
                     .clickable { photorealStudioMode = false }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -3105,7 +3126,7 @@ private fun MiniDiscSkin(
                     .clickable { photorealStudioMode = false }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                Text("CLASSIC", color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
         return
@@ -3167,7 +3188,7 @@ private fun MiniDiscSkin(
                         .clickable { onTogglePlay() }
                         .padding(8.dp)
                 ) {
-                    Text("HI-MD | 80", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                    Text("HI-MD | 80", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontSize = 8.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -3180,7 +3201,7 @@ private fun MiniDiscSkin(
                             AsyncImage(model = track?.artUri, contentDescription = track?.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                     }
-                    Text(track?.title ?: "MINIDISC", color = Color.White, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track?.title ?: "MINIDISC", color = Color.White, fontFamily = tokens.displayFont, fontSize = 11.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
 
                 // Right Magneto-Optical Bay + Interactive Sliding Brushed-Aluminum Shutter!
@@ -3321,7 +3342,8 @@ private fun BookSpreadSkin(
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = ink,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 BrutalMechanicalButton(
@@ -3377,7 +3399,8 @@ private fun BookSpreadSkin(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
 
@@ -3426,7 +3449,8 @@ private fun BookSpreadSkin(
                                 color = if (item.id == track?.id) Color(0xFFFF4D9E) else ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.clickable { onSelectTrack(item) }
+                                modifier = Modifier.clickable { onSelectTrack(item) },
+                                softWrap = false,
                             )
                         }
                     }
@@ -3446,35 +3470,41 @@ private fun BookSpreadSkin(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                             color = ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "COMP: ${credits?.composer?.ifBlank { " - " } ?: " - "}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "PROD: ${credits?.producer?.ifBlank { "Studio Master" } ?: " - "}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = "LABEL: ${credits?.distributor?.ifBlank { "Independent" } ?: " - "}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontSize = 9.sp),
                             color = tokens.palette.inkMuted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "${track?.codec ?: "FLAC"} | ${track?.bitDepth ?: 24}-BIT | ${track?.bpm ?: 120} BPM",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
                             color = tokens.palette.accent,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -3589,14 +3619,16 @@ private fun EditorialGallerySkin(
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = bannerAccent,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${track?.year ?: 2026} | ${track?.codec ?: "HI-RES"}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                     color = Color.White,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(

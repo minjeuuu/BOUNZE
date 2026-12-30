@@ -916,7 +916,9 @@ fun BounzeReplayStoryOverlay(
                                 letterSpacing = 1.sp
                             ),
                             color = periodSpec.headerPillInk,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -1019,7 +1021,9 @@ fun BounzeReplayStoryOverlay(
                             fontSize = 9.5.sp,
                             letterSpacing = 1.sp,
                             maxLines = 1,
-                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 56.dp)
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 56.dp),
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -1684,7 +1688,9 @@ private fun WrappedBoosterPackIntro(
                     ),
                     color = periodSpec.headerPillInk,
                     maxLines = 1,
-                    modifier = Modifier.padding(top = 12.dp, start = 10.dp)
+                    modifier = Modifier.padding(top = 12.dp, start = 10.dp),
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1764,7 +1770,8 @@ private fun ReplayComicBubble(
                 ),
                 color = textColor,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1886,7 +1893,9 @@ private fun WrappedMinutesSlide(
                                 letterSpacing = (-2).sp
                             ),
                             color = Color(0xFF111111),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     OrngPillBadge(
@@ -2131,7 +2140,8 @@ private fun WrappedTopAnthemSlide(
                             style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF334155),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -2313,14 +2323,16 @@ private fun WrappedTopTracksSlide(
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
                                     color = Color(0xFF111111),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = tr.artist,
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = Color(0xFF334155),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             OrngPillBadge(
@@ -2486,7 +2498,8 @@ private fun WrappedTopArtistsSlide(
                                     color = Color(0xFF111111),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = "$cnt PLAYS",
@@ -2877,8 +2890,8 @@ private fun WrappedSongRadarSlide(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(det.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(det.artist, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF334155), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(det.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text(det.artist, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF334155), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             }
                             OrngPillBadge(text = "ID'D", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
                         }
@@ -2998,7 +3011,8 @@ private fun WrappedShareFinaleSlide(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.5.sp),
                             color = if (selected) Color(0xFFCCFF00) else Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3123,7 +3137,8 @@ private fun WrappedShareFinaleSlide(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3140,7 +3155,8 @@ private fun WrappedShareFinaleSlide(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3160,7 +3176,8 @@ private fun WrappedShareFinaleSlide(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                             color = Color(0xFF111111),
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -3175,7 +3192,8 @@ private fun WrappedShareFinaleSlide(
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 BrutalMechanicalButton(
@@ -3189,7 +3207,8 @@ private fun WrappedShareFinaleSlide(
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -3230,7 +3249,9 @@ private fun WrappedStatPill(
                     fontWeight = FontWeight.Black
                 ),
                 color = Color(0xFF111111),
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = label,
@@ -3241,7 +3262,8 @@ private fun WrappedStatPill(
                 ),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }

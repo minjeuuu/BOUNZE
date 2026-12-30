@@ -143,6 +143,7 @@ fun BounzeEditorialHeroCarousel(
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                                 Text(
                                     text = slide.subtitle,
@@ -150,6 +151,7 @@ fun BounzeEditorialHeroCarousel(
                                     fontSize = 11.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             }
                             Box(

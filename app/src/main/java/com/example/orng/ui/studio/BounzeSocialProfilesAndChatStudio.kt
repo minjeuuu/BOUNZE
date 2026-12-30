@@ -275,7 +275,7 @@ fun BounzeSocialProfilesAndChatScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.PersonAdd, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(15.dp))
-                    Text("ADD", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text("ADD", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -316,7 +316,7 @@ fun BounzeSocialProfilesAndChatScreen(
                             .background(tokens.palette.surface2)
                             .clickable { showAddFriendModal = false }
                     ) {
-                        Text("Cancel", color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Cancel", color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -450,14 +450,16 @@ fun BounzeSocialProfilesAndChatScreen(
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    softWrap = false,
                                                 )
                                                 Text(
                                                     text = friend.nowPlayingTitle.ifBlank { "Idle" },
                                                     color = tokens.palette.inkMuted,
                                                     fontSize = 9.5.sp,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    softWrap = false,
                                                 )
                                             }
                                         }
@@ -516,7 +518,8 @@ fun BounzeSocialProfilesAndChatScreen(
                                             fontWeight = FontWeight.Black,
                                             fontSize = 14.sp,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
                                         )
                                         if (prof.isVerifiedCreator) {
                                             Icon(Icons.Rounded.Verified, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
@@ -536,7 +539,8 @@ fun BounzeSocialProfilesAndChatScreen(
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
                                             )
                                         }
                                     }
@@ -730,7 +734,8 @@ fun BounzeSocialProfilesAndChatScreen(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -831,7 +836,7 @@ fun BounzeSocialProfilesAndChatScreen(
                                                 Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = plColor, modifier = Modifier.size(30.dp))
                                             }
                                         }
-                                        Text(plTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(plTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                         Text("${plTracks.size} tracks · Public", color = tokens.palette.inkMuted, fontSize = 10.sp)
                                     }
                                 }
@@ -903,7 +908,7 @@ private fun BounzeListenerProfileDetailView(
                     .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
-                Text("Back", color = tokens.palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Back", color = tokens.palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             Text("$compatibilityPct% Taste Match", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
         }
@@ -990,13 +995,13 @@ private fun BounzeListenerProfileDetailView(
                         .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                         .clickable(onClick = onOpenChat)
                 ) {
-                    Text("MESSAGE", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text("MESSAGE", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
         if (profile.pinnedTracks.isNotEmpty()) {
-            Text("PINNED TRACKS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
+            Text("PINNED TRACKS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             profile.pinnedTracks.forEach { att ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1016,8 +1021,8 @@ private fun BounzeListenerProfileDetailView(
                         Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(att.title, color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${att.artist} · ${att.codecBadge}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1)
+                        Text(att.title, color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text("${att.artist} · ${att.codecBadge}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1166,7 +1171,8 @@ private fun BounzeUnlimitedChatRoomView(
                                 color = bubbleInk.copy(alpha = 0.72f),
                                 fontSize = 10.5.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
 
@@ -1223,8 +1229,8 @@ private fun BounzeUnlimitedChatRoomView(
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(22.dp))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(att.title, color = bubbleInk, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(att.artist, color = bubbleInk.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(att.title, color = bubbleInk, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                    Text(att.artist, color = bubbleInk.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     Text("${att.codecBadge} · Tap to play", color = bubbleInk.copy(alpha = 0.7f), fontFamily = tokens.monoFont, fontSize = 9.sp)
                                 }
                             }
@@ -1343,7 +1349,7 @@ private fun BounzeUnlimitedChatRoomView(
                             }
                             .padding(horizontal = 10.dp, vertical = 7.dp)
                     ) {
-                        Text("Now Playing: ${currentTrack.title} — ${currentTrack.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text("Now Playing: ${currentTrack.title} — ${currentTrack.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                         Text("SEND", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
@@ -1375,7 +1381,7 @@ private fun BounzeUnlimitedChatRoomView(
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("${tr.title} — ${tr.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text("${tr.title} — ${tr.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                             Icon(Icons.Rounded.Send, contentDescription = "Send", tint = tokens.palette.accent, modifier = Modifier.size(15.dp))
                         }
                     }
@@ -1394,7 +1400,7 @@ private fun BounzeUnlimitedChatRoomView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Replying to: $replyPreview", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("Replying to: $replyPreview", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                 Icon(Icons.Rounded.Close, contentDescription = "Cancel reply", tint = tokens.palette.inkMuted, modifier = Modifier.size(15.dp).clickable { replyPreview = null })
             }
         }

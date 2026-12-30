@@ -260,6 +260,8 @@ fun BounzeOfflineStudioPacksDialog(
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -283,6 +285,7 @@ fun BounzeOfflineStudioPacksDialog(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 if (playingAssetId != null) {
                     Box(
@@ -391,7 +394,7 @@ fun BounzeOfflineStudioPacksDialog(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(dev.friendlyName, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                                        Text(dev.manufacturer.ifBlank { dev.locationUrl }, color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(dev.manufacturer.ifBlank { dev.locationUrl }, color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     }
                                     Text("READY", color = Color(0xFF22C55E), fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
                                 }
@@ -482,8 +485,8 @@ private fun StudioAssetRow(
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(asset.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(asset.subtitle, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(asset.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(asset.subtitle, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Box(
             contentAlignment = Alignment.Center,

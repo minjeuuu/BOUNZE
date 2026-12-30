@@ -231,7 +231,8 @@ private fun InStageBrutalGridPicker(
                     color = tokens.palette.ink,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -503,7 +504,8 @@ fun NeoBrutalArtStudioStage(
                     color = Color(0xFF111111),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
@@ -2128,7 +2130,8 @@ fun NeoBrutalArtStudioStage(
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = tokens.palette.inkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Text(
@@ -2268,7 +2271,8 @@ fun NeoBrutalCanvasVisualizerStage(
                     color = Color(0xFF111111),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -2330,7 +2334,7 @@ fun NeoBrutalCanvasVisualizerStage(
                             .bouncyClick { onOpenTuner() }
                             .padding(horizontal = 7.dp, vertical = 4.dp)
                     ) {
-                        Text("TUNE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111))
+                        Text("TUNE", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF111111), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -2907,7 +2911,9 @@ fun ReelToReelBrutalStage(
                 fontFamily = tokens.monoFont,
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -2985,7 +2991,7 @@ fun BoomboxBrutalStage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GenerativeAlbumCover(track = track, size = 38.dp, cornerRadius = 6.dp)
-                Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
     }
@@ -3068,7 +3074,9 @@ fun DrumMachineBrutalStage(
                                     text = padNames[idx],
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 9.sp),
                                     color = if (lit) Color(0xFF111111) else Color(0xFFCBD5E1),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -3319,14 +3327,16 @@ fun HolographicPhotocardStage(
                         softWrap = false,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp))
+                            .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp)),
+                            overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "TAP TO FLIP | ${track.artist}",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                         color = Color(0xFFCCFF00),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             } else {
@@ -3482,14 +3492,16 @@ fun PolaroidInstantFilmStage(
                             softWrap = false,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp))
+                                .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp)),
+                                overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "${track.artist}  //  TAP TO FLIP",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
                             color = Color(0xFF5A5666),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -3507,12 +3519,12 @@ fun PolaroidInstantFilmStage(
                     OrngPillBadge(text = "POLAROID // ${track.year}", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(track.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("BY ${track.artist}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF33333A), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("BY ${track.artist}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF33333A), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         if (unpacked.composer.isNotBlank()) {
-                            Text("COMP: ${unpacked.composer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("COMP: ${unpacked.composer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                         if (unpacked.producer.isNotBlank()) {
-                            Text("PROD: ${unpacked.producer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("PROD: ${unpacked.producer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         }
                         Text(
                             text = unpacked.userNotes.ifBlank { "${track.codec} | ${track.bitDepth}-BIT | ${track.bpm} BPM" },
@@ -3573,7 +3585,8 @@ fun HandheldDotMatrixStage(
                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                         color = Color(0xFF0F380F),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
                 Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -3677,8 +3690,8 @@ fun AnalogVuConsoleStage(
             ) {
                 GenerativeAlbumCover(track = track, size = 48.dp, cornerRadius = 8.dp)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${track.artist} | ${track.bitrateKbps} kbps", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text("${track.artist} | ${track.bitrateKbps} kbps", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }
@@ -3759,7 +3772,8 @@ fun ClearShellWalkmanStage(
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
                 color = Color(0xFF111111),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -3855,7 +3869,8 @@ fun SwissBrutalPosterStage(
                             repeatDelayMillis = 1200,
                             spacing = MarqueeSpacing(28.dp),
                             velocity = 34.dp
-                        )
+                        ),
+                        overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -3899,7 +3914,8 @@ fun SwissBrutalPosterStage(
                         ),
                         color = Color(0xFF111111),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS",
@@ -3909,7 +3925,8 @@ fun SwissBrutalPosterStage(
                         ),
                         color = Color(0xFF44444E),
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -4180,8 +4197,8 @@ fun NeonJukeboxStage(
                 GenerativeAlbumCover(track = track, size = 148.dp, cornerRadius = 74.dp)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(track.title.uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = curColors[1], maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = curColors[2], maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title.uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = curColors[1], maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(track.artist, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = curColors[2], maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
     }
@@ -4292,7 +4309,8 @@ fun BauhausKineticGridStage(
                         ),
                         color = ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = track.artist.uppercase(Locale.US),
@@ -4303,7 +4321,8 @@ fun BauhausKineticGridStage(
                         ),
                         color = Color(0xFF3E3B34),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -4485,7 +4504,10 @@ fun RisographHalftoneDeckStage(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 8.5.sp
                             ),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     // Rotating Risograph 8-point starburst stamp
@@ -4552,7 +4574,8 @@ fun RisographHalftoneDeckStage(
                         ),
                         color = darkInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${track.artist} | TAP TO SWAP INK",
@@ -4563,7 +4586,8 @@ fun RisographHalftoneDeckStage(
                         ),
                         color = risoInkA,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }

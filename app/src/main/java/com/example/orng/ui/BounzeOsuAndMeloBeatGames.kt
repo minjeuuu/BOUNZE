@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -346,10 +347,10 @@ fun BounzeCirclePopGame(
                         Text("Perfect $perfectHits | Great $greatHits | Miss $misses | Max ${maxCombo}x", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BrutalMechanicalButton(onClick = ::resetGame, containerColor = Color(0xFFCCFF00), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
-                                Text("PLAY AGAIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                Text("PLAY AGAIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(onClick = onExit, containerColor = Color.White, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
-                                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -359,10 +360,10 @@ fun BounzeCirclePopGame(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BrutalMechanicalButton(onClick = ::resetGame, containerColor = Color(0xFFFFD84D), contentPadding = PaddingValues(vertical = 10.dp), modifier = Modifier.weight(1f)) {
-                Text("RESTART", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text("RESTART", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             BrutalMechanicalButton(onClick = onExit, containerColor = Color.White, contentPadding = PaddingValues(vertical = 10.dp), modifier = Modifier.weight(1f)) {
-                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -584,10 +585,10 @@ fun BounzeMeloBeatGame(
                         Text("Hits $hits | Miss $misses | Max ${maxCombo}x", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BrutalMechanicalButton(onClick = ::resetMelo, containerColor = Color(0xFFCCFF00), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
-                                Text("PLAY AGAIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                Text("PLAY AGAIN", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             BrutalMechanicalButton(onClick = onExit, containerColor = Color.White, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
-                                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -611,10 +612,10 @@ fun BounzeMeloBeatGame(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BrutalMechanicalButton(onClick = ::resetMelo, containerColor = Color(0xFFFFD84D), contentPadding = PaddingValues(vertical = 9.dp), modifier = Modifier.weight(1f)) {
-                Text("RESTART", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text("RESTART", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             BrutalMechanicalButton(onClick = onExit, containerColor = Color.White, contentPadding = PaddingValues(vertical = 9.dp), modifier = Modifier.weight(1f)) {
-                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text("EXIT", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }

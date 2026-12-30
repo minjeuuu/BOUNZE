@@ -1,4 +1,5 @@
 package com.example.orng.ui.studio
+import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -511,8 +512,8 @@ fun BounzeMasterArtAndVisualizerGalleryDialog(
                                 ) {
                                     BounzeMasterVisualBoardCanvas(boardId = board.id, isPlaying = selected, modifier = Modifier.fillMaxSize())
                                 }
-                                Text(board.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                                Text(board.subtitle, color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1)
+                                Text(board.title, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                Text(board.subtitle, color = tokens.palette.inkMuted, fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))

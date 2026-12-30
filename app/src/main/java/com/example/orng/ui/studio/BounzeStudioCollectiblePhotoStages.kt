@@ -777,7 +777,10 @@ private fun HoloPhotocardFrontFace(
                     fontFamily = tokens.displayFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 9.5.sp,
-                    lineHeight = 9.5.sp
+                    lineHeight = 9.5.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${track.year % 100}",
@@ -834,7 +837,8 @@ private fun HoloPhotocardFrontFace(
                 fontSize = 14.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                letterSpacing = 0.4.sp
+                letterSpacing = 0.4.sp,
+                softWrap = false,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Row(
@@ -850,7 +854,8 @@ private fun HoloPhotocardFrontFace(
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Box(
@@ -1295,7 +1300,10 @@ private fun HoloPhotocardBackFace(
                     color = Color(0xFF7F8DA6),
                     fontFamily = tokens.monoFont,
                     fontSize = 7.sp,
-                    letterSpacing = 1.0.sp
+                    letterSpacing = 1.0.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Canvas(
@@ -1318,7 +1326,8 @@ private fun HoloPhotocardBackFace(
                     fontSize = 9.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.End)
+                    modifier = Modifier.align(Alignment.End),
+                    softWrap = false,
                 )
             }
 
@@ -1406,7 +1415,8 @@ private fun ArchivalSpecRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            softWrap = false,
         )
     }
 }
@@ -2183,7 +2193,8 @@ private fun PolaroidFrontPrint(
                         fontSize = 15.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        letterSpacing = 0.2.sp
+                        letterSpacing = 0.2.sp,
+                        softWrap = false,
                     )
                     Spacer(modifier = Modifier.height(1.dp))
                     Text(
@@ -2194,7 +2205,8 @@ private fun PolaroidFrontPrint(
                         fontWeight = FontWeight.Medium,
                         fontSize = 10.5.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 

@@ -612,6 +612,9 @@ fun BounzeBounzebackSharePosterStudio(
                                 fontWeight = FontWeight.Black,
                                 fontFamily = tokens.monoFont,
                                 letterSpacing = 0.8.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(
@@ -631,6 +634,7 @@ fun BounzeBounzebackSharePosterStudio(
                         fontFamily = tokens.displayFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1000,6 +1004,8 @@ fun BounzeBounzebackSharePosterStudio(
                                     fontWeight = FontWeight.Black,
                                     fontFamily = tokens.monoFont,
                                     maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 if (active) {
                                     Box(
@@ -1407,6 +1413,7 @@ private fun StudioSectionHeader(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }
@@ -1455,6 +1462,7 @@ private fun StudioToggleRow(
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
         }
@@ -1633,6 +1641,7 @@ private fun PosterStyleCarouselCard(
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = style.subtitle,
@@ -1640,6 +1649,7 @@ private fun PosterStyleCarouselCard(
                 fontSize = 9.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -1866,6 +1876,8 @@ private fun LiveFestivalLineupPoster(
                         letterSpacing = (-0.5).sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "OFFICIAL LISTENING LINEUP • ${formatBounzebackNumber(summary.totalPlays)} SETS",
@@ -1875,6 +1887,7 @@ private fun LiveFestivalLineupPoster(
                         fontFamily = tokens.monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -1920,6 +1933,8 @@ private fun LiveFestivalLineupPoster(
                             fontWeight = FontWeight.Black,
                             fontFamily = tokens.monoFont,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = summary.topArtistName.uppercase(Locale.US),
@@ -1939,6 +1954,7 @@ private fun LiveFestivalLineupPoster(
                             fontFamily = tokens.monoFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1990,6 +2006,7 @@ private fun LiveFestivalLineupPoster(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
@@ -2036,6 +2053,8 @@ private fun LiveFestivalLineupPoster(
                             fontWeight = FontWeight.Black,
                             fontFamily = tokens.monoFont,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2110,6 +2129,7 @@ private fun LiveFestivalLineupPoster(
                             fontFamily = tokens.monoFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
@@ -2306,6 +2326,9 @@ private fun LiveVipAllAccessPassPoster(
                             fontWeight = FontWeight.Black,
                             fontFamily = tokens.displayFont,
                             letterSpacing = 0.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "BOUNZEBACK '26 • BACKSTAGE",
@@ -2327,6 +2350,9 @@ private fun LiveVipAllAccessPassPoster(
                             fontSize = if (compact) 9.sp else 10.5.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = tokens.monoFont,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -2371,6 +2397,7 @@ private fun LiveVipAllAccessPassPoster(
                             fontFamily = tokens.displayFont,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Box(
                             modifier = Modifier
@@ -2386,6 +2413,7 @@ private fun LiveVipAllAccessPassPoster(
                                 fontFamily = tokens.monoFont,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                     }
@@ -2419,6 +2447,7 @@ private fun LiveVipAllAccessPassPoster(
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                     Text(
@@ -2493,6 +2522,9 @@ private fun LiveVipAllAccessPassPoster(
                                 fontSize = 6.2.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = tokens.monoFont,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "PEAK ${summary.peakHourLabel}",
@@ -2596,6 +2628,8 @@ private fun VipCredentialCell(
             fontWeight = FontWeight.Black,
             fontFamily = tokens.monoFont,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = label,
@@ -2684,6 +2718,8 @@ private fun LiveVinylPressingSheetPoster(
                         fontWeight = FontWeight.Black,
                         fontFamily = tokens.displayFont,
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -2840,6 +2876,7 @@ private fun LiveVinylPressingSheetPoster(
                         fontFamily = tokens.monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
             }
@@ -2899,6 +2936,7 @@ private fun LiveVinylPressingSheetPoster(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
+                            softWrap = false,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
@@ -3025,6 +3063,7 @@ private fun LiveVinylPressingSheetPoster(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
+                    softWrap = false,
                 )
                 Text(
                     text = "CAT. BZ-26-LP",
@@ -3064,6 +3103,8 @@ private fun VinylSpecRow(
             fontWeight = FontWeight.Black,
             fontFamily = tokens.monoFont,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -3189,6 +3230,8 @@ private fun LiveSonicAuraCoverPoster(
                 fontFamily = tokens.displayFont,
                 letterSpacing = 3.sp,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Box(
                 modifier = Modifier
@@ -3400,6 +3443,7 @@ private fun LiveSonicAuraCoverPoster(
                         fontFamily = tokens.monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = "${formatBounzebackNumber(summary.totalPlays)} PLAYS • ${summary.uniqueArtists} ARTISTS",
@@ -3443,6 +3487,7 @@ private fun EditorialStatPillar(
             fontFamily = tokens.displayFont,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         Text(
             text = label,
@@ -3451,6 +3496,8 @@ private fun EditorialStatPillar(
             fontWeight = FontWeight.Bold,
             fontFamily = tokens.monoFont,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -3532,6 +3579,7 @@ private fun LiveSwissMusicAlmanacPoster(
                         fontFamily = tokens.monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
@@ -3704,6 +3752,7 @@ private fun LiveSwissMusicAlmanacPoster(
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                             Text(
                                 text = tArtist,
@@ -3711,6 +3760,7 @@ private fun LiveSwissMusicAlmanacPoster(
                                 fontSize = 5.8.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
                         }
                         Spacer(modifier = Modifier.width(4.dp))
@@ -3772,6 +3822,8 @@ private fun LiveSwissMusicAlmanacPoster(
                             fontFamily = tokens.monoFont,
                             maxLines = 1,
                             modifier = Modifier.width(64.dp),
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Box(
                             modifier = Modifier
@@ -3831,6 +3883,7 @@ private fun LiveSwissMusicAlmanacPoster(
                         fontFamily = tokens.monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                     Text(
                         text = serial,
@@ -3873,6 +3926,7 @@ private fun SwissKpiModule(
             fontFamily = tokens.displayFont,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
         Text(
             text = unit,
@@ -4074,6 +4128,8 @@ private fun LivePolaroidMemoryStackPoster(
                             fontWeight = FontWeight.Black,
                             fontFamily = tokens.displayFont,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (config.showHourlyGraph) {
                             ComposeMiniHourlyStrip(
@@ -4236,6 +4292,8 @@ private fun Sx70PolaroidFrame(
                 fontWeight = FontWeight.Black,
                 fontFamily = tokens.monoFont,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = caption,
@@ -4245,6 +4303,7 @@ private fun Sx70PolaroidFrame(
                 fontStyle = FontStyle.Italic,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             Text(
                 text = subCaption,
@@ -4253,6 +4312,7 @@ private fun Sx70PolaroidFrame(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
 
@@ -4312,6 +4372,8 @@ private fun ComposeStarburstSeal(
                 fontFamily = tokens.monoFont,
                 lineHeight = 8.sp,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = bottomText,
@@ -4321,6 +4383,8 @@ private fun ComposeStarburstSeal(
                 fontFamily = tokens.monoFont,
                 lineHeight = 5.5.sp,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -201,7 +201,7 @@ fun BounzeListenerProfileDialog(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(displayName.ifBlank { "BOUNZE! Listener" }, color = Color.White, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(displayName.ifBlank { "BOUNZE! Listener" }, color = Color.White, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                     Icon(Icons.Rounded.Verified, contentDescription = null, tint = Color(0xFFCCFF00), modifier = Modifier.size(16.dp))
                                 }
                                 Text(summary.sonicPersonaTitle, color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
@@ -246,8 +246,8 @@ fun BounzeListenerProfileDialog(
                                 .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
-                            Text("#${idx + 1}  $artist", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text("$score PLAYS", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                            Text("#${idx + 1}  $artist", color = tokens.palette.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
+                            Text("$score PLAYS", color = Color(0xFF7CD4FF), fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -263,7 +263,7 @@ fun BounzeListenerProfileDialog(
                                     .border(1.6.dp, Color(0xFF111114), RoundedCornerShape(10.dp))
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                             ) {
-                                Text("$g ($c)", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text("$g ($c)", color = Color(0xFF111114), fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -286,7 +286,7 @@ private fun ProfileStatTile(label: String, value: String, accent: Color, modifie
             .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
-        Text(value, color = accent, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1)
-        Text(label, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text(value, color = accent, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(label, color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }

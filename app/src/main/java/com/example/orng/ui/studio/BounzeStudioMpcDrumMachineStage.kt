@@ -961,7 +961,9 @@ private fun MpcFinishSelectorStrip(
                     fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
                     fontFamily = monoFont,
                     letterSpacing = 0.6.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1760,7 +1762,8 @@ private fun MpcTiltedBacklitLcd(
                             fontWeight = FontWeight.Bold,
                             fontFamily = monoFont,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
 
                         Text(
@@ -1769,7 +1772,9 @@ private fun MpcTiltedBacklitLcd(
                             fontSize = 7.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = monoFont,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1788,7 +1793,8 @@ private fun MpcTiltedBacklitLcd(
                         fontFamily = monoFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        softWrap = false,
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -1797,7 +1803,9 @@ private fun MpcTiltedBacklitLcd(
                         fontSize = 7.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = monoFont,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -2014,7 +2022,9 @@ private fun MpcRubberDrumPad(
                 fontSize = 6.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = monoFont,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = spec.label,
@@ -2025,7 +2035,8 @@ private fun MpcRubberDrumPad(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                softWrap = false,
             )
         }
     }
@@ -2150,7 +2161,9 @@ private fun MpcRotaryQLinkKnob(
             fontWeight = FontWeight.ExtraBold,
             fontFamily = monoFont,
             letterSpacing = 0.4.sp,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -2364,7 +2377,8 @@ private fun MpcIlluminatedRubberKey(
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = monoFont,
                 maxLines = 1,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Clip,
+                softWrap = false,
             )
         }
     }
@@ -2435,7 +2449,8 @@ private fun MpcStepSequencerFooterStrip(
                     fontWeight = FontWeight.Bold,
                     fontFamily = monoFont,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                 )
             }
             Text(

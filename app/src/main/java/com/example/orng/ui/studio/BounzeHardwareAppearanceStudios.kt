@@ -318,6 +318,7 @@ fun BounzeVinylAppearanceStudioDialog(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         textAlign = TextAlign.Center,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -527,6 +528,7 @@ fun BounzeTapeDeckAppearanceStudioDialog(
                                         fontWeight = FontWeight.Black,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
+                                        softWrap = false,
                                     )
                                 }
                             }
@@ -647,6 +649,7 @@ private fun StudioSegmentChip(
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            softWrap = false,
         )
     }
 }

@@ -1,4 +1,5 @@
 package com.example.orng.ui
+import androidx.compose.ui.text.style.TextOverflow
 
 import android.app.Activity
 import android.content.Context
@@ -352,7 +353,9 @@ fun BounzeSavedGoogleAccountBar(
                     color = Color(0xFF111114),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -373,7 +376,9 @@ fun BounzeSavedGoogleAccountBar(
                     color = Color(0xFF111114),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

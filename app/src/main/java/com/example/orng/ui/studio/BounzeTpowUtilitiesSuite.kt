@@ -380,7 +380,7 @@ fun BounzeTpowUtilitySuiteDialog(
                                 .clickable { activeTool = idx }
                                 .padding(vertical = 9.dp),
                         ) {
-                            Text(lbl, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            Text(lbl, color = if (active) Color(0xFF111114) else tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -477,7 +477,7 @@ fun BounzeTpowUtilitySuiteDialog(
                                     .background(Color(0xFFCCFF00))
                                     .border(2.dp, Color(0xFF111114), RoundedCornerShape(8.dp)),
                             ) {
-                                Text("B!", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                Text("B!", color = Color(0xFF111114), fontFamily = tokens.displayFont, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         ToolboxActionButton(label = "EXPORT & SHARE QR PNG", icon = Icons.Rounded.Share, enabled = true) {
@@ -519,7 +519,7 @@ fun BounzeTpowUtilitySuiteDialog(
                                     .border(2.dp, Color(0xFFCCFF00), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
-                                Text(shortenedResult, color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text(shortenedResult, color = Color(0xFFCCFF00), fontFamily = tokens.monoFont, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
                                 Icon(
                                     imageVector = Icons.Rounded.ContentCopy,
                                     contentDescription = "Copy",
