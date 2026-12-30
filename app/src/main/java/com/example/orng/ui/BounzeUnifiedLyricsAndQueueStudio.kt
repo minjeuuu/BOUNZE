@@ -533,14 +533,25 @@ fun BounzeStudioFullLyricsScreen(
         resolveCleanLyricsProviderName(lyricsFetchStatus.message, settings.preferredLyricsProviderId)
     }
 
-    LaunchedEffect(activeLyricIdx) {
-        if (activeLyricIdx >= 0 && activeLyricIdx < triLineBundle.items.size) {
-            runCatching {
-                listState.animateScrollToItem(
-                    index = (activeLyricIdx - 1).coerceAtLeast(0),
-                    scrollOffset = 0
-                )
-            }
+    // Adaptive lead-ahead golden-ratio scroll: smoothly glides active line to ~26% focal height
+    // and respects manual user scrolling before softly re-centering
+    var userScrolledAtMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            userScrolledAtMs = android.os.SystemClock.uptimeMillis()
+        }
+    }
+    LaunchedEffect(activeLyricIdx, posterLyricsMode) {
+        if (posterLyricsMode || activeLyricIdx < 0 || activeLyricIdx >= triLineBundle.items.size) return@LaunchedEffect
+        val sinceUserScroll = android.os.SystemClock.uptimeMillis() - userScrolledAtMs
+        if (userScrolledAtMs > 0L && sinceUserScroll < 3_200L) return@LaunchedEffect
+        runCatching {
+            val viewportH = listState.layoutInfo.viewportSize.height
+            val focalOffsetPx = -(viewportH * 0.24f).toInt()
+            listState.animateScrollToItem(
+                index = activeLyricIdx,
+                scrollOffset = focalOffsetPx
+            )
         }
     }
 
@@ -617,6 +628,7 @@ fun BounzeStudioFullLyricsScreen(
 
             val headerPillFill = if (bc.isDark) Color.White.copy(alpha = 0.13f) else bc.surface
             val headerPillBorder = if (bc.isDark) Color.White.copy(alpha = 0.18f) else bc.border.copy(alpha = 0.35f)
+            val lyricsStyleLabel = if (posterLyricsMode) "Poster" else motionPreset.label
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -626,13 +638,21 @@ fun BounzeStudioFullLyricsScreen(
                         .border(0.8.dp, headerPillBorder, CircleShape)
                         .bouncyClick {
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            posterLyricsMode = !posterLyricsMode
-                            if (posterLyricsMode) terminalLyricsMode = false
+                            val presets = com.example.orng.ui.studio.BounzeLyricMotionPreset.values()
+                            if (posterLyricsMode) {
+                                posterLyricsMode = false
+                                motionPreset = presets.first()
+                            } else if (motionPreset.ordinal == presets.lastIndex) {
+                                posterLyricsMode = true
+                                terminalLyricsMode = false
+                            } else {
+                                motionPreset = presets[motionPreset.ordinal + 1]
+                            }
                         }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = if (posterLyricsMode) "Poster" else "Fluid",
+                        text = lyricsStyleLabel,
                         color = if (posterLyricsMode) (if (bc.isDark) Color(0xFF0E1016) else tokens.palette.onAccent) else bc.ink,
                         fontFamily = tokens.bodyFont,
                         fontSize = 11.5.sp,
