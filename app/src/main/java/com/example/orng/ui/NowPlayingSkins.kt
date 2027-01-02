@@ -2055,7 +2055,8 @@ private fun VinylTurntableSkin(
     reducedMotion: Boolean,
     activeLyricLine: String = "",
     onTogglePlay: () -> Unit,
-    onSpeedChange: (Float) -> Unit
+    onSpeedChange: (Float) -> Unit,
+    onSeekMs: (Long) -> Unit = {}
 ) {
     val tokens = LocalOrngTokens.current
     val activeSpin = rememberPersistentSpinAngle(

@@ -3136,22 +3136,23 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             // so studio tracks stream Lossless FLAC / Hi-Res / Dolby Atmos / 320k FIRST instead of low-bitrate Opus.
             val reqLosslessTitle = item.title.ifBlank { cleanTitle }
             val reqLosslessArtist = cleanArtist.ifBlank { item.artist }
-            val hiResDeferred = if (!openVideo && !isUnofficialUserUpload && reqLosslessTitle.isNotBlank()) {
-                async(Dispatchers.IO) {
-                    runCatching {
-                        withTimeoutOrNull(3_200L) {
-                            YouTubeMusicService.resolveHiResLosslessByMetadata(
-                                videoId = routedItem.videoId.ifBlank { baseItem.videoId },
-                                title = reqLosslessTitle,
-                                artist = reqLosslessArtist,
-                                album = item.album,
-                                durationSec = item.durationSec,
-                                thumbnailUrl = item.thumbnailUrl
-                            )
-                        }
-                    }.getOrNull()
-                }
-            } else null
+            val hiResDeferred: kotlinx.coroutines.Deferred<ResolvedYouTubeStreams?>? =
+                if (!openVideo && !isUnofficialUserUpload && reqLosslessTitle.isNotBlank()) {
+                    async(Dispatchers.IO) {
+                        runCatching {
+                            withTimeoutOrNull(3_200L) {
+                                YouTubeMusicService.resolveHiResLosslessByMetadata(
+                                    videoId = routedItem.videoId.ifBlank { baseItem.videoId },
+                                    title = reqLosslessTitle,
+                                    artist = reqLosslessArtist,
+                                    album = item.album,
+                                    durationSec = item.durationSec,
+                                    thumbnailUrl = item.thumbnailUrl
+                                )
+                            }
+                        }.getOrNull()
+                    }
+                } else null
 
             var resolved = if (!openVideo && routedItem.videoId.startsWith("search_")) {
                 eagerStreamDeferred?.cancel()
@@ -5397,7 +5398,6 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             channels = o.optInt("channels", 2),
             artUri = o.optString("artUri").takeIf { it.isNotBlank() },
             folderLabel = o.optString("folderLabel").ifBlank { "Stream" },
-            isLocalFile = o.optBoolean("isLocalFile", !id.startsWith("yt_") && !id.startsWith("stream_")),
             bpm = o.optInt("bpm", 120),
             year = o.optInt("year", 2025)
         )

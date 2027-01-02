@@ -495,15 +495,15 @@ fun BounzeStudioFullLyricsScreen(
     }
     var showToolsTray by remember { mutableStateOf(false) }
     var posterLyricsMode by remember(stageLyricFamily) {
-        mutableStateOf(stageLyricFamily == com.example.orng.ui.studio.StageLyricFamily.POSTER_DISPLAY)
+        mutableStateOf(stageLyricFamily == com.example.orng.ui.studio.BounzeStageLyricFamily.POSTER_DISPLAY)
     }
     var motionPreset by remember(stageLyricFamily) {
         mutableStateOf(
             when (stageLyricFamily) {
-                com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.FLOAT_LIFT
-                com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.KARAOKE_WAVE
-                com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> com.example.orng.ui.studio.BounzeLyricMotionPreset.KINETIC_BOUNCE
-                com.example.orng.ui.studio.StageLyricFamily.MINIMAL_SLEEVE -> com.example.orng.ui.studio.BounzeLyricMotionPreset.APPLE_FLUID
+                com.example.orng.ui.studio.BounzeStageLyricFamily.VINYL_LINER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.EDITORIAL_WAVE
+                com.example.orng.ui.studio.BounzeStageLyricFamily.TAPE_COUNTER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.KARAOKE_SWEEP
+                com.example.orng.ui.studio.BounzeStageLyricFamily.STUDIO_PHOSPHOR -> com.example.orng.ui.studio.BounzeLyricMotionPreset.SPRING_POP
+                com.example.orng.ui.studio.BounzeStageLyricFamily.MINIMAL_SLEEVE -> com.example.orng.ui.studio.BounzeLyricMotionPreset.FOCUS_DEPTH
                 else -> com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW
             }
         )
@@ -1049,7 +1049,7 @@ fun BounzeStudioFullLyricsScreen(
                                 (idx > 0 && tsMs - prevTsMs >= 6500L && clockNowMs < tsMs - 700L)
                             )
 
-                        AnimatedVisibility(visible = showInterlude) {
+                        androidx.compose.animation.AnimatedVisibility(visible = showInterlude) {
                             val gapTotal = (tsMs - prevTsMs).coerceAtLeast(1000L)
                             val gapProg = ((clockNowMs - prevTsMs).toFloat() / gapTotal.toFloat()).coerceIn(0f, 1f)
                             val remainingSec = ((tsMs - clockNowMs).coerceAtLeast(0L) / 1000L).toInt()
@@ -1081,9 +1081,9 @@ fun BounzeStudioFullLyricsScreen(
 
                         // Stage-native distinct lyric visual treatment per active stage family
                         val stageAccentInk = when (stageLyricFamily) {
-                            com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> Color(0xFFFFB84D)
-                            com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> Color(0xFF4BE3B0)
-                            com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> Color(0xFFF3E2C4)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.TAPE_COUNTER -> Color(0xFFFFB84D)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.STUDIO_PHOSPHOR -> Color(0xFF4BE3B0)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.VINYL_LINER -> Color(0xFFF3E2C4)
                             else -> tokens.palette.accent
                         }
                         val secondaryContrastInk = when {
@@ -1094,9 +1094,9 @@ fun BounzeStudioFullLyricsScreen(
                         val glowColor = if (bc.isDark) stageAccentInk else dynPal.canvasBottom
                         val tsSecTotal = (tsMs / 1000L).coerceAtLeast(0L)
                         val stagePrefixTag = when (stageLyricFamily) {
-                            com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> String.format(Locale.US, "%02d", idx + 1)
-                            com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
-                            com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.VINYL_LINER -> String.format(Locale.US, "%02d", idx + 1)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.TAPE_COUNTER -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
+                            com.example.orng.ui.studio.BounzeStageLyricFamily.STUDIO_PHOSPHOR -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
                             else -> ""
                         }
 
@@ -1117,7 +1117,7 @@ fun BounzeStudioFullLyricsScreen(
                                 }
                                 .then(
                                     when (stageLyricFamily) {
-                                        com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> Modifier
+                                        com.example.orng.ui.studio.BounzeStageLyricFamily.STUDIO_PHOSPHOR -> Modifier
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(if (isActive) Color(0xFF0A1412).copy(alpha = 0.72f) else Color.Transparent)
                                             .border(
@@ -1126,7 +1126,7 @@ fun BounzeStudioFullLyricsScreen(
                                                 shape = RoundedCornerShape(10.dp)
                                             )
                                             .padding(horizontal = if (isActive) 10.dp else 0.dp, vertical = if (isActive) 8.dp else 0.dp)
-                                        com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> Modifier
+                                        com.example.orng.ui.studio.BounzeStageLyricFamily.TAPE_COUNTER -> Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(if (isActive) Color(0xFF1A140C).copy(alpha = 0.65f) else Color.Transparent)
                                             .padding(horizontal = if (isActive) 10.dp else 0.dp, vertical = if (isActive) 6.dp else 0.dp)
@@ -1205,7 +1205,7 @@ fun BounzeStudioFullLyricsScreen(
                                     vocalSnap = playerVocalSnap,
                                     positionMs = clockNowMs,
                                     isPlaying = playback.isPlaying,
-                                    primaryInk = if (isActive && stageLyricFamily == com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR) stageAccentInk else bc.ink,
+                                    primaryInk = if (isActive && stageLyricFamily == com.example.orng.ui.studio.BounzeStageLyricFamily.STUDIO_PHOSPHOR) stageAccentInk else bc.ink,
                                     mutedInk = secondaryContrastInk,
                                     accentColor = stageAccentInk,
                                     isDarkBackdrop = bc.isDark,
