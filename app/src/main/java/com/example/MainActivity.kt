@@ -749,11 +749,11 @@ private fun RetroMuseRootApp(
     }
 
     var selectedTab by remember { mutableIntStateOf(if (settings.startTabMode == "ONLINE_HUB") 1 else 0) }
-    var startTabApplied by remember { mutableStateOf(false) }
+    var lastAppliedStartMode by remember { mutableStateOf("") }
     LaunchedEffect(settings.walkthroughCompleted, settings.startTabMode) {
-        if (settings.walkthroughCompleted && !startTabApplied) {
+        if (settings.walkthroughCompleted && lastAppliedStartMode != settings.startTabMode) {
             selectedTab = if (settings.startTabMode == "ONLINE_HUB") 1 else 0
-            startTabApplied = true
+            lastAppliedStartMode = settings.startTabMode
         }
     }
     var hubPrimaryTab by remember { mutableStateOf("HUB_HOME") }
@@ -1209,6 +1209,12 @@ private fun RetroMuseRootApp(
             NavDest(appStrings.navExplore, RetroMuseIcons.NavMenuBars, "nav_explore")
         )
     }
+    val tabOrder = remember(settings.startTabMode) {
+        if (settings.startTabMode == "ONLINE_HUB") listOf(1, 0, 2, 3, 4) else listOf(0, 1, 2, 3, 4)
+    }
+    val orderedDestinations = remember(destinations, tabOrder) {
+        tabOrder.map { destinations[it] }
+    }
 
     var mascotNavNonce by remember { mutableIntStateOf(0) }
     var mascotNavLabel by remember { mutableStateOf("LIBRARY") }
@@ -1534,8 +1540,9 @@ private fun RetroMuseRootApp(
                                             .background(tokens.palette.ink.copy(alpha = 0.22f))
                                     )
 
-                                    // Clean Icon-Only Neo-Brutalist Navigation Pads (Zero text clutter!)
-                                    destinations.forEachIndexed { idx, dest ->
+                                    // Clean Icon-Only Navigation Pads ordered by Library First vs Online Hub First
+                                    tabOrder.forEach { idx ->
+                                        val dest = destinations[idx]
                                         val sel = selectedTab == idx
                                         val tabPop = railColors[idx % railColors.size]
                                         val padShape = RoundedCornerShape(16.dp)
@@ -2300,9 +2307,11 @@ private fun RetroMuseRootApp(
                                     )
                                 } else {
                                     RetroMuseCapsuleDock(
-                                        destinations = destinations,
-                                        selectedTab = selectedTab,
-                                        onSelectTab = { idx -> switchTab(idx) },
+                                        destinations = orderedDestinations,
+                                        selectedTab = tabOrder.indexOf(selectedTab).coerceAtLeast(0),
+                                        onSelectTab = { visualIdx ->
+                                            switchTab(tabOrder.getOrElse(visualIdx) { 0 })
+                                        },
                                         onOpenCommandPalette = {
                                             playClickFeedback()
                                             showCommandPalette = true

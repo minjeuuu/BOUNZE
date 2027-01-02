@@ -123,7 +123,10 @@ fun BounzeVisualStageLayoutPickerDialog(
             VisualStageChoice("book", "Photobook", "Double-Page Spread", "CORE", "SKIN", NowPlayingSkin.BOOK_SPREAD.id, Color(0xFFFDE68A), "BOOK"),
             VisualStageChoice("coverflow", "Coverflow", "3D Vinyl Stack", "CORE", "SKIN", NowPlayingSkin.COVERFLOW_VINYL.id, Color(0xFF93C5FD), "COVERFLOW"),
 
-            // RETRO HARDWARE (16)
+            // RETRO HARDWARE (19)
+            VisualStageChoice("modular_synth", "Modular Deck", "Anodized Synth & VFD", "HARDWARE", "MODULAR_SYNTH", null, Color(0xFFFF5500), "SCOPE"),
+            VisualStageChoice("timeline_deck", "Timeline Sheet", "Waveform Scrub Ruler", "CORE", "TIMELINE_DECK", null, Color(0xFFCCFF00), "POSTER_GRID"),
+            VisualStageChoice("bedside_clock", "Bedside Clock", "Nightstand Sweep Dial", "HARDWARE", "BEDSIDE_CLOCK", null, Color(0xFFFFB04A), "RADIO"),
             VisualStageChoice("cassette", "Cassette", "Oversized Metal Tape", "HARDWARE", "SKIN", NowPlayingSkin.CASSETTE_DECK.id, Color(0xFFFFB58A), "CASSETTE"),
             VisualStageChoice("cd", "CD Discman", "Titanium Optical CD", "HARDWARE", "SKIN", NowPlayingSkin.CD_DISCMAN.id, Color(0xFFC7B8FF), "CD"),
             VisualStageChoice("minidisc", "MiniDisc", "Sliding Metal Shutter", "HARDWARE", "SKIN", NowPlayingSkin.MINIDISC.id, Color(0xFF8BE5C9), "MINIDISC"),

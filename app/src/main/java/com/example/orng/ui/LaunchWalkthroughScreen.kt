@@ -1549,79 +1549,86 @@ private fun WalkthroughReadyStep(
     }
     val seekbarLabel = SeekbarStyle.entries.firstOrNull { it.id == settings.seekbarStyleId }?.label ?: "Hi-Res Waveform"
 
-    Box(modifier = Modifier.fillMaxWidth().padding(end = 5.dp, bottom = 5.dp)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 5.dp, y = 5.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(tokens.shadowColor)
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF14151E))
-                .border(2.8.dp, tokens.palette.borderColor, RoundedCornerShape(20.dp))
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    val cardRim = if (tokens.palette.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.borderColor.copy(alpha = 0.28f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF14151E))
+            .border(1.2.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFF7CD4FF), modifier = Modifier.size(width = 24.dp, height = 28.dp))
-                BounzeMascotCanvas(
-                    mood = BounzyMood.CELEBRATE,
-                    accentColor = Color(0xFFCCFF00),
-                    secondaryColor = Color(0xFFFF4D9E),
-                    forceLightRim = true,
-                    stableBodyColor = true,
-                    beatPulse = 0.72f,
-                    modifier = Modifier.size(86.dp)
-                )
-                NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFFFF9DE2), modifier = Modifier.size(width = 24.dp, height = 28.dp))
-            }
-            Text(
-                text = if (savedName.isNotBlank()) "READY TO SPIN, ${savedName.uppercase(Locale.US)}" else "CALIBRATION COMPLETE",
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp),
-                color = Color(0xFFCCFF00),
-                textAlign = TextAlign.Center
+            NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFF7CD4FF), modifier = Modifier.size(width = 24.dp, height = 28.dp))
+            BounzeMascotCanvas(
+                mood = BounzyMood.CELEBRATE,
+                accentColor = Color(0xFFCCFF00),
+                secondaryColor = Color(0xFFFF4D9E),
+                forceLightRim = true,
+                stableBodyColor = true,
+                beatPulse = 0.72f,
+                modifier = Modifier.size(86.dp)
             )
-            Text(
-                text = "Your Neo-Brutalist audio studio is dialed in. Tap Launch below to start spinning.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.82f),
-                textAlign = TextAlign.Center
-            )
+            NeoBrutalMiniEqBars(isPlaying = true, barColor = Color(0xFFFF9DE2), modifier = Modifier.size(width = 24.dp, height = 28.dp))
         }
+        Text(
+            text = if (savedName.isNotBlank()) "You're all set, $savedName" else "You're all set",
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp),
+            color = Color(0xFFCCFF00),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = if (settings.startTabMode == "ONLINE_HUB") {
+                "Opening into your Online Hub first. Tap Launch below to start listening."
+            } else {
+                "Opening into your Local Library first. Tap Launch below to start listening."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White.copy(alpha = 0.80f),
+            textAlign = TextAlign.Center
+        )
     }
 
-    OrngCard(containerColor = tokens.palette.surface) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "STUDIO CONFIGURATION",
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                color = tokens.palette.inkMuted
-            )
-            listOf(
-                "THEME" to paletteName,
-                "PALETTE MATCH" to if (settings.albumArtTintEnabled) "ALBUM-ART AUTO" else "FIXED",
-                "BACKDROP" to settings.paperBackdropStyle.replace('_', ' '),
-                "SEEKBAR" to seekbarLabel,
-                "AUDIO ENGINE" to "${settings.audioOutputPlugin} | ${settings.bitDepth}-BIT",
-                "LYRICS" to "${if (settings.autoFetchOnlineLyrics) "AUTO SYNC" else "MANUAL"} | ${settings.lyricsTranslationTargetLang.uppercase(Locale.US)}",
-                "PROFILE" to savedName.ifBlank { "LISTENER" }
-            ).forEach { (k, v) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(k, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = tokens.palette.inkMuted)
-                    OrngPillBadge(text = v.uppercase(Locale.US), bgColor = tokens.palette.surface2, useMono = true)
-                }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(tokens.palette.surface)
+            .border(1.dp, cardRim, RoundedCornerShape(20.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Summary",
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold),
+            color = tokens.palette.inkMuted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+        listOf(
+            "Start Screen" to if (settings.startTabMode == "ONLINE_HUB") "Online Hub First" else "Local Library First",
+            "Theme" to paletteName,
+            "Seekbar" to seekbarLabel,
+            "Audio" to "${settings.audioOutputPlugin} · ${settings.bitDepth}-bit",
+            "Lyrics" to if (settings.autoFetchOnlineLyrics) "Auto Sync (${settings.lyricsTranslationTargetLang.uppercase(Locale.US)})" else "Manual",
+            "Profile" to savedName.ifBlank { "Listener" }
+        ).forEach { (k, v) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(k, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.bodyFont, fontWeight = FontWeight.Medium), color = tokens.palette.inkMuted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                Text(v, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold), color = tokens.palette.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }

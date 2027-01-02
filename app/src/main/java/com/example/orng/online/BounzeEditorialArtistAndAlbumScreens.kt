@@ -181,7 +181,7 @@ object BounzeTransparentLogoProcessor {
 
     /**
      * Turns a scanned signature (dark ink on white paper) OR transparent dark ink strokes
-     * into crisp luminous white strokes on full transparency, matching ReChord's SignatureInk.
+     * into crisp luminous white strokes on full transparency.
      */
     private fun applySignatureInkWhitePass(src: Bitmap): Bitmap {
         val sw = src.width.coerceAtLeast(1)
@@ -328,7 +328,7 @@ object BounzeTransparentLogoProcessor {
                 return null
             }
 
-            // 4-edge BFS flood-fill background removal with smooth anti-aliased edge feathering
+            // 4-edge BFS flood-fill background removal with smooth anti-aliased edge feathering + color decontamination
             val visited = BooleanArray(w * h)
             val queue = IntArray(w * h)
             var qHead = 0
@@ -339,12 +339,28 @@ object BounzeTransparentLogoProcessor {
                 val b = p and 0xFF
                 return kotlin.math.abs(r - meanR) + kotlin.math.abs(g - meanG) + kotlin.math.abs(b - meanB)
             }
+            fun defringeEdgePixel(p: Int, dist: Int, innerTol: Int = 48, outerTol: Int = 92): Int {
+                val t = ((dist - innerTol).toFloat() / (outerTol - innerTol).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                val smoothAlpha = (t * t * (3f - 2f * t) * 255f).toInt().coerceIn(0, 255)
+                val origA = (p ushr 24) and 0xFF
+                val newA = minOf(origA, smoothAlpha)
+                if (newA <= 4) return 0x00000000
+                // Un-premultiply background color fringe so no white/black halo clings to letter edges
+                val af = (newA / 255f).coerceAtLeast(0.18f)
+                val pr = (p shr 16) and 0xFF
+                val pg = (p shr 8) and 0xFF
+                val pb = p and 0xFF
+                val cleanR = (((pr - meanR * (1f - af)) / af).toInt()).coerceIn(0, 255)
+                val cleanG = (((pg - meanG * (1f - af)) / af).toInt()).coerceIn(0, 255)
+                val cleanB = (((pb - meanB * (1f - af)) / af).toInt()).coerceIn(0, 255)
+                return (newA shl 24) or (cleanR shl 16) or (cleanG shl 8) or cleanB
+            }
             fun enqueueIfBg(x: Int, y: Int) {
                 val idx = y * w + x
                 if (visited[idx]) return
                 val p = px[idx]
                 val a = (p ushr 24) and 0xFF
-                if (a < 28 || distToBg(p) <= 72) {
+                if (a < 28 || distToBg(p) <= 92) {
                     visited[idx] = true
                     queue[qTail++] = idx
                 }
@@ -363,20 +379,191 @@ object BounzeTransparentLogoProcessor {
                 val cy = cur / w
                 val p = px[cur]
                 val d = distToBg(p)
-                if (d <= 44) {
+                if (d <= 48) {
                     px[cur] = 0x00000000
                     if (cx > 0) enqueueIfBg(cx - 1, cy)
                     if (cx + 1 < w) enqueueIfBg(cx + 1, cy)
                     if (cy > 0) enqueueIfBg(cx, cy - 1)
                     if (cy + 1 < h) enqueueIfBg(cx, cy + 1)
                 } else {
-                    val featherAlpha = (((d - 44).toFloat() / 28f).coerceIn(0f, 1f) * 255f).toInt()
-                    val origA = (p ushr 24) and 0xFF
-                    val newA = minOf(origA, featherAlpha)
-                    px[cur] = (newA shl 24) or (p and 0x00FFFFFF)
+                    px[cur] = defringeEdgePixel(p, d)
+                }
+            }
+
+            // PASS 2: Interior Counter-Hole Removal (removes enclosed backdrop trapped inside letters like P, e, a, o, B, R, D, A, g, q, 0, 8)
+            val holeVisited = BooleanArray(w * h)
+            val holeQueue = IntArray(w * h)
+            val compPixels = IntArray(w * h)
+            val edgePixels = IntArray(w * h)
+            val maxHoleArea = ((w.toLong() * h.toLong()) * 28L / 100L).toInt().coerceAtLeast(120)
+            for (sy2 in 1 until h - 1) {
+                val rowOff = sy2 * w
+                for (sx2 in 1 until w - 1) {
+                    val startIdx = rowOff + sx2
+                    if (visited[startIdx] || holeVisited[startIdx]) continue
+                    val sp = px[startIdx]
+                    val sa = (sp ushr 24) and 0xFF
+                    if (sa < 28 || distToBg(sp) > 52) continue
+
+                    var hqHead = 0
+                    var hqTail = 0
+                    var compCount = 0
+                    var edgeCount = 0
+                    var inkPerimeterHits = 0
+                    var totalPerimeterHits = 0
+
+                    holeVisited[startIdx] = true
+                    holeQueue[hqTail++] = startIdx
+
+                    while (hqHead < hqTail) {
+                        val cur = holeQueue[hqHead++]
+                        compPixels[compCount++] = cur
+                        val cx = cur % w
+                        val cy = cur / w
+
+                        val n0 = if (cx > 0) cur - 1 else -1
+                        val n1 = if (cx + 1 < w) cur + 1 else -1
+                        val n2 = if (cy > 0) cur - w else -1
+                        val n3 = if (cy + 1 < h) cur + w else -1
+
+                        for (nIdx in intArrayOf(n0, n1, n2, n3)) {
+                            if (nIdx < 0 || visited[nIdx] || holeVisited[nIdx]) continue
+                            val np = px[nIdx]
+                            val na = (np ushr 24) and 0xFF
+                            val nd = distToBg(np)
+                            if (na >= 28 && nd <= 52) {
+                                holeVisited[nIdx] = true
+                                holeQueue[hqTail++] = nIdx
+                            } else if (na >= 28) {
+                                totalPerimeterHits++
+                                if (nd > 74) {
+                                    inkPerimeterHits++
+                                }
+                                if (nd in 53..96) {
+                                    edgePixels[edgeCount++] = nIdx
+                                }
+                            }
+                        }
+                    }
+
+                    // Valid enclosed letter counter-hole: bounded size + surrounded by contrasting ink strokes
+                    val surroundedByInk = totalPerimeterHits >= 6 &&
+                        (inkPerimeterHits.toFloat() / totalPerimeterHits.toFloat()) >= 0.42f
+                    if (compCount in 3..maxHoleArea && surroundedByInk) {
+                        for (i in 0 until compCount) {
+                            px[compPixels[i]] = 0x00000000
+                        }
+                        for (i in 0 until edgeCount) {
+                            val eIdx = edgePixels[i]
+                            val ep = px[eIdx]
+                            val ed = distToBg(ep)
+                            px[eIdx] = defringeEdgePixel(ep, ed, innerTol = 52, outerTol = 96)
+                        }
+                        // Also feather immediate 1-px ink boundary around cleared hole to eliminate crisp staircases
+                        for (i in 0 until compCount) {
+                            val cur = compPixels[i]
+                            val cx = cur % w
+                            val cy = cur / w
+                            val nbrs = intArrayOf(
+                                if (cx > 0) cur - 1 else -1,
+                                if (cx + 1 < w) cur + 1 else -1,
+                                if (cy > 0) cur - w else -1,
+                                if (cy + 1 < h) cur + w else -1
+                            )
+                            for (nb in nbrs) {
+                                if (nb < 0) continue
+                                val np = px[nb]
+                                if (((np ushr 24) and 0xFF) > 0) {
+                                    val nd = distToBg(np)
+                                    if (nd <= 92) {
+                                        px[nb] = defringeEdgePixel(np, nd, innerTol = 48, outerTol = 92)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             working.setPixels(px, 0, w, 0, 0, w, h)
+        } else {
+            // Even on pre-cut transparent PNGs, clear white/black background plugs accidentally left trapped inside dark/light letter holes (P, e, a, o, B, R)
+            var opaqueCount = 0
+            var opaqueLuma = 0L
+            for (p in px) {
+                val a = (p ushr 24) and 0xFF
+                if (a >= 160) {
+                    val r = (p shr 16) and 0xFF
+                    val g = (p shr 8) and 0xFF
+                    val b = p and 0xFF
+                    opaqueLuma += (r * 3 + g * 6 + b) / 10
+                    opaqueCount++
+                }
+            }
+            val meanInkLuma = if (opaqueCount > 0) (opaqueLuma / opaqueCount).toInt() else 128
+            // If logo strokes are clearly dark (mean < 95), enclosed pure-white islands are trapped white holes
+            if (opaqueCount >= 180 && meanInkLuma < 95) {
+                val plugVisited = BooleanArray(w * h)
+                val plugQueue = IntArray(w * h)
+                val plugComp = IntArray(w * h)
+                val maxPlugArea = ((w.toLong() * h.toLong()) * 14L / 100L).toInt().coerceAtLeast(64)
+                fun isNearWhitePlug(p: Int): Boolean {
+                    val a = (p ushr 24) and 0xFF
+                    if (a < 180) return false
+                    val r = (p shr 16) and 0xFF
+                    val g = (p shr 8) and 0xFF
+                    val b = p and 0xFF
+                    return r >= 232 && g >= 232 && b >= 232 && kotlin.math.abs(r - g) <= 16 && kotlin.math.abs(g - b) <= 16
+                }
+                for (y in 1 until h - 1) {
+                    val rowOff = y * w
+                    for (x in 1 until w - 1) {
+                        val startIdx = rowOff + x
+                        if (plugVisited[startIdx] || !isNearWhitePlug(px[startIdx])) continue
+                        var hq = 0; var tq = 0; var cnt = 0
+                        var touchesTransparent = false
+                        var darkBorderHits = 0
+                        var borderHits = 0
+                        plugVisited[startIdx] = true
+                        plugQueue[tq++] = startIdx
+                        while (hq < tq) {
+                            val cur = plugQueue[hq++]
+                            plugComp[cnt++] = cur
+                            val cx = cur % w; val cy = cur / w
+                            val nbrs = intArrayOf(
+                                if (cx > 0) cur - 1 else -1,
+                                if (cx + 1 < w) cur + 1 else -1,
+                                if (cy > 0) cur - w else -1,
+                                if (cy + 1 < h) cur + w else -1
+                            )
+                            for (nb in nbrs) {
+                                if (nb < 0) {
+                                    touchesTransparent = true
+                                    continue
+                                }
+                                if (plugVisited[nb]) continue
+                                val np = px[nb]
+                                val na = (np ushr 24) and 0xFF
+                                if (na < 48) {
+                                    touchesTransparent = true
+                                } else if (isNearWhitePlug(np)) {
+                                    plugVisited[nb] = true
+                                    plugQueue[tq++] = nb
+                                } else {
+                                    borderHits++
+                                    val nr = (np shr 16) and 0xFF
+                                    val ng = (np shr 8) and 0xFF
+                                    val nbVal = np and 0xFF
+                                    if ((nr * 3 + ng * 6 + nbVal) / 10 < 120) darkBorderHits++
+                                }
+                            }
+                        }
+                        if (!touchesTransparent && cnt in 3..maxPlugArea && borderHits >= 6 && darkBorderHits.toFloat() / borderHits.toFloat() >= 0.65f) {
+                            for (i in 0 until cnt) px[plugComp[i]] = 0x00000000
+                        }
+                    }
+                }
+                working.setPixels(px, 0, w, 0, 0, w, h)
+            }
         }
 
         // Compute tight bounding box + average ink luminance so dark transparent logos auto-invert to pure white
@@ -1526,7 +1713,7 @@ fun BounzePerfectedArtistProfileScreen(
 
 
 
-                        // REAL RECHORD-STYLE ARTIST PROFILE: Top Songs -> Albums -> EPs -> Singles -> Videos -> Similar Artists -> Expandable About Artist (no fake synthetic "Essentials" playlists!)
+                        // EDITORIAL ARTIST PROFILE: Top Songs -> Albums -> EPs -> Singles -> Videos -> Similar Artists -> Expandable About Artist
 
                         // SIMILAR ARTISTS
                         if (related.isNotEmpty()) {
@@ -1832,7 +2019,7 @@ fun BounzePerfectedArtistProfileScreen(
                 }
             }
 
-            // FLOATING RECHORD-STYLE TOP BAR (translucent frosted buttons, smoothly reveals title + Play pill on scroll)
+            // FLOATING EDITORIAL TOP BAR (translucent frosted buttons, smoothly reveals title + Play pill on scroll)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,

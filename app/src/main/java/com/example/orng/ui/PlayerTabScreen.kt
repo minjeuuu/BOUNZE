@@ -5647,11 +5647,15 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "REEL_TO_REEL" -> {
+                val progFrac = if (playback.durationMs > 0L) {
+                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+                } else 0.35f
                 ReelToReelBrutalStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     bpm = track.bpm.coerceIn(60, 200),
+                    progressFraction = progFrac,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -5845,18 +5849,64 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "ZINE_POSTER" -> {
-                ZinePosterStage(
+                com.example.orng.ui.studio.BounzeStudioZineSpreadStage(
                     track = track,
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
-                    beatPulseBorderEnabled = false,
                     onTapOpenLyrics = onOpenLyricsMode,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
+            settings.nowPlayingStageMode == "MODULAR_SYNTH" -> {
+                val modProgress = if (playback.durationMs > 0L) {
+                    (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                com.example.orng.ui.studio.BounzeModularSynthDeckStage(
+                    track = track,
+                    telemetry = effectiveTelemetry,
+                    isPlaying = playback.isPlaying,
+                    bpm = track.bpm.coerceIn(60, 200),
+                    progressFraction = modProgress,
+                    onSeekFraction = { frac ->
+                        if (playback.durationMs > 0L) onSeekMs((frac * playback.durationMs).toLong())
+                    },
+                    onTogglePlay = onTogglePlay,
+                    onPrev = onPrev,
+                    onNext = onNext,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            settings.nowPlayingStageMode == "TIMELINE_DECK" -> {
+                com.example.orng.ui.studio.BounzeTimelineScrubStage(
+                    track = track,
+                    telemetry = effectiveTelemetry,
+                    isPlaying = playback.isPlaying,
+                    positionMs = playback.positionMs,
+                    durationMs = playback.durationMs,
+                    onSeekFraction = { frac ->
+                        if (playback.durationMs > 0L) onSeekMs((frac * playback.durationMs).toLong())
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            settings.nowPlayingStageMode == "BEDSIDE_CLOCK" -> {
+                com.example.orng.ui.studio.BounzeBedsideClockDeckStage(
+                    track = track,
+                    telemetry = effectiveTelemetry,
+                    isPlaying = playback.isPlaying,
+                    positionMs = playback.positionMs,
+                    durationMs = playback.durationMs,
+                    onTogglePlay = onTogglePlay,
+                    onNext = onNext,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
             settings.nowPlayingStageMode == "DOT_MATRIX_SCOPE" -> {
-                DotMatrixOscilloscopeStage(
+                com.example.orng.ui.studio.BounzeStudioDotMatrixScopeStage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     track = track,
@@ -5865,11 +5915,11 @@ private fun PlayerDeckModePanel(
             }
 
             settings.nowPlayingStageMode == "RETRO_D3" -> {
-                RetroD3VisualizerStage(
+                com.example.orng.ui.studio.BounzeStudioRetroD3Stage(
                     telemetry = effectiveTelemetry,
                     isPlaying = playback.isPlaying,
                     trackTitle = track.title,
-                    bpm = track.bpm,
+                    bpm = track.bpm.coerceIn(60, 200),
                     modifier = Modifier.fillMaxSize()
                 )
             }

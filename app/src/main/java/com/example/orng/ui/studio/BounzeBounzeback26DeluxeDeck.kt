@@ -284,9 +284,36 @@ object BounzeBounzeback26AnalyticsEngine {
             c.drawText("$plays PLAYS", w - 280f, y, monoP)
         }
 
-        // Footer Signature
-        c.drawText("BOUNZE!  |  MADE BY MATTHEW CORPUZ", 108f, h - 120f, monoP)
-        c.drawText("minjeuuu.github.io/BOUNZE", 108f, h - 72f, bodyP)
+        // Footer Signature with Real Vector BOUNZE! 3-Bar Emblem + Boxy BOUNZY Headphone Mascot
+        val badgeRect = RectF(96f, h - 188f, 180f, h - 104f)
+        c.drawRoundRect(badgeRect, 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        c.drawRoundRect(badgeRect, 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; style = Paint.Style.STROKE; strokeWidth = 5f })
+        val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+        c.drawRoundRect(RectF(badgeRect.left + 16f, badgeRect.top + 30f, badgeRect.left + 28f, badgeRect.bottom - 18f), 5f, 5f, barPaint)
+        c.drawRoundRect(RectF(badgeRect.left + 36f, badgeRect.top + 16f, badgeRect.left + 48f, badgeRect.bottom - 18f), 5f, 5f, barPaint)
+        c.drawRoundRect(RectF(badgeRect.left + 56f, badgeRect.top + 26f, badgeRect.left + 68f, badgeRect.bottom - 18f), 5f, 5f, barPaint)
+
+        c.drawText("BOUNZE!", 204f, h - 146f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFAF9F6.toInt(); textSize = 44f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        })
+        c.drawText("minjeuuu.github.io/BOUNZE", 204f, h - 106f, bodyP)
+
+        // Boxy BOUNZY mascot stamp on bottom-right
+        val mx = w - 196f
+        val my = h - 196f
+        val mBody = RectF(mx, my + 16f, mx + 92f, my + 98f)
+        c.drawArc(RectF(mx - 6f, my - 4f, mx + 98f, my + 74f), 180f, 180f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFAF9F6.toInt(); style = Paint.Style.STROKE; strokeWidth = 10f
+        })
+        c.drawRoundRect(RectF(mx - 14f, my + 34f, mx + 4f, my + 72f), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        c.drawRoundRect(RectF(mx + 88f, my + 34f, mx + 106f, my + 72f), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        c.drawRoundRect(mBody, 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        c.drawRoundRect(mBody, 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; style = Paint.Style.STROKE; strokeWidth = 5f })
+        c.drawCircle(mx + 30f, my + 52f, 6f, barPaint)
+        c.drawCircle(mx + 62f, my + 52f, 6f, barPaint)
+        c.drawArc(RectF(mx + 32f, my + 58f, mx + 60f, my + 80f), 15f, 150f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ink; style = Paint.Style.STROKE; strokeWidth = 5f
+        })
 
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.cacheDir
         val outDir = File(dir, "BOUNZE_Bounzeback").apply { mkdirs() }

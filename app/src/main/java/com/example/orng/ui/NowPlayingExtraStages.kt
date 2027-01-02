@@ -1,6 +1,19 @@
 package com.example.orng.ui
 import com.example.orng.ui.studio.BounzePhotorealCrtOscilloscopeStage
 import com.example.orng.ui.studio.BounzePhotorealDualVuConsoleStage
+import com.example.orng.ui.studio.BounzeStudioBauhausGridStage
+import com.example.orng.ui.studio.BounzeStudioBoomboxStage
+import com.example.orng.ui.studio.BounzeStudioClearWalkmanStage
+import com.example.orng.ui.studio.BounzeStudioDualDjDeckStage
+import com.example.orng.ui.studio.BounzeStudioHandheldDmgStage
+import com.example.orng.ui.studio.BounzeStudioHoloPhotocardStage
+import com.example.orng.ui.studio.BounzeStudioMpcDrumMachineStage
+import com.example.orng.ui.studio.BounzeStudioNeonJukeboxStage
+import com.example.orng.ui.studio.BounzeStudioPolaroidFilmStage
+import com.example.orng.ui.studio.BounzeStudioReelToReelStage
+import com.example.orng.ui.studio.BounzeStudioRetroRadioStage
+import com.example.orng.ui.studio.BounzeStudioRisographPrintStage
+import com.example.orng.ui.studio.BounzeStudioSwissPosterStage
 import androidx.compose.foundation.layout.BoxWithConstraints
 import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -2745,85 +2758,13 @@ fun RetroRadioBrutalStage(
     bpm: Int,
     modifier: Modifier = Modifier
 ) {
-    var manualDialFrac by remember { mutableFloatStateOf(0.54f) }
-    var isFmBand by remember { mutableStateOf(true) }
-    val bass = if (isPlaying) telemetry.bassEnergy.coerceIn(0f, 1f) else 0f
-    val dialPos = if (isPlaying) {
-        (manualDialFrac + (telemetry.rightVu - telemetry.leftVu) * 0.08f).coerceIn(0.08f, 0.92f)
-    } else manualDialFrac
-    val bandText = if (isFmBand) {
-        String.format(Locale.US, "FM %.1f MHZ", 88.0f + dialPos * 20.0f)
-    } else {
-        String.format(Locale.US, "AM %d KHZ", (540 + dialPos * 1060).toInt())
-    }
-
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFFF9F68), modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OrngPillBadge(
-                    text = "$bandText | STEREO",
-                    bgColor = Color(0xFF111111),
-                    contentColor = Color(0xFFCCFF00),
-                    useMono = true,
-                    modifier = Modifier.clickable { isFmBand = !isFmBand }
-                )
-                OrngPillBadge(text = if (isPlaying) "ON AIR" else "STANDBY", bgColor = if (isPlaying) Color(0xFFCCFF00) else Color.White, contentColor = Color(0xFF111111), useMono = true)
-            }
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(74.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF141418))
-                    .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures { change, _ ->
-                            change.consume()
-                            manualDialFrac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)
-                        }
-                    }
-            ) {
-                // Warm vintage backlit amber glow bar
-                drawRect(Color(0x22FFD84D), Offset(0f, 0f), Size(size.width, size.height))
-                for (i in 1..26) {
-                    val x = (i / 27f) * size.width
-                    val h = if (i % 4 == 0) size.height * 0.48f else size.height * 0.24f
-                    drawLine(if (i % 4 == 0) Color(0xFFFFD84D) else Color(0x99FFFBF0), Offset(x, size.height - h - 8f), Offset(x, size.height - 8f), strokeWidth = if (i % 4 == 0) 3.2f else 2f)
-                }
-                val nx = dialPos * size.width
-                drawLine(Color(0x55FF4D4D), Offset(nx, 8f), Offset(nx, size.height - 8f), strokeWidth = 14f)
-                drawLine(Color(0xFFFF4D4D), Offset(nx, 8f), Offset(nx, size.height - 8f), strokeWidth = 5f, cap = StrokeCap.Round)
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1C1C22))
-                    .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    // Perforated industrial speaker grille dots
-                    val step = 18f
-                    var gx = 16f
-                    while (gx < size.width - 12f) {
-                        var gy = 16f
-                        while (gy < size.height - 12f) {
-                            drawCircle(Color(0x33FFFFFF), 2.5f, Offset(gx, gy))
-                            gy += step
-                        }
-                        gx += step
-                    }
-                    val r = size.minDimension * (0.32f + bass * 0.12f)
-                    drawCircle(Color(0xFF2B2B34), r, center)
-                    drawCircle(Color(0xFFCCFF00), r, center, style = Stroke(5.5f))
-                    drawCircle(Color(0xFF111111), r * 0.42f, center)
-                }
-                GenerativeAlbumCover(track = track, size = 108.dp, cornerRadius = 54.dp)
-            }
-        }
-    }
+    BounzeStudioRetroRadioStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -2832,101 +2773,17 @@ fun ReelToReelBrutalStage(
     telemetry: AudioTelemetry,
     isPlaying: Boolean,
     bpm: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    progressFraction: Float = 0.35f
 ) {
-    val tokens = LocalOrngTokens.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        com.example.orng.ui.studio.BounzeHardwareStageSettings.ensureLoaded(context)
-    }
-    var showReelCustomizer by remember { mutableStateOf(false) }
-    var elapsedFrac by remember(track.id) { mutableFloatStateOf(0.24f) }
-    LaunchedEffect(isPlaying, track.id) {
-        var lastNs = 0L
-        while (isPlaying) {
-            withFrameNanos { nowNs ->
-                if (lastNs != 0L) {
-                    val dt = (nowNs - lastNs) / 1_000_000_000f
-                    val durSec = (track.durationMs / 1000f).coerceAtLeast(180f)
-                    elapsedFrac = (elapsedFrac + dt / durSec) % 1f
-                }
-                lastNs = nowNs
-            }
-        }
-    }
-
-    val tapePalette = remember(track.artSeedColorHex) {
-        com.example.ui.theme.AlbumArtPastelExtractor.hexToColor(track.artSeedColorHex, Color(0xFF33668D))
-    }
-    val tapeSong = remember(track.id, track.title, track.artist) {
-        com.example.orng.ui.studio.StudioTapeSong(track.id, track.title, track.artist)
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        tapePalette.copy(alpha = 0.34f),
-                        Color(0xFF141620),
-                        Color(0xFF0A0B0F)
-                    )
-                )
-            )
-    ) {
-        com.example.orng.ui.studio.TapeDeck(
-            song = tapeSong,
-            artwork = track.artUri?.takeIf { it.isNotBlank() },
-            trackKey = track.id,
-            palette = tapePalette,
-            spin = isPlaying,
-            shown = { elapsedFrac },
-            seeking = { false },
-            modifier = Modifier.fillMaxSize(),
-            labelPlacement = null,
-            coastOnPause = true,
-            coverAlpha = { 1f },
-            mountTopInset = 0,
-            maxDiscBottom = null,
-            landscape = false,
-            dropElevation = { 0f },
-            wholeTape = true,
-            current = true,
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(14.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (showReelCustomizer) Color(0xFFFFD84D) else Color(0xE611131B))
-                .border(1.8.dp, if (showReelCustomizer) Color(0xFF111114) else Color(0xFFFFD84D), RoundedCornerShape(10.dp))
-                .clickable { showReelCustomizer = !showReelCustomizer }
-                .padding(horizontal = 11.dp, vertical = 6.dp)
-        ) {
-            Text(
-                text = if (showReelCustomizer) "HIDE REELS" else "REEL FINISH",
-                color = if (showReelCustomizer) Color(0xFF111114) else Color(0xFFFFD84D),
-                fontFamily = tokens.monoFont,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (showReelCustomizer) {
-            com.example.orng.ui.studio.BounzeTapeDeckCustomizerStrip(
-                context = context,
-                paletteColor = tapePalette,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 52.dp)
-            )
-        }
-    }
+    BounzeStudioReelToReelStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        progressFraction = progressFraction,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -2936,65 +2793,12 @@ fun BoomboxBrutalStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    var megaBassOn by remember { mutableStateOf(true) }
-    val rawBass = if (isPlaying) telemetry.bassEnergy.coerceIn(0f, 1f) else 0f
-    val bass = if (megaBassOn) (rawBass * 1.35f).coerceIn(0f, 1f) else rawBass
-    val treble = if (isPlaying) telemetry.trebleEnergy.coerceIn(0f, 1f) else 0f
-
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFFF85C8), modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OrngPillBadge(text = "GHETTOBLASTER 1986", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
-                OrngPillBadge(
-                    text = if (megaBassOn) "MEGA BASS ON" else "BASS ${(bass * 100).toInt()}%",
-                    bgColor = if (megaBassOn) Color(0xFFCCFF00) else Color(0xFFFFD84D),
-                    contentColor = Color(0xFF111111),
-                    useMono = true,
-                    modifier = Modifier.clickable { megaBassOn = !megaBassOn }
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(2) { idx ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF15151B))
-                            .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val r = size.minDimension * (0.34f + bass * 0.14f)
-                            drawCircle(Color(0xFF282833), r, center)
-                            drawCircle(if (idx == 0) Color(0xFFCCFF00) else Color(0xFF7CD4FF), r, center, style = Stroke(6f))
-                            drawCircle(Color(0xFF3E4154), r * 0.70f, center, style = Stroke(3f))
-                            drawCircle(Color(0xFF111111), r * 0.42f, center)
-                            val twC = Offset(if (idx == 0) size.width * 0.22f else size.width * 0.78f, size.height * 0.20f)
-                            drawCircle(Color(0xFFFFD84D), 8f + treble * 6f, twC)
-                            drawCircle(Color(0xFF111111), 3f, twC)
-                        }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF111111))
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                GenerativeAlbumCover(track = track, size = 38.dp, cornerRadius = 6.dp)
-                Text(track.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = Color(0xFFCCFF00), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            }
-        }
-    }
+    BounzeStudioBoomboxStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -3005,98 +2809,13 @@ fun DrumMachineBrutalStage(
     bpm: Int,
     modifier: Modifier = Modifier
 ) {
-    val view = LocalView.current
-    var step by remember { mutableIntStateOf(0) }
-    var tappedPad by remember { mutableIntStateOf(-1) }
-    var bankB by remember { mutableStateOf(false) }
-    val padNamesA = remember {
-        listOf(
-            "KICK", "808", "SNARE", "CLAP",
-            "HAT-C", "HAT-O", "TOM-L", "TOM-H",
-            "CRASH", "RIDE", "RIM", "COWBL",
-            "VOX-1", "CHORD", "STAB", "FX"
-        )
-    }
-    val padNamesB = remember {
-        listOf(
-            "SUB", "PUNCH", "SNAP", "SHKR",
-            "PERC1", "PERC2", "CONGA", "BONG",
-            "BELL", "ZAP", "RISER", "DROP",
-            "CHOP1", "CHOP2", "SYNTH", "TAPE"
-        )
-    }
-    val padNames = if (bankB) padNamesB else padNamesA
-    LaunchedEffect(isPlaying, bpm) {
-        while (isPlaying) {
-            step = (step + 1) % 16
-            delay((60_000L / (bpm.coerceIn(60, 200) * 4)).coerceIn(70L, 400L))
-        }
-    }
-    LaunchedEffect(tappedPad) {
-        if (tappedPad >= 0) {
-            delay(180L)
-            tappedPad = -1
-        }
-    }
-    val padColors = listOf(Color(0xFFCCFF00), Color(0xFFFF9DE2), Color(0xFF7CD4FF), Color(0xFFFFD84D))
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFF1C1C24), modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OrngPillBadge(
-                    text = if (bankB) "MPC-16 | BANK B" else "MPC-16 | BANK A",
-                    bgColor = Color(0xFFCCFF00),
-                    contentColor = Color(0xFF111111),
-                    useMono = true,
-                    modifier = Modifier.clickable { bankB = !bankB }
-                )
-                OrngPillBadge(text = if (isPlaying) "STEP ${step + 1}/16 | $bpm BPM" else "TAP PADS", bgColor = Color(0xFFC7B8FF), contentColor = Color(0xFF111111), useMono = true)
-            }
-            Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (r in 0 until 4) {
-                    Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (c in 0 until 4) {
-                            val idx = r * 4 + c
-                            val lit = idx == tappedPad || (isPlaying && (idx == step || (telemetry.bassEnergy > 0.45f && idx == (step + 4) % 16)))
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (lit) padColors[r] else Color(0xFF2C2C38))
-                                    .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        tappedPad = idx
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = padNames[idx],
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 9.sp),
-                                    color = if (lit) Color(0xFF111111) else Color(0xFFCBD5E1),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            // Live 16-step sequencer LED chase bar
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (s in 0 until 16) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(5.dp)
-                            .clip(CircleShape)
-                            .background(if (isPlaying && s == step) Color(0xFFCCFF00) else Color(0xFF343748))
-                    )
-                }
-            }
-        }
-    }
+    BounzeStudioMpcDrumMachineStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -3236,7 +2955,6 @@ fun CrtMonitorBrutalStage(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HolographicPhotocardStage(
     track: TrackEntity,
@@ -3244,169 +2962,14 @@ fun HolographicPhotocardStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val view = LocalView.current
-    val density = LocalDensity.current.density
-    var isFlipped by remember(track.id) { mutableStateOf(false) }
-    val flipRotY by animateFloatAsState(
-        targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "holo_flip_y"
+    BounzeStudioHoloPhotocardStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
     )
-    var shimmer by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(isPlaying) {
-        while (isPlaying) {
-            shimmer = (shimmer + 0.03f) % 1f
-            delay(24L)
-        }
-    }
-    val tilt = if (isPlaying && !isFlipped) (telemetry.leftVu - telemetry.rightVu) * 7f else 0f
-
-    Box(modifier = modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight(0.95f)
-                .aspectRatio(0.72f)
-                .graphicsLayer {
-                    rotationY = flipRotY
-                    rotationZ = tilt
-                    cameraDistance = 14f * density
-                }
-                .clip(RoundedCornerShape(20.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFFF9DE2), Color(0xFF7CD4FF), Color(0xFFCCFF00), Color(0xFFC7B8FF))
-                    )
-                )
-                .border(3.dp, Color(0xFF111111), RoundedCornerShape(20.dp))
-                .clickable {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    isFlipped = !isFlipped
-                }
-                .padding(10.dp)
-        ) {
-            if (flipRotY <= 90f) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF14141A))
-                        .border(2.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        OrngPillBadge(text = "PHOTOCARD #${abs(track.id.hashCode()) % 999}", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
-                        Icon(Icons.Rounded.FlipCameraAndroid, null, tint = Color(0xFFCCFF00), modifier = Modifier.size(15.dp))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(2.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                    ) {
-                        GenerativeAlbumCover(track = track, size = 220.dp, cornerRadius = 12.dp, modifier = Modifier.fillMaxSize())
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val xOff = (shimmer * 2f - 0.5f) * size.width
-                            drawRect(
-                                Brush.linearGradient(
-                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.34f), Color(0x44CCFF00), Color.Transparent),
-                                    start = Offset(xOff, 0f),
-                                    end = Offset(xOff + size.width * 0.5f, size.height)
-                                )
-                            )
-                        }
-                    }
-                    Text(
-                        text = track.title.uppercase(Locale.US),
-                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp)),
-                            overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "TAP TO FLIP | ${track.artist}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                        color = Color(0xFFCCFF00),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationY = 180f }
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF111118))
-                        .border(2.dp, Color(0xFFCCFF00), RoundedCornerShape(14.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        OrngPillBadge(text = "PHOTOCARD", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
-                        OrngPillBadge(text = "${track.year}", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(track.title.uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("ARTIST // ${track.artist}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFFF9DE2), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("ALBUM // ${track.album}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFC7B8FF), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("SPEC // ${track.codec} | ${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFCCFF00))
-                        Text("TEMPO // ${track.bpm} BPM | ${track.genre.uppercase(Locale.US)}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFFFFD84D))
-                    }
-                    val photocardBarcode = remember(track.id, track.title, track.artist) {
-                        val ytId = Regex("yt_([A-Za-z0-9_-]{11})").find(track.id)?.groupValues?.getOrNull(1)
-                        if (!ytId.isNullOrBlank()) "YT-$ytId"
-                        else "${track.artist.take(9)}-${track.title.take(11)}"
-                    }
-                    val photocardQr = remember(track.id, track.title, track.artist) {
-                        val ytId = Regex("yt_([A-Za-z0-9_-]{11})").find(track.id)?.groupValues?.getOrNull(1)
-                        if (!ytId.isNullOrBlank()) "https://music.youtube.com/watch?v=$ytId"
-                        else "BOUNZE! ${track.title} - ${track.artist}"
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RealCode128Barcode(
-                            payload = photocardBarcode,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.White)
-                                .padding(horizontal = 4.dp, vertical = 3.dp),
-                            barColor = Color(0xFF111111),
-                            backgroundColor = Color.White,
-                            maxChars = 20,
-                            showCaption = true,
-                            captionColor = Color(0xFF111111)
-                        )
-                        RealQrCodeMatrix(
-                            payload = photocardQr,
-                            modifier = Modifier.size(46.dp),
-                            darkColor = Color(0xFF111111),
-                            lightColor = Color.White,
-                            borderWidth = 1.4.dp,
-                            borderColor = Color(0xFF111111),
-                            cornerRadius = 5.dp
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PolaroidInstantFilmStage(
     track: TrackEntity,
@@ -3414,141 +2977,12 @@ fun PolaroidInstantFilmStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val view = LocalView.current
-    val density = LocalDensity.current.density
-    val unpacked = remember(track.id, track.linerNotes, track.composer, track.producer) {
-        AudioImporter.parseStructuredCredits(track)
-    }
-    var isFlipped by remember(track.id) { mutableStateOf(false) }
-    val flipRotY by animateFloatAsState(
-        targetValue = if (isFlipped) 180f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "polaroid_flip_y"
+    BounzeStudioPolaroidFilmStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
     )
-    val sway = if (isPlaying && !isFlipped) (telemetry.bassEnergy - 0.3f) * 5f else -2f
-    Box(modifier = modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight(0.94f)
-                .aspectRatio(0.82f)
-                .graphicsLayer {
-                    rotationY = flipRotY
-                    rotationZ = sway
-                    cameraDistance = 14f * density
-                }
-                .clickable {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    isFlipped = !isFlipped
-                }
-                .padding(end = 6.dp, bottom = 6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 6.dp, y = 6.dp)
-                    .background(Color(0xFF111111), RoundedCornerShape(8.dp))
-            )
-            if (flipRotY <= 90f) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFFFDF7))
-                        .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                        .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .clip(RoundedCornerShape(4.dp))
-                            .border(2.dp, Color(0xFF111111), RoundedCornerShape(4.dp))
-                    ) {
-                        GenerativeAlbumCover(track = track, size = 240.dp, cornerRadius = 4.dp, modifier = Modifier.fillMaxSize())
-                        // Glossy SX-70 instant film emulsion diagonal light sheen + inner recessed frame shadow
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    0.0f to Color.White.copy(alpha = 0.16f),
-                                    0.32f to Color.Transparent,
-                                    0.68f to Color.Transparent,
-                                    1.0f to Color.Black.copy(alpha = 0.18f)
-                                )
-                            )
-                            drawRect(
-                                color = Color.Black.copy(alpha = 0.22f),
-                                style = Stroke(width = 3.dp.toPx())
-                            )
-                        }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = track.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black),
-                            color = Color(0xFF141218),
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(22.dp)),
-                                overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "${track.artist}  //  TAP TO FLIP",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont),
-                            color = Color(0xFF5A5666),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                        )
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationY = 180f }
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFF3EFE2))
-                        .border(2.6.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    OrngPillBadge(text = "POLAROID // ${track.year}", bgColor = Color(0xFF111111), contentColor = Color(0xFFCCFF00), useMono = true)
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(track.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = Color(0xFF111111), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("BY ${track.artist}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold), color = Color(0xFF33333A), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        if (unpacked.composer.isNotBlank()) {
-                            Text("COMP: ${unpacked.composer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        }
-                        if (unpacked.producer.isNotBlank()) {
-                            Text("PROD: ${unpacked.producer}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = Color(0xFF4A4656), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        }
-                        Text(
-                            text = unpacked.userNotes.ifBlank { "${track.codec} | ${track.bitDepth}-BIT | ${track.bpm} BPM" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF4A4656),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text("BOUNZE! ARCHIVE #${abs(track.id.hashCode()) % 9999}", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black), color = Color(0xFF111111))
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = (-8).dp)
-                    .width(74.dp)
-                    .height(20.dp)
-                    .rotate(-4f)
-                    .background(Color(0xDDCCFF00))
-                    .border(1.5.dp, Color(0xFF111111))
-            )
-        }
-    }
 }
 
 @Composable
@@ -3559,83 +2993,13 @@ fun HandheldDotMatrixStage(
     bpm: Int,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    var scopeView by remember { mutableStateOf(false) }
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFD9D8CE), modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("DOT MATRIX WITH STEREO SOUND", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFF33333A))
-                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(if (isPlaying) Color(0xFFFF3B30) else Color(0xFF555555)).border(1.dp, Color.Black, CircleShape))
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF9BBC0F))
-                    .border(4.dp, Color(0xFF282A30), RoundedCornerShape(10.dp))
-                    .clickable { scopeView = !scopeView }
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFF0F380F), modifier = Modifier.size(16.dp))
-                    Text(
-                        text = track.title.uppercase(Locale.US),
-                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                        color = Color(0xFF0F380F),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                }
-                Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    val cols = 12; val cw = size.width / cols
-                    if (scopeView) {
-                        for (i in 0 until cols) {
-                            val band = when { i < 4 -> telemetry.bassEnergy; i < 8 -> telemetry.midEnergy; else -> telemetry.trebleEnergy }
-                            val row = if (isPlaying) ((1f - band.coerceIn(0f, 1f)) * 7).toInt().coerceIn(0, 7) else 4
-                            drawRect(Color(0xFF0F380F), Offset(i * cw + 3f, row * (size.height / 8f) + 2f), Size(cw - 6f, (size.height / 8f) - 4f))
-                        }
-                    } else {
-                        for (i in 0 until cols) {
-                            val band = when { i < 4 -> telemetry.bassEnergy; i < 8 -> telemetry.midEnergy; else -> telemetry.trebleEnergy }
-                            val blocks = if (isPlaying) ((band * 8).toInt().coerceIn(1, 8)) else 1
-                            for (b in 0 until blocks) {
-                                drawRect(Color(0xFF0F380F), Offset(i * cw + 3f, size.height - (b + 1) * (size.height / 8f) + 2f), Size(cw - 6f, (size.height / 8f) - 4f))
-                            }
-                        }
-                    }
-                }
-                Text(
-                    text = "${track.codec} | ${track.bpm} BPM | ${if (scopeView) "SCOPE" else "8-BIT EQ"}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Bold, fontSize = 9.sp),
-                    color = Color(0xFF0F380F)
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(40.dp).height(14.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF18181D)))
-                    Box(Modifier.width(14.dp).height(40.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF18181D)))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("B", "A").forEach { btn ->
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFB31B54))
-                                .border(2.dp, Color(0xFF111111), CircleShape)
-                                .clickable { scopeView = !scopeView },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(btn, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black), color = Color.White)
-                        }
-                    }
-                }
-            }
-        }
-    }
+    BounzeStudioHandheldDmgStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -3706,80 +3070,15 @@ fun ClearShellWalkmanStage(
     bpm: Int,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    var sideB by remember { mutableStateOf(false) }
-    var angle by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(isPlaying, bpm, sideB) {
-        var lastNs = 0L
-        while (isPlaying) {
-            withFrameNanos { nowNs ->
-                val dt = if (lastNs == 0L) 0.016f else ((nowNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                lastNs = nowNs
-                val degPerSec = if (sideB) -265f else 265f
-                angle = (angle + degPerSec * dt + 360f) % 360f
-            }
-        }
-    }
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFD8F3FF), modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OrngPillBadge(text = "CLEAR WALKMAN", bgColor = Color(0xFF111111), contentColor = Color(0xFF7CD4FF), useMono = true)
-                OrngPillBadge(
-                    text = if (sideB) "AUTO-REV | B" else "MEGA BASS | A",
-                    bgColor = Color(0xFFFF9DE2),
-                    contentColor = Color(0xFF111111),
-                    useMono = true,
-                    modifier = Modifier.clickable { sideB = !sideB }
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0x99FFFFFF))
-                    .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    // Visible clear-shell green PCB & brass gear traces behind cassette hubs
-                    drawLine(Color(0x5516A34A), Offset(18f, 22f), Offset(size.width * 0.45f, 22f), 4f)
-                    drawLine(Color(0x5516A34A), Offset(size.width * 0.55f, size.height - 20f), Offset(size.width - 18f, size.height - 20f), 4f)
-                    val gearC = Offset(size.width * 0.5f, size.height * 0.72f)
-                    rotate(-angle * 1.4f, gearC) {
-                        drawCircle(Color(0xAAEA580C), 16f, gearC)
-                        drawCircle(Color(0xFF111111), 6f, gearC)
-                    }
-
-                    val leftHub = Offset(size.width * 0.30f, size.height * 0.48f)
-                    val rightHub = Offset(size.width * 0.70f, size.height * 0.48f)
-                    val hubR = size.minDimension * 0.24f
-                    drawRoundRect(Color(0x22111111), Offset(size.width * 0.14f, size.height * 0.20f), Size(size.width * 0.72f, size.height * 0.56f), CornerRadius(14f, 14f))
-                    listOf(leftHub, rightHub).forEach { hub ->
-                        rotate(angle, hub) {
-                            drawCircle(Color(0xFF1E1E24), hubR * 1.25f, hub)
-                            drawCircle(Color(0xFFFFD84D), hubR, hub, style = Stroke(5f))
-                            for (i in 0..5) {
-                                val a = (i * 60f) * (PI / 180f).toFloat()
-                                drawLine(Color.White, hub, Offset(hub.x + cos(a) * hubR * 0.8f, hub.y + sin(a) * hubR * 0.8f), strokeWidth = 4f)
-                            }
-                            drawCircle(Color(0xFF111111), hubR * 0.35f, hub)
-                        }
-                    }
-                }
-            }
-            Text(
-                text = "SIDE ${if (sideB) "B" else "A"} | ${track.title.uppercase(Locale.US)}",
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black),
-                color = Color(0xFF111111),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false,
-            )
-        }
-    }
+    BounzeStudioClearWalkmanStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwissBrutalPosterStage(
     track: TrackEntity,
@@ -3787,151 +3086,12 @@ fun SwissBrutalPosterStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    var spin by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(isPlaying) {
-        var lastNs = 0L
-        while (isPlaying) {
-            withFrameNanos { nowNs ->
-                val dt = if (lastNs == 0L) 0.016f else ((nowNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                lastNs = nowNs
-                spin = (spin + 132f * dt) % 360f
-            }
-        }
-    }
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFFFFFBF0), modifier = modifier) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(
-                        text = "${track.year} // EDITION",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color(0xFFFF4D4D)
-                    )
-                    Text(
-                        text = track.title.uppercase(Locale.US),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black,
-                            lineHeight = 25.sp
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .graphicsLayer { rotationZ = spin }
-                        .clip(CircleShape)
-                        .background(Color(0xFF111111))
-                        .border(2.dp, Color(0xFFCCFF00), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Album, null, tint = Color(0xFFCCFF00), modifier = Modifier.size(26.dp))
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFCCFF00))
-                    .border(2.2.dp, Color(0xFF111111), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = track.artist.uppercase(Locale.US),
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = tokens.displayFont,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.6.sp
-                    ),
-                    color = Color(0xFF111111),
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            initialDelayMillis = 800,
-                            repeatDelayMillis = 1200,
-                            spacing = MarqueeSpacing(28.dp),
-                            velocity = 34.dp
-                        ),
-                        overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(118.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(2.4.dp, Color(0xFF111111), RoundedCornerShape(10.dp))
-                ) {
-                    GenerativeAlbumCover(
-                        track = track,
-                        size = 118.dp,
-                        cornerRadius = 10.dp,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = track.album.ifBlank { "SINGLE" }.uppercase(Locale.US),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${track.codec.uppercase(Locale.US)} | ${track.bpm} BPM",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = Color(0xFF111111),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${track.bitDepth}-BIT | ${track.bitrateKbps} KBPS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = Color(0xFF44444E),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
+    BounzeStudioSwissPosterStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -3942,202 +3102,13 @@ fun DualDjDeckStage(
     bpm: Int,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    var angleA by remember { mutableFloatStateOf(0f) }
-    var angleB by remember { mutableFloatStateOf(0f) }
-    var scratchOffsetA by remember { mutableFloatStateOf(0f) }
-    var scratchOffsetB by remember { mutableFloatStateOf(0f) }
-    var faderPos by remember { mutableFloatStateOf(0.5f) }
-    var activePadIdx by remember { mutableIntStateOf(-1) }
-    val safeBpm = bpm.coerceIn(72, 185)
-
-    LaunchedEffect(isPlaying, safeBpm) {
-        var lastNs = 0L
-        while (isPlaying) {
-            withFrameNanos { nowNs ->
-                val dt = if (lastNs == 0L) 0.016f else ((nowNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                lastNs = nowNs
-                val degPerSec = safeBpm * 1.75f
-                angleA = (angleA + degPerSec * dt) % 360f
-                angleB = (angleB + degPerSec * 0.98f * dt) % 360f
-            }
-        }
-    }
-
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFF13151D), modifier = modifier) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OrngPillBadge(text = "DUAL DJ CONSOLE | SYNC", bgColor = Color(0xFFCCFF00), contentColor = Color(0xFF111111), useMono = true)
-                OrngPillBadge(text = "$safeBpm BPM | XF ${(faderPos * 100).toInt()}%", bgColor = Color(0xFF7CD4FF), contentColor = Color(0xFF111111), useMono = true)
-            }
-
-            // Dual Touch-Scratchable Jog Platters + Center Dual-Channel Stereo VU Meter
-            Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(
-                    Triple("DECK A", Color(0xFFCCFF00), angleA + scratchOffsetA),
-                    Triple("DECK B", Color(0xFFFF9DE2), angleB + scratchOffsetB)
-                ).forEachIndexed { idx, (deckLabel, col, platterAngle) ->
-                    val deckGlow = if (idx == 0) (1.25f - faderPos).coerceIn(0.32f, 1f) else (faderPos + 0.25f).coerceIn(0.32f, 1f)
-                    if (idx == 1) {
-                        // Center 2-channel live LED VU column between decks
-                        Column(
-                            modifier = Modifier.width(24.dp).fillMaxHeight(0.84f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            val vuLevel = ((telemetry.leftVu + telemetry.rightVu) * 0.5f + telemetry.beatPulse * 0.45f).coerceIn(0.08f, 1f)
-                            for (seg in 7 downTo 0) {
-                                val lit = (seg / 7f) <= vuLevel
-                                val segCol = when {
-                                    seg >= 6 -> Color(0xFFFF6B6B)
-                                    seg >= 4 -> Color(0xFFFFD84D)
-                                    else -> Color(0xFFCCFF00)
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Box(
-                                        modifier = Modifier.size(width = 8.dp, height = 5.dp)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(if (lit) segCol else Color(0xFF282C3C))
-                                    )
-                                    Box(
-                                        modifier = Modifier.size(width = 8.dp, height = 5.dp)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(if (lit) segCol else Color(0xFF282C3C))
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .pointerInput(idx) {
-                                detectHorizontalDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    if (idx == 0) scratchOffsetA = (scratchOffsetA + dragAmount * 0.85f) % 360f
-                                    else scratchOffsetB = (scratchOffsetB + dragAmount * 0.85f) % 360f
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val r = size.minDimension * 0.48f
-                            rotate(platterAngle, center) {
-                                drawCircle(Color(0xFF222533), r, center)
-                                // Strobe dots along platter rim
-                                for (d in 0 until 20) {
-                                    val rad = (d * 18.0 * PI / 180.0).toFloat()
-                                    drawCircle(
-                                        color = col.copy(alpha = deckGlow * 0.85f),
-                                        radius = 2.2f,
-                                        center = Offset(center.x + cos(rad) * (r * 0.93f), center.y + sin(rad) * (r * 0.93f))
-                                    )
-                                }
-                                drawCircle(Color(0xFF101219), r * 0.86f, center)
-                                drawCircle(col.copy(alpha = deckGlow), r * 0.86f, center, style = Stroke(3.6f))
-                                drawCircle(Color.White.copy(alpha = 0.14f), r * 0.68f, center, style = Stroke(1.3f))
-                                drawCircle(Color.White.copy(alpha = 0.10f), r * 0.54f, center, style = Stroke(1.3f))
-                                drawLine(col, center, Offset(center.x, center.y - r * 0.82f), strokeWidth = 4.2f, cap = StrokeCap.Round)
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .graphicsLayer { rotationZ = platterAngle }
-                                .clip(CircleShape)
-                                .border(2.dp, col, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            GenerativeAlbumCover(track = track, size = 48.dp, cornerRadius = 24.dp)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xCC111111))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = deckLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                                color = col
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 4 Interactive Performance Hot-Cue / FX Pads
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(
-                    "CUE 1" to Color(0xFFCCFF00),
-                    "LOOP 4" to Color(0xFF7CD4FF),
-                    "FILTER" to Color(0xFFFF9DE2),
-                    "DROP" to Color(0xFFFFD84D)
-                ).forEachIndexed { idx, (padLabel, padCol) ->
-                    val isHit = activePadIdx == idx
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isHit) padCol else Color(0xFF212432))
-                            .border(1.8.dp, if (isHit) Color(0xFF111111) else padCol.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                            .bouncyClick { activePadIdx = if (isHit) -1 else idx }
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = padLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                            color = if (isHit) Color(0xFF111111) else padCol
-                        )
-                    }
-                }
-            }
-
-            // Precision Pro Crossfader Rail
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF202330))
-                    .border(1.8.dp, Color(0xFF475569), RoundedCornerShape(8.dp))
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures { change, _ ->
-                            change.consume()
-                            faderPos = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)
-                        }
-                    }
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val x = faderPos * size.width
-                    drawLine(Color(0xFF474B63), Offset(16f, size.height * 0.5f), Offset(size.width - 16f, size.height * 0.5f), 4f)
-                    drawLine(Color(0xFF94A3B8), Offset(size.width * 0.5f, 5f), Offset(size.width * 0.5f, size.height - 5f), 2f)
-                    drawRoundRect(
-                        color = Color(0xFFCCFF00),
-                        topLeft = Offset(x - 18f, 3f),
-                        size = Size(36f, size.height - 6f),
-                        cornerRadius = CornerRadius(6f, 6f)
-                    )
-                    drawLine(Color(0xFF111111), Offset(x, 6f), Offset(x, size.height - 6f), strokeWidth = 3f)
-                }
-            }
-        }
-    }
+    BounzeStudioDualDjDeckStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        bpm = bpm,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -4147,68 +3118,14 @@ fun NeonJukeboxStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val view = LocalView.current
-    val pulse = if (isPlaying) telemetry.bassEnergy.coerceIn(0f, 1f) else 0f
-    var neonScheme by remember { mutableIntStateOf(0) }
-    val schemes = remember {
-        listOf(
-            listOf(Color(0xFFFF4D8D), Color(0xFFFFD84D), Color(0xFF00E5FF)),
-            listOf(Color(0xFFCCFF00), Color(0xFF00E5FF), Color(0xFFC7B8FF)),
-            listOf(Color(0xFFFF785A), Color(0xFFFF9DE2), Color(0xFFFFD84D))
-        )
-    }
-    val curColors = schemes[neonScheme % schemes.size]
-    val jukeboxScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.0f + pulse * 0.10f else 0.97f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
-        label = "jukebox_beat_scale"
+    BounzeStudioNeonJukeboxStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
     )
-    val jukeboxSpin = rememberPersistentSpinAngle(isSpinning = isPlaying, reducedMotion = false, degreesPerSecond = 135f)
-    BounzeFullscreenExtraStagePlate(containerColor = Color(0xFF191229), modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .bouncyClick {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    neonScheme = (neonScheme + 1) % schemes.size
-                }
-                .padding(14.dp)
-                .clip(RoundedCornerShape(topStart = 90.dp, topEnd = 90.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
-                .border(4.dp, Brush.horizontalGradient(curColors), RoundedCornerShape(topStart = 90.dp, topEnd = 90.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
-                .padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            OrngPillBadge(text = "JUKEBOX 45 RPM | TAP THEME", bgColor = curColors[0], contentColor = Color.White, useMono = true)
-            Box(
-                modifier = Modifier
-                    .size(164.dp)
-                    .graphicsLayer {
-                        scaleX = jukeboxScale
-                        scaleY = jukeboxScale
-                        rotationZ = jukeboxSpin
-                    }
-                    .clip(CircleShape)
-                    .background(Color(0xFF101014))
-                    .border(3.5.dp, curColors[2], CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                GenerativeAlbumCover(track = track, size = 148.dp, cornerRadius = 74.dp)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(track.title.uppercase(Locale.US), style = MaterialTheme.typography.titleSmall.copy(fontFamily = tokens.displayFont, fontWeight = FontWeight.Black), color = curColors[1], maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                Text(track.artist, style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont), color = curColors[2], maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            }
-        }
-    }
 }
 
-/**
- * Hand-crafted Authentic Bauhaus / Swiss Constructivist Neo-Brutal Stage ("BAUHAUS_GRID").
- * Pure bold ink geometry, asymmetric primary color blocks, live 16-bar audio kinetic sculpture,
- * and persistent-angle geometric disc | with geometric disc rendering
- */
 @Composable
 fun BauhausKineticGridStage(
     track: TrackEntity,
@@ -4216,197 +3133,14 @@ fun BauhausKineticGridStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val view = LocalView.current
-    var paletteIdx by remember { mutableIntStateOf(0) }
-    val palettes = remember {
-        listOf(
-            Triple(Color(0xFFCCFF00), Color(0xFF2563EB), Color(0xFFFF4D38)), // Acid / Cobalt / Vermilion
-            Triple(Color(0xFFFFD84D), Color(0xFF111111), Color(0xFFFF5C93)), // Ochre / Ink / Magenta
-            Triple(Color(0xFF7CD4FF), Color(0xFFFF7A3D), Color(0xFFA8F5D4))  // Cyan / Tangelo / Mint
-        )
-    }
-    val (cPrimary, cSecondary, cTertiary) = palettes[paletteIdx % palettes.size]
-    val paper = Color(0xFFF6F2E7)
-    val ink = Color(0xFF111111)
-    val spinAngle = rememberPersistentSpinAngle(isSpinning = isPlaying, reducedMotion = false, degreesPerSecond = 26f)
-
-    Box(modifier = modifier.fillMaxSize().padding(end = 5.dp, bottom = 5.dp)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 5.dp, y = 5.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(ink)
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(14.dp))
-                .background(paper)
-                .border(2.8.dp, ink, RoundedCornerShape(14.dp))
-                .clickable {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    paletteIdx = (paletteIdx + 1) % palettes.size
-                }
-        ) {
-            // Top Header Rule: Catalog Number + Constructivist Circle/Square Mark
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(cPrimary)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "BAUHAUS // NO.${(abs(track.id.hashCode()) % 900 + 100)}",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.1.sp
-                    ),
-                    color = ink
-                )
-                Text(
-                    text = "${track.bpm.coerceIn(60, 200)} BPM | ${track.codec.uppercase(Locale.US)}",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 9.sp
-                    ),
-                    color = ink
-                )
-            }
-            Box(modifier = Modifier.fillMaxWidth().height(2.4.dp).background(ink))
-
-            // Asymmetric 2-Column Main Constructivist Body
-            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                // Left Quadrant: Crisp Framed Artwork + Bold Track Index
-                Column(
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .fillMaxHeight()
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(2.6.dp, ink, RoundedCornerShape(8.dp))
-                    ) {
-                        GenerativeAlbumCover(track = track, size = 180.dp, cornerRadius = 8.dp, modifier = Modifier.fillMaxSize())
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = track.title.uppercase(Locale.US),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                    Text(
-                        text = track.artist.uppercase(Locale.US),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp
-                        ),
-                        color = Color(0xFF3E3B34),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                }
-
-                Box(modifier = Modifier.width(2.4.dp).fillMaxHeight().background(ink))
-
-                // Right Quadrant: Geometric Spinning Emblem + Live Kinetic Spectrum Blocks
-                Column(modifier = Modifier.weight(0.75f).fillMaxHeight()) {
-                    // Upper right color block with spinning Bauhaus target circle
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(cSecondary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.size(72.dp).graphicsLayer { rotationZ = spinAngle }) {
-                            val r = size.minDimension * 0.44f
-                            val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                            drawCircle(color = paper, radius = r, center = c)
-                            drawArc(
-                                color = cTertiary,
-                                startAngle = 0f,
-                                sweepAngle = 180f,
-                                useCenter = true,
-                                topLeft = Offset(c.x - r, c.y - r),
-                                size = Size(r * 2f, r * 2f)
-                            )
-                            drawCircle(color = ink, radius = r, center = c, style = Stroke(2.4.dp.toPx()))
-                            drawLine(ink, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 2.dp.toPx())
-                            drawCircle(color = cPrimary, radius = r * 0.28f, center = c)
-                            drawCircle(color = ink, radius = r * 0.28f, center = c, style = Stroke(2.dp.toPx()))
-                        }
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(2.4.dp).background(ink))
-                    // Lower right live kinetic FFT column blocks
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .background(paper)
-                            .padding(8.dp)
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val bins = telemetry.fftBins
-                            val bars = 8
-                            val gap = 3.dp.toPx()
-                            val barW = ((size.width - gap * (bars - 1)) / bars).coerceAtLeast(3f)
-                            for (i in 0 until bars) {
-                                val energy = if (isPlaying && bins.isNotEmpty()) {
-                                    bins[(i * bins.size / bars).coerceIn(0, bins.lastIndex)].coerceIn(0.08f, 1f)
-                                } else {
-                                    0.18f + (i % 3) * 0.14f
-                                }
-                                val h = (size.height * energy).coerceAtLeast(6.dp.toPx())
-                                val col = when (i % 3) {
-                                    0 -> cTertiary
-                                    1 -> ink
-                                    else -> cPrimary
-                                }
-                                drawRect(
-                                    color = col,
-                                    topLeft = Offset(i * (barW + gap), size.height - h),
-                                    size = Size(barW, h)
-                                )
-                                drawRect(
-                                    color = ink,
-                                    topLeft = Offset(i * (barW + gap), size.height - h),
-                                    size = Size(barW, h),
-                                    style = Stroke(1.3.dp.toPx())
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    BounzeStudioBauhausGridStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
-/**
- * Hand-crafted Authentic Risograph 2-Ink Print Zine Stage ("RISO_PRINT").
- * Features real printer registration crop marks, off-register halftone dot matrix,
- * hard-shadow zine cover mount, and rotating Risograph sunburst stamp
- */
 @Composable
 fun RisographHalftoneDeckStage(
     track: TrackEntity,
@@ -4414,185 +3148,12 @@ fun RisographHalftoneDeckStage(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalOrngTokens.current
-    val view = LocalView.current
-    var inkPairIdx by remember { mutableIntStateOf(0) }
-    val inkPairs = remember {
-        listOf(
-            Pair(Color(0xFF0078BF), Color(0xFFFF48B0)), // Riso Medium Blue + Fluorescent Pink
-            Pair(Color(0xFF00A95C), Color(0xFFFF6C2F)), // Riso Kelly Green + Fluorescent Orange
-            Pair(Color(0xFF3D5588), Color(0xFFFFE800))  // Riso Indigo + Bright Yellow
-        )
-    }
-    val (risoInkA, risoInkB) = inkPairs[inkPairIdx % inkPairs.size]
-    val creamStock = Color(0xFFFBF7EC)
-    val darkInk = Color(0xFF141414)
-    val starAngle = rememberPersistentSpinAngle(isSpinning = isPlaying, reducedMotion = false, degreesPerSecond = 20f)
-
-    Box(modifier = modifier.fillMaxSize().padding(end = 5.dp, bottom = 5.dp)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 5.dp, y = 5.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(darkInk)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(14.dp))
-                .background(creamStock)
-                .border(2.8.dp, darkInk, RoundedCornerShape(14.dp))
-                .clickable {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    inkPairIdx = (inkPairIdx + 1) % inkPairs.size
-                }
-        ) {
-            // Risograph halftone dot matrix + 4 corner registration crosshairs
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val step = 11.dp.toPx()
-                val bass = if (isPlaying) telemetry.bassEnergy.coerceIn(0f, 1f) else 0.15f
-                var y = step
-                var row = 0
-                while (y < size.height - step) {
-                    var x = step + if (row % 2 == 0) 0f else step * 0.5f
-                    while (x < size.width - step) {
-                        val edgeFactor = (y / size.height).coerceIn(0f, 1f)
-                        val r = (1.1f + edgeFactor * 1.4f + bass * 0.6f).dp.toPx()
-                        drawCircle(color = risoInkA.copy(alpha = 0.14f), radius = r, center = Offset(x, y))
-                        drawCircle(color = risoInkB.copy(alpha = 0.12f), radius = r * 0.85f, center = Offset(x + 2.dp.toPx(), y + 1.5.dp.toPx()))
-                        x += step
-                    }
-                    y += step
-                    row++
-                }
-                // Corner print registration targets
-                val m = 12.dp.toPx()
-                val cr = 4.dp.toPx()
-                val regPaint = Stroke(1.3.dp.toPx())
-                listOf(
-                    Offset(m, m), Offset(size.width - m, m),
-                    Offset(m, size.height - m), Offset(size.width - m, size.height - m)
-                ).forEach { pt ->
-                    drawCircle(darkInk, radius = cr, center = pt, style = regPaint)
-                    drawLine(darkInk, Offset(pt.x - cr * 1.6f, pt.y), Offset(pt.x + cr * 1.6f, pt.y), 1.2.dp.toPx())
-                    drawLine(darkInk, Offset(pt.x, pt.y - cr * 1.6f), Offset(pt.x, pt.y + cr * 1.6f), 1.2.dp.toPx())
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxSize().padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(risoInkA)
-                            .border(1.8.dp, darkInk, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            "RISO PRESS | 2-INK",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 8.5.sp
-                            ),
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    // Rotating Risograph 8-point starburst stamp
-                    Canvas(modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = starAngle }) {
-                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                        val rOut = size.minDimension * 0.48f
-                        val rIn = rOut * 0.48f
-                        val p = Path()
-                        for (i in 0 until 16) {
-                            val a = Math.toRadians(i * 22.5)
-                            val rad = if (i % 2 == 0) rOut else rIn
-                            val px = c.x + (cos(a) * rad).toFloat()
-                            val py = c.y + (sin(a) * rad).toFloat()
-                            if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
-                        }
-                        p.close()
-                        drawPath(p, color = risoInkB)
-                        drawPath(p, color = darkInk, style = Stroke(1.5.dp.toPx()))
-                    }
-                }
-
-                // Off-register dual-shadow mounted album cover
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(modifier = Modifier.aspectRatio(1f).padding(end = 6.dp, bottom = 6.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .offset(x = 6.dp, y = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(risoInkB.copy(alpha = 0.85f))
-                                .border(2.dp, darkInk, RoundedCornerShape(10.dp))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(2.6.dp, darkInk, RoundedCornerShape(10.dp))
-                        ) {
-                            GenerativeAlbumCover(track = track, size = 190.dp, cornerRadius = 10.dp, modifier = Modifier.fillMaxSize())
-                        }
-                    }
-                }
-
-                // Bottom Risograph Stamp Strip
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(creamStock)
-                        .border(2.dp, darkInk, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = track.title.uppercase(Locale.US),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = darkInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                    Text(
-                        text = "${track.artist} | TAP TO SWAP INK",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = tokens.monoFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
-                        ),
-                        color = risoInkA,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
+    BounzeStudioRisographPrintStage(
+        track = track,
+        telemetry = telemetry,
+        isPlaying = isPlaying,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 /**

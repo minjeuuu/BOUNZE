@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import com.example.orng.ui.studio.BounzeFlagshipQueueConsoleBody
 import com.example.orng.ui.studio.PosterExpressiveLyrics
 import com.example.orng.ui.studio.StudioLyricLine
 import com.example.orng.ui.studio.posterPrepareLines
@@ -1152,10 +1153,10 @@ fun BounzeStudioCleanQueueScreen(
         val qPillActiveBg = if (bc.isDark) Color.White else tokens.palette.accent
         val qPillActiveInk = if (bc.isDark) Color(0xFF0E1016) else tokens.palette.onAccent
         val qPillBorder = if (bc.isDark) Color.White.copy(alpha = 0.16f) else bc.border.copy(alpha = 0.35f)
-        // 1. Clean Top Queue Header Row: Queue | [Up Next | Familiar | Discovery] | Select
+        // 1. Clean Top Queue Header Row: Queue | Edit
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
@@ -1167,415 +1168,47 @@ fun BounzeStudioCleanQueueScreen(
                 fontFamily = tokens.displayFont,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable(onClick = onBackToDeck)
             )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(qPillBg)
-                    .border(0.8.dp, qPillBorder, CircleShape)
-                    .padding(3.dp)
-            ) {
-                listOf(
-                    "UP_NEXT" to "Up Next",
-                    "FAMILIAR" to "Familiar",
-                    "DISCOVERY" to "Discovery"
-                ).forEach { (id, lbl) ->
-                    val sel = activeTab == id
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            .background(if (sel) qPillActiveBg else Color.Transparent)
-                            .clickable {
-                                activeTab = id
-                                if (id != "UP_NEXT") {
-                                    BounzeSmartQueueBridge.activeAutoDjMode = id
-                                    BounzeSmartQueueBridge.onAutoplayModeChanged?.invoke(id)
-                                }
-                            }
-                            .padding(vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = lbl,
-                            color = if (sel) qPillActiveInk else bc.inkMuted,
-                            fontFamily = tokens.bodyFont,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
             Text(
                 text = "Edit",
                 color = bc.ink,
                 fontFamily = tokens.bodyFont,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onOpenQueueManage)
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
             )
         }
 
-        // 2. Clean AutoPlay Row with Live Familiar / Discovery Switch
-        var liveAutoplayMode by remember { mutableStateOf(BounzeSmartQueueBridge.activeAutoDjMode.ifBlank { "FAMILIAR" }) }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // 2 & 3. Flagship 4-Mode Queue, AutoMix Oscilloscope & Smart Auto-DJ Console Body
+        BounzeFlagshipQueueConsoleBody(
+            track = track,
+            playback = playback,
+            activeTab = activeTab,
+            onSelectTab = { activeTab = it },
+            familiarRecs = vibeBundle?.familiarTracks.orEmpty(),
+            discoveryRecs = vibeBundle?.discoveryTracks.orEmpty(),
+            loadingVibe = loadingVibe,
+            onRefreshVibe = { refreshNonce++ },
+            isDarkBackdrop = bc.isDark,
+            ink = bc.ink,
+            inkMuted = bc.inkMuted,
+            border = bc.border,
+            onSelectTrack = onSelectTrack,
+            onOpenQueueManage = onOpenQueueManage,
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 6.dp)
-        ) {
-            Icon(Icons.Rounded.AllInclusive, contentDescription = null, tint = bc.ink, modifier = Modifier.size(20.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("AutoPlay", color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    text = when (if (activeTab == "UP_NEXT") liveAutoplayMode else activeTab) {
-                        "FAMILIAR" -> "Familiar favorites & known artists first"
-                        "DISCOVERY" -> "Fresh unheard songs & new artists first"
-                        else -> "Similar music, selected to play next"
-                    },
-                    color = bc.inkMuted,
-                    fontFamily = tokens.bodyFont,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    softWrap = false,
-                )
-            }
-            if (activeTab != "UP_NEXT") {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(qPillBg)
-                        .border(0.8.dp, qPillBorder, CircleShape)
-                        .clickable { refreshNonce++ }
-                ) {
-                    if (loadingVibe) {
-                        CircularProgressIndicator(color = bc.ink, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    } else {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = bc.ink, modifier = Modifier.size(18.dp))
-                    }
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(qPillBg)
-                        .border(0.8.dp, qPillBorder, CircleShape)
-                        .padding(2.dp)
-                ) {
-                    listOf("FAMILIAR" to "Familiar", "DISCOVERY" to "Discovery").forEach { (mKey, mLabel) ->
-                        val isModeActive = liveAutoplayMode == mKey
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (isModeActive) qPillActiveBg else Color.Transparent)
-                                .clickable {
-                                    liveAutoplayMode = mKey
-                                    BounzeSmartQueueBridge.activeAutoDjMode = mKey
-                                    BounzeSmartQueueBridge.onAutoplayModeChanged?.invoke(mKey)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = mLabel,
-                                color = if (isModeActive) qPillActiveInk else bc.inkMuted,
-                                fontFamily = tokens.bodyFont,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2b. Compact AutoMix (Harmonic Crossfade Curve) Strip
-        val dspRackState by com.example.orng.audio.BounzeAudiophileEngine.dspState.collectAsState()
-        var autoMixActive by remember { mutableStateOf(true) }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = "AutoMix",
-                color = bc.inkMuted,
-                fontFamily = tokens.bodyFont,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                listOf(
-                    "OFF" to "Off",
-                    "LOG" to "Smooth",
-                    "SCURVE" to "Beat Match"
-                ).forEach { (k, lbl) ->
-                    val sel = when (k) {
-                        "OFF" -> !autoMixActive
-                        "LOG" -> autoMixActive && dspRackState.crossfadeCurve == com.example.orng.audio.CrossfadeCurve.LOGARITHMIC
-                        else -> autoMixActive && dspRackState.crossfadeCurve == com.example.orng.audio.CrossfadeCurve.S_CURVE
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (sel) qPillActiveBg else qPillBg)
-                            .border(0.7.dp, if (sel) Color.Transparent else qPillBorder, CircleShape)
-                            .clickable {
-                                when (k) {
-                                    "OFF" -> {
-                                        autoMixActive = false
-                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(false)
-                                    }
-                                    "LOG" -> {
-                                        autoMixActive = true
-                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(true)
-                                        com.example.orng.audio.BounzeAudiophileEngine.updateDspState {
-                                            it.copy(crossfadeCurve = com.example.orng.audio.CrossfadeCurve.LOGARITHMIC)
-                                        }
-                                    }
-                                    else -> {
-                                        autoMixActive = true
-                                        com.example.orng.audio.BounzeRealDualDeckMashupPlayer.setAutoMixEnabled(true)
-                                        com.example.orng.audio.BounzeAudiophileEngine.updateDspState {
-                                            it.copy(crossfadeCurve = com.example.orng.audio.CrossfadeCurve.S_CURVE)
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = lbl,
-                            color = if (sel) qPillActiveInk else bc.inkMuted,
-                            fontFamily = tokens.bodyFont,
-                            fontSize = 10.5.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Smooth AnimatedContent Tracklist Area
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
-                label = "queue_tab_switch"
-            ) { tab ->
-                if (tab == "UP_NEXT") {
-                    val activeRowBg = if (bc.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.accent.copy(alpha = 0.14f)
-                    val activeRowHairline = if (bc.isDark) Color.White.copy(alpha = 0.18f) else tokens.palette.accent.copy(alpha = 0.35f)
-                    val eqInf = rememberInfiniteTransition(label = "queue_eq_bars")
-                    val eqBar1 by eqInf.animateFloat(
-                        initialValue = 0.25f,
-                        targetValue = 0.95f,
-                        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                        label = "eq1",
-                    )
-                    val eqBar2 by eqInf.animateFloat(
-                        initialValue = 0.85f,
-                        targetValue = 0.28f,
-                        animationSpec = infiniteRepeatable(tween(340, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                        label = "eq2",
-                    )
-                    val eqBar3 by eqInf.animateFloat(
-                        initialValue = 0.35f,
-                        targetValue = 0.90f,
-                        animationSpec = infiniteRepeatable(tween(510, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                        label = "eq3",
-                    )
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxSize().brutalElasticOverscroll()
-                    ) {
-                        itemsIndexed(playback.queue, key = { idx, t -> "clq_${idx}_${t.id}" }) { idx, qTrack ->
-                            val isCur = qTrack.id == track?.id
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isCur) activeRowBg else Color.Transparent)
-                                        .then(if (isCur) Modifier.border(0.7.dp, activeRowHairline, RoundedCornerShape(12.dp)) else Modifier)
-                                        .clickable { onSelectTrack(qTrack) }
-                                        .padding(horizontal = 8.dp, vertical = 7.dp)
-                                ) {
-                                    Box(modifier = Modifier.size(48.dp)) {
-                                        GenerativeAlbumCover(track = qTrack, size = 48.dp, cornerRadius = 8.dp)
-                                        if (isCur) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .matchParentSize()
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(Color.Black.copy(alpha = 0.42f))
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.Bottom,
-                                                    horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-                                                    modifier = Modifier.height(16.dp)
-                                                ) {
-                                                    val bars = if (playback.isPlaying) listOf(eqBar1, eqBar2, eqBar3) else listOf(0.35f, 0.55f, 0.40f)
-                                                    bars.forEach { frac ->
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .width(3.dp)
-                                                                .fillMaxHeight(frac)
-                                                                .clip(CircleShape)
-                                                                .background(Color.White)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            text = qTrack.title,
-                                            color = bc.ink,
-                                            fontFamily = tokens.displayFont,
-                                            fontSize = 15.sp,
-                                            fontWeight = if (isCur) FontWeight.Bold else FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                        )
-                                        Text(
-                                            text = qTrack.artist,
-                                            color = bc.inkMuted,
-                                            fontFamily = tokens.bodyFont,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = Icons.Rounded.DragHandle,
-                                        contentDescription = "Reorder",
-                                        tint = bc.inkMuted.copy(alpha = 0.72f),
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clickable(onClick = onOpenQueueManage)
-                                    )
-                                }
-                                if (!isCur && idx < playback.queue.lastIndex) {
-                                    HorizontalDivider(
-                                        color = if (bc.isDark) Color.White.copy(alpha = 0.08f) else bc.border.copy(alpha = 0.14f),
-                                        thickness = 0.6.dp,
-                                        modifier = Modifier.padding(start = 68.dp, end = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else if (loadingVibe && activeRecs.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = bc.ink, strokeWidth = 2.2.dp)
-                    }
-                } else if (activeRecs.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (tab == "FAMILIAR") "Play a few more songs so AutoPlay knows your favorites."
-                            else "Tap Refresh to load fresh AutoPlay picks.",
-                            color = bc.inkMuted,
-                            fontSize = 13.5.sp
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxSize().brutalElasticOverscroll()
-                    ) {
-                        itemsIndexed(activeRecs, key = { idx, rec -> "clv_${tab}_${idx}_${rec.item.videoId}_${rec.item.title}" }) { idx, rec ->
-                            val tr = rec.item
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            val list = activeRecs.map { it.item }
-                                            BounzeSmartQueueBridge.onPlayVibeQueue?.invoke(tr, list)
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 7.dp)
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(qPillBg)
-                                            .border(0.6.dp, qPillBorder, RoundedCornerShape(8.dp))
-                                    ) {
-                                        if (tr.thumbnailUrl.startsWith("http")) {
-                                            AsyncImage(model = tr.thumbnailUrl, contentDescription = tr.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                        } else {
-                                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = bc.inkMuted)
-                                        }
-                                    }
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(tr.title, color = bc.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                        Text(tr.artist, color = bc.inkMuted, fontFamily = tokens.bodyFont, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                    }
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(CircleShape)
-                                            .background(qPillBg)
-                                            .border(0.7.dp, qPillBorder, CircleShape)
-                                            .clickable { BounzeSmartQueueBridge.onEnqueueVibeTrack?.invoke(tr, true) }
-                                    ) {
-                                        Icon(Icons.Rounded.Add, contentDescription = "Play Next", tint = bc.ink, modifier = Modifier.size(16.dp))
-                                    }
-                                }
-                                if (idx < activeRecs.lastIndex) {
-                                    HorizontalDivider(
-                                        color = if (bc.isDark) Color.White.copy(alpha = 0.08f) else bc.border.copy(alpha = 0.14f),
-                                        thickness = 0.6.dp,
-                                        modifier = Modifier.padding(start = 68.dp, end = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        )
 
         HorizontalDivider(
             color = if (bc.isDark) Color.White.copy(alpha = 0.10f) else bc.border.copy(alpha = 0.16f),

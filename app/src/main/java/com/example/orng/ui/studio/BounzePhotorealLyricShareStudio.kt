@@ -2655,13 +2655,39 @@ private fun FrostedGlassPreview(
                         }
 
                         if (state.showBounzeStamp) {
-                            Text(
-                                text = "BOUNZE!",
-                                color = palette.accent,
-                                fontSize = (10f * scale).sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = (1.6f * scale).sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy((5f * scale).dp)
+                            ) {
+                                Canvas(modifier = Modifier.size((16f * scale).dp)) {
+                                    val w = size.width
+                                    val h = size.height
+                                    drawRoundRect(
+                                        color = palette.accent,
+                                        cornerRadius = CornerRadius(w * 0.26f, w * 0.26f)
+                                    )
+                                    val inkC = Color(0xFF0E1016)
+                                    drawRoundRect(inkC, Offset(w * 0.19f, h * 0.36f), Size(w * 0.15f, h * 0.44f), CornerRadius(w * 0.06f, w * 0.06f))
+                                    drawRoundRect(inkC, Offset(w * 0.43f, h * 0.20f), Size(w * 0.15f, h * 0.60f), CornerRadius(w * 0.06f, w * 0.06f))
+                                    drawRoundRect(inkC, Offset(w * 0.67f, h * 0.30f), Size(w * 0.15f, h * 0.50f), CornerRadius(w * 0.06f, w * 0.06f))
+                                }
+                                Text(
+                                    text = "BOUNZE!",
+                                    color = palette.accent,
+                                    fontSize = (9.5f * scale).sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = (1.2f * scale).sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                com.example.orng.ui.BounzeMascotCanvas(
+                                    mood = com.example.orng.ui.BounzyMood.HAPPY_BOUNCE,
+                                    accentColor = palette.accent,
+                                    secondaryColor = Color(0xFFFF9DE2),
+                                    modifier = Modifier.size((18f * scale).dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -4921,14 +4947,51 @@ private fun drawFrostedGlassBitmap(
     }
 
     if (state.showBounzeStamp) {
+        val accentArgb = palette.accent.toArgb()
+        val inkArgb = 0xFF0E1016.toInt()
+        val mascotSize = 48f
+        val mascotRight = cardRect.right - pad
+        val mascotLeft = mascotRight - mascotSize
+        val mascotTop = footerTop + 2f
+        val mBody = RectF(mascotLeft, mascotTop + 8f, mascotRight, mascotTop + mascotSize)
+        canvas.drawArc(
+            RectF(mascotLeft - 4f, mascotTop - 2f, mascotRight + 4f, mascotTop + 34f),
+            180f, 180f, false,
+            AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                color = glassInk; style = AndroidPaint.Style.STROKE; strokeWidth = 5f
+            }
+        )
+        canvas.drawRoundRect(mBody, 12f, 12f, AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = accentArgb })
+        val eyeP = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = inkArgb }
+        canvas.drawCircle(mascotLeft + 16f, mascotTop + 26f, 3.2f, eyeP)
+        canvas.drawCircle(mascotLeft + 32f, mascotTop + 26f, 3.2f, eyeP)
+        canvas.drawArc(
+            RectF(mascotLeft + 16f, mascotTop + 29f, mascotLeft + 32f, mascotTop + 40f),
+            15f, 150f, false,
+            AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                color = inkArgb; style = AndroidPaint.Style.STROKE; strokeWidth = 3f
+            }
+        )
+
         val brandPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             typeface = fonts.display
-            textSize = 32f
-            letterSpacing = 0.10f
-            color = palette.accent.toArgb()
+            textSize = 30f
+            letterSpacing = 0.08f
+            color = accentArgb
             textAlign = AndroidPaint.Align.RIGHT
         }
-        canvas.drawText("BOUNZE!", cardRect.right - pad, footerTop + 36f, brandPaint)
+        val textRight = mascotLeft - 14f
+        canvas.drawText("BOUNZE!", textRight, footerTop + 36f, brandPaint)
+
+        // 3-Bar BOUNZE! Icon Emblem directly left of wordmark
+        val textW = brandPaint.measureText("BOUNZE!")
+        val iconSize = 40f
+        val iconRight = textRight - textW - 12f
+        val iconRect = RectF(iconRight - iconSize, footerTop + 6f, iconRight, footerTop + 6f + iconSize)
+        canvas.drawRoundRect(iconRect, 11f, 11f, AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = accentArgb })
+        canvas.drawRoundRect(RectF(iconRect.left + 8f, iconRect.top + 14f, iconRect.left + 14f, iconRect.bottom - 8f), 3f, 3f, eyeP)
+        canvas.drawRoundRect(RectF(iconRect.left + 17f, iconRect.top + 8f, iconRect.left + 23f, iconRect.bottom - 8f), 3f, 3f, eyeP)
+        canvas.drawRoundRect(RectF(iconRect.left + 26f, iconRect.top + 12f, iconRect.left + 32f, iconRect.bottom - 8f), 3f, 3f, eyeP)
     }
 }
 

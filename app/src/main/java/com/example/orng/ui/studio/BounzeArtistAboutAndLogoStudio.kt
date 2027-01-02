@@ -251,6 +251,71 @@ object BounzeUniversalLogoMattingEngine {
                         }
                     }
                 }
+
+                // Pass 2: Interior counter-hole removal (clears trapped background inside closed letters like P, e, a, o, B, R, D, A, 0, 8)
+                val holeSeen = BooleanArray(w * h)
+                val holeQueue = IntArray(w * h)
+                val comp = IntArray(w * h)
+                val maxHolePixels = ((w.toLong() * h.toLong()) * 26L / 100L).toInt().coerceAtLeast(100)
+                for (sy2 in 1 until h - 1) {
+                    val rowOff = sy2 * w
+                    for (sx2 in 1 until w - 1) {
+                        val sIdx = rowOff + sx2
+                        if (visited[sIdx] || holeSeen[sIdx]) continue
+                        val sp = pixels[sIdx]
+                        if (((sp ushr 24) and 0xFF) < 28 || minDistToBg(sp) >= 34f) continue
+
+                        var hq = 0; var tq = 0; var cnt = 0
+                        var borderTotal = 0; var inkBorder = 0
+                        holeSeen[sIdx] = true
+                        holeQueue[tq++] = sIdx
+                        while (hq < tq) {
+                            val cur = holeQueue[hq++]
+                            comp[cnt++] = cur
+                            val cx = cur % w; val cy = cur / w
+                            for (d in dirs) {
+                                val nb = cur + d
+                                if (nb < 0 || nb >= pixels.size) continue
+                                if (abs((nb % w) - cx) + abs((nb / w) - cy) != 1) continue
+                                if (visited[nb] || holeSeen[nb]) continue
+                                val np = pixels[nb]
+                                if (((np ushr 24) and 0xFF) < 28) continue
+                                val nd = minDistToBg(np)
+                                if (nd < 34f) {
+                                    holeSeen[nb] = true
+                                    holeQueue[tq++] = nb
+                                } else {
+                                    borderTotal++
+                                    if (nd > 50f) inkBorder++
+                                }
+                            }
+                        }
+                        if (cnt in 3..maxHolePixels && borderTotal >= 6 && inkBorder.toFloat() / borderTotal.toFloat() >= 0.45f) {
+                            for (i in 0 until cnt) {
+                                pixels[comp[i]] = 0x00000000
+                            }
+                            for (i in 0 until cnt) {
+                                val cur = comp[i]
+                                val cx = cur % w; val cy = cur / w
+                                for (d in dirs) {
+                                    val nb = cur + d
+                                    if (nb < 0 || nb >= pixels.size) continue
+                                    if (abs((nb % w) - cx) + abs((nb / w) - cy) != 1) continue
+                                    val np = pixels[nb]
+                                    val origA = (np ushr 24) and 0xFF
+                                    if (origA > 0) {
+                                        val nd = minDistToBg(np)
+                                        if (nd < 62f) {
+                                            val alphaFrac = ((nd - 32f) / 30f).coerceIn(0f, 1f)
+                                            val newA = (origA * alphaFrac).toInt().coerceIn(0, 255)
+                                            pixels[nb] = (newA shl 24) or (np and 0x00FFFFFF)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
