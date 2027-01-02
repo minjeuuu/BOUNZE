@@ -1,22 +1,38 @@
 package com.example.orng.ui.studio
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,100 +43,1307 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.EmojiEmotions
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Reply
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.orng.data.TrackEntity
-import com.example.orng.social.BounzeChatMessage
-import com.example.orng.social.BounzeChatThread
 import com.example.orng.social.BounzeListenerProfile
+import com.example.orng.social.BounzeProfilePlaylist
 import com.example.orng.social.BounzeSharedTrackAttachment
 import com.example.orng.social.BounzeSocialEngine
-import com.example.orng.ui.BounzeMascotCanvas
-import com.example.orng.ui.BounzyMood
 import com.example.ui.theme.LocalOrngTokens
-import kotlinx.coroutines.launch
+import com.example.ui.theme.OrngThemeTokens
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
-private val chatStickerMoods: List<Pair<BounzyMood, String>> = listOf(
-    BounzyMood.CELEBRATE to "Hype",
-    BounzyMood.DJ_SCRATCH to "DJ Spin",
-    BounzyMood.HEART_EYES_LOVE to "Love It",
-    BounzyMood.HEADBANG_METAL to "Headbang",
-    BounzyMood.SINGING_KARAOKE to "Sing Along",
-    BounzyMood.SAD_CRYING to "In Feels",
-    BounzyMood.PARTY_JAM_HOST to "Open Aux",
-    BounzyMood.VINYL_CRATE to "Vinyl",
-    BounzyMood.DISCO_FEVER to "Disco",
-    BounzyMood.ROCK_HYPE to "Fire",
-    BounzyMood.CHILL_LOFI_SIP to "Chill",
-    BounzyMood.FIREWORKS_FINALE to "Encore",
-    BounzyMood.STAR_GAZER to "Dreamy",
-    BounzyMood.RADIO_TUNER to "On Air",
-    BounzyMood.WAVE_GREETING to "Hey!",
-    BounzyMood.HAPPY_BOUNCE to "Bounze!"
+// ─────────────────────────────────────────────────────────────────────────────
+// EDITORIAL LISTENER PROFILE PALETTE (MATTE GRAPHITE / WARM STUDIO BONE)
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Immutable
+private data class ListenerProfilePalette(
+    val isDark: Boolean,
+    val canvasBg: Color,
+    val cardSurface: Color,
+    val elevatedSurface: Color,
+    val recessedWell: Color,
+    val hairline: Color,
+    val hairlineStrong: Color,
+    val inkPrimary: Color,
+    val inkSecondary: Color,
+    val inkMuted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val liveGreen: Color
 )
 
+@Composable
+private fun rememberListenerProfilePalette(tokens: OrngThemeTokens): ListenerProfilePalette {
+    val isDark = tokens.palette.isDark
+    val accent = tokens.palette.accent
+    val onAccent = if (accent.luminance() > 0.44f) Color(0xFF121317) else Color(0xFFF8F7F4)
+    return remember(isDark, accent, onAccent) {
+        if (isDark) {
+            ListenerProfilePalette(
+                isDark = true,
+                canvasBg = Color(0xFF141519),
+                cardSurface = Color(0xFF1B1D23),
+                elevatedSurface = Color(0xFF23262F),
+                recessedWell = Color(0xFF101216),
+                hairline = Color.White.copy(alpha = 0.08f),
+                hairlineStrong = Color.White.copy(alpha = 0.16f),
+                inkPrimary = Color(0xFFF4F1EA),
+                inkSecondary = Color(0xFFA6AAB6),
+                inkMuted = Color(0xFF727786),
+                accent = accent,
+                onAccent = onAccent,
+                liveGreen = Color(0xFF22C55E)
+            )
+        } else {
+            ListenerProfilePalette(
+                isDark = false,
+                canvasBg = Color(0xFFF4F1EA),
+                cardSurface = Color(0xFFFAF8F3),
+                elevatedSurface = Color(0xFFFFFFFF),
+                recessedWell = Color(0xFFEAE5DA),
+                hairline = Color(0xFF141519).copy(alpha = 0.09f),
+                hairlineStrong = Color(0xFF141519).copy(alpha = 0.18f),
+                inkPrimary = Color(0xFF141519),
+                inkSecondary = Color(0xFF525663),
+                inkMuted = Color(0xFF7C808E),
+                accent = accent,
+                onAccent = onAccent,
+                liveGreen = Color(0xFF16A34A)
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER MODELS & UTILITIES
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Immutable
+private data class RecentlyPlayedEntry(
+    val trackId: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val artUri: String,
+    val accentColor: Color
+)
+
+@Immutable
+private data class MutualArtistEntry(
+    val name: String,
+    val subtitle: String,
+    val artUri: String,
+    val accentColor: Color
+)
+
+private fun formatCompactNumber(value: Int): String {
+    return when {
+        value >= 1_000_000 -> String.format(Locale.US, "%.1fM", value / 1_000_000f)
+        value >= 10_000 -> String.format(Locale.US, "%dK", value / 1_000)
+        value >= 1_000 -> String.format(Locale.US, "%.1fK", value / 1_000f)
+        else -> value.toString()
+    }
+}
+
+private fun initialsForName(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase(Locale.US)
+        parts.size == 1 -> parts[0].take(2).uppercase(Locale.US)
+        else -> "BZ"
+    }
+}
+
+private fun parseColorHexSafe(hex: String, fallback: Color): Color {
+    return runCatching {
+        val cleaned = hex.trim().removePrefix("#")
+        when (cleaned.length) {
+            6 -> Color(0xFF000000L or cleaned.toLong(16))
+            8 -> Color(cleaned.toLong(16))
+            else -> fallback
+        }
+    }.getOrDefault(fallback)
+}
+
+private fun copyToClipboard(context: Context, label: String, text: String) {
+    runCatching {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+}
+
+private fun shareProfileInvite(context: Context, displayName: String, handle: String, code: String) {
+    runCatching {
+        val shareBody = "Follow $displayName ($handle) on BOUNZE!\nProfile code: $code"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "BOUNZE! Listener Profile — $displayName")
+            putExtra(Intent.EXTRA_TEXT, shareBody)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share Listener Profile").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+    }
+}
+
+private fun deriveEffectivePlaylists(
+    myPlaylists: List<BounzeProfilePlaylist>,
+    tracks: List<TrackEntity>
+): List<BounzeProfilePlaylist> {
+    if (myPlaylists.isNotEmpty()) return myPlaylists
+    if (tracks.isEmpty()) {
+        return listOf(
+            BounzeProfilePlaylist("seed_pl_1", "Late Night Rotation", 16, "Electronic", 0xFF7B61FF),
+            BounzeProfilePlaylist("seed_pl_2", "Warm Analog Sessions", 12, "Neo-Soul", 0xFFFF9F1C),
+            BounzeProfilePlaylist("seed_pl_3", "Midnight City Drive", 20, "City Pop", 0xFFFF5E7E)
+        )
+    }
+    val byGenre = tracks
+        .groupBy { it.genre.ifBlank { "Favorites" } }
+        .entries
+        .sortedByDescending { it.value.size }
+        .take(5)
+    val swatches = BounzeSocialEngine.availableAccentSwatches
+    return byGenre.mapIndexed { idx, (genre, list) ->
+        BounzeProfilePlaylist(
+            id = "auto_pl_${idx}_${genre.lowercase(Locale.US)}",
+            title = if (idx == 0) "Heavy Rotation" else "$genre Essentials",
+            trackCount = list.size,
+            moodTag = genre,
+            accentHex = swatches[idx % swatches.size]
+        )
+    }
+}
+
+private fun selectMosaicArtUris(
+    playlist: BounzeProfilePlaylist,
+    tracks: List<TrackEntity>,
+    fallbackPinned: List<BounzeSharedTrackAttachment> = emptyList()
+): List<String> {
+    val moodKey = playlist.moodTag.lowercase(Locale.US)
+    val matchingTracks = tracks.filter {
+        it.artUri?.isNotBlank() == true && (
+            it.genre.lowercase(Locale.US).contains(moodKey) ||
+                it.moodTags.lowercase(Locale.US).contains(moodKey)
+            )
+    }
+    val anyArtTracks = tracks.filter { it.artUri?.isNotBlank() == true }
+    val pinnedArts = fallbackPinned.map { it.artUri }.filter { it.isNotBlank() }
+
+    val seedOffset = abs(playlist.id.hashCode()) % anyArtTracks.size.coerceAtLeast(1)
+    val rotated = if (anyArtTracks.isNotEmpty()) {
+        anyArtTracks.drop(seedOffset) + anyArtTracks.take(seedOffset)
+    } else {
+        emptyList()
+    }
+    return (matchingTracks.mapNotNull { it.artUri } + pinnedArts + rotated.mapNotNull { it.artUri })
+        .distinct()
+        .take(4)
+}
+
+private fun computeMutualArtists(
+    friend: BounzeListenerProfile,
+    libraryTracks: List<TrackEntity>
+): List<MutualArtistEntry> {
+    val friendGenresLower = friend.favoriteGenres.map { it.lowercase(Locale.US) }.toSet()
+    val result = mutableListOf<MutualArtistEntry>()
+    val seen = hashSetOf<String>()
+    val swatches = BounzeSocialEngine.availableAccentSwatches
+
+    // 1. Artists from user's library whose genre overlaps friend's favorite genres
+    libraryTracks
+        .filter { tr ->
+            tr.artist.isNotBlank() && friendGenresLower.any { g ->
+                tr.genre.lowercase(Locale.US).contains(g) || tr.moodTags.lowercase(Locale.US).contains(g)
+            }
+        }
+        .groupBy { it.artist.trim() }
+        .entries
+        .sortedByDescending { it.value.size }
+        .take(6)
+        .forEachIndexed { idx, (artist, group) ->
+            if (seen.add(artist.lowercase(Locale.US))) {
+                val sample = group.first()
+                result.add(
+                    MutualArtistEntry(
+                        name = artist,
+                        subtitle = sample.genre.ifBlank { "Shared taste" },
+                        artUri = sample.artUri.orEmpty(),
+                        accentColor = Color(swatches[abs(artist.hashCode() + idx) % swatches.size])
+                    )
+                )
+            }
+        }
+
+    // 2. Artists from friend's currently playing & pinned tracks
+    if (friend.nowPlayingArtist.isNotBlank() && seen.add(friend.nowPlayingArtist.lowercase(Locale.US))) {
+        result.add(
+            MutualArtistEntry(
+                name = friend.nowPlayingArtist,
+                subtitle = "Listening now",
+                artUri = friend.nowPlayingArtUrl,
+                accentColor = Color(friend.accentHex)
+            )
+        )
+    }
+    friend.pinnedTracks.forEach { att ->
+        if (att.artist.isNotBlank() && seen.add(att.artist.lowercase(Locale.US))) {
+            result.add(
+                MutualArtistEntry(
+                    name = att.artist,
+                    subtitle = att.album.ifBlank { "Pinned favorite" },
+                    artUri = att.artUri,
+                    accentColor = Color(swatches[abs(att.artist.hashCode()) % swatches.size])
+                )
+            )
+        }
+    }
+
+    // 3. Fallback artists from user's top library artists if list is still compact
+    if (result.size < 4 && libraryTracks.isNotEmpty()) {
+        libraryTracks
+            .filter { it.artist.isNotBlank() }
+            .groupBy { it.artist.trim() }
+            .entries
+            .sortedByDescending { it.value.size }
+            .forEach { (artist, group) ->
+                if (result.size < 6 && seen.add(artist.lowercase(Locale.US))) {
+                    val sample = group.first()
+                    result.add(
+                        MutualArtistEntry(
+                            name = artist,
+                            subtitle = sample.genre.ifBlank { "In your library" },
+                            artUri = sample.artUri.orEmpty(),
+                            accentColor = Color(swatches[abs(artist.hashCode()) % swatches.size])
+                        )
+                    )
+                }
+            }
+    }
+
+    return result.take(8)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BESPOKE CANVAS & HARDWARE-PRECISION APPLE MUSIC COMPONENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun ProfileAvatarHeroCanvas(
+    displayName: String,
+    ringAccent: Color,
+    isLiveListening: Boolean,
+    palette: ListenerProfilePalette,
+    size: Dp,
+    avatarUrl: String = "",
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOrngTokens.current
+    val infinite = rememberInfiniteTransition(label = "profile_avatar_luminous")
+    val livePulse by infinite.animateFloat(
+        initialValue = 0.62f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "avatar_live_dot_pulse"
+    )
+    val rimBreath by infinite.animateFloat(
+        initialValue = 0.48f,
+        targetValue = 0.88f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "avatar_luminous_rim"
+    )
+
+    val outerStrokeGap = if (size >= 84.dp) 6.dp else 4.dp
+    val innerPortraitSize = size - (outerStrokeGap * 2)
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(size)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
+            val maxR = this.size.minDimension / 2f
+
+            // Subtle radial luminous halo behind the rim
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        ringAccent.copy(alpha = (if (isLiveListening) 0.22f else 0.12f) * rimBreath),
+                        ringAccent.copy(alpha = 0.04f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = maxR
+                ),
+                radius = maxR,
+                center = center
+            )
+
+            // Precision luminous outer rim
+            val rimRadius = maxR - 1.5.dp.toPx()
+            drawCircle(
+                brush = Brush.sweepGradient(
+                    colors = listOf(
+                        ringAccent.copy(alpha = if (isLiveListening) 0.90f else 0.42f),
+                        ringAccent.copy(alpha = if (isLiveListening) 0.28f else 0.14f),
+                        palette.hairlineStrong,
+                        ringAccent.copy(alpha = if (isLiveListening) 0.72f else 0.34f),
+                        ringAccent.copy(alpha = if (isLiveListening) 0.90f else 0.42f)
+                    ),
+                    center = center
+                ),
+                radius = rimRadius,
+                center = center,
+                style = Stroke(width = if (size >= 84.dp) 2.dp.toPx() else 1.5.dp.toPx())
+            )
+        }
+
+        // Inner circular portrait disc
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(innerPortraitSize)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            ringAccent.copy(alpha = if (palette.isDark) 0.32f else 0.24f),
+                            palette.elevatedSurface
+                        )
+                    )
+                )
+                .border(1.dp, palette.hairline, CircleShape)
+        ) {
+            if (avatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = displayName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(
+                    text = initialsForName(displayName),
+                    color = palette.inkPrimary,
+                    fontFamily = tokens.displayFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = (size.value * 0.29f).sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // Live listening status indicator dot
+        if (isLiveListening) {
+            val dotOuter = (size.value * 0.22f).coerceIn(13f, 20f).dp
+            val dotPad = if (size >= 84.dp) 3.dp else 2.2.dp
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = (-2).dp, y = (-2).dp)
+                    .size(dotOuter)
+                    .clip(CircleShape)
+                    .background(palette.canvasBg)
+                    .padding(dotPad)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(palette.liveGreen.copy(alpha = livePulse))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveThreeBarIndicator(
+    barColor: Color,
+    isActive: Boolean = true,
+    width: Dp = 15.dp,
+    height: Dp = 14.dp,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "live_three_bar_eq")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1280, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "three_bar_phase"
+    )
+    Canvas(modifier = modifier.size(width = width, height = height)) {
+        val barCount = 3
+        val barWidth = (size.width * 0.24f).coerceAtLeast(2.2.dp.toPx())
+        val gap = (size.width - barCount * barWidth) / (barCount - 1)
+        val phaseOffsets = floatArrayOf(0f, 1.9f, 3.6f)
+        val speedScales = floatArrayOf(1f, 1.35f, 0.88f)
+        for (i in 0 until barCount) {
+            val hFrac = if (isActive) {
+                0.24f + 0.72f * ((sin(phase * speedScales[i] + phaseOffsets[i]) + 1f) * 0.5f)
+            } else {
+                0.22f + i * 0.14f
+            }
+            val barH = (size.height * hFrac).coerceAtLeast(2.5.dp.toPx())
+            val x = i * (barWidth + gap)
+            drawRoundRect(
+                color = barColor,
+                topLeft = Offset(x, size.height - barH),
+                size = Size(barWidth, barH),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditorialArtworkSquare(
+    artUri: String,
+    title: String,
+    accent: Color,
+    palette: ListenerProfilePalette,
+    size: Dp,
+    cornerRadius: Dp = 12.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(palette.recessedWell)
+            .border(1.dp, palette.hairline, RoundedCornerShape(cornerRadius))
+    ) {
+        if (artUri.isNotBlank()) {
+            AsyncImage(
+                model = artUri,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            val seed = abs(title.hashCode())
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val baseDark = if (palette.isDark) Color(0xFF191C24) else Color(0xFFE7E1D5)
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            accent.copy(alpha = if (palette.isDark) 0.42f else 0.34f),
+                            baseDark
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(this.size.width, this.size.height)
+                    )
+                )
+                val center = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
+                val discR = this.size.minDimension * 0.36f
+                drawCircle(
+                    color = Color(0xFF12141A).copy(alpha = 0.85f),
+                    radius = discR,
+                    center = center
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.12f),
+                    radius = discR * 0.78f,
+                    center = center,
+                    style = Stroke(width = 0.8.dp.toPx())
+                )
+                drawCircle(
+                    color = accent.copy(alpha = 0.92f),
+                    radius = discR * 0.36f,
+                    center = center
+                )
+                drawCircle(
+                    color = baseDark,
+                    radius = discR * 0.12f,
+                    center = center
+                )
+                // Subtle corner index accent bar
+                val barLen = this.size.width * (0.24f + (seed % 4) * 0.06f)
+                drawLine(
+                    color = Color.White.copy(alpha = 0.28f),
+                    start = Offset(this.size.width * 0.12f, this.size.height * 0.88f),
+                    end = Offset(this.size.width * 0.12f + barLen, this.size.height * 0.88f),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistArtworkMosaic(
+    playlist: BounzeProfilePlaylist,
+    artUris: List<String>,
+    palette: ListenerProfilePalette,
+    size: Dp = 152.dp,
+    modifier: Modifier = Modifier
+) {
+    val primaryAccent = Color(playlist.accentHex)
+    val quadTints = remember(playlist.id, playlist.accentHex) {
+        val swatches = BounzeSocialEngine.availableAccentSwatches
+        val baseIdx = abs(playlist.id.hashCode()) % swatches.size
+        listOf(
+            primaryAccent,
+            Color(swatches[(baseIdx + 2) % swatches.size]),
+            Color(swatches[(baseIdx + 4) % swatches.size]),
+            Color(swatches[(baseIdx + 6) % swatches.size])
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.recessedWell)
+            .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                MosaicTile(
+                    artUri = artUris.getOrNull(0).orEmpty(),
+                    tint = quadTints[0],
+                    seedIndex = 0,
+                    palette = palette,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+                Spacer(modifier = Modifier.width(1.5.dp).fillMaxHeight().background(palette.canvasBg.copy(alpha = 0.7f)))
+                MosaicTile(
+                    artUri = artUris.getOrNull(1).orEmpty(),
+                    tint = quadTints[1],
+                    seedIndex = 1,
+                    palette = palette,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+            }
+            Spacer(modifier = Modifier.height(1.5.dp).fillMaxWidth().background(palette.canvasBg.copy(alpha = 0.7f)))
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                MosaicTile(
+                    artUri = artUris.getOrNull(2).orEmpty(),
+                    tint = quadTints[2],
+                    seedIndex = 2,
+                    palette = palette,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+                Spacer(modifier = Modifier.width(1.5.dp).fillMaxHeight().background(palette.canvasBg.copy(alpha = 0.7f)))
+                MosaicTile(
+                    artUri = artUris.getOrNull(3).orEmpty(),
+                    tint = quadTints[3],
+                    seedIndex = 3,
+                    palette = palette,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+            }
+        }
+
+        // Subtle tactile play medallion in bottom-right corner
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF141519).copy(alpha = 0.76f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = "Play playlist",
+                tint = Color(0xFFF4F1EA),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MosaicTile(
+    artUri: String,
+    tint: Color,
+    seedIndex: Int,
+    palette: ListenerProfilePalette,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        if (artUri.isNotBlank()) {
+            AsyncImage(
+                model = artUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val baseBg = if (palette.isDark) Color(0xFF1B1E26) else Color(0xFFE6E0D4)
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            tint.copy(alpha = if (palette.isDark) 0.56f else 0.44f),
+                            baseBg
+                        ),
+                        start = if (seedIndex % 2 == 0) Offset.Zero else Offset(size.width, 0f),
+                        end = if (seedIndex % 2 == 0) Offset(size.width, size.height) else Offset(0f, size.height)
+                    )
+                )
+                val c = Offset(
+                    x = size.width * (if (seedIndex % 2 == 0) 0.34f else 0.68f),
+                    y = size.height * (if (seedIndex < 2) 0.36f else 0.64f)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.28f),
+                    radius = size.minDimension * 0.32f,
+                    center = c,
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawCircle(
+                    color = tint.copy(alpha = 0.65f),
+                    radius = size.minDimension * 0.11f,
+                    center = c
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpringFollowPill(
+    isFollowed: Boolean,
+    palette: ListenerProfilePalette,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1.0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "spring_follow_scale"
+    )
+    val bgColor by animateColorAsState(
+        targetValue = if (isFollowed) palette.elevatedSurface else palette.accent,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "spring_follow_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isFollowed) palette.hairlineStrong else palette.accent,
+        animationSpec = tween(durationMillis = 180),
+        label = "spring_follow_border"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isFollowed) palette.inkPrimary else palette.onAccent,
+        animationSpec = tween(durationMillis = 180),
+        label = "spring_follow_ink"
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .height(if (compact) 32.dp else 36.dp)
+            .clip(CircleShape)
+            .background(bgColor)
+            .border(1.dp, borderColor, CircleShape)
+            .clickable(interactionSource = interaction, indication = null) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onToggle()
+            }
+            .padding(horizontal = if (compact) 13.dp else 18.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (isFollowed) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+            Text(
+                text = if (isFollowed) "Following" else "Follow",
+                color = contentColor,
+                fontFamily = tokens.bodyFont,
+                fontSize = if (compact) 12.sp else 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuietActionPill(
+    label: String,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    accented: Boolean = false
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 500f),
+        label = "quiet_pill_scale"
+    )
+    val bg = if (accented) palette.accent else palette.cardSurface
+    val fg = if (accented) palette.onAccent else palette.inkPrimary
+    val stroke = if (accented) palette.accent else palette.hairlineStrong
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .border(1.dp, stroke, CircleShape)
+            .clickable(interactionSource = interaction, indication = null) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
+            .padding(horizontal = 13.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = label,
+                color = fg,
+                fontFamily = tokens.bodyFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun TwoPillSegmentedSwitcher(
+    selectedIndex: Int,
+    firstLabel: String,
+    secondLabel: String,
+    palette: ListenerProfilePalette,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(palette.recessedWell)
+            .border(1.dp, palette.hairline, CircleShape)
+            .padding(3.dp)
+    ) {
+        val halfWidth = maxWidth / 2f
+        val thumbOffset by animateDpAsState(
+            targetValue = if (selectedIndex == 0) 0.dp else halfWidth,
+            animationSpec = spring(
+                dampingRatio = 0.82f,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "two_pill_thumb_offset"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .width(halfWidth)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(palette.elevatedSurface)
+                .border(1.dp, palette.hairlineStrong, CircleShape)
+        )
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            listOf(firstLabel, secondLabel).forEachIndexed { idx, label ->
+                val isSelected = selectedIndex == idx
+                val textColor by animateColorAsState(
+                    targetValue = if (isSelected) palette.inkPrimary else palette.inkMuted,
+                    animationSpec = tween(160),
+                    label = "two_pill_label_$idx"
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            if (!isSelected) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                onSelect(idx)
+                            }
+                        }
+                        .padding(horizontal = 8.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = textColor,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStatsStrip(
+    followingCount: Int,
+    followersCount: Int,
+    playlistsCount: Int,
+    palette: ListenerProfilePalette,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOrngTokens.current
+    val columns = listOf(
+        formatCompactNumber(followingCount) to "Following",
+        formatCompactNumber(followersCount) to "Followers",
+        formatCompactNumber(playlistsCount) to "Playlists"
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        columns.forEachIndexed { idx, (countText, label) ->
+            if (idx > 0) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(26.dp)
+                        .background(palette.hairline)
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
+            ) {
+                Text(
+                    text = countText,
+                    color = palette.inkPrimary,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = label,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorialSectionHeader(
+    title: String,
+    palette: ListenerProfilePalette,
+    trailingActionLabel: String? = null,
+    trailingIcon: ImageVector? = null,
+    onTrailingClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOrngTokens.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            color = palette.inkPrimary,
+            fontFamily = tokens.displayFont,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (!trailingActionLabel.isNullOrBlank()) {
+            if (onTrailingClick != null) {
+                QuietActionPill(
+                    label = trailingActionLabel,
+                    icon = trailingIcon,
+                    palette = palette,
+                    onClick = onTrailingClick
+                )
+            } else {
+                Text(
+                    text = trailingActionLabel,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HairlineSectionDivider(
+    palette: ListenerProfilePalette,
+    horizontalPadding: Dp = 20.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding)
+            .height(1.dp)
+            .background(palette.hairline)
+    )
+}
+
+@Composable
+private fun CleanInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    palette: ListenerProfilePalette,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else 4
+) {
+    val tokens = LocalOrngTokens.current
+    Row(
+        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.recessedWell)
+            .border(1.dp, palette.hairlineStrong, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = palette.inkMuted,
+                modifier = Modifier
+                    .padding(top = if (singleLine) 0.dp else 2.dp)
+                    .size(16.dp)
+            )
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 13.5.sp,
+                    maxLines = if (singleLine) 1 else 2,
+                    softWrap = !singleLine,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                minLines = minLines,
+                maxLines = maxLines,
+                cursorBrush = SolidColor(palette.accent),
+                textStyle = TextStyle(
+                    color = palette.inkPrimary,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (singleLine && value.isNotEmpty()) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Clear",
+                tint = palette.inkMuted,
+                modifier = Modifier
+                    .size(16.dp)
+                    .clickable { onValueChange("") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListeningToNowCard(
+    title: String,
+    artist: String,
+    subtitleMeta: String,
+    artUri: String,
+    accent: Color,
+    isLive: Boolean,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+        label = "listening_card_scale"
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.cardSurface)
+            .border(1.dp, palette.hairline, RoundedCornerShape(16.dp))
+            .clickable(interactionSource = interaction, indication = null) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
+            .padding(12.dp)
+    ) {
+        EditorialArtworkSquare(
+            artUri = artUri,
+            title = title.ifBlank { "Idle" },
+            accent = accent,
+            palette = palette,
+            size = 58.dp,
+            cornerRadius = 11.dp
+        )
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title.ifBlank { "Nothing Playing" },
+                color = palette.inkPrimary,
+                fontFamily = tokens.bodyFont,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = artist.ifBlank { "Tap to play from your library" },
+                color = palette.inkSecondary,
+                fontFamily = tokens.bodyFont,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitleMeta.isNotBlank()) {
+                Text(
+                    text = subtitleMeta,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (isLive) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(palette.accent.copy(alpha = 0.14f))
+            ) {
+                LiveThreeBarIndicator(
+                    barColor = palette.accent,
+                    isActive = true,
+                    width = 15.dp,
+                    height = 14.dp
+                )
+            }
+        } else {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(palette.elevatedSurface)
+                    .border(1.dp, palette.hairlineStrong, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "Play",
+                    tint = palette.inkPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN ENTRY COMPOSABLE (EXACT PUBLIC SIGNATURE PRESERVED)
+// ─────────────────────────────────────────────────────────────────────────────
+
 /**
- * BOUNZE! Social — Followable Listener Profiles, Friends Listening Activity &
- * Unlimited-Character Real-Time Music & Animated Sticker Chat.
+ * BOUNZE! Listener Profile & Friends/Following Hub.
+ * Clean Apple Music-style Listener Profile with Hero Header, Listening To,
+ * Shared Playlists with 2x2 mosaics, Recently Played strip, and Friends/Following
+ * discovery & profile sheets.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BounzeSocialProfilesAndChatScreen(
     tracks: List<TrackEntity>,
@@ -131,9 +1354,8 @@ fun BounzeSocialProfilesAndChatScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     val tokens = LocalOrngTokens.current
-    val scope = rememberCoroutineScope()
+    val palette = rememberListenerProfilePalette(tokens)
     val state by BounzeSocialEngine.state.collectAsState()
 
     LaunchedEffect(myDisplayName, tracks.size) {
@@ -143,1336 +1365,1858 @@ fun BounzeSocialProfilesAndChatScreen(
         BounzeSocialEngine.updateMyNowPlaying(context, currentTrack)
     }
 
-    var activeTab by remember { mutableIntStateOf(0) } // 0=Activity & Profiles, 1=Messages, 2=My Profile
-    var searchQuery by remember { mutableStateOf("") }
-    var inspectingProfileHandle by remember { mutableStateOf<String?>(null) }
-    var activeChatThreadId by remember { mutableStateOf<String?>(null) }
-    var showAddFriendModal by remember { mutableStateOf(false) }
-    var addFriendInput by remember { mutableStateOf("") }
-    var addFriendDisplayName by remember { mutableStateOf("") }
+    var inspectingFriendHandle by remember { mutableStateOf<String?>(null) }
+    var showEditProfile by remember { mutableStateOf(false) }
 
-    val inspectingProfile = remember(inspectingProfileHandle, state.profiles) {
-        inspectingProfileHandle?.let { h -> state.profiles.firstOrNull { it.handle.equals(h, true) } }
-    }
-    val activeThread = remember(activeChatThreadId, state.threads) {
-        activeChatThreadId?.let { id -> state.threads.firstOrNull { it.id == id } }
+    val inspectingFriend = remember(inspectingFriendHandle, state.profiles) {
+        inspectingFriendHandle?.let { h ->
+            state.profiles.firstOrNull { it.handle.equals(h, ignoreCase = true) }
+        }
     }
 
-    // Full-screen Active Chat Room overlay
-    if (activeThread != null) {
-        BounzeUnlimitedChatRoomView(
-            thread = activeThread,
-            messages = state.messagesByThread[activeThread.id].orEmpty(),
-            peerProfile = state.profiles.firstOrNull { it.handle.equals(activeThread.peerHandle, true) },
-            tracks = tracks,
-            currentTrack = currentTrack,
-            syncStatus = state.relayStatusByThread[activeThread.id] ?: com.example.orng.social.BounzeRelaySyncStatus(),
-            onBack = { activeChatThreadId = null },
-            onOpenPeerProfile = {
-                inspectingProfileHandle = activeThread.peerHandle
-                activeChatThreadId = null
-            },
-            onSendMessage = { text, attachedTrack, stickerMood, replyPreview ->
-                BounzeSocialEngine.sendChatMessage(
-                    context = context,
-                    threadId = activeThread.id,
-                    text = text,
-                    attachedTrack = attachedTrack,
-                    stickerMoodName = stickerMood,
-                    replyPreview = replyPreview
-                )
-            },
-            onToggleReaction = { msgId, tag ->
-                BounzeSocialEngine.toggleMessageReaction(context, activeThread.id, msgId, tag)
-            },
-            onSyncRelay = {
-                scope.launch {
-                    val res = BounzeSocialEngine.syncLiveRelayThread(context, activeThread.id)
-                    if (res.isSuccess) {
-                        val pulled = res.getOrDefault(0)
-                        onShowToast(if (pulled > 0) "Synced $pulled new live messages" else "Chat room up to date")
-                    } else {
-                        onShowToast("Live sync offline: ${res.exceptionOrNull()?.message ?: "try again"}")
-                    }
-                }
-            },
-            onPlaySharedTrack = onPlaySharedTrack,
-            onShowToast = onShowToast,
-            modifier = modifier
-        )
-        return
+    val activeScreenKey = when {
+        inspectingFriend != null -> "friend:${inspectingFriend.handle}"
+        showEditProfile -> "edit_profile"
+        else -> "profile_hub"
     }
 
-    // Full-screen Listener Profile Inspection overlay
-    if (inspectingProfile != null) {
-        BounzeListenerProfileDetailView(
-            profile = inspectingProfile,
-            compatibilityPct = BounzeSocialEngine.computeTasteCompatibility(inspectingProfile, state.myProfile.favoriteGenres),
-            onBack = { inspectingProfileHandle = null },
-            onToggleFollow = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                val nowFollowing = BounzeSocialEngine.toggleFollow(context, inspectingProfile.handle)
-                onShowToast(if (nowFollowing) "Following ${inspectingProfile.displayName}" else "Unfollowed ${inspectingProfile.displayName}")
-            },
-            onOpenChat = {
-                val th = BounzeSocialEngine.openOrCreateThreadForProfile(context, inspectingProfile.handle)
-                if (th != null) {
-                    inspectingProfileHandle = null
-                    activeTab = 1
-                    activeChatThreadId = th.id
-                }
-            },
-            onPlayTrack = { att ->
-                onPlaySharedTrack(att.trackId, att.title, att.artist)
-            },
-            modifier = modifier
-        )
-        return
-    }
-
-    Column(
+    AnimatedContent(
+        targetState = activeScreenKey,
+        transitionSpec = {
+            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+        },
+        label = "listener_profile_nav",
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Header + Top Navigation Tabs
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BounzeInteractiveMascotStageCompanion(
-                    defaultMood = BounzyMood.WAVE_GREETING,
-                    accentColor = tokens.palette.accent,
-                    secondaryColor = tokens.palette.accent2,
-                    size = 44.dp
-                )
-                Column {
-                    Text(
-                        text = "BOUNZE! SOCIAL",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = tokens.palette.ink
-                    )
-                    Text(
-                        text = "${state.profiles.count { it.isFollowed }} Following · Unlimited Music Chat",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tokens.palette.inkMuted
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.palette.accent)
-                    .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                    .clickable { showAddFriendModal = !showAddFriendModal }
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Rounded.PersonAdd, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(15.dp))
-                    Text("ADD", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-
-        // Expandable Add Friend by @Handle or Profile Code Drawer
-        AnimatedVisibility(visible = showAddFriendModal) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.surface)
-                    .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(12.dp)
-            ) {
-                Text("Follow Friend by @handle or Share Code", color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                OutlinedTextField(
-                    value = addFriendInput,
-                    onValueChange = { addFriendInput = it },
-                    label = { Text("@handle or bounze://profile/...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = addFriendDisplayName,
-                    onValueChange = { addFriendDisplayName = it },
-                    label = { Text("Display Name (optional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tokens.palette.surface2)
-                            .clickable { showAddFriendModal = false }
-                    ) {
-                        Text("Cancel", color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tokens.palette.accent)
-                            .clickable {
-                                if (addFriendInput.isNotBlank()) {
-                                    val addedRes = BounzeSocialEngine.addFriendByHandleOrCode(context, addFriendInput, addFriendDisplayName)
-                                    val added = addedRes.getOrNull()
-                                    if (added != null) {
-                                        onShowToast("Now following ${added.displayName} (${added.handle})")
-                                        addFriendInput = ""
-                                        addFriendDisplayName = ""
-                                        showAddFriendModal = false
-                                    } else {
-                                        onShowToast(addedRes.exceptionOrNull()?.message ?: "Enter a valid @handle or profile code")
-                                    }
-                                }
-                            }
-                    ) {
-                        Text("Follow & Add", color = tokens.palette.onAccent, fontWeight = FontWeight.Black, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-
-        // 3 Segmented Tabs
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            val totalUnread = state.threads.sumOf { it.unreadCount }
-            listOf(
-                0 to "Profiles",
-                1 to if (totalUnread > 0) "Chat ($totalUnread)" else "Chat",
-                2 to "My Profile"
-            ).forEach { (idx, label) ->
-                val sel = activeTab == idx
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (sel) tokens.palette.accent else tokens.palette.surface2)
-                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable {
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            activeTab = idx
-                        }
-                ) {
-                    Text(
-                        text = label,
-                        color = if (sel) tokens.palette.onAccent else tokens.palette.ink,
-                        fontFamily = tokens.displayFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            }
-        }
-
-        AnimatedContent(
-            targetState = activeTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "social_tab_body",
-            modifier = Modifier.weight(1f).fillMaxWidth()
-        ) { tab ->
-            when (tab) {
-                0 -> {
-                    val followed = remember(state.profiles) { state.profiles.filter { it.isFollowed } }
-                    val filtered = remember(state.profiles, searchQuery) {
-                        val q = searchQuery.trim().lowercase(Locale.US)
-                        if (q.isBlank()) state.profiles
-                        else state.profiles.filter {
-                            it.displayName.lowercase(Locale.US).contains(q) ||
-                                it.handle.lowercase(Locale.US).contains(q) ||
-                                it.nowPlayingTitle.lowercase(Locale.US).contains(q) ||
-                                it.favoriteGenres.any { g -> g.lowercase(Locale.US).contains(q) }
-                        }
-                    }
-
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 110.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        if (followed.isNotEmpty()) {
-                            item(key = "friends_listening_now") {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = "FRIENDS LISTENING NOW",
-                                        color = tokens.palette.inkMuted,
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        items(followed, key = { "now_${it.handle}" }) { friend ->
-                                            val ringColor = Color(friend.accentHex)
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier
-                                                    .width(86.dp)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(tokens.palette.surface)
-                                                    .border(1.4.dp, ringColor.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-                                                    .clickable { inspectingProfileHandle = friend.handle }
-                                                    .padding(8.dp)
-                                            ) {
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .size(48.dp)
-                                                        .clip(CircleShape)
-                                                        .background(ringColor.copy(alpha = 0.22f))
-                                                        .border(2.2.dp, ringColor, CircleShape)
-                                                ) {
-                                                    Text(
-                                                        text = friend.displayName.take(2).uppercase(Locale.US),
-                                                        color = tokens.palette.ink,
-                                                        fontFamily = tokens.displayFont,
-                                                        fontWeight = FontWeight.Black,
-                                                        fontSize = 15.sp
-                                                    )
-                                                }
-                                                Text(
-                                                    text = friend.displayName,
-                                                    color = tokens.palette.ink,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    softWrap = false,
-                                                )
-                                                Text(
-                                                    text = friend.nowPlayingTitle.ifBlank { "Idle" },
-                                                    color = tokens.palette.inkMuted,
-                                                    fontSize = 9.5.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    softWrap = false,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        item(key = "social_search_bar") {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = { Text("Search listeners, @handles, genres...") },
-                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        items(filtered, key = { "prof_${it.handle}" }) { prof ->
-                            val accent = Color(prof.accentHex)
-                            val compat = BounzeSocialEngine.computeTasteCompatibility(prof, state.myProfile.favoriteGenres)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(tokens.palette.surface)
-                                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                                    .clickable { inspectingProfileHandle = prof.handle }
-                                    .padding(12.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(50.dp)
-                                        .clip(CircleShape)
-                                        .background(accent.copy(alpha = 0.24f))
-                                        .border(2.dp, accent, CircleShape)
-                                ) {
-                                    Text(
-                                        text = prof.displayName.take(2).uppercase(Locale.US),
-                                        color = tokens.palette.ink,
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 16.sp
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(
-                                            text = prof.displayName,
-                                            color = tokens.palette.ink,
-                                            fontFamily = tokens.displayFont,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                        )
-                                        if (prof.isVerifiedCreator) {
-                                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-                                        }
-                                    }
-                                    Text(
-                                        text = "${prof.handle} · $compat% taste match",
-                                        color = tokens.palette.inkMuted,
-                                        fontSize = 11.sp
-                                    )
-                                    if (prof.nowPlayingTitle.isNotBlank()) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = accent, modifier = Modifier.size(13.dp))
-                                            Text(
-                                                text = "${prof.nowPlayingTitle} — ${prof.nowPlayingArtist}",
-                                                color = tokens.palette.ink.copy(alpha = 0.85f),
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                softWrap = false,
-                                            )
-                                        }
-                                    }
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
-                                    val followBg by animateColorAsState(
-                                        if (prof.isFollowed) tokens.palette.surface2 else tokens.palette.accent,
-                                        label = "follow_btn"
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(followBg)
-                                            .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                BounzeSocialEngine.toggleFollow(context, prof.handle)
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                                    ) {
-                                        Text(
-                                            text = if (prof.isFollowed) "Following" else "Follow",
-                                            color = if (prof.isFollowed) tokens.palette.ink else tokens.palette.onAccent,
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
-                                    Text(
-                                        text = "Chat →",
-                                        color = tokens.palette.accent,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clickable {
-                                            val th = BounzeSocialEngine.openOrCreateThreadForProfile(context, prof.handle)
-                                            if (th != null) {
-                                                activeTab = 1
-                                                activeChatThreadId = th.id
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                1 -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 110.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(state.threads, key = { it.id }) { thread ->
-                            val peer = state.profiles.firstOrNull { it.handle.equals(thread.peerHandle, true) }
-                            val accent = Color(peer?.accentHex ?: 0xFF38BDF8L)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(tokens.palette.surface)
-                                    .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                                    .clickable {
-                                        BounzeSocialEngine.markThreadRead(context, thread.id)
-                                        activeChatThreadId = thread.id
-                                    }
-                                    .padding(12.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(accent.copy(alpha = 0.24f))
-                                        .border(2.dp, accent, CircleShape)
-                                ) {
-                                    Text(
-                                        text = thread.peerName.take(2).uppercase(Locale.US),
-                                        color = tokens.palette.ink,
-                                        fontFamily = tokens.displayFont,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 15.sp
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = thread.peerName,
-                                            color = tokens.palette.ink,
-                                            fontFamily = tokens.displayFont,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp
-                                        )
-                                        Text(
-                                            text = BounzeSocialEngine.formatRelativeTime(thread.lastTimestampMs),
-                                            color = tokens.palette.inkMuted,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                    Text(
-                                        text = thread.lastMessagePreview.ifBlank { "Send unlimited messages, tracks & stickers!" },
-                                        color = tokens.palette.inkMuted,
-                                        fontSize = 12.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (thread.unreadCount > 0) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(tokens.palette.accent)
-                                    ) {
-                                        Text(
-                                            text = thread.unreadCount.toString(),
-                                            color = tokens.palette.onAccent,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    var editName by remember(state.myProfile.displayName) { mutableStateOf(state.myProfile.displayName) }
-                    var editHandle by remember(state.myProfile.handle) { mutableStateOf(state.myProfile.handle) }
-                    var editBio by remember(state.myProfile.bio) { mutableStateOf(state.myProfile.bio) }
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(bottom = 110.dp)
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(tokens.palette.accent.copy(alpha = 0.22f), tokens.palette.surface)
-                                    )
-                                )
-                                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(22.dp))
-                                .padding(16.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                BounzeInteractiveMascotStageCompanion(
-                                    defaultMood = BounzyMood.CELEBRATE,
-                                    accentColor = tokens.palette.accent,
-                                    secondaryColor = tokens.palette.accent2,
-                                    size = 58.dp
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(state.myProfile.displayName, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                                    Text(state.myProfile.handle, color = tokens.palette.inkMuted, fontSize = 12.sp)
-                                    Text(
-                                        "${state.myProfile.followersCount} Followers · ${state.profiles.count { it.isFollowed }} Following",
-                                        color = tokens.palette.accent,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                            if (currentTrack != null) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(tokens.palette.surface2)
-                                        .padding(10.dp)
-                                ) {
-                                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = tokens.palette.accent, modifier = Modifier.size(16.dp))
-                                    Text(
-                                        text = "Now Playing: ${currentTrack.title} — ${currentTrack.artist}",
-                                        color = tokens.palette.ink,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
-                                    )
-                                }
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.palette.accent)
-                                    .clickable {
-                                        val shareCode = BounzeSocialEngine.buildMyShareableProfileCode(state.myProfile.displayName, currentTrack)
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, "Follow me on BOUNZE! $shareCode")
-                                        }
-                                        runCatching { context.startActivity(Intent.createChooser(intent, "Share BOUNZE! Profile")) }
-                                    }
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.Share, contentDescription = null, tint = tokens.palette.onAccent, modifier = Modifier.size(16.dp))
-                                    Text("SHARE MY PROFILE CODE", color = tokens.palette.onAccent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                }
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = editName,
-                            onValueChange = { editName = it },
-                            label = { Text("Display Name") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+            .background(palette.canvasBg)
+    ) { key ->
+        when {
+            key.startsWith("friend:") && inspectingFriend != null -> {
+                AppleMusicFriendProfileSheet(
+                    friend = inspectingFriend,
+                    myGenres = state.myProfile.favoriteGenres,
+                    libraryTracks = tracks,
+                    palette = palette,
+                    onBack = { inspectingFriendHandle = null },
+                    onToggleFollow = {
+                        val nowFollowing = BounzeSocialEngine.toggleFollow(context, inspectingFriend.handle)
+                        onShowToast(
+                            if (nowFollowing) "Following ${inspectingFriend.displayName}"
+                            else "Unfollowed ${inspectingFriend.displayName}"
                         )
-                        OutlinedTextField(
-                            value = editHandle,
-                            onValueChange = { editHandle = it },
-                            label = { Text("Handle (@name)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                    },
+                    onPlayTrack = { trackId, title, artist ->
+                        onPlaySharedTrack(trackId, title, artist)
+                    },
+                    onShowToast = onShowToast
+                )
+            }
+
+            key == "edit_profile" -> {
+                ListenerEditProfileSheet(
+                    myProfile = state.myProfile,
+                    shareableCode = state.myShareableCode,
+                    tracks = tracks,
+                    palette = palette,
+                    onBack = { showEditProfile = false },
+                    onSaveProfile = { name, handle, bio, genres, accentHex ->
+                        BounzeSocialEngine.updateMyProfile(
+                            context = context,
+                            displayName = name,
+                            handle = handle,
+                            bio = bio,
+                            favoriteGenres = genres,
+                            accentHex = accentHex
                         )
-                        OutlinedTextField(
-                            value = editBio,
-                            onValueChange = { editBio = it },
-                            label = { Text("Bio (Unlimited length)") },
-                            minLines = 3,
-                            modifier = Modifier.fillMaxWidth()
+                        onShowToast("Profile updated")
+                    },
+                    onPinTrack = { tr ->
+                        BounzeSocialEngine.pinTrackToMyProfile(context, tr)
+                        onShowToast("Pinned ${tr.title}")
+                    },
+                    onUnpinTrack = { tid ->
+                        BounzeSocialEngine.unpinTrackFromMyProfile(context, tid)
+                        onShowToast("Removed pinned track")
+                    },
+                    onPublishPlaylist = { title, count, mood, hex ->
+                        BounzeSocialEngine.publishPublicPlaylist(context, title, count, mood, hex)
+                        onShowToast("Published \"$title\"")
+                    },
+                    onShowToast = onShowToast
+                )
+            }
+
+            else -> {
+                ListenerProfileMainHub(
+                    myProfile = state.myProfile,
+                    allProfiles = state.profiles,
+                    shareableCode = state.myShareableCode,
+                    tracks = tracks,
+                    currentTrack = currentTrack,
+                    palette = palette,
+                    onOpenEditProfile = { showEditProfile = true },
+                    onOpenFriendProfile = { handle -> inspectingFriendHandle = handle },
+                    onToggleFollow = { profile ->
+                        val nowFollowing = BounzeSocialEngine.toggleFollow(context, profile.handle)
+                        onShowToast(
+                            if (nowFollowing) "Following ${profile.displayName}"
+                            else "Unfollowed ${profile.displayName}"
                         )
-                        // Public Playlists Showcase right on My Profile (Apple Music / Spotify style!)
-                        val autoPublicPlaylists = remember(tracks) {
-                            val favs = tracks.filter { it.isFavorite }
-                            val hiRes = tracks.filter { it.codec.contains("FLAC", true) || it.bitDepth >= 24 }
-                            val byGenre = tracks.groupBy { it.genre.ifBlank { "Studio Mix" } }
-                                .entries.sortedByDescending { it.value.size }.take(3)
-                            buildList {
-                                if (favs.isNotEmpty()) add(Triple("Favorites Vault", favs, Color(0xFFFF4D8D)))
-                                if (hiRes.isNotEmpty()) add(Triple("Hi-Res Lossless Crate", hiRes, Color(0xFF38BDF8)))
-                                byGenre.forEachIndexed { i, (g, list) ->
-                                    val c = listOf(Color(0xFFCCFF00), Color(0xFFA78BFA), Color(0xFF34D399))[i % 3]
-                                    add(Triple("$g Essentials", list, c))
-                                }
-                            }
+                    },
+                    onAddFriend = { rawInput, displayName ->
+                        val res = BounzeSocialEngine.addFriendByHandleOrCode(context, rawInput, displayName)
+                        if (res.isSuccess) {
+                            val added = res.getOrNull()
+                            onShowToast("Now following ${added?.displayName ?: "listener"}")
+                            true
+                        } else {
+                            onShowToast(res.exceptionOrNull()?.message ?: "Enter a valid @handle or code")
+                            false
                         }
-                        if (autoPublicPlaylists.isNotEmpty()) {
-                            Text(
-                                text = "MY PUBLIC PLAYLISTS",
-                                color = tokens.palette.inkMuted,
-                                fontFamily = tokens.monoFont,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(autoPublicPlaylists) { (plTitle, plTracks, plColor) ->
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                                        modifier = Modifier
-                                            .width(136.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(tokens.palette.surface)
-                                            .border(1.4.dp, plColor.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                                            .clickable {
-                                                val first = plTracks.firstOrNull()
-                                                if (first != null) onPlaySharedTrack(first.id, first.title, first.artist)
-                                            }
-                                            .padding(10.dp)
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(84.dp)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(Brush.linearGradient(listOf(plColor.copy(alpha = 0.35f), Color(0xFF141826))))
-                                        ) {
-                                            val art = plTracks.firstOrNull { !it.artUri.isNullOrBlank() }?.artUri
-                                            if (!art.isNullOrBlank()) {
-                                                AsyncImage(model = art, contentDescription = plTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                            } else {
-                                                Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = plColor, modifier = Modifier.size(30.dp))
-                                            }
-                                        }
-                                        Text(plTitle, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                        Text("${plTracks.size} tracks · Public", color = tokens.palette.inkMuted, fontSize = 10.sp)
-                                    }
-                                }
-                            }
-                        }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(tokens.palette.surface)
-                                .border(1.6.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    BounzeSocialEngine.updateMyProfile(
-                                        context = context,
-                                        displayName = editName,
-                                        handle = editHandle,
-                                        bio = editBio,
-                                        favoriteGenres = state.myProfile.favoriteGenres
-                                    )
-                                    onShowToast("Profile saved!")
-                                }
-                        ) {
-                            Text("SAVE PROFILE", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                        }
-                    }
-                }
+                    },
+                    onPublishPlaylist = { title, count, mood, hex ->
+                        BounzeSocialEngine.publishPublicPlaylist(context, title, count, mood, hex)
+                        onShowToast("Published \"$title\"")
+                    },
+                    onPlayTrack = onPlaySharedTrack,
+                    onShowToast = onShowToast
+                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BounzeListenerProfileDetailView(
-    profile: BounzeListenerProfile,
-    compatibilityPct: Int,
-    onBack: () -> Unit,
-    onToggleFollow: () -> Unit,
-    onOpenChat: () -> Unit,
-    onPlayTrack: (BounzeSharedTrackAttachment) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalOrngTokens.current
-    val accent = Color(profile.accentHex)
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(tokens.palette.surface)
-                    .border(1.4.dp, tokens.palette.borderColor, CircleShape)
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
-            ) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.palette.ink, modifier = Modifier.size(16.dp))
-                Text("Back", color = tokens.palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-            }
-            Text("$compatibilityPct% Taste Match", color = accent, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black)
-        }
-
-        // Hero Banner
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.28f), tokens.palette.surface)))
-                .border(1.8.dp, tokens.palette.borderColor, RoundedCornerShape(24.dp))
-                .padding(18.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.30f))
-                        .border(2.5.dp, accent, CircleShape)
-                ) {
-                    Text(
-                        text = profile.displayName.take(2).uppercase(Locale.US),
-                        color = tokens.palette.ink,
-                        fontFamily = tokens.displayFont,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(profile.displayName, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                        if (profile.isVerifiedCreator) {
-                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                    Text(profile.handle, color = tokens.palette.inkMuted, fontSize = 12.5.sp)
-                    Text("${profile.followersCount} Followers · ${profile.followingCount} Following", color = tokens.palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            if (profile.bio.isNotBlank()) {
-                Text(profile.bio, color = tokens.palette.ink.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 19.sp)
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                profile.favoriteGenres.forEach { genre ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tokens.palette.surface2)
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
-                    ) {
-                        Text(genre, color = tokens.palette.ink, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (profile.isFollowed) tokens.palette.surface2 else tokens.palette.accent)
-                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onToggleFollow)
-                ) {
-                    Text(
-                        text = if (profile.isFollowed) "FOLLOWING ✓" else "+ FOLLOW",
-                        color = if (profile.isFollowed) tokens.palette.ink else tokens.palette.onAccent,
-                        fontFamily = tokens.monoFont,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tokens.palette.surface)
-                        .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenChat)
-                ) {
-                    Text("MESSAGE", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-
-        if (profile.pinnedTracks.isNotEmpty()) {
-            Text("PINNED TRACKS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-            profile.pinnedTracks.forEach { att ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tokens.palette.surface)
-                        .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(14.dp))
-                        .clickable { onPlayTrack(att) }
-                        .padding(10.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = 0.25f))
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = tokens.palette.ink, modifier = Modifier.size(22.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(att.title, color = tokens.palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        Text("${att.artist} · ${att.codecBadge}", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-
-        if (profile.publicPlaylists.isNotEmpty()) {
-            Text("PUBLIC PLAYLISTS", color = tokens.palette.inkMuted, fontFamily = tokens.monoFont, fontSize = 10.5.sp, fontWeight = FontWeight.Black)
-            profile.publicPlaylists.forEach { pl ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tokens.palette.surface)
-                        .border(1.4.dp, Color(pl.accentHex).copy(alpha = 0.65f), RoundedCornerShape(14.dp))
-                        .padding(12.dp)
-                ) {
-                    Column {
-                        Text(pl.title, color = tokens.palette.ink, fontWeight = FontWeight.Black, fontSize = 14.sp)
-                        Text("${pl.trackCount} tracks · ${pl.moodTag}", color = tokens.palette.inkMuted, fontSize = 11.sp)
-                    }
-                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color(pl.accentHex))
-                }
-            }
-        }
-    }
-}
+// ─────────────────────────────────────────────────────────────────────────────
+// PRIMARY APPLE MUSIC LISTENER PROFILE & FRIENDS/FOLLOWING HUB
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun BounzeUnlimitedChatRoomView(
-    thread: BounzeChatThread,
-    messages: List<BounzeChatMessage>,
-    peerProfile: BounzeListenerProfile?,
+private fun ListenerProfileMainHub(
+    myProfile: BounzeListenerProfile,
+    allProfiles: List<BounzeListenerProfile>,
+    shareableCode: String,
     tracks: List<TrackEntity>,
     currentTrack: TrackEntity?,
-    syncStatus: com.example.orng.social.BounzeRelaySyncStatus,
-    onBack: () -> Unit,
-    onOpenPeerProfile: () -> Unit,
-    onSendMessage: (text: String, attachedTrack: BounzeSharedTrackAttachment?, stickerMoodName: String?, replyPreview: String?) -> Unit,
-    onToggleReaction: (messageId: String, reactionTag: String) -> Unit,
-    onSyncRelay: () -> Unit,
-    onPlaySharedTrack: (trackId: String, title: String, artist: String) -> Unit,
-    onShowToast: (String) -> Unit,
-    modifier: Modifier = Modifier
+    palette: ListenerProfilePalette,
+    onOpenEditProfile: () -> Unit,
+    onOpenFriendProfile: (String) -> Unit,
+    onToggleFollow: (BounzeListenerProfile) -> Unit,
+    onAddFriend: (rawInput: String, displayName: String) -> Boolean,
+    onPublishPlaylist: (title: String, count: Int, mood: String, hex: String) -> Unit,
+    onPlayTrack: (trackId: String, title: String, artist: String) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val tokens = LocalOrngTokens.current
+
+    var socialTabIndex by remember { mutableIntStateOf(0) } // 0 = Following, 1 = Discover People
+    var discoverQuery by remember { mutableStateOf("") }
+    var showAddFriendInline by remember { mutableStateOf(false) }
+    var addFriendInput by remember { mutableStateOf("") }
+    var addFriendName by remember { mutableStateOf("") }
+    var showNewPlaylistInline by remember { mutableStateOf(false) }
+    var newPlaylistTitle by remember { mutableStateOf("") }
+    var newPlaylistMood by remember { mutableStateOf("Late Night") }
+
+    val followedProfiles = remember(allProfiles) {
+        allProfiles.filter { it.isFollowed }
+    }
+    val discoverProfiles = remember(allProfiles, discoverQuery) {
+        val q = discoverQuery.trim().lowercase(Locale.US)
+        val filtered = if (q.isEmpty()) {
+            allProfiles
+        } else {
+            allProfiles.filter { p ->
+                p.displayName.lowercase(Locale.US).contains(q) ||
+                    p.handle.lowercase(Locale.US).contains(q) ||
+                    p.favoriteGenres.any { it.lowercase(Locale.US).contains(q) } ||
+                    p.nowPlayingTitle.lowercase(Locale.US).contains(q)
+            }
+        }
+        filtered.sortedWith(
+            compareBy<BounzeListenerProfile> { it.isFollowed }
+                .thenByDescending {
+                    BounzeSocialEngine.computeTasteCompatibility(it, myProfile.favoriteGenres)
+                }
+        )
+    }
+
+    val effectivePlaylists = remember(myProfile.publicPlaylists, tracks) {
+        deriveEffectivePlaylists(myProfile.publicPlaylists, tracks)
+    }
+
+    val recentlyPlayed = remember(tracks, myProfile.pinnedTracks) {
+        if (tracks.isNotEmpty()) {
+            val sorted = tracks.sortedWith(
+                compareByDescending<TrackEntity> { it.lastPlayedAt }
+                    .thenByDescending { it.playCount }
+            ).take(14)
+            sorted.map { tr ->
+                RecentlyPlayedEntry(
+                    trackId = tr.id,
+                    title = tr.title,
+                    artist = tr.artist,
+                    album = tr.album,
+                    artUri = tr.artUri.orEmpty(),
+                    accentColor = parseColorHexSafe(tr.artAccentColorHex, palette.accent)
+                )
+            }
+        } else {
+            myProfile.pinnedTracks.mapIndexed { idx, att ->
+                val swatches = BounzeSocialEngine.availableAccentSwatches
+                RecentlyPlayedEntry(
+                    trackId = att.trackId,
+                    title = att.title,
+                    artist = att.artist,
+                    album = att.album,
+                    artUri = att.artUri,
+                    accentColor = Color(swatches[idx % swatches.size])
+                )
+            }
+        }
+    }
+
+    val activeTitle = currentTrack?.title?.takeIf { it.isNotBlank() } ?: myProfile.nowPlayingTitle
+    val activeArtist = currentTrack?.artist?.takeIf { it.isNotBlank() } ?: myProfile.nowPlayingArtist
+    val activeArtUri = currentTrack?.artUri?.takeIf { it.isNotBlank() } ?: myProfile.nowPlayingArtUrl
+    val isLiveListening = activeTitle.isNotBlank()
+    val activeMeta = remember(currentTrack) {
+        currentTrack?.let { tr ->
+            val albumPart = tr.album.takeIf { it.isNotBlank() }
+            val specPart = if (tr.isHiRes) "${tr.codec.uppercase(Locale.US)} · ${tr.bitDepth}-bit" else tr.codec.uppercase(Locale.US)
+            listOfNotNull(albumPart, specPart).joinToString(" · ")
+        }.orEmpty()
+    }
+    val heroAccent = Color(myProfile.accentHex)
+
+    LazyColumn(
+        contentPadding = PaddingValues(top = 20.dp, bottom = 36.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+    ) {
+        // ── 1. APPLE MUSIC PROFILE HERO HEADER ──────────────────────────────
+        item(key = "profile_hero") {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+            ) {
+                ProfileAvatarHeroCanvas(
+                    displayName = myProfile.displayName,
+                    ringAccent = heroAccent,
+                    isLiveListening = isLiveListening,
+                    palette = palette,
+                    size = 96.dp,
+                    avatarUrl = myProfile.avatarUrl
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = myProfile.displayName,
+                    color = palette.inkPrimary,
+                    fontFamily = tokens.displayFont,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Text(
+                    text = myProfile.handle,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (myProfile.bio.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = myProfile.bio,
+                        color = palette.inkSecondary,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    QuietActionPill(
+                        label = "Edit Profile",
+                        icon = Icons.Rounded.Edit,
+                        palette = palette,
+                        onClick = onOpenEditProfile
+                    )
+                    QuietActionPill(
+                        label = "Share",
+                        icon = Icons.Rounded.Share,
+                        palette = palette,
+                        onClick = {
+                            if (shareableCode.isNotBlank()) {
+                                copyToClipboard(context, "BOUNZE! Profile", shareableCode)
+                                shareProfileInvite(context, myProfile.displayName, myProfile.handle, shareableCode)
+                            } else {
+                                onShowToast("Profile code copied")
+                            }
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                ProfileStatsStrip(
+                    followingCount = followedProfiles.size,
+                    followersCount = myProfile.followersCount,
+                    playlistsCount = effectivePlaylists.size,
+                    palette = palette
+                )
+            }
+        }
+
+        // ── 2. LISTENING TO ─────────────────────────────────────────────────
+        item(key = "section_listening_to") {
+            Spacer(modifier = Modifier.height(22.dp))
+            HairlineSectionDivider(palette = palette)
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                EditorialSectionHeader(
+                    title = "Listening To",
+                    palette = palette,
+                    trailingActionLabel = if (isLiveListening) "ON NOW" else "IDLE"
+                )
+
+                ListeningToNowCard(
+                    title = activeTitle,
+                    artist = activeArtist,
+                    subtitleMeta = activeMeta,
+                    artUri = activeArtUri,
+                    accent = palette.accent,
+                    isLive = isLiveListening,
+                    palette = palette,
+                    onClick = {
+                        if (currentTrack != null) {
+                            onPlayTrack(currentTrack.id, currentTrack.title, currentTrack.artist)
+                        } else if (activeTitle.isNotBlank()) {
+                            onPlayTrack("now_playing", activeTitle, activeArtist)
+                        } else if (tracks.isNotEmpty()) {
+                            val first = tracks.first()
+                            onPlayTrack(first.id, first.title, first.artist)
+                        } else {
+                            onShowToast("Add tracks to start listening")
+                        }
+                    }
+                )
+            }
+        }
+
+        // ── 3. SHARED / PUBLIC PLAYLISTS ────────────────────────────────────
+        item(key = "section_playlists") {
+            Spacer(modifier = Modifier.height(24.dp))
+            HairlineSectionDivider(palette = palette)
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                EditorialSectionHeader(
+                    title = "Shared Playlists",
+                    palette = palette,
+                    trailingActionLabel = if (showNewPlaylistInline) "Close" else "New",
+                    trailingIcon = if (showNewPlaylistInline) Icons.Rounded.Close else Icons.Rounded.Add,
+                    onTrailingClick = { showNewPlaylistInline = !showNewPlaylistInline },
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+
+                AnimatedVisibility(
+                    visible = showNewPlaylistInline,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.cardSurface)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        CleanInputField(
+                            value = newPlaylistTitle,
+                            onValueChange = { newPlaylistTitle = it },
+                            placeholder = "Playlist title (e.g. Sunday Vinyl Coffee)",
+                            palette = palette
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CleanInputField(
+                                value = newPlaylistMood,
+                                onValueChange = { newPlaylistMood = it },
+                                placeholder = "Genre / mood",
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuietActionPill(
+                                label = "Publish",
+                                accented = true,
+                                palette = palette,
+                                onClick = {
+                                    if (newPlaylistTitle.isBlank()) {
+                                        onShowToast("Enter a playlist title")
+                                    } else {
+                                        val swatch = BounzeSocialEngine.availableAccentSwatches[
+                                            abs(newPlaylistTitle.hashCode()) % BounzeSocialEngine.availableAccentSwatches.size
+                                        ]
+                                        val hexStr = String.format(Locale.US, "#%06X", swatch and 0xFFFFFFL)
+                                        onPublishPlaylist(
+                                            newPlaylistTitle.trim(),
+                                            tracks.size.coerceIn(8, 36),
+                                            newPlaylistMood.trim().ifBlank { "Mix" },
+                                            hexStr
+                                        )
+                                        newPlaylistTitle = ""
+                                        showNewPlaylistInline = false
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    items(effectivePlaylists, key = { it.id }) { playlist ->
+                        val mosaicUris = remember(playlist.id, tracks.size, myProfile.pinnedTracks.size) {
+                            selectMosaicArtUris(playlist, tracks, myProfile.pinnedTracks)
+                        }
+                        PlaylistShelfCard(
+                            playlist = playlist,
+                            mosaicArtUris = mosaicUris,
+                            palette = palette,
+                            onClick = {
+                                val matched = tracks.firstOrNull {
+                                    it.genre.equals(playlist.moodTag, ignoreCase = true) ||
+                                        it.moodTags.contains(playlist.moodTag, ignoreCase = true)
+                                } ?: tracks.getOrNull(abs(playlist.id.hashCode()) % tracks.size.coerceAtLeast(1))
+                                if (matched != null) {
+                                    onPlayTrack(matched.id, matched.title, matched.artist)
+                                    onShowToast("Playing ${playlist.title}")
+                                } else {
+                                    onPlayTrack(playlist.id, playlist.title, myProfile.displayName)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // ── 4. RECENTLY PLAYED ──────────────────────────────────────────────
+        if (recentlyPlayed.isNotEmpty()) {
+            item(key = "section_recently_played") {
+                Spacer(modifier = Modifier.height(24.dp))
+                HairlineSectionDivider(palette = palette)
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    EditorialSectionHeader(
+                        title = "Recently Played",
+                        palette = palette,
+                        trailingActionLabel = "${recentlyPlayed.size} tracks",
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(recentlyPlayed, key = { it.trackId }) { item ->
+                            RecentlyPlayedTile(
+                                entry = item,
+                                palette = palette,
+                                onClick = {
+                                    onPlayTrack(item.trackId, item.title, item.artist)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 5. FOLLOWING & FRIENDS (2-PILL SWITCHER) ────────────────────────
+        item(key = "section_friends_header") {
+            Spacer(modifier = Modifier.height(26.dp))
+            HairlineSectionDivider(palette = palette)
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                EditorialSectionHeader(
+                    title = "Friends & Following",
+                    palette = palette,
+                    trailingActionLabel = if (showAddFriendInline) "Close" else "Add",
+                    trailingIcon = if (showAddFriendInline) Icons.Rounded.Close else Icons.Rounded.PersonAdd,
+                    onTrailingClick = { showAddFriendInline = !showAddFriendInline }
+                )
+
+                AnimatedVisibility(
+                    visible = showAddFriendInline,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.cardSurface)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        CleanInputField(
+                            value = addFriendInput,
+                            onValueChange = { addFriendInput = it },
+                            placeholder = "@handle or BOUNZE: profile code",
+                            leadingIcon = Icons.Rounded.PersonAdd,
+                            palette = palette
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CleanInputField(
+                                value = addFriendName,
+                                onValueChange = { addFriendName = it },
+                                placeholder = "Display name (optional)",
+                                palette = palette,
+                                modifier = Modifier.weight(1f)
+                            )
+                            QuietActionPill(
+                                label = "Follow",
+                                accented = true,
+                                palette = palette,
+                                onClick = {
+                                    if (onAddFriend(addFriendInput, addFriendName)) {
+                                        addFriendInput = ""
+                                        addFriendName = ""
+                                        showAddFriendInline = false
+                                        socialTabIndex = 0
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                TwoPillSegmentedSwitcher(
+                    selectedIndex = socialTabIndex,
+                    firstLabel = "Following (${followedProfiles.size})",
+                    secondLabel = "Discover People",
+                    palette = palette,
+                    onSelect = { socialTabIndex = it }
+                )
+
+                if (socialTabIndex == 1) {
+                    CleanInputField(
+                        value = discoverQuery,
+                        onValueChange = { discoverQuery = it },
+                        placeholder = "Search listeners, @handles, or genres",
+                        leadingIcon = Icons.Rounded.Search,
+                        palette = palette
+                    )
+                }
+            }
+        }
+
+        // Circular 72dp portraits ribbon when viewing Following
+        if (socialTabIndex == 0 && followedProfiles.isNotEmpty()) {
+            item(key = "following_portraits_strip") {
+                Spacer(modifier = Modifier.height(16.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(followedProfiles, key = { "portrait_${it.handle}" }) { friend ->
+                        FriendCircularPortraitItem(
+                            profile = friend,
+                            palette = palette,
+                            onClick = { onOpenFriendProfile(friend.handle) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+
+        // Borderless hairline-separated friend / discover rows
+        val activeList = if (socialTabIndex == 0) followedProfiles else discoverProfiles
+
+        if (activeList.isEmpty()) {
+            item(key = "friends_empty_state") {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp, vertical = 28.dp)
+                ) {
+                    Text(
+                        text = if (socialTabIndex == 0) "No friends followed yet" else "No matching listeners",
+                        color = palette.inkPrimary,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (socialTabIndex == 0) {
+                            "Follow listeners to see what they are playing and explore their playlists."
+                        } else {
+                            "Try another @handle, genre, or add a friend using their profile code."
+                        },
+                        color = palette.inkMuted,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 18.sp
+                    )
+                    if (socialTabIndex == 0) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        QuietActionPill(
+                            label = "Discover People",
+                            accented = true,
+                            palette = palette,
+                            onClick = { socialTabIndex = 1 }
+                        )
+                    }
+                }
+            }
+        } else {
+            itemsIndexed(
+                items = activeList,
+                key = { _, p -> "row_${socialTabIndex}_${p.handle}" }
+            ) { index, person ->
+                val tasteMatch = remember(person.handle, myProfile.favoriteGenres) {
+                    BounzeSocialEngine.computeTasteCompatibility(person, myProfile.favoriteGenres)
+                }
+                FriendListRow(
+                    profile = person,
+                    tasteMatchPct = tasteMatch,
+                    showMatchSubtitle = socialTabIndex == 1,
+                    palette = palette,
+                    onClick = { onOpenFriendProfile(person.handle) },
+                    onToggleFollow = { onToggleFollow(person) }
+                )
+                if (index < activeList.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 86.dp, end = 20.dp)
+                            .height(1.dp)
+                            .background(palette.hairline)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistShelfCard(
+    playlist: BounzeProfilePlaylist,
+    mosaicArtUris: List<String>,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit
 ) {
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
-    val listState = rememberLazyListState()
-    var composerText by remember { mutableStateOf("") }
-    var showStickerTray by remember { mutableStateOf(false) }
-    var showMusicPicker by remember { mutableStateOf(false) }
-    var musicFilter by remember { mutableStateOf("") }
-    var replyPreview by remember { mutableStateOf<String?>(null) }
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.84f, stiffness = 500f),
+        label = "playlist_card_scale"
+    )
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            runCatching { listState.animateScrollToItem(messages.lastIndex) }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier
+            .width(152.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(interactionSource = interaction, indication = null) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
+    ) {
+        PlaylistArtworkMosaic(
+            playlist = playlist,
+            artUris = mosaicArtUris,
+            palette = palette,
+            size = 152.dp
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = playlist.title,
+                color = palette.inkPrimary,
+                fontFamily = tokens.bodyFont,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${playlist.moodTag} · ${playlist.trackCount} tracks",
+                color = palette.inkMuted,
+                fontFamily = tokens.bodyFont,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+    }
+}
+
+@Composable
+private fun RecentlyPlayedTile(
+    entry: RecentlyPlayedEntry,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+        label = "recent_tile_scale"
+    )
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .width(124.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(interactionSource = interaction, indication = null) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
+    ) {
+        EditorialArtworkSquare(
+            artUri = entry.artUri,
+            title = entry.title,
+            accent = entry.accentColor,
+            palette = palette,
+            size = 124.dp,
+            cornerRadius = 12.dp
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = entry.title,
+                color = palette.inkPrimary,
+                fontFamily = tokens.bodyFont,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = entry.artist,
+                color = palette.inkMuted,
+                fontFamily = tokens.bodyFont,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun FriendCircularPortraitItem(
+    profile: BounzeListenerProfile,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val firstName = remember(profile.displayName) {
+        profile.displayName.trim().substringBefore(" ").ifBlank { profile.displayName }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .width(76.dp)
+            .clickable(onClick = onClick)
+    ) {
+        ProfileAvatarHeroCanvas(
+            displayName = profile.displayName,
+            ringAccent = Color(profile.accentHex),
+            isLiveListening = profile.nowPlayingTitle.isNotBlank(),
+            palette = palette,
+            size = 72.dp,
+            avatarUrl = profile.avatarUrl
+        )
+        Text(
+            text = firstName,
+            color = palette.inkPrimary,
+            fontFamily = tokens.bodyFont,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun FriendListRow(
+    profile: BounzeListenerProfile,
+    tasteMatchPct: Int,
+    showMatchSubtitle: Boolean,
+    palette: ListenerProfilePalette,
+    onClick: () -> Unit,
+    onToggleFollow: () -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val isLive = profile.nowPlayingTitle.isNotBlank()
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        ProfileAvatarHeroCanvas(
+            displayName = profile.displayName,
+            ringAccent = Color(profile.accentHex),
+            isLiveListening = isLive,
+            palette = palette,
+            size = 54.dp,
+            avatarUrl = profile.avatarUrl
+        )
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = profile.displayName,
+                    color = palette.inkPrimary,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (profile.isVerifiedCreator) {
+                    Icon(
+                        imageVector = Icons.Rounded.Verified,
+                        contentDescription = "Verified",
+                        tint = palette.accent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            if (showMatchSubtitle) {
+                val genresBrief = profile.favoriteGenres.take(2).joinToString(" · ")
+                Text(
+                    text = "${profile.handle} · $tasteMatchPct% match" + if (genresBrief.isNotBlank()) " · $genresBrief" else "",
+                    color = palette.inkMuted,
+                    fontFamily = tokens.bodyFont,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (isLive) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    LiveThreeBarIndicator(
+                        barColor = palette.accent,
+                        isActive = true,
+                        width = 11.dp,
+                        height = 10.dp
+                    )
+                    Text(
+                        text = "${profile.nowPlayingTitle} — ${profile.nowPlayingArtist}",
+                        color = palette.inkSecondary,
+                        fontFamily = tokens.bodyFont,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Text(
+                    text = profile.handle,
+                    color = palette.inkMuted,
+                    fontFamily = tokens.monoFont,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        SpringFollowPill(
+            isFollowed = profile.isFollowed,
+            palette = palette,
+            compact = true,
+            onToggle = onToggleFollow
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// APPLE MUSIC FRIEND PROFILE SHEET (ZERO CHAT — LISTENING TO, PLAYLISTS, MUTUAL ARTISTS)
+// ─────────────────────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppleMusicFriendProfileSheet(
+    friend: BounzeListenerProfile,
+    myGenres: List<String>,
+    libraryTracks: List<TrackEntity>,
+    palette: ListenerProfilePalette,
+    onBack: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onPlayTrack: (trackId: String, title: String, artist: String) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val tokens = LocalOrngTokens.current
+    val friendAccent = Color(friend.accentHex)
+    val isLive = friend.nowPlayingTitle.isNotBlank()
+    val tasteMatch = remember(friend.handle, myGenres) {
+        BounzeSocialEngine.computeTasteCompatibility(friend, myGenres)
+    }
+    val mutualArtists = remember(friend.handle, libraryTracks.size) {
+        computeMutualArtists(friend, libraryTracks)
+    }
+    val sharedGenres = remember(friend.favoriteGenres, myGenres) {
+        val mine = myGenres.map { it.lowercase(Locale.US) }.toSet()
+        friend.favoriteGenres.filter { it.lowercase(Locale.US) in mine }
     }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .imePadding()
+            .background(palette.canvasBg)
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Chat Top Bar
+        // Minimal single-row Apple Music navigation bar
         Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(tokens.palette.surface)
-                .border(1.5.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.ArrowBack,
-                contentDescription = "Back",
-                tint = tokens.palette.ink,
-                modifier = Modifier.size(22.dp).clickable(onClick = onBack)
+            QuietActionPill(
+                label = "Back",
+                icon = Icons.Rounded.ArrowBack,
+                palette = palette,
+                onClick = onBack
             )
-            Column(modifier = Modifier.weight(1f).clickable(onClick = onOpenPeerProfile)) {
-                Text(thread.peerName, color = tokens.palette.ink, fontFamily = tokens.displayFont, fontSize = 15.sp, fontWeight = FontWeight.Black)
-                Text(
-                    text = "${thread.peerHandle} · Relay #${thread.relayCode}",
-                    color = tokens.palette.inkMuted,
-                    fontFamily = tokens.monoFont,
-                    fontSize = 9.5.sp
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tokens.palette.surface2)
-                    .clickable(onClick = onSyncRelay)
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Sync Live", tint = tokens.palette.accent, modifier = Modifier.size(14.dp))
-                    Text(if (syncStatus.isSyncing) "SYNC..." else "LIVE SYNC", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Black)
-                }
-            }
+            Text(
+                text = friend.handle,
+                color = palette.inkMuted,
+                fontFamily = tokens.monoFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
-        // Messages Stream
-        LazyColumn(
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 6.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth()
-        ) {
-            items(messages, key = { it.id }) { msg ->
-                val align = if (msg.isFromMe) Alignment.End else Alignment.Start
-                val bubbleBg = if (msg.isFromMe) tokens.palette.accent else tokens.palette.surface
-                val bubbleInk = if (msg.isFromMe) tokens.palette.onAccent else tokens.palette.ink
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(palette.hairline)
+        )
 
+        LazyColumn(
+            contentPadding = PaddingValues(top = 24.dp, bottom = 36.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Friend Hero Header
+            item(key = "friend_hero") {
                 Column(
-                    horizontalAlignment = align,
-                    modifier = Modifier.fillMaxWidth()
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth(0.86f)
-                            .clip(
-                                RoundedCornerShape(
-                                    topStart = 18.dp,
-                                    topEnd = 18.dp,
-                                    bottomStart = if (msg.isFromMe) 18.dp else 4.dp,
-                                    bottomEnd = if (msg.isFromMe) 4.dp else 18.dp
-                                )
-                            )
-                            .background(bubbleBg)
-                            .border(1.3.dp, tokens.palette.borderColor, RoundedCornerShape(18.dp))
-                            .clickable { replyPreview = msg.text.ifBlank { msg.attachedTrack?.title ?: "Sticker" }.take(60) }
-                            .padding(12.dp)
+                    ProfileAvatarHeroCanvas(
+                        displayName = friend.displayName,
+                        ringAccent = friendAccent,
+                        isLiveListening = isLive,
+                        palette = palette,
+                        size = 96.dp,
+                        avatarUrl = friend.avatarUrl
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (!msg.replyPreview.isNullOrBlank()) {
-                            Text(
-                                text = "↩ ${msg.replyPreview}",
-                                color = bubbleInk.copy(alpha = 0.72f),
-                                fontSize = 10.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                softWrap = false,
+                        Text(
+                            text = friend.displayName,
+                            color = palette.inkPrimary,
+                            fontFamily = tokens.displayFont,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (friend.isVerifiedCreator) {
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = "Verified",
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
+                    }
 
-                        // Animated Bounzy Sticker Bubble
-                        if (!msg.stickerMoodName.isNullOrBlank()) {
-                            val mood = BounzyMood.values().firstOrNull { it.name == msg.stickerMoodName } ?: BounzyMood.HAPPY_BOUNCE
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(92.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.Black.copy(alpha = 0.14f))
-                                    .padding(6.dp)
-                            ) {
-                                BounzeMascotCanvas(
-                                    mood = mood,
-                                    accentColor = tokens.palette.accent,
-                                    secondaryColor = tokens.palette.accent2,
-                                    modifier = Modifier.fillMaxSize()
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    Text(
+                        text = friend.handle,
+                        color = palette.inkMuted,
+                        fontFamily = tokens.monoFont,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (friend.bio.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = friend.bio,
+                            color = palette.inkSecondary,
+                            fontFamily = tokens.bodyFont,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SpringFollowPill(
+                            isFollowed = friend.isFollowed,
+                            palette = palette,
+                            onToggle = onToggleFollow
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clip(CircleShape)
+                                .background(palette.cardSurface)
+                                .border(1.dp, palette.hairline, CircleShape)
+                                .padding(horizontal = 14.dp)
+                        ) {
+                            Text(
+                                text = "$tasteMatch% Taste Match",
+                                color = palette.inkSecondary,
+                                fontFamily = tokens.monoFont,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    ProfileStatsStrip(
+                        followingCount = friend.followingCount,
+                        followersCount = friend.followersCount,
+                        playlistsCount = friend.publicPlaylists.size,
+                        palette = palette
+                    )
+                }
+            }
+
+            // Friend's Listening To
+            item(key = "friend_listening_to") {
+                Spacer(modifier = Modifier.height(22.dp))
+                HairlineSectionDivider(palette = palette)
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    EditorialSectionHeader(
+                        title = "Listening To",
+                        palette = palette,
+                        trailingActionLabel = if (isLive) "LIVE" else "OFFLINE"
+                    )
+
+                    val pinnedMatch = friend.pinnedTracks.firstOrNull {
+                        it.title.equals(friend.nowPlayingTitle, ignoreCase = true)
+                    } ?: friend.pinnedTracks.firstOrNull()
+
+                    ListeningToNowCard(
+                        title = friend.nowPlayingTitle,
+                        artist = friend.nowPlayingArtist,
+                        subtitleMeta = pinnedMatch?.let {
+                            listOf(it.album, it.codecBadge).filter { s -> s.isNotBlank() }.joinToString(" · ")
+                        }.orEmpty(),
+                        artUri = friend.nowPlayingArtUrl.ifBlank { pinnedMatch?.artUri.orEmpty() },
+                        accent = friendAccent,
+                        isLive = isLive,
+                        palette = palette,
+                        onClick = {
+                            if (isLive) {
+                                onPlayTrack(
+                                    pinnedMatch?.trackId ?: "friend_now_${friend.handle}",
+                                    friend.nowPlayingTitle,
+                                    friend.nowPlayingArtist
+                                )
+                            } else {
+                                onShowToast("${friend.displayName} is not playing right now")
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Friend's Shared Playlists
+            if (friend.publicPlaylists.isNotEmpty()) {
+                item(key = "friend_playlists") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    HairlineSectionDivider(palette = palette)
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EditorialSectionHeader(
+                            title = "Playlists",
+                            palette = palette,
+                            trailingActionLabel = "${friend.publicPlaylists.size} public",
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            items(friend.publicPlaylists, key = { it.id }) { pl ->
+                                val mosaicUris = remember(pl.id, libraryTracks.size, friend.pinnedTracks.size) {
+                                    selectMosaicArtUris(pl, libraryTracks, friend.pinnedTracks)
+                                }
+                                PlaylistShelfCard(
+                                    playlist = pl,
+                                    mosaicArtUris = mosaicUris,
+                                    palette = palette,
+                                    onClick = {
+                                        val pinned = friend.pinnedTracks.firstOrNull()
+                                        if (pinned != null) {
+                                            onPlayTrack(pinned.trackId, pinned.title, pinned.artist)
+                                            onShowToast("Playing ${pl.title}")
+                                        } else {
+                                            onPlayTrack(pl.id, pl.title, friend.displayName)
+                                        }
+                                    }
                                 )
                             }
                         }
+                    }
+                }
+            }
 
-                        // Playable Shared Music Card inside Chat!
-                        msg.attachedTrack?.let { att ->
+            // Friend's Pinned Picks (borderless editorial track rows)
+            if (friend.pinnedTracks.isNotEmpty()) {
+                item(key = "friend_pinned_header") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    HairlineSectionDivider(palette = palette)
+                    Spacer(modifier = Modifier.height(20.dp))
+                    EditorialSectionHeader(
+                        title = "Pinned Tracks",
+                        palette = palette,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                itemsIndexed(
+                    items = friend.pinnedTracks,
+                    key = { _, att -> "pinned_${att.trackId}" }
+                ) { idx, att ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPlayTrack(att.trackId, att.title, att.artist) }
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        EditorialArtworkSquare(
+                            artUri = att.artUri,
+                            title = att.title,
+                            accent = friendAccent,
+                            palette = palette,
+                            size = 48.dp,
+                            cornerRadius = 10.dp
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = att.title,
+                                color = palette.inkPrimary,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = listOf(att.artist, att.album).filter { it.isNotBlank() }.joinToString(" · "),
+                                color = palette.inkMuted,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = BounzeSocialEngine.formatDurationBadge(att.durationMs),
+                            color = palette.inkMuted,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (idx < friend.pinnedTracks.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 80.dp, end = 20.dp)
+                                .height(1.dp)
+                                .background(palette.hairline)
+                        )
+                    }
+                }
+            }
+
+            // Mutual Artists & Favorite Genres
+            if (mutualArtists.isNotEmpty() || friend.favoriteGenres.isNotEmpty()) {
+                item(key = "friend_mutual_artists") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    HairlineSectionDivider(palette = palette)
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EditorialSectionHeader(
+                            title = "Mutual Artists",
+                            palette = palette,
+                            trailingActionLabel = if (sharedGenres.isNotEmpty()) "${sharedGenres.size} shared genres" else null,
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+
+                        if (mutualArtists.isNotEmpty()) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                items(mutualArtists, key = { it.name }) { artist ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.width(80.dp)
+                                    ) {
+                                        ProfileAvatarHeroCanvas(
+                                            displayName = artist.name,
+                                            ringAccent = artist.accentColor,
+                                            isLiveListening = false,
+                                            palette = palette,
+                                            size = 72.dp,
+                                            avatarUrl = artist.artUri
+                                        )
+                                        Text(
+                                            text = artist.name,
+                                            color = palette.inkPrimary,
+                                            fontFamily = tokens.bodyFont,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = artist.subtitle,
+                                            color = palette.inkMuted,
+                                            fontFamily = tokens.bodyFont,
+                                            fontSize = 10.5.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (friend.favoriteGenres.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                            ) {
+                                friend.favoriteGenres.forEach { genre ->
+                                    val isShared = sharedGenres.any { it.equals(genre, ignoreCase = true) }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isShared) palette.accent.copy(alpha = 0.14f) else palette.cardSurface
+                                            )
+                                            .border(
+                                                1.dp,
+                                                if (isShared) palette.accent.copy(alpha = 0.55f) else palette.hairline,
+                                                CircleShape
+                                            )
+                                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = genre,
+                                            color = if (isShared) palette.accent else palette.inkSecondary,
+                                            fontFamily = tokens.bodyFont,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isShared) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CLEAN EDIT PROFILE & PUBLIC PLAYLISTS SHEET
+// ─────────────────────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListenerEditProfileSheet(
+    myProfile: BounzeListenerProfile,
+    shareableCode: String,
+    tracks: List<TrackEntity>,
+    palette: ListenerProfilePalette,
+    onBack: () -> Unit,
+    onSaveProfile: (name: String, handle: String, bio: String, genres: List<String>, accentHex: Long) -> Unit,
+    onPinTrack: (TrackEntity) -> Unit,
+    onUnpinTrack: (String) -> Unit,
+    onPublishPlaylist: (title: String, count: Int, mood: String, hex: String) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val tokens = LocalOrngTokens.current
+
+    var displayName by remember(myProfile.displayName) { mutableStateOf(myProfile.displayName) }
+    var handle by remember(myProfile.handle) { mutableStateOf(myProfile.handle) }
+    var bio by remember(myProfile.bio) { mutableStateOf(myProfile.bio) }
+    var selectedAccentHex by remember(myProfile.accentHex) { mutableStateOf(myProfile.accentHex) }
+    var selectedGenres by remember(myProfile.favoriteGenres) { mutableStateOf(myProfile.favoriteGenres) }
+
+    var playlistTitle by remember { mutableStateOf("") }
+    var playlistMood by remember { mutableStateOf("Late Night") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.canvasBg)
+            .navigationBarsPadding()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            QuietActionPill(
+                label = "Cancel",
+                icon = Icons.Rounded.ArrowBack,
+                palette = palette,
+                onClick = onBack
+            )
+            Text(
+                text = "Edit Profile",
+                color = palette.inkPrimary,
+                fontFamily = tokens.displayFont,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            QuietActionPill(
+                label = "Done",
+                accented = true,
+                palette = palette,
+                onClick = {
+                    onSaveProfile(displayName, handle, bio, selectedGenres, selectedAccentHex)
+                    onBack()
+                }
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(palette.hairline)
+        )
+
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Avatar preview + ring accent swatches
+            item(key = "edit_avatar_preview") {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ProfileAvatarHeroCanvas(
+                        displayName = displayName.ifBlank { myProfile.displayName },
+                        ringAccent = Color(selectedAccentHex),
+                        isLiveListening = myProfile.nowPlayingTitle.isNotBlank(),
+                        palette = palette,
+                        size = 92.dp,
+                        avatarUrl = myProfile.avatarUrl
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BounzeSocialEngine.availableAccentSwatches.forEach { hex ->
+                            val isSelected = selectedAccentHex == hex
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(hex))
+                                    .border(
+                                        width = if (isSelected) 2.5.dp else 1.dp,
+                                        color = if (isSelected) palette.inkPrimary else palette.hairline,
+                                        shape = CircleShape
+                                    )
+                                    .clickable { selectedAccentHex = hex }
+                            ) {
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = if (Color(hex).luminance() > 0.5f) Color(0xFF141519) else Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Identity fields
+            item(key = "edit_identity_fields") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Identity",
+                        color = palette.inkPrimary,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    CleanInputField(
+                        value = displayName,
+                        onValueChange = { displayName = it },
+                        placeholder = "Display name",
+                        palette = palette
+                    )
+                    CleanInputField(
+                        value = handle,
+                        onValueChange = { handle = it },
+                        placeholder = "@handle",
+                        palette = palette
+                    )
+                    CleanInputField(
+                        value = bio,
+                        onValueChange = { bio = it },
+                        placeholder = "Short listening bio",
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                        palette = palette
+                    )
+                }
+            }
+
+            // Shareable Profile Code
+            if (shareableCode.isNotBlank()) {
+                item(key = "edit_share_code") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.cardSurface)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = "Profile Invite Code",
+                            color = palette.inkPrimary,
+                            fontFamily = tokens.bodyFont,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = shareableCode,
+                            color = palette.inkMuted,
+                            fontFamily = tokens.monoFont,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            QuietActionPill(
+                                label = "Copy Code",
+                                icon = Icons.Rounded.ContentCopy,
+                                palette = palette,
+                                onClick = {
+                                    copyToClipboard(context, "BOUNZE! Profile", shareableCode)
+                                    onShowToast("Profile code copied")
+                                }
+                            )
+                            QuietActionPill(
+                                label = "Share",
+                                icon = Icons.Rounded.Share,
+                                palette = palette,
+                                onClick = {
+                                    shareProfileInvite(
+                                        context,
+                                        displayName.ifBlank { myProfile.displayName },
+                                        handle.ifBlank { myProfile.handle },
+                                        shareableCode
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Favorite Genres
+            item(key = "edit_favorite_genres") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Favorite Genres (${selectedGenres.size}/8)",
+                        color = palette.inkPrimary,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BounzeSocialEngine.availableGenrePalette.forEach { genre ->
+                            val isSelected = selectedGenres.any { it.equals(genre, ignoreCase = true) }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) palette.accent else palette.cardSurface)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) palette.accent else palette.hairline,
+                                        CircleShape
+                                    )
+                                    .clickable {
+                                        selectedGenres = if (isSelected) {
+                                            selectedGenres.filterNot { it.equals(genre, ignoreCase = true) }
+                                        } else if (selectedGenres.size < 8) {
+                                            selectedGenres + genre
+                                        } else {
+                                            onShowToast("Up to 8 genres selected")
+                                            selectedGenres
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = genre,
+                                    color = if (isSelected) palette.onAccent else palette.inkSecondary,
+                                    fontFamily = tokens.bodyFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Publish Public Playlist
+            item(key = "edit_publish_playlist") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Publish a Public Playlist",
+                        color = palette.inkPrimary,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    CleanInputField(
+                        value = playlistTitle,
+                        onValueChange = { playlistTitle = it },
+                        placeholder = "Playlist title",
+                        palette = palette
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CleanInputField(
+                            value = playlistMood,
+                            onValueChange = { playlistMood = it },
+                            placeholder = "Mood or genre",
+                            palette = palette,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuietActionPill(
+                            label = "Publish",
+                            accented = true,
+                            palette = palette,
+                            onClick = {
+                                if (playlistTitle.isBlank()) {
+                                    onShowToast("Enter a playlist title")
+                                } else {
+                                    val hexStr = String.format(Locale.US, "#%06X", selectedAccentHex and 0xFFFFFFL)
+                                    onPublishPlaylist(
+                                        playlistTitle.trim(),
+                                        tracks.size.coerceIn(8, 36),
+                                        playlistMood.trim().ifBlank { "Mix" },
+                                        hexStr
+                                    )
+                                    playlistTitle = ""
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Pinned Tracks Manager
+            if (tracks.isNotEmpty()) {
+                item(key = "edit_pinned_tracks") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Pinned Tracks (${myProfile.pinnedTracks.size}/6)",
+                            color = palette.inkPrimary,
+                            fontFamily = tokens.displayFont,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        tracks.take(8).forEachIndexed { idx, track ->
+                            val isPinned = myProfile.pinnedTracks.any { it.trackId == track.id }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (msg.isFromMe) Color.Black.copy(alpha = 0.16f) else tokens.palette.surface2)
                                     .clickable {
-                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        onPlaySharedTrack(att.trackId, att.title, att.artist)
+                                        if (isPinned) onUnpinTrack(track.id) else onPinTrack(track)
                                     }
-                                    .padding(8.dp)
+                                    .padding(vertical = 8.dp)
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFF141826))
+                                EditorialArtworkSquare(
+                                    artUri = track.artUri.orEmpty(),
+                                    title = track.title,
+                                    accent = parseColorHexSafe(track.artAccentColorHex, palette.accent),
+                                    palette = palette,
+                                    size = 42.dp,
+                                    cornerRadius = 8.dp
+                                )
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    if (att.artUri.isNotBlank()) {
-                                        AsyncImage(
-                                            model = att.artUri,
-                                            contentDescription = att.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(22.dp))
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(att.title, color = bubbleInk, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                    Text(att.artist, color = bubbleInk.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                                    Text("${att.codecBadge} · Tap to play", color = bubbleInk.copy(alpha = 0.7f), fontFamily = tokens.monoFont, fontSize = 9.sp)
-                                }
-                            }
-                        }
-
-                        // Unlimited-Length Message Text!
-                        if (msg.text.isNotBlank()) {
-                            Text(
-                                text = msg.text,
-                                color = bubbleInk,
-                                fontSize = 13.5.sp,
-                                lineHeight = 19.sp
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("LOVE", "FIRE", "VIBE").forEach { tag ->
-                                    val active = msg.reactions.contains(tag)
                                     Text(
-                                        text = if (active) "★ $tag" else tag,
-                                        color = bubbleInk.copy(alpha = if (active) 1f else 0.55f),
-                                        fontFamily = tokens.monoFont,
-                                        fontSize = 8.5.sp,
-                                        fontWeight = FontWeight.Black,
-                                        modifier = Modifier.clickable { onToggleReaction(msg.id, tag) }
+                                        text = track.title,
+                                        color = palette.inkPrimary,
+                                        fontFamily = tokens.bodyFont,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = track.artist,
+                                        color = palette.inkMuted,
+                                        fontFamily = tokens.bodyFont,
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                QuietActionPill(
+                                    label = if (isPinned) "Pinned" else "Pin",
+                                    icon = Icons.Rounded.PushPin,
+                                    accented = isPinned,
+                                    palette = palette,
+                                    onClick = {
+                                        if (isPinned) onUnpinTrack(track.id) else onPinTrack(track)
+                                    }
+                                )
                             }
-                            Text(
-                                text = BounzeSocialEngine.formatChatClock(msg.timestampMs),
-                                color = bubbleInk.copy(alpha = 0.65f),
-                                fontSize = 9.5.sp
-                            )
+                            if (idx < tracks.take(8).lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(palette.hairline)
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-
-        // Animated Sticker Drawer
-        AnimatedVisibility(visible = showStickerTray) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.surface)
-                    .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(10.dp)
-            ) {
-                items(chatStickerMoods) { (mood, label) ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tokens.palette.surface2)
-                            .clickable {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                onSendMessage("", null, mood.name, replyPreview)
-                                replyPreview = null
-                                showStickerTray = false
-                            }
-                            .padding(8.dp)
-                    ) {
-                        BounzeMascotCanvas(
-                            mood = mood,
-                            accentColor = tokens.palette.accent,
-                            secondaryColor = tokens.palette.accent2,
-                            modifier = Modifier.size(52.dp)
-                        )
-                        Text(label, color = tokens.palette.ink, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        // Send Music Picker Drawer
-        AnimatedVisibility(visible = showMusicPicker) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.palette.surface)
-                    .border(1.4.dp, tokens.palette.borderColor, RoundedCornerShape(16.dp))
-                    .padding(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("SEND A TRACK TO CHAT", color = tokens.palette.ink, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = tokens.palette.inkMuted, modifier = Modifier.size(18.dp).clickable { showMusicPicker = false })
-                }
-                if (currentTrack != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tokens.palette.accent.copy(alpha = 0.22f))
-                            .clickable {
-                                onSendMessage(composerText.trim(), BounzeSocialEngine.trackToAttachment(currentTrack), null, replyPreview)
-                                composerText = ""
-                                replyPreview = null
-                                showMusicPicker = false
-                                onShowToast("Sent ${currentTrack.title}")
-                            }
-                            .padding(horizontal = 10.dp, vertical = 7.dp)
-                    ) {
-                        Text("Now Playing: ${currentTrack.title} — ${currentTrack.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
-                        Text("SEND", color = tokens.palette.accent, fontFamily = tokens.monoFont, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    }
-                }
-                OutlinedTextField(
-                    value = musicFilter,
-                    onValueChange = { musicFilter = it },
-                    placeholder = { Text("Filter your library tracks...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                val matching = remember(tracks, musicFilter) {
-                    val q = musicFilter.trim().lowercase(Locale.US)
-                    tracks.filter { q.isBlank() || it.title.lowercase(Locale.US).contains(q) || it.artist.lowercase(Locale.US).contains(q) }.take(25)
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    items(matching, key = { it.id }) { tr ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(tokens.palette.surface2)
-                                .clickable {
-                                    onSendMessage(composerText.trim(), BounzeSocialEngine.trackToAttachment(tr), null, replyPreview)
-                                    composerText = ""
-                                    replyPreview = null
-                                    showMusicPicker = false
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text("${tr.title} — ${tr.artist}", color = tokens.palette.ink, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
-                            Icon(Icons.Rounded.Send, contentDescription = "Send", tint = tokens.palette.accent, modifier = Modifier.size(15.dp))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Reply Banner
-        if (!replyPreview.isNullOrBlank()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tokens.palette.surface2)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Replying to: $replyPreview", color = tokens.palette.inkMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), softWrap = false)
-                Icon(Icons.Rounded.Close, contentDescription = "Cancel reply", tint = tokens.palette.inkMuted, modifier = Modifier.size(15.dp).clickable { replyPreview = null })
-            }
-        }
-
-        // Unlimited-Character Multi-Line Composer Bar
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (showMusicPicker) tokens.palette.accent else tokens.palette.surface)
-                    .border(1.4.dp, tokens.palette.borderColor, CircleShape)
-                    .clickable {
-                        showMusicPicker = !showMusicPicker
-                        if (showMusicPicker) showStickerTray = false
-                    }
-            ) {
-                Icon(Icons.Rounded.MusicNote, contentDescription = "Send Music", tint = if (showMusicPicker) tokens.palette.onAccent else tokens.palette.ink, modifier = Modifier.size(20.dp))
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (showStickerTray) tokens.palette.accent else tokens.palette.surface)
-                    .border(1.4.dp, tokens.palette.borderColor, CircleShape)
-                    .clickable {
-                        showStickerTray = !showStickerTray
-                        if (showStickerTray) showMusicPicker = false
-                    }
-            ) {
-                Icon(Icons.Rounded.EmojiEmotions, contentDescription = "Stickers", tint = if (showStickerTray) tokens.palette.onAccent else tokens.palette.ink, modifier = Modifier.size(20.dp))
-            }
-            OutlinedTextField(
-                value = composerText,
-                onValueChange = { composerText = it }, // UNLIMITED characters — zero cap!
-                placeholder = { Text("Message (unlimited characters)...") },
-                maxLines = 5,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(tokens.palette.accent)
-                    .border(1.6.dp, tokens.palette.borderColor, CircleShape)
-                    .clickable {
-                        val trimmed = composerText.trim()
-                        if (trimmed.isNotBlank()) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            onSendMessage(trimmed, null, null, replyPreview)
-                            composerText = ""
-                            replyPreview = null
-                        }
-                    }
-            ) {
-                Icon(Icons.Rounded.Send, contentDescription = "Send", tint = tokens.palette.onAccent, modifier = Modifier.size(20.dp))
-            }
-        }
-        if (composerText.length > 200) {
-            Text(
-                text = "${composerText.length} characters · Unlimited mode active",
-                color = tokens.palette.inkMuted,
-                fontFamily = tokens.monoFont,
-                fontSize = 9.5.sp
-            )
         }
     }
 }

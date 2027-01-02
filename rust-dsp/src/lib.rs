@@ -325,6 +325,267 @@ pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeCom
     out_len as jint
 }
 
+/// ITU-R BS.1770-4 K-Weighting Filter (48kHz high-shelf + RLB high-pass cascade)
+/// combined with 4x Catmull-Rom cubic inter-sample True-Peak detector & Pearson stereo correlation.
+pub struct StereoTelemetryMetrics {
+    pub lufs: f32,
+    pub true_peak_dbtp: f32,
+    pub rms_dbfs: f32,
+    pub correlation: f32,
+}
+
+pub fn compute_lufs_and_true_peak(stereo_pcm: &[f32]) -> StereoTelemetryMetrics {
+    let frames = stereo_pcm.len() / 2;
+    if frames == 0 {
+        return StereoTelemetryMetrics {
+            lufs: -70.0,
+            true_peak_dbtp: -96.0,
+            rms_dbfs: -96.0,
+            correlation: 1.0,
+        };
+    }
+    // Stage 1: ITU-R BS.1770 pre-filter high-shelf (+4 dB @ 1681.97 Hz, 48 kHz)
+    let (hs_b0, hs_b1, hs_b2, hs_a1, hs_a2) = (
+        1.53512485958697_f32,
+        -2.69169618940638_f32,
+        1.19839281085285_f32,
+        -1.69065929318241_f32,
+        0.73248077421585_f32,
+    );
+    // Stage 2: RLB high-pass (38 Hz, 48 kHz)
+    let (hp_b0, hp_b1, hp_b2, hp_a1, hp_a2) = (
+        1.0_f32,
+        -2.0_f32,
+        1.0_f32,
+        -1.99004745483398_f32,
+        0.99007225036621_f32,
+    );
+
+    let (mut s1_z1_l, mut s1_z2_l, mut s1_z1_r, mut s1_z2_r) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
+    let (mut s2_z1_l, mut s2_z2_l, mut s2_z1_r, mut s2_z2_r) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
+
+    let mut k_energy_sum = 0.0_f64;
+    let mut rms_sum = 0.0_f64;
+    let mut dot_lr = 0.0_f64;
+    let mut e_l = 0.0_f64;
+    let mut e_r = 0.0_f64;
+    let mut max_true_peak = 0.0_f32;
+
+    // 4-sample ring for Catmull-Rom 4x oversampled true peak
+    let mut hist_l = [0.0_f32; 4];
+    let mut hist_r = [0.0_f32; 4];
+
+    for i in 0..frames {
+        let l = stereo_pcm[i * 2];
+        let r = stereo_pcm[i * 2 + 1];
+
+        rms_sum += (l as f64) * (l as f64) + (r as f64) * (r as f64);
+        dot_lr += (l as f64) * (r as f64);
+        e_l += (l as f64) * (l as f64);
+        e_r += (r as f64) * (r as f64);
+
+        // K-weighting cascade
+        let y1_l = hs_b0 * l + s1_z1_l;
+        s1_z1_l = hs_b1 * l - hs_a1 * y1_l + s1_z2_l;
+        s1_z2_l = hs_b2 * l - hs_a2 * y1_l;
+
+        let y1_r = hs_b0 * r + s1_z1_r;
+        s1_z1_r = hs_b1 * r - hs_a1 * y1_r + s1_z2_r;
+        s1_z2_r = hs_b2 * r - hs_a2 * y1_r;
+
+        let kl = hp_b0 * y1_l + s2_z1_l;
+        s2_z1_l = hp_b1 * y1_l - hp_a1 * kl + s2_z2_l;
+        s2_z2_l = hp_b2 * y1_l - hp_a2 * kl;
+
+        let kr = hp_b0 * y1_r + s2_z1_r;
+        s2_z1_r = hp_b1 * y1_r - hp_a1 * kr + s2_z2_r;
+        s2_z2_r = hp_b2 * y1_r - hp_a2 * kr;
+
+        k_energy_sum += (kl as f64) * (kl as f64) + (kr as f64) * (kr as f64);
+
+        // 4x Catmull-Rom inter-sample true-peak interpolation
+        hist_l[0] = hist_l[1];
+        hist_l[1] = hist_l[2];
+        hist_l[2] = hist_l[3];
+        hist_l[3] = l;
+        hist_r[0] = hist_r[1];
+        hist_r[1] = hist_r[2];
+        hist_r[2] = hist_r[3];
+        hist_r[3] = r;
+
+        max_true_peak = max_true_peak.max(l.abs()).max(r.abs());
+        if i >= 3 {
+            for step in 1..4 {
+                let t = (step as f32) * 0.25;
+                let pl = catmull_rom(hist_l[0], hist_l[1], hist_l[2], hist_l[3], t).abs();
+                let pr = catmull_rom(hist_r[0], hist_r[1], hist_r[2], hist_r[3], t).abs();
+                max_true_peak = max_true_peak.max(pl).max(pr);
+            }
+        }
+    }
+
+    let mean_k = (k_energy_sum / (frames as f64)).max(1e-12);
+    let lufs = (-0.691 + 10.0 * mean_k.log10()) as f32;
+    let rms = ((rms_sum / (2.0 * frames as f64)).sqrt()).max(1e-6) as f32;
+    let rms_dbfs = 20.0 * rms.log10();
+    let true_peak_dbtp = 20.0 * max_true_peak.max(1e-6).log10();
+    let denom = (e_l * e_r).sqrt();
+    let correlation = if denom > 1e-12 {
+        (dot_lr / denom).clamp(-1.0, 1.0) as f32
+    } else {
+        1.0
+    };
+
+    StereoTelemetryMetrics {
+        lufs: lufs.clamp(-70.0, 0.0),
+        true_peak_dbtp: true_peak_dbtp.clamp(-96.0, 6.0),
+        rms_dbfs: rms_dbfs.clamp(-96.0, 0.0),
+        correlation,
+    }
+}
+
+#[inline]
+fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
+    let t2 = t * t;
+    let t3 = t2 * t;
+    0.5 * ((2.0 * p1)
+        + (-p0 + p2) * t
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+}
+
+/// Frequency-Selective Karaoke Center-Vocal Attenuation (preserves sub-bass punch <170Hz & high air)
+pub fn process_karaoke_vocal_remover_in_place(samples: &mut [f32], strength: f32, sample_rate: f32) {
+    let amt = strength.clamp(0.0, 1.0);
+    if amt < 0.01 {
+        return;
+    }
+    let sr = sample_rate.max(8_000.0);
+    let lp_alpha = (2.0 * PI * 170.0 / sr).clamp(0.002, 0.45);
+    let hp_alpha = (2.0 * PI * 6_800.0 / sr).clamp(0.05, 0.85);
+    let mut low_mid = 0.0_f32;
+    let mut prev_mid_hp = 0.0_f32;
+
+    let frames = samples.len() / 2;
+    for i in 0..frames {
+        let l = samples[i * 2];
+        let r = samples[i * 2 + 1];
+        let mid = 0.5 * (l + r);
+        let side = 0.5 * (l - r);
+
+        // Preserve mono sub-bass foundation & upper shimmer while cancelling vocal band (170Hz..6.8kHz)
+        low_mid += lp_alpha * (mid - low_mid);
+        prev_mid_hp += hp_alpha * (mid - prev_mid_hp);
+        let high_air = mid - prev_mid_hp;
+        let vocal_band = mid - low_mid - high_air;
+
+        let kept_mid = low_mid + high_air * (1.0 - amt * 0.35) + vocal_band * (1.0 - amt * 0.94);
+        let side_boost = side * (1.0 + amt * 0.22);
+
+        samples[i * 2] = (kept_mid + side_boost).clamp(-1.0, 1.0);
+        samples[i * 2 + 1] = (kept_mid - side_boost).clamp(-1.0, 1.0);
+    }
+}
+
+/// Native Rust Dual-Deck Harmonic Crossfader (0 = Smooth Equal-Power Log, 1 = S-Curve Beat Match)
+pub fn process_automix_crossfade_in_place(
+    deck_a: &mut [f32],
+    deck_b: &[f32],
+    mix_fraction: f32,
+    curve_mode: i32,
+) {
+    let n = deck_a.len().min(deck_b.len());
+    let x = mix_fraction.clamp(0.0, 1.0);
+    let (gain_a, gain_b) = if curve_mode == 1 {
+        let s = x * x * (3.0 - 2.0 * x);
+        (((1.0 - s) * 0.5 * PI).sin(), (s * 0.5 * PI).sin())
+    } else {
+        (((1.0 - x) * 0.5 * PI).sin(), (x * 0.5 * PI).sin())
+    };
+    for i in 0..n {
+        deck_a[i] = (deck_a[i] * gain_a + deck_b[i] * gain_b).clamp(-1.0, 1.0);
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeMeasureLufsAndTruePeak(
+    env: JNIEnv,
+    _class: JClass,
+    stereo_pcm: JFloatArray,
+    out_metrics4: JFloatArray,
+) -> jint {
+    let in_len = match env.get_array_length(&stereo_pcm) {
+        Ok(n) if n >= 2 => n as usize,
+        _ => return 0,
+    };
+    let mut pcm = vec![0.0_f32; in_len];
+    if env.get_float_array_region(&stereo_pcm, 0, &mut pcm).is_err() {
+        return -1;
+    }
+    let m = compute_lufs_and_true_peak(&pcm);
+    let out = [m.lufs, m.true_peak_dbtp, m.rms_dbfs, m.correlation];
+    if env.set_float_array_region(&out_metrics4, 0, &out).is_err() {
+        return -2;
+    }
+    4
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeProcessKaraokeStems(
+    env: JNIEnv,
+    _class: JClass,
+    stereo_pcm: JFloatArray,
+    strength: jfloat,
+    sample_rate: jfloat,
+) -> jint {
+    let len = match env.get_array_length(&stereo_pcm) {
+        Ok(n) if n >= 2 => n as usize,
+        _ => return 0,
+    };
+    let mut buf = vec![0.0_f32; len];
+    if env.get_float_array_region(&stereo_pcm, 0, &mut buf).is_err() {
+        return -1;
+    }
+    process_karaoke_vocal_remover_in_place(&mut buf, strength, sample_rate);
+    if env.set_float_array_region(&stereo_pcm, 0, &buf).is_err() {
+        return -2;
+    }
+    (len / 2) as jint
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_example_orng_audio_BounzeRustDspBridge_nativeProcessTenBandEq(
+    env: JNIEnv,
+    _class: JClass,
+    stereo_pcm: JFloatArray,
+    gains_db10: JFloatArray,
+    sample_rate: jfloat,
+) -> jint {
+    let len = match env.get_array_length(&stereo_pcm) {
+        Ok(n) if n >= 2 => n as usize,
+        _ => return 0,
+    };
+    let mut gains = [0.0_f32; 10];
+    if env.get_float_array_region(&gains_db10, 0, &mut gains).is_err() {
+        return -1;
+    }
+    let mut buf = vec![0.0_f32; len];
+    if env.get_float_array_region(&stereo_pcm, 0, &mut buf).is_err() {
+        return -2;
+    }
+    let mut bank = TenBandEqBank::new(sample_rate.max(8_000.0), &gains);
+    let frames = len / 2;
+    for i in 0..frames {
+        let (nl, nr) = bank.process_frame(buf[i * 2], buf[i * 2 + 1]);
+        buf[i * 2] = nl.clamp(-1.0, 1.0);
+        buf[i * 2 + 1] = nr.clamp(-1.0, 1.0);
+    }
+    if env.set_float_array_region(&stereo_pcm, 0, &buf).is_err() {
+        return -3;
+    }
+    frames as jint
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -366,5 +627,32 @@ mod tests {
             let (l, r) = bank.process_frame(x, -x);
             assert!(l.is_finite() && r.is_finite());
         }
+    }
+
+    #[test]
+    fn lufs_and_true_peak_meter_measures_sine() {
+        let mut pcm = vec![0.0_f32; 4096];
+        for i in 0..2048 {
+            let s = (2.0 * PI * 1000.0 * (i as f32) / 48_000.0).sin() * 0.5;
+            pcm[i * 2] = s;
+            pcm[i * 2 + 1] = s;
+        }
+        let m = compute_lufs_and_true_peak(&pcm);
+        assert!(m.lufs > -20.0 && m.lufs < -2.0, "Unexpected LUFS: {}", m.lufs);
+        assert!(m.true_peak_dbtp > -7.0 && m.true_peak_dbtp < -5.5, "Unexpected dBTP: {}", m.true_peak_dbtp);
+        assert!(m.correlation > 0.99, "Mono sine correlation should be ~1.0");
+    }
+
+    #[test]
+    fn karaoke_attenuates_center_vocals_and_keeps_bass() {
+        let mut pcm = vec![0.0_f32; 2048];
+        for i in 0..1024 {
+            let vocal = (2.0 * PI * 1000.0 * (i as f32) / 48_000.0).sin() * 0.6;
+            pcm[i * 2] = vocal;
+            pcm[i * 2 + 1] = vocal;
+        }
+        process_karaoke_vocal_remover_in_place(&mut pcm, 1.0, 48_000.0);
+        let peak = pcm.iter().map(|v| v.abs()).fold(0.0_f32, f32::max);
+        assert!(peak < 0.25, "Center vocal should be strongly attenuated, peak={peak}");
     }
 }

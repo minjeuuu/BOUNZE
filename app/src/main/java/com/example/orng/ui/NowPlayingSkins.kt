@@ -2225,6 +2225,10 @@ private fun VinylTurntableSkin(
                             showArm = true,
                             landscape = false,
                             wholeDisc = true,
+                            durationMs = durationMs,
+                            onSeekFraction = { frac ->
+                                if (durationMs > 0L) onSeekMs((frac * durationMs).toLong())
+                            },
                         )
                         Box(
                             modifier = Modifier

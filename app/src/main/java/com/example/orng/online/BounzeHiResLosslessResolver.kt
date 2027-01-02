@@ -114,14 +114,95 @@ object BounzeHiResLosslessResolver {
     fun fidelityRank(stream: ResolvedAudioStream): Int {
         val codec = stream.codecLabel.uppercase(Locale.US)
         val mime = stream.mimeType.lowercase(Locale.US)
-        val isAtmos = stream.isDolbyAtmos || codec.contains("ATMOS") || mime.contains("eac3-joc") || mime.contains("ac4")
-        val isFlac = codec.contains("FLAC") || codec.contains("ALAC") || codec.contains("WAV") || mime.contains("flac")
+        val isAtmos = stream.isDolbyAtmos ||
+            codec.contains("ATMOS") ||
+            mime.contains("eac3-joc") ||
+            mime.contains("ac4")
+        val isLossless = codec.contains("FLAC") ||
+            codec.contains("ALAC") ||
+            codec.contains("WAV") ||
+            codec.contains("PCM") ||
+            mime.contains("flac") ||
+            mime.contains("alac") ||
+            mime.contains("wav")
+        val isHiResLossless = isLossless && (stream.bitDepth >= 24 || stream.sampleRateHz >= 88200)
+        val isSurroundDolby = codec.contains("E-AC-3") || codec.contains("EAC3") || stream.channels >= 6
         return when {
-            isFlac && (stream.bitDepth >= 24 || stream.sampleRateHz >= 88200) -> 700 + (stream.sampleRateHz / 1000)
-            isAtmos -> 660 + (stream.bitrateKbps / 10)
-            isFlac -> 560 + (stream.bitrateKbps / 20)
-            codec.contains("E-AC-3") || stream.channels >= 6 -> 460 + (stream.bitrateKbps / 10)
-            else -> stream.bitrateKbps.coerceIn(0, 380)
+            // Dolby Atmos / 24-bit Hi-Res FLAC (750+)
+            isHiResLossless -> 760 + (stream.sampleRateHz / 1000).coerceIn(0, 200)
+            isAtmos -> 750 + (stream.bitrateKbps / 10).coerceIn(0, 100)
+            // 16-bit Lossless FLAC / ALAC / WAV (600+)
+            isLossless -> 600 + (stream.bitrateKbps / 20).coerceIn(0, 120)
+            // Multi-channel surround E-AC-3 (520-555)
+            isSurroundDolby -> 520 + (stream.bitrateKbps / 10).coerceIn(0, 35)
+            // 320kbps AAC / MP3 / Addon Hi-Fi (420+)
+            stream.bitrateKbps >= 320 -> 420 + ((stream.bitrateKbps - 320) / 10).coerceIn(0, 80)
+            // 256kbps (350+)
+            stream.bitrateKbps >= 256 -> 350 + (stream.bitrateKbps - 256).coerceIn(0, 63)
+            // Anything else
+            else -> stream.bitrateKbps.coerceIn(0, 340)
+        }
+    }
+
+    private fun isSuspiciousCandidateUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (trimmed.isBlank()) return true
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) return true
+        if (trimmed.any { it.isWhitespace() }) return true
+        val low = trimmed.lowercase(Locale.US)
+        return low.contains("undefined") ||
+            low.contains("/null") ||
+            low.endsWith(".html") ||
+            low.endsWith(".htm") ||
+            low.endsWith(".json")
+    }
+
+    /**
+     * Lightweight 1.2s URL reachability guard (Range bytes=0-511 with HEAD fallback)
+     * so dead mirror/addon URLs never beat working audio streams.
+     */
+    fun headOrRangeCheck(
+        urlStr: String,
+        headers: Map<String, String> = mapOf("User-Agent" to BROWSER_UA),
+        timeoutMs: Int = 1_200
+    ): Boolean {
+        val trimmed = urlStr.trim()
+        if (trimmed.isBlank() ||
+            (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true))
+        ) return false
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(trimmed).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                connectTimeout = timeoutMs
+                readTimeout = timeoutMs
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                if (!headers.keys.any { it.equals("User-Agent", ignoreCase = true) }) {
+                    setRequestProperty("User-Agent", BROWSER_UA)
+                }
+                setRequestProperty("Range", "bytes=0-511")
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) return false
+            val ct = conn.contentType.orEmpty().lowercase(Locale.US)
+            if (ct.contains("text/html") || ct.contains("application/json") || ct.contains("text/plain") || ct.contains("xml")) {
+                return false
+            }
+            val cr = conn.getHeaderField("Content-Range").orEmpty()
+            val totalBytes = if (cr.contains("/")) {
+                cr.substringAfter("/").trim().toLongOrNull() ?: conn.contentLengthLong
+            } else {
+                conn.contentLengthLong
+            }
+            if (totalBytes in 1L..450_000L) return false
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
         }
     }
 
@@ -137,7 +218,7 @@ object BounzeHiResLosslessResolver {
         val cleanArtist = credit.artist.ifBlank { BounzeArtistChannelNormalizer.normalizeArtistName(artist) }
         if (cleanTitle.isBlank()) return@withContext null
 
-        val key = "v3_strict_verified|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
+        val key = "v4_strict_verified|${BounzeMultiSourceAudioResolver.compactNorm(cleanArtist)}|${BounzeMultiSourceAudioResolver.compactNorm(cleanTitle)}"
         val now = System.currentTimeMillis()
         cache[key]?.let { entry ->
             if (now < entry.expiresAt) return@withContext entry.stream
@@ -160,30 +241,47 @@ object BounzeHiResLosslessResolver {
                     async { runCatching { resolveFromTidalMirrors(query) }.getOrNull() },
                     async { runCatching { resolveFromQobuzMirrors(query) }.getOrNull() },
                     async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = false) }.getOrNull() },
+                    async { runCatching { resolveFromGdStudioMaster(query, allow320Fallback = true) }.getOrNull() },
                     async { runCatching { resolveFromMiguHiRes(query) }.getOrNull() },
                     async { runCatching { resolveFromKuwoHiRes(query) }.getOrNull() },
                     async { runCatching { resolveFromNetEaseHiRes(query) }.getOrNull() },
                     async { runCatching { resolveFromBilibiliHiResOrAtmos(query) }.getOrNull() },
                     async { runCatching { resolveFromInternetArchiveFlac(query) }.getOrNull() },
-                    async { runCatching { BounzeSoulseekP2pBridge.resolveFromConfiguredSlskd(query) }.getOrNull() }
+                    async {
+                        runCatching { BounzeSoulseekP2pBridge.resolveFromConfiguredSlskd(query) }.getOrNull()
+                            ?.takeIf { !isSuspiciousCandidateUrl(it.streamUrl) || headOrRangeCheck(it.streamUrl, it.headers) }
+                    },
+                    async {
+                        runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromNativeSources(query) }.getOrNull()
+                            ?.takeIf { !isSuspiciousCandidateUrl(it.streamUrl) && headOrRangeCheck(it.streamUrl, it.headers) }
+                    },
+                    async {
+                        runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromJioSaavn(query) }.getOrNull()
+                            ?.takeIf { !isSuspiciousCandidateUrl(it.streamUrl) && headOrRangeCheck(it.streamUrl, it.headers) }
+                    },
+                    async {
+                        runCatching { BounzeNativeMusicSourceAddonsEngine.resolveFromNhacCuaTui(query) }.getOrNull()
+                            ?.takeIf { !isSuspiciousCandidateUrl(it.streamUrl) && headOrRangeCheck(it.streamUrl, it.headers) }
+                    }
                 )
 
                 val collectors = jobs.map { job ->
                     launch {
                         val res = runCatching { job.await() }.getOrNull()
-                        if (res != null) {
+                        if (res != null && res.streamUrl.startsWith("http", ignoreCase = true)) {
                             collected.add(res)
                             val rank = fidelityRank(res)
-                            if (rank >= 700) {
+                            if (rank >= 750) {
                                 fastHiResWinner.complete(res)
-                            } else if (rank >= 560) {
+                            } else if (rank >= 600) {
                                 firstLosslessArrived.complete(Unit)
                             }
                         }
                     }
                 }
 
-                // Wait for either instant 24-bit Hi-Res, a short 550ms quality window after first lossless FLAC, or all jobs completing
+                // Wait for either instant 24-bit Hi-Res / Dolby Atmos (750+), a short 550ms quality window
+                // after first 16-bit lossless FLAC (600+), or all jobs completing (yielding best 320k/Hi-Fi)
                 val earlyExit = launch {
                     firstLosslessArrived.await()
                     delay(550L)
@@ -202,7 +300,12 @@ object BounzeHiResLosslessResolver {
             }
         }
 
-        val winner = collected.maxByOrNull { fidelityRank(it) }
+        val winner = collected
+            .sortedByDescending { fidelityRank(it) }
+            .firstOrNull { cand ->
+                cand.streamUrl.startsWith("http", ignoreCase = true) &&
+                    (!isSuspiciousCandidateUrl(cand.streamUrl) || headOrRangeCheck(cand.streamUrl, cand.headers))
+            }
 
         if (cache.size > 220) cache.clear()
         cache[key] = CacheEntry(

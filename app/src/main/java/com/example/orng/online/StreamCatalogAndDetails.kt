@@ -1057,57 +1057,166 @@ object YouTubeCatalogService {
     private fun belongsToExactArtist(
         targetArtist: String,
         candidateArtist: String,
-        candidateTitle: String = ""
+        @Suppress("UNUSED_PARAMETER") candidateTitle: String = ""
     ): Boolean {
+        val targetCanon = BounzeArtistChannelNormalizer.canonicalArtistKey(targetArtist)
         val normTarget = normalizeText(targetArtist.replace(" - Topic", "", ignoreCase = true))
-        if (normTarget.length < 2) return true
+        val targetKey = targetCanon.ifBlank { normTarget }
+        if (targetKey.length < 2) return true
         val cleanCand = candidateArtist.replace(" - Topic", "", ignoreCase = true).trim()
-        if (cleanCand.isBlank()) return true
+        if (cleanCand.isBlank()) return false
+        val candCanon = BounzeArtistChannelNormalizer.canonicalArtistKey(cleanCand)
         val normCand = normalizeText(cleanCand)
-        if (normCand.isBlank()) return true
+        if (normCand.isBlank() && candCanon.isBlank()) return false
 
-        // Reject generic compilations / unrelated karaoke accounts
-        if (normCand == "variousartists" || normCand == "various" || normCand.contains("karaoke")) return false
-
-        if (normCand == normTarget) return true
-        if (normTarget.length >= 3 && (normCand.contains(normTarget) || normTarget.contains(normCand))) return true
-
-        // Split multi-artist credit ("Artist A, Artist B & Artist C") and check exact token match
-        val parts = cleanCand.split(",", "&", "×", "x", "feat.", "ft.", "featuring", "/", "·", "•")
-            .map { normalizeText(it) }
-            .filter { it.length >= 2 }
-        if (parts.any { it == normTarget || (normTarget.length >= 4 && (it.contains(normTarget) || normTarget.contains(it))) }) {
-            return true
+        // Reject generic compilations / unrelated karaoke / tribute accounts
+        if (normCand == "variousartists" || normCand == "various" || normCand.contains("karaoke") || normCand.contains("tribute")) {
+            return false
         }
 
-        // Allow if the track title explicitly credits the target artist (e.g. "(feat. Target)")
-        val normTitle = normalizeText(candidateTitle)
-        if (normTarget.length >= 4 && normTitle.contains(normTarget)) return true
+        // Exact canonical artist match (handles BANGTANTV == BTS, dlwlrma == IU, CRAVITY == 크래비티)
+        if (candCanon == targetKey || normCand == targetKey || normCand == normTarget) return true
+
+        // Split multi-artist credits ("Artist A, Artist B & Artist C", "Artist A feat. Artist B") and require EXACT token match
+        val parts = cleanCand.split(Regex("""\s*(?:,|&|×|\bx\b|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b|/|·|•)\s*""", RegexOption.IGNORE_CASE))
+            .filter { it.isNotBlank() }
+        if (parts.any { part ->
+                val pk = BounzeArtistChannelNormalizer.canonicalArtistKey(part)
+                val pn = normalizeText(part)
+                pk == targetKey || pn == targetKey || pn == normTarget
+            }
+        ) {
+            return true
+        }
 
         return false
     }
 
+    private fun canonicalDiscogTitleKey(rawTitle: String): String {
+        return rawTitle
+            .replace(Regex("""(?i)\s*-\s*(?:Single|EP)\s*$"""), "")
+            .replace(Regex("""(?i)\s*[\(\[]\s*(?:official\s*(?:audio|video|mv|m/v|lyric\s*video|visualizer)|audio|mv|hd|4k|explicit|clean|remaster(?:ed)?(?:\s*\d{4})?|japanese\s*ver\.?|korean\s*ver\.?|english\s*ver\.?|jpn\.?\s*ver\.?|kor\.?\s*ver\.?|eng\.?\s*ver\.?)\s*[\)\]]"""), "")
+            .replace(Regex("""[^\p{L}\p{N}]"""), "")
+            .lowercase(Locale.US)
+            .trim()
+    }
+
+    private fun hasNonLatinScript(s: String): Boolean =
+        s.any { ch -> ch.code > 0x024F && (Character.isLetter(ch) || ch in '\u3040'..'\u30FF' || ch in '\u4E00'..'\u9FFF' || ch in '\uAC00'..'\uD7AF') }
+
+    private fun isDistinctVersionTag(title: String): Boolean =
+        Regex("""(?i)\b(?:remix|acoustic|instrumental|live|sped\s*up|slowed|demo|orchestral|piano\s*ver|radio\s*edit|extended)\b""").containsMatchIn(title)
+
+    private fun deduplicateArtistTracks(tracks: List<YtMusicItem>): List<YtMusicItem> {
+        if (tracks.size <= 1) return tracks
+        val result = ArrayList<YtMusicItem>(tracks.size)
+        val seenVideoIds = HashSet<String>()
+        val seenTitleKeys = HashSet<String>()
+
+        for (item in tracks) {
+            val vid = item.videoId.trim()
+            if (vid.length == 11 && !seenVideoIds.add(vid)) continue
+
+            val tKey = canonicalDiscogTitleKey(item.title)
+            val versionTag = isDistinctVersionTag(item.title)
+            val dedupeKey = if (versionTag) "${tKey}|${normalizeText(item.title)}" else tKey
+            if (tKey.length >= 2 && !seenTitleKeys.add(dedupeKey)) continue
+
+            // Cross-script duplicate suppression (e.g. "Koijanai" vs "恋じゃない" by CRAVITY):
+            // same artist + opposite scripts (Latin vs CJK/Kana/Hangul) + identical duration (+/- 2s) + same non-remix studio tier
+            val itemNonLatin = hasNonLatinScript(item.title)
+            val crossScriptDupIdx = if (!versionTag && item.durationSec > 45L) {
+                result.indexOfFirst { existing ->
+                    !isDistinctVersionTag(existing.title) &&
+                        existing.durationSec > 45L &&
+                        kotlin.math.abs(existing.durationSec - item.durationSec) <= 2L &&
+                        hasNonLatinScript(existing.title) != itemNonLatin &&
+                        (
+                            existing.album.isBlank() || item.album.isBlank() ||
+                                canonicalDiscogTitleKey(existing.album) == canonicalDiscogTitleKey(item.album) ||
+                                hasNonLatinScript(existing.album) != hasNonLatinScript(item.album)
+                            )
+                }
+            } else -1
+
+            if (crossScriptDupIdx >= 0) {
+                val existing = result[crossScriptDupIdx]
+                // Prefer the entry with an authentic 11-char YouTube Music ID and Latin/clean readable title
+                val existingScore = (if (existing.videoId.length == 11) 4 else 0) + (if (!hasNonLatinScript(existing.title)) 2 else 0)
+                val candScore = (if (item.videoId.length == 11) 4 else 0) + (if (!itemNonLatin) 2 else 0)
+                if (candScore > existingScore) {
+                    result[crossScriptDupIdx] = item
+                }
+                continue
+            }
+            result.add(item)
+        }
+        return result
+    }
+
+    private fun deduplicateArtistAlbums(albums: List<YtAlbumItem>): List<YtAlbumItem> {
+        if (albums.size <= 1) return albums
+        val result = ArrayList<YtAlbumItem>(albums.size)
+        val seenIds = HashSet<String>()
+        val seenKeys = HashSet<String>()
+
+        for (alb in albums) {
+            val bid = alb.browseId.trim()
+            if (bid.isNotBlank() && !bid.startsWith("search_") && !seenIds.add(bid)) continue
+
+            val tKey = canonicalDiscogTitleKey(alb.title)
+            if (tKey.length >= 2 && !seenKeys.add(tKey)) continue
+
+            // Cross-script album duplicate suppression (e.g. "Koijanai - Single" vs "恋じゃない - Single" released on the exact same date/year)
+            val albNonLatin = hasNonLatinScript(alb.title)
+            val albIso = alb.releaseDateIso.take(10)
+            val crossDupIdx = result.indexOfFirst { existing ->
+                hasNonLatinScript(existing.title) != albNonLatin &&
+                    (
+                        (albIso.length == 10 && existing.releaseDateIso.take(10) == albIso &&
+                            (alb.trackCountHint == 0 || existing.trackCountHint == 0 || alb.trackCountHint == existing.trackCountHint))
+                        )
+            }
+            if (crossDupIdx >= 0) {
+                val existing = result[crossDupIdx]
+                val existingScore = (if (existing.browseId.startsWith("MPREb")) 4 else 0) + (if (!hasNonLatinScript(existing.title)) 2 else 0)
+                val candScore = (if (alb.browseId.startsWith("MPREb")) 4 else 0) + (if (!albNonLatin) 2 else 0)
+                if (candScore > existingScore) {
+                    result[crossDupIdx] = alb
+                }
+                continue
+            }
+            result.add(alb)
+        }
+        return result
+    }
+
     private fun sanitizeArtistDiscographyDetails(raw: YtArtistDetails): YtArtistDetails {
         val target = raw.artist.name.trim()
-        val cleanTop = raw.topTracks
-            .filter { belongsToExactArtist(target, it.artist, it.title) }
-            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
-            .ifEmpty { raw.topTracks.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) } }
+        val cleanTop = deduplicateArtistTracks(
+            raw.topTracks
+                .filter { belongsToExactArtist(target, it.artist, it.title) }
+                .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
+        )
 
-        val cleanAll = raw.allSongs
-            .filter { belongsToExactArtist(target, it.artist, it.title) }
-            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
-            .ifEmpty { cleanTop }
+        val cleanAll = deduplicateArtistTracks(
+            raw.allSongs
+                .filter { belongsToExactArtist(target, it.artist, it.title) }
+                .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1080)) }
+                .ifEmpty { cleanTop }
+        )
 
-        val cleanAlbums = raw.albums
-            .filter { belongsToExactArtist(target, it.artist, it.title) }
-            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
-            .ifEmpty { raw.albums.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) } }
+        val cleanAlbums = deduplicateArtistAlbums(
+            raw.albums
+                .filter { belongsToExactArtist(target, it.artist, it.title) }
+                .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
+        )
 
-        val cleanSingles = raw.singles
-            .filter { belongsToExactArtist(target, it.artist, it.title) }
-            .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
-            .ifEmpty { raw.singles.map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) } }
+        val cleanSingles = deduplicateArtistAlbums(
+            raw.singles
+                .filter { belongsToExactArtist(target, it.artist, it.title) }
+                .map { it.copy(thumbnailUrl = upgradeArtworkUrl(it.thumbnailUrl, 1200)) }
+        )
 
         return raw.copy(
             artist = raw.artist.copy(thumbnailUrl = upgradeArtworkUrl(raw.artist.thumbnailUrl, 1200, portraitFocus = true)),

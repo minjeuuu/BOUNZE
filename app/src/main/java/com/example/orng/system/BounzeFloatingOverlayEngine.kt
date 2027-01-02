@@ -3,8 +3,11 @@ package com.example.orng.system
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioFormat
@@ -13,6 +16,7 @@ import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.Base64
 import android.view.Gravity
 import android.view.MotionEvent
@@ -56,7 +60,7 @@ object BounzeFloatingOverlayEngine {
         val accentHex: String = "#CCFF00",
         val currentLine: String = "BOUNZE! Ready",
         val pronunciationLine: String = "",
-        val subLine: String = "Tap B! to detect song",
+        val subLine: String = "Tap orb to detect song",
         val lastDetectedTitle: String = "",
         val lastDetectedArtist: String = "",
     )
@@ -77,7 +81,113 @@ object BounzeFloatingOverlayEngine {
     @Volatile
     private var textColumnRef: LinearLayout? = null
     @Volatile
-    private var closeBtnRef: TextView? = null
+    private var closeBtnRef: View? = null
+    @Volatile
+    private var orbViewRef: BounzeAcousticOrbView? = null
+    @Volatile
+    private var containerBgRef: GradientDrawable? = null
+
+    private class BounzeAcousticOrbView(
+        context: Context,
+        private val density: Float,
+        accentHex: String
+    ) : View(context) {
+        private var accentColor: Int = runCatching { Color.parseColor(accentHex) }.getOrDefault(Color.parseColor("#D8F568"))
+        private var listening: Boolean = false
+        private var pulsePhase: Float = 0f
+
+        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.parseColor("#1D202A")
+        }
+        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.35f * density
+            color = Color.parseColor("#38FFFFFF")
+        }
+        private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeWidth = 2.0f * density
+            color = accentColor
+        }
+        private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeWidth = 2.1f * density
+            color = accentColor
+        }
+        private val arcRect = RectF()
+
+        fun updateVisuals(newAccentHex: String, isListening: Boolean) {
+            accentColor = runCatching { Color.parseColor(newAccentHex) }.getOrDefault(accentColor)
+            listening = isListening
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width * 0.5f
+            val cy = height * 0.5f
+            val r = (minOf(width, height) * 0.5f - 1.5f * density).coerceAtLeast(4f)
+
+            canvas.drawCircle(cx, cy, r, bgPaint)
+            rimPaint.color = if (listening) accentColor else Color.parseColor("#36FFFFFF")
+            canvas.drawCircle(cx, cy, r, rimPaint)
+
+            if (listening) {
+                pulsePhase = (pulsePhase + 0.06f) % 1f
+                val pulseR = r * (0.48f + pulsePhase * 0.44f)
+                arcPaint.color = accentColor
+                arcPaint.alpha = ((1f - pulsePhase) * 190f).toInt().coerceIn(20, 210)
+                canvas.drawCircle(cx, cy, pulseR, arcPaint)
+                postInvalidateOnAnimation()
+            } else {
+                arcPaint.color = accentColor
+                arcPaint.alpha = 155
+                arcRect.set(cx - r * 0.64f, cy - r * 0.64f, cx + r * 0.64f, cy + r * 0.64f)
+                canvas.drawArc(arcRect, -55f, 110f, false, arcPaint)
+                canvas.drawArc(arcRect, 125f, 110f, false, arcPaint)
+            }
+
+            // Precision 3-bar acoustic crest centered in orb
+            barPaint.color = accentColor
+            barPaint.alpha = 245
+            val step = 4.2f * density
+            val hMid = if (listening) r * (0.34f + 0.14f * sin(pulsePhase * 6.283f)) else r * 0.36f
+            val hSide = if (listening) r * (0.20f + 0.12f * cos(pulsePhase * 6.283f)) else r * 0.21f
+            canvas.drawLine(cx - step, cy - hSide, cx - step, cy + hSide, barPaint)
+            canvas.drawLine(cx, cy - hMid, cx, cy + hMid, barPaint)
+            canvas.drawLine(cx + step, cy - hSide, cx + step, cy + hSide, barPaint)
+        }
+    }
+
+    private class BounzeMinimalCloseView(
+        context: Context,
+        private val density: Float
+    ) : View(context) {
+        private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.parseColor("#1AFFFFFF")
+        }
+        private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeWidth = 1.6f * density
+            color = Color.parseColor("#B8C0D0")
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width * 0.5f
+            val cy = height * 0.5f
+            val r = (minOf(width, height) * 0.44f).coerceAtLeast(4f)
+            canvas.drawCircle(cx, cy, r, circlePaint)
+            val arm = r * 0.38f
+            canvas.drawLine(cx - arm, cy - arm, cx + arm, cy + arm, glyphPaint)
+            canvas.drawLine(cx + arm, cy - arm, cx - arm, cy + arm, glyphPaint)
+        }
+    }
 
     fun updateOverlayCustomization(
         opacityAlpha: Float = _state.value.opacityAlpha,
@@ -96,15 +206,25 @@ object BounzeFloatingOverlayEngine {
         rootView?.post {
             rootView?.alpha = safeAlpha
             primaryLabel?.textSize = safeFont
+            orbViewRef?.updateVisuals(accentHex, _state.value.detectingAudio)
         }
     }
 
     fun toggleExpandedOrb() {
         val nextExpanded = !_state.value.expanded
         _state.value = _state.value.copy(expanded = nextExpanded)
-        textColumnRef?.post {
+        rootView?.post {
             textColumnRef?.visibility = if (nextExpanded) View.VISIBLE else View.GONE
             closeBtnRef?.visibility = if (nextExpanded) View.VISIBLE else View.GONE
+            val d = rootView?.resources?.displayMetrics?.density ?: 3f
+            val padH = ((if (nextExpanded) 10 else 5) * d).toInt()
+            val padV = ((if (nextExpanded) 7 else 5) * d).toInt()
+            rootView?.setPadding(padH, padV, padH, padV)
+            (orbViewRef?.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.marginEnd = if (nextExpanded) (10 * d).toInt() else 0
+                orbViewRef?.layoutParams = lp
+            }
+            containerBgRef?.cornerRadius = (if (nextExpanded) 24f else 28f) * d
         }
     }
 
@@ -139,13 +259,14 @@ object BounzeFloatingOverlayEngine {
         val wm = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
 
         val density = appCtx.resources.displayMetrics.density
-        val padH = (14 * density).toInt()
-        val padV = (9 * density).toInt()
+        val expandedNow = _state.value.expanded
+        val padH = ((if (expandedNow) 10 else 5) * density).toInt()
+        val padV = ((if (expandedNow) 7 else 5) * density).toInt()
 
         val pillBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#EE11131A"))
-            cornerRadius = 22f * density
-            setStroke((2.4f * density).toInt(), Color.parseColor("#CCFF00"))
+            setColor(Color.parseColor("#EB12141B"))
+            cornerRadius = (if (expandedNow) 24f else 28f) * density
+            setStroke((1.15f * density).toInt().coerceAtLeast(1), Color.parseColor("#2EFFFFFF"))
         }
 
         val container = LinearLayout(appCtx).apply {
@@ -153,68 +274,74 @@ object BounzeFloatingOverlayEngine {
             gravity = Gravity.CENTER_VERTICAL
             background = pillBg
             setPadding(padH, padV, padH, padV)
-            elevation = 10f * density
+            elevation = 12f * density
         }
 
-        val badgeDot = TextView(appCtx).apply {
-            text = "B!"
-            setTextColor(Color.parseColor("#111114"))
-            textSize = 11f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#CCFF00"))
+        val orbSize = (36 * density).toInt()
+        val orbView = BounzeAcousticOrbView(appCtx, density, _state.value.accentHex).apply {
+            layoutParams = LinearLayout.LayoutParams(orbSize, orbSize).apply {
+                marginEnd = if (expandedNow) (10 * density).toInt() else 0
             }
-            val sz = (28 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (10 * density).toInt() }
-            setOnClickListener { onTapDetectSong() }
+            contentDescription = "Identify Song"
+            setOnClickListener {
+                _state.value = _state.value.copy(detectingAudio = true)
+                updateVisuals(_state.value.accentHex, true)
+                onTapDetectSong()
+            }
         }
 
         val textCol = LinearLayout(appCtx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            visibility = if (expandedNow) View.VISIBLE else View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         val mainTxt = TextView(appCtx).apply {
             text = _state.value.currentLine
-            setTextColor(Color.parseColor("#FAF9F6"))
-            textSize = 13f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxWidth = (210 * density).toInt()
-            maxLines = 2
+            setTextColor(Color.parseColor("#F5F7FA"))
+            textSize = _state.value.fontSizeSp
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            maxWidth = (206 * density).toInt()
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setOnClickListener { onTapOpenApp() }
         }
 
         val pronTxt = TextView(appCtx).apply {
             text = _state.value.pronunciationLine
-            setTextColor(Color.parseColor("#7CD4FF"))
-            textSize = 11f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            maxWidth = (220 * density).toInt()
+            setTextColor(Color.parseColor("#A7C7E7"))
+            textSize = 10.5f
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            maxWidth = (206 * density).toInt()
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             visibility = if (_state.value.pronunciationLine.isNotBlank()) View.VISIBLE else View.GONE
         }
 
         val subTxt = TextView(appCtx).apply {
-            text = _state.value.subLine
-            setTextColor(Color.parseColor("#CCFF00"))
+            text = _state.value.subLine.replace("Tap B!", "Tap orb")
+            setTextColor(Color.parseColor("#9BA3B4"))
             textSize = 10f
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            maxWidth = (220 * density).toInt()
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            maxWidth = (206 * density).toInt()
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
 
-        val closeBtn = TextView(appCtx).apply {
-            text = "X"
-            setTextColor(Color.parseColor("#94A3B8"))
-            textSize = 11f
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            setPadding((10 * density).toInt(), (4 * density).toInt(), (2 * density).toInt(), (4 * density).toInt())
+        val closeSize = (24 * density).toInt()
+        val closeBtn = BounzeMinimalCloseView(appCtx, density).apply {
+            layoutParams = LinearLayout.LayoutParams(closeSize, closeSize).apply {
+                marginStart = (10 * density).toInt()
+            }
+            visibility = if (expandedNow) View.VISIBLE else View.GONE
+            contentDescription = "Hide floating bar"
             setOnClickListener { hideOverlay() }
         }
 
-        badgeDot.setOnLongClickListener {
+        orbView.setOnLongClickListener {
             toggleExpandedOrb()
             true
         }
@@ -222,7 +349,7 @@ object BounzeFloatingOverlayEngine {
         textCol.addView(mainTxt)
         textCol.addView(pronTxt)
         textCol.addView(subTxt)
-        container.addView(badgeDot)
+        container.addView(orbView)
         container.addView(textCol)
         container.addView(closeBtn)
         container.alpha = _state.value.opacityAlpha
@@ -289,6 +416,8 @@ object BounzeFloatingOverlayEngine {
             secondaryLabel = subTxt
             textColumnRef = textCol
             closeBtnRef = closeBtn
+            orbViewRef = orbView
+            containerBgRef = pillBg
             _state.value = _state.value.copy(active = true)
             true
         }.getOrDefault(false)
@@ -297,7 +426,7 @@ object BounzeFloatingOverlayEngine {
     fun updateOverlayLyrics(activeLine: String, subLine: String, pronunciationLine: String = "") {
         val cleanMain = activeLine.ifBlank { "BOUNZE! Listening" }
         val cleanPron = pronunciationLine.trim()
-        val cleanSub = subLine.ifBlank { "Tap B! to identify track" }
+        val cleanSub = subLine.ifBlank { "Tap orb to identify track" }
         _state.value = _state.value.copy(
             currentLine = cleanMain,
             pronunciationLine = cleanPron,
@@ -323,6 +452,8 @@ object BounzeFloatingOverlayEngine {
         secondaryLabel = null
         textColumnRef = null
         closeBtnRef = null
+        orbViewRef = null
+        containerBgRef = null
         _state.value = _state.value.copy(active = false, detectingAudio = false)
     }
 }

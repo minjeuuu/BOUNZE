@@ -604,8 +604,50 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                     return@collect
                 }
 
-                val currentStillExists = cur.currentTrack?.let { ct -> list.any { it.id == ct.id } } ?: false
+                val currentStillExists = cur.currentTrack?.let { ct ->
+                    !ct.isLocalFile || list.any { it.id == ct.id }
+                } ?: false
                 if ((cur.queue.isEmpty() || !currentStillExists) && !mcActive) {
+                    val restoredSession = loadLastPlaybackSessionSnapshot()
+                    if (restoredSession != null) {
+                        val (savedTrack, savedQueue, savedPos) = restoredSession
+                        val validTrack = if (savedTrack.isLocalFile) {
+                            list.firstOrNull { it.id == savedTrack.id }
+                        } else {
+                            savedTrack
+                        }
+                        if (validTrack != null) {
+                            val restoredList = if (validTrack.isLocalFile) {
+                                savedQueue.mapNotNull { q -> list.firstOrNull { it.id == q.id } }
+                                    .ifEmpty { list }
+                            } else {
+                                savedQueue.ifEmpty { listOf(validTrack) }
+                            }
+                            val startIdx = restoredList.indexOfFirst { it.id == validTrack.id }.coerceAtLeast(0)
+                            val clampedPos = if (validTrack.durationMs > 2_000L) {
+                                savedPos.coerceIn(0L, (validTrack.durationMs - 1_500L).coerceAtLeast(0L))
+                            } else 0L
+                            _playback.value = cur.copy(
+                                currentTrack = validTrack,
+                                queue = restoredList,
+                                queueIndex = startIdx,
+                                positionMs = clampedPos,
+                                durationMs = validTrack.durationMs
+                            )
+                            updateArtTintForTrack(validTrack)
+                            if (validTrack.isLocalFile) {
+                                syncControllerQueue(restoredList, startIdx, autoPlay = false)
+                                if (clampedPos > 1_000L) {
+                                    viewModelScope.launch(safeCoroutineHandler) {
+                                        delay(240L)
+                                        runCatching { mediaController?.seekTo(clampedPos) }
+                                    }
+                                }
+                            }
+                            return@collect
+                        }
+                    }
+
                     val st = settings.value
                     val savedId = st.activeTrackId
                     val savedPosMs = st.activePositionMs.coerceAtLeast(0L)
@@ -670,16 +712,18 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
                     val nowWall = System.currentTimeMillis()
                     val activeTrack = cur.currentTrack
-                    if (activeTrack != null && activeTrack.isLocalFile && (nowWall - lastPersistWallMs) >= 5_000L && (playing || abs(pos - settings.value.activePositionMs) > 2_000L)) {
+                    if (activeTrack != null && (nowWall - lastPersistWallMs) >= 3_500L && (playing || abs(pos - settings.value.activePositionMs) > 1_500L || activeTrack.id != settings.value.activeTrackId)) {
                         lastPersistWallMs = nowWall
+                        val queueSnap = cur.queue.take(80)
                         val queueIdsSnap = cur.queue.filter { it.isLocalFile }.take(200).map { it.id }
                         launch(Dispatchers.IO) {
                             runCatching {
+                                saveLastPlaybackSessionSnapshot(activeTrack, queueSnap, pos)
                                 prefs.update {
                                     it.copy(
                                         activeTrackId = activeTrack.id,
                                         activePositionMs = pos,
-                                        lastQueueTrackIdsJson = Json.encodeToString(queueIdsSnap)
+                                        lastQueueTrackIdsJson = if (queueIdsSnap.isNotEmpty()) Json.encodeToString(queueIdsSnap) else it.lastQueueTrackIdsJson
                                     )
                                 }
                             }
@@ -2803,6 +2847,10 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 volume = restoredVol
             )
             syncStreamQueueIntoPlaybackUi(activeTrack = provisionalTrack, activeVideoId = initialVideoId.orEmpty())
+            // Instant t=0ms parallel lyrics prefetch: start fetching synced lyrics immediately while audio stream resolves
+            if (cleanTitle.isNotBlank() && settings.value.autoFetchOnlineLyrics) {
+                ensureOnlineLyricsForTrack(provisionalTrack)
+            }
 
             // Lock unofficial / cover / remix / fancam uploads synchronously BEFORE opening player or theater
             val earlyUnofficialUpload = initialVideoId != null && (
@@ -3084,29 +3132,70 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
             streamErrorRetryIds.remove(routedItem.videoId)
             silentTrackRecoveryIds.remove(routedItem.videoId)
 
+            // Race Hi-Res Lossless / Built-In Lossless Addons / Soulseek IN PARALLEL with YouTube for audio playback
+            // so studio tracks stream Lossless FLAC / Hi-Res / Dolby Atmos / 320k FIRST instead of low-bitrate Opus.
+            val reqLosslessTitle = item.title.ifBlank { cleanTitle }
+            val reqLosslessArtist = cleanArtist.ifBlank { item.artist }
+            val hiResDeferred = if (!openVideo && !isUnofficialUserUpload && reqLosslessTitle.isNotBlank()) {
+                async(Dispatchers.IO) {
+                    runCatching {
+                        withTimeoutOrNull(3_200L) {
+                            YouTubeMusicService.resolveHiResLosslessByMetadata(
+                                videoId = routedItem.videoId.ifBlank { baseItem.videoId },
+                                title = reqLosslessTitle,
+                                artist = reqLosslessArtist,
+                                album = item.album,
+                                durationSec = item.durationSec,
+                                thumbnailUrl = item.thumbnailUrl
+                            )
+                        }
+                    }.getOrNull()
+                }
+            } else null
+
             var resolved = if (!openVideo && routedItem.videoId.startsWith("search_")) {
                 eagerStreamDeferred?.cancel()
                 getCachedResolvedStreams(routedItem.videoId)
                     ?.takeIf { !it.audioStreamUrl.isNullOrBlank() }
+                    ?: hiResDeferred?.await()?.takeIf { !it.audioStreamUrl.isNullOrBlank() }?.also { cacheResolvedStreams(it) }
                     ?: withTimeoutOrNull(14_000L) {
                         YouTubeMusicService.resolveMultiSourceAudioByMetadata(
                             videoId = routedItem.videoId,
-                            title = item.title.ifBlank { cleanTitle },
-                            artist = cleanArtist.ifBlank { item.artist },
+                            title = reqLosslessTitle,
+                            artist = reqLosslessArtist,
                             album = item.album,
                             durationSec = item.durationSec,
                             thumbnailUrl = item.thumbnailUrl
                         )
                     }?.also { cacheResolvedStreams(it) }
             } else if (routedItem.videoId == initialVideoId && eagerStreamDeferred != null) {
-                eagerStreamDeferred.await()
+                val hiResHit = hiResDeferred?.await()?.takeIf { !it.audioStreamUrl.isNullOrBlank() }
+                if (hiResHit != null) {
+                    eagerStreamDeferred.cancel()
+                    cacheResolvedStreams(hiResHit)
+                    hiResHit
+                } else {
+                    eagerStreamDeferred.await()
+                }
             } else {
                 eagerStreamDeferred?.cancel()
-                getCachedResolvedStreams(routedItem.videoId)
+                val cached = getCachedResolvedStreams(routedItem.videoId)
                     ?.takeIf { !openVideo || it.videoVariants.isNotEmpty() || !it.videoStreamUrl.isNullOrBlank() }
-                    ?: withTimeoutOrNull(5_200L) {
-                        YouTubeMusicService.resolveStreams(routedItem.videoId, requireVideo = openVideo)
-                    }?.also { cacheResolvedStreams(it) }
+                val cachedIsHighQuality = cached != null && (cached.sourceClient.startsWith("BOUNZE_HIRES_") || cached.audioCodec.equals("FLAC", true) || cached.audioBitrateKbps >= 256)
+                if (cachedIsHighQuality) {
+                    hiResDeferred?.cancel()
+                    cached
+                } else {
+                    val hiResHit = hiResDeferred?.await()?.takeIf { !it.audioStreamUrl.isNullOrBlank() }
+                    if (hiResHit != null) {
+                        cacheResolvedStreams(hiResHit)
+                        hiResHit
+                    } else {
+                        cached ?: withTimeoutOrNull(5_200L) {
+                            YouTubeMusicService.resolveStreams(routedItem.videoId, requireVideo = openVideo)
+                        }?.also { cacheResolvedStreams(it) }
+                    }
+                }
             }
 
             if (myToken != playbackRequestToken.get()) return@launch
@@ -3371,6 +3460,18 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
                 resolvedStreams = resolved
             )
 
+            if (ytTrack.id != provisionalTrack.id) {
+                runCatching {
+                    val prefetched = db.lyricsDao().getLyricsForTrack(provisionalTrack.id)
+                    if (prefetched != null && prefetched.lrcText.isNotBlank()) {
+                        val targetExisting = db.lyricsDao().getLyricsForTrack(ytTrack.id)
+                        if (targetExisting == null || targetExisting.lrcText.isBlank()) {
+                            db.lyricsDao().upsertLyrics(prefetched.copy(trackId = ytTrack.id))
+                        }
+                    }
+                }
+            }
+
             if (openVideo) {
                 _playback.value = _playback.value.copy(
                     currentTrack = ytTrack,
@@ -3388,6 +3489,7 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
 
             if (audioUrl != null) {
                 playTrackInternal(ytTrack, listOf(ytTrack), expectedToken = myToken)
+                ensureOnlineLyricsForTrack(ytTrack)
                 syncStreamQueueIntoPlaybackUi(activeTrack = ytTrack, activeVideoId = effectiveVideoId)
                 updatedQueue.getOrNull(qIdx + 1)?.let { prefetchStreamForVideoId(it.videoId) }
                 ensureNonstopStreamQueueInBackground(effectiveVideoId, finalTitle, finalArtist, finalGenre, myToken)
@@ -5249,6 +5351,85 @@ class OrngViewModel(application: Application) : AndroidViewModel(application) {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         super.onCleared()
     }
+
+    private fun trackToSessionJson(t: TrackEntity): org.json.JSONObject {
+        val safeUri = if (!t.isLocalFile && t.id.startsWith("yt_")) {
+            val vid = t.id.removePrefix("yt_")
+            if (vid.length == 11) "https://www.youtube.com/watch?v=$vid" else t.uriString
+        } else t.uriString
+        return org.json.JSONObject().apply {
+            put("id", t.id)
+            put("uriString", safeUri)
+            put("title", t.title)
+            put("artist", t.artist)
+            put("album", t.album)
+            put("genre", t.genre)
+            put("durationMs", t.durationMs)
+            put("codec", t.codec)
+            put("sampleRateHz", t.sampleRateHz)
+            put("bitDepth", t.bitDepth)
+            put("bitrateKbps", t.bitrateKbps)
+            put("channels", t.channels)
+            put("artUri", t.artUri.orEmpty())
+            put("folderLabel", t.folderLabel)
+            put("isLocalFile", t.isLocalFile)
+            put("bpm", t.bpm)
+            put("year", t.year)
+        }
+    }
+
+    private fun sessionJsonToTrack(o: org.json.JSONObject): TrackEntity? {
+        val id = o.optString("id").trim()
+        val title = o.optString("title").trim()
+        if (id.isBlank() || title.isBlank()) return null
+        return TrackEntity(
+            id = id,
+            uriString = o.optString("uriString").trim(),
+            title = title,
+            artist = o.optString("artist").ifBlank { "Unknown Artist" },
+            album = o.optString("album").ifBlank { "Single" },
+            genre = o.optString("genre").orEmpty(),
+            durationMs = o.optLong("durationMs", 0L).coerceAtLeast(0L),
+            codec = o.optString("codec").ifBlank { "STREAM" },
+            sampleRateHz = o.optInt("sampleRateHz", 48000),
+            bitDepth = o.optInt("bitDepth", 16),
+            bitrateKbps = o.optInt("bitrateKbps", 256),
+            channels = o.optInt("channels", 2),
+            artUri = o.optString("artUri").takeIf { it.isNotBlank() },
+            folderLabel = o.optString("folderLabel").ifBlank { "Stream" },
+            isLocalFile = o.optBoolean("isLocalFile", !id.startsWith("yt_") && !id.startsWith("stream_")),
+            bpm = o.optInt("bpm", 120),
+            year = o.optInt("year", 2025)
+        )
+    }
+
+    private fun saveLastPlaybackSessionSnapshot(activeTrack: TrackEntity, queue: List<TrackEntity>, posMs: Long) {
+        if (activeTrack.id.startsWith("stream_radio_")) return
+        val sp = context.getSharedPreferences("bounze_last_session_v1", android.content.Context.MODE_PRIVATE)
+        val arr = org.json.JSONArray()
+        queue.take(60).forEach { arr.put(trackToSessionJson(it)) }
+        sp.edit()
+            .putString("active_track_json", trackToSessionJson(activeTrack).toString())
+            .putString("queue_json", arr.toString())
+            .putLong("position_ms", posMs.coerceAtLeast(0L))
+            .putLong("saved_at_ms", System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun loadLastPlaybackSessionSnapshot(): Triple<TrackEntity, List<TrackEntity>, Long>? = runCatching {
+        val sp = context.getSharedPreferences("bounze_last_session_v1", android.content.Context.MODE_PRIVATE)
+        val rawTrack = sp.getString("active_track_json", null) ?: return@runCatching null
+        val active = sessionJsonToTrack(org.json.JSONObject(rawTrack)) ?: return@runCatching null
+        val rawQueue = sp.getString("queue_json", "[]").orEmpty()
+        val arr = org.json.JSONArray(rawQueue)
+        val q = buildList {
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.let { sessionJsonToTrack(it) }?.let { add(it) }
+            }
+        }
+        val pos = sp.getLong("position_ms", 0L).coerceAtLeast(0L)
+        Triple(active, q, pos)
+    }.getOrNull()
 
     private fun parseUnlockedSet(json: String): Set<String> = runCatching {
         Json.decodeFromString<List<String>>(json).toSet()

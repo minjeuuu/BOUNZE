@@ -2179,7 +2179,11 @@ fun NeoBrutalCanvasVisualizerStage(
             "Mirror EQ", "Circular EQ", "DNA Helix", "Matrix Rain",
             "Lissajous", "Horizon Grid", "LED VU Stack", "Poly Morph",
             "Mountain Wave", "Laser Fan", "EKG Pulse", "Checker Warp",
-            "Twin Analog VU", "Prism Tunnel", "Synth Key Pulse", "Sonic Radar"
+            "Twin Analog VU", "Prism Tunnel", "Synth Key Pulse", "Sonic Radar",
+            "Plasma Tunnel", "Kaleidoscope Mandala", "Liquid Mercury Ribbons", "Polar Chromatic Vortex",
+            "Dual Lissajous Phosphor", "Spiral Galaxy Particles", "Harmonic Flame Curtain", "Isometric Prism Matrix",
+            "Mirror Waterfall 64", "Synthwave Horizon Grid", "Solar Corona Ring", "Ferrofluid Spikes",
+            "Analog Tape Scope", "Circular Chromatic Fire", "Ribbon Particle Swirl", "Bass Shockwave Radar"
         )
     }
     val fxPalettes = remember {
@@ -2197,6 +2201,7 @@ fun NeoBrutalCanvasVisualizerStage(
     val safeIdx = selectedStyleIdx.coerceIn(0, styles.lastIndex)
     val activeFxPal = fxPalettes[fxPaletteIdx % fxPalettes.size]
     val latestTelemetry by rememberUpdatedState(telemetry)
+    val latestBpm by rememberUpdatedState(bpm)
 
     var sBass by remember { mutableFloatStateOf(0f) }
     var sMid by remember { mutableFloatStateOf(0f) }
@@ -2206,12 +2211,29 @@ fun NeoBrutalCanvasVisualizerStage(
     val bassHistory = remember { mutableStateListOf<Float>().apply { repeat(48) { add(0f) } } }
     val trebleHistory = remember { mutableStateListOf<Float>().apply { repeat(48) { add(0f) } } }
     var audioAngle by remember { mutableFloatStateOf(0f) }
+    var phaseTime by remember { mutableFloatStateOf(0f) }
+    var beatPhase by remember { mutableFloatStateOf(0f) }
+    val smoothFft = remember { FloatArray(32) }
+    val peakHold64 = remember { FloatArray(64) }
+    val peakVel64 = remember { FloatArray(64) }
+    val smoothWave = remember { FloatArray(64) }
+    val shockRings = remember { FloatArray(8) { -1f } }
+    val shockAmps = remember { FloatArray(8) }
+    var shockWriteIdx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(isPlaying) {
         var peakRef = 0.35f
+        var lastNanos = 0L
+        var prevBeat = 0f
+        var beatCooldown = 0f
         while (true) {
+            val nowNanos = withFrameNanos { it }
+            val dt = if (lastNanos == 0L) 0.016f else ((nowNanos - lastNanos) / 1_000_000_000f).coerceIn(0.004f, 0.05f)
+            lastNanos = nowNanos
+            val tempoScale = (latestBpm.coerceIn(60, 200) / 120f)
+            val t = latestTelemetry
+
             if (isPlaying) {
-                val t = latestTelemetry
                 val rawLoud = maxOf(t.bassEnergy, t.midEnergy, t.trebleEnergy, t.rms)
                 peakRef = max(0.22f, max(rawLoud, peakRef * 0.992f))
                 val gain = (1f / peakRef).coerceIn(1f, 3.0f)
@@ -2230,10 +2252,101 @@ fun NeoBrutalCanvasVisualizerStage(
                 if (bassHistory.isNotEmpty()) bassHistory.removeAt(0); bassHistory.add(sBass)
                 if (trebleHistory.isNotEmpty()) trebleHistory.removeAt(0); trebleHistory.add(signedWave)
                 audioAngle = (audioAngle + 1.2f + sampleLoud * 8f + sBeat * 5f) % 360f
+                phaseTime += dt * (0.95f * tempoScale + sampleLoud * 0.55f + sBeat * 0.35f)
+                val prevPhase = beatPhase
+                beatPhase = (beatPhase + dt * (latestBpm.coerceIn(60, 200) / 60f)) % 1f
+
+                // Smooth 32-band FFT with auto-gain
+                val rawBins = t.fftBins
+                for (i in 0 until 32) {
+                    val binVal = if (i < rawBins.size) {
+                        (rawBins[i] * (0.85f + gain * 0.35f)).coerceIn(0f, 1f)
+                    } else {
+                        val f = i / 31f
+                        when {
+                            f < 0.33f -> sBass
+                            f < 0.66f -> sMid
+                            else -> sTreble
+                        }
+                    }
+                    smoothFft[i] = if (binVal > smoothFft[i]) {
+                        smoothFft[i] + (binVal - smoothFft[i]) * 0.58f
+                    } else {
+                        smoothFft[i] * 0.86f + binVal * 0.14f
+                    }
+                }
+
+                // Update 64-band ballistic peak holds
+                for (i in 0 until 64) {
+                    val pos = (i / 63f) * 31f
+                    val lo = pos.toInt().coerceIn(0, 31)
+                    val hi = (lo + 1).coerceIn(0, 31)
+                    val frac = pos - lo
+                    val v = smoothFft[lo] * (1f - frac) + smoothFft[hi] * frac
+                    if (v >= peakHold64[i]) {
+                        peakHold64[i] = v
+                        peakVel64[i] = 0f
+                    } else {
+                        peakVel64[i] += dt * 0.52f
+                        peakHold64[i] = (peakHold64[i] - peakVel64[i] * dt).coerceAtLeast(v)
+                    }
+                }
+
+                // Smooth 64-sample live waveform with fallback harmonic blend if buffer is silent
+                val rawWave = t.waveform
+                var waveEnergy = 0f
+                for (w in rawWave) waveEnergy += abs(w)
+                val hasRealWave = rawWave.size >= 8 && waveEnergy > 0.08f
+                for (i in 0 until 64) {
+                    val targetW = if (hasRealWave) {
+                        val pos = (i / 63f) * (rawWave.size - 1)
+                        val lo = pos.toInt().coerceIn(0, rawWave.lastIndex)
+                        val hi = (lo + 1).coerceIn(0, rawWave.lastIndex)
+                        val frac = pos - lo
+                        ((rawWave[lo] * (1f - frac) + rawWave[hi] * frac) * (1.15f + gain * 0.35f)).coerceIn(-1f, 1f)
+                    } else {
+                        val u = (i / 63f) * 2f * PI.toFloat()
+                        val synth = sin(u * 2f + phaseTime * 5f) * sBass * 0.65f +
+                            sin(u * 5f - phaseTime * 8f) * sMid * 0.35f +
+                            sin(u * 11f + phaseTime * 13f) * sTreble * 0.22f
+                        synth.coerceIn(-1f, 1f)
+                    }
+                    smoothWave[i] = smoothWave[i] * 0.42f + targetW * 0.58f
+                }
+
+                // Beat-triggered sonar shockwave spawning
+                beatCooldown = (beatCooldown - dt).coerceAtLeast(0f)
+                val beatTrigger = (t.beatPulse > 0.42f && prevBeat <= 0.42f) ||
+                    (beatPhase < prevPhase && (sBass > 0.22f || sampleLoud > 0.20f))
+                if (beatTrigger && beatCooldown <= 0f) {
+                    shockRings[shockWriteIdx] = 0.01f
+                    shockAmps[shockWriteIdx] = max(sBass, max(sBeat, 0.45f)).coerceIn(0.35f, 1f)
+                    shockWriteIdx = (shockWriteIdx + 1) % shockRings.size
+                    beatCooldown = (60f / latestBpm.coerceIn(60, 200)) * 0.45f
+                }
+                prevBeat = t.beatPulse
+                for (i in shockRings.indices) {
+                    if (shockRings[i] >= 0f) {
+                        shockRings[i] += dt * (0.58f + sBass * 0.42f)
+                        if (shockRings[i] > 1.15f) shockRings[i] = -1f
+                    }
+                }
             } else {
-                sBass *= 0.85f; sMid *= 0.85f; sTreble *= 0.85f; sBeat *= 0.85f
+                sBass *= 0.86f; sMid *= 0.86f; sTreble *= 0.86f; sBeat *= 0.86f
+                phaseTime += dt * 0.22f
+                for (i in 0 until 32) smoothFft[i] *= 0.88f
+                for (i in 0 until 64) {
+                    smoothWave[i] *= 0.86f
+                    peakHold64[i] = (peakHold64[i] - dt * 0.45f).coerceAtLeast(0f)
+                    peakVel64[i] = 0f
+                }
+                for (i in shockRings.indices) {
+                    if (shockRings[i] >= 0f) {
+                        shockRings[i] += dt * 0.35f
+                        if (shockRings[i] > 1.15f) shockRings[i] = -1f
+                    }
+                }
             }
-            withFrameNanos { }
         }
     }
 
@@ -2253,6 +2366,61 @@ fun NeoBrutalCanvasVisualizerStage(
             else -> treble * 0.72f + histVal * 0.28f
         }
         return (liveBand + beat * 0.16f).coerceIn(0.05f, 1f)
+    }
+
+    fun fftAt(normPos: Float): Float {
+        val clamped = normPos.coerceIn(0f, 1f)
+        val idxF = clamped * 31f
+        val lo = idxF.toInt().coerceIn(0, 31)
+        val hi = (lo + 1).coerceIn(0, 31)
+        val f = idxF - lo
+        val bin = smoothFft[lo] * (1f - f) + smoothFft[hi] * f
+        if (!isPlaying) return (0.04f + bin * 0.4f).coerceIn(0.03f, 0.22f)
+        val bandFallback = when {
+            clamped < 0.30f -> bass
+            clamped < 0.68f -> mid
+            else -> treble
+        }
+        return (bin * 0.78f + bandFallback * 0.22f + beat * 0.08f).coerceIn(0.04f, 1f)
+    }
+
+    fun waveAt(normPos: Float): Float {
+        val wrapped = ((normPos % 1f) + 1f) % 1f
+        val idxF = wrapped * 63f
+        val lo = idxF.toInt().coerceIn(0, 63)
+        val hi = (lo + 1).coerceIn(0, 63)
+        val f = idxF - lo
+        return smoothWave[lo] * (1f - f) + smoothWave[hi] * f
+    }
+
+    fun blendRgb(a: Color, b: Color, t: Float): Color {
+        val k = t.coerceIn(0f, 1f)
+        return Color(
+            red = a.red + (b.red - a.red) * k,
+            green = a.green + (b.green - a.green) * k,
+            blue = a.blue + (b.blue - a.blue) * k,
+            alpha = a.alpha + (b.alpha - a.alpha) * k
+        )
+    }
+
+    fun paletteRamp(pal: List<Color>, t: Float): Color {
+        if (pal.isEmpty()) return Color.White
+        val wrapped = ((t % 1f) + 1f) % 1f
+        val scaled = wrapped * pal.size
+        val lo = scaled.toInt() % pal.size
+        val hi = (lo + 1) % pal.size
+        return blendRgb(pal[lo], pal[hi], scaled - scaled.toInt())
+    }
+
+    fun thermalColor(v: Float): Color {
+        val x = v.coerceIn(0f, 1f)
+        return when {
+            x < 0.22f -> blendRgb(Color(0xFF120636), Color(0xFF6B12A8), x / 0.22f)
+            x < 0.48f -> blendRgb(Color(0xFF6B12A8), Color(0xFFE11D62), (x - 0.22f) / 0.26f)
+            x < 0.74f -> blendRgb(Color(0xFFE11D62), Color(0xFFFF6B00), (x - 0.48f) / 0.26f)
+            x < 0.90f -> blendRgb(Color(0xFFFF6B00), Color(0xFFFFD83B), (x - 0.74f) / 0.16f)
+            else -> blendRgb(Color(0xFFFFD83B), Color(0xFFFFFCE8), (x - 0.90f) / 0.10f)
+        }
     }
 
     Box(modifier = modifier.padding(end = 5.dp, bottom = 5.dp)) {
@@ -2302,7 +2470,10 @@ fun NeoBrutalCanvasVisualizerStage(
                         Text(
                             activeFxPal.first,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                            color = Color(0xFF111111)
+                            color = Color(0xFF111111),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Box(
@@ -2326,7 +2497,14 @@ fun NeoBrutalCanvasVisualizerStage(
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Icon(Icons.Rounded.GridView, null, tint = Color(0xFFCCFF00), modifier = Modifier.size(11.dp))
-                        Text("FX", style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp), color = Color(0xFFCCFF00))
+                        Text(
+                            "FX",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
+                            color = Color(0xFFCCFF00),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     Box(
                         modifier = Modifier
@@ -2374,10 +2552,15 @@ fun NeoBrutalCanvasVisualizerStage(
                         }
                         .clickable { onSelectStyle((safeIdx + 1) % styles.size) }
                 ) {
+                    if (size.width <= 1f || size.height <= 1f) return@Canvas
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     val palette = activeFxPal.second
+                    val tSec = phaseTime
+                    val bPhase = beatPhase
+                    val twoPi = (2.0 * PI).toFloat()
 
+                    clipRect {
                     when (safeIdx) {
                         0 -> {
                             val cols = 16; val cw = size.width / cols
@@ -2669,7 +2852,7 @@ fun NeoBrutalCanvasVisualizerStage(
                             }
                         }
                         // 28. SONIC RADAR
-                        else -> {
+                        27 -> {
                             val rad = size.minDimension * 0.41f
                             for (ring in 1..4) {
                                 drawCircle(palette[0].copy(alpha = 0.25f), rad * (ring / 4f), Offset(cx, cy), style = Stroke(2f))
@@ -2683,6 +2866,1076 @@ fun NeoBrutalCanvasVisualizerStage(
                                 drawCircle(palette[i % palette.size], 4f + b * 7f, Offset(cx + cos(a) * d, cy + sin(a) * d))
                             }
                         }
+                        // 29. PLASMA TUNNEL (concentric warped chroma rings plunging inward on bass)
+                        28 -> {
+                            val maxR = kotlin.math.sqrt(cx * cx + cy * cy) * 1.18f
+                            val vpX = cx + sin(tSec * 0.85f) * size.width * (0.06f + mid * 0.05f)
+                            val vpY = cy + cos(tSec * 0.65f) * size.height * (0.06f + treble * 0.04f)
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        paletteRamp(palette, tSec * 0.12f).copy(alpha = 0.26f + beat * 0.18f),
+                                        Color(0xFF140B24),
+                                        Color(0xFF07060C)
+                                    ),
+                                    center = Offset(vpX, vpY),
+                                    radius = maxR.coerceAtLeast(1f)
+                                )
+                            )
+                            val ringCount = 16
+                            val verts = 40
+                            val plunge = (tSec * (1.8f + bass * 2.4f)) % 1f
+                            for (rib in 0 until 12) {
+                                val ang = (rib / 12f) * twoPi + tSec * 0.32f
+                                val ribEnergy = fftAt(rib / 12f)
+                                drawLine(
+                                    color = paletteRamp(palette, rib / 12f + tSec * 0.1f).copy(alpha = 0.14f + ribEnergy * 0.28f),
+                                    start = Offset(vpX + cos(ang) * 10f, vpY + sin(ang) * 10f),
+                                    end = Offset(vpX + cos(ang) * maxR, vpY + sin(ang) * maxR),
+                                    strokeWidth = 1.6f + treble * 1.8f
+                                )
+                            }
+                            for (k in 0 until ringCount) {
+                                val rawZ = (k + (1f - plunge)) / ringCount.toFloat()
+                                val depth = rawZ.coerceIn(0.03f, 1f)
+                                val persp = depth * depth
+                                val baseR = maxR * (0.04f + persp * 1.06f) * (1f + bass * 0.16f * persp)
+                                val twist = (1f - depth) * (2.6f + mid * 1.6f) + tSec * 0.55f
+                                val col = paletteRamp(palette, depth * 1.25f + tSec * 0.18f)
+                                val ringPath = Path()
+                                for (v in 0 until verts) {
+                                    val vf = v.toFloat() / verts
+                                    val theta = vf * twoPi + twist
+                                    val spec = fftAt((vf * 2f) % 1f)
+                                    val warp = 1f +
+                                        sin(theta * 3f + tSec * 2.4f + depth * 4f) * (0.11f + bass * 0.14f) +
+                                        cos(theta * 5f - tSec * 1.8f) * (0.06f + spec * 0.16f)
+                                    val r = baseR * warp
+                                    val px = vpX + cos(theta) * r
+                                    val py = vpY + sin(theta) * r
+                                    if (v == 0) ringPath.moveTo(px, py) else ringPath.lineTo(px, py)
+                                }
+                                ringPath.close()
+                                val alpha = (0.14f + persp * 0.84f).coerceIn(0.1f, 0.96f)
+                                drawPath(
+                                    path = ringPath,
+                                    color = col.copy(alpha = alpha * 0.28f),
+                                    style = Stroke(width = 7f + persp * 8f, join = StrokeJoin.Round)
+                                )
+                                drawPath(
+                                    path = ringPath,
+                                    color = blendRgb(col, Color.White, beat * 0.35f * persp).copy(alpha = alpha),
+                                    style = Stroke(width = 1.6f + persp * 3.4f, join = StrokeJoin.Round)
+                                )
+                            }
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color.White.copy(alpha = 0.88f), palette[0].copy(alpha = 0.45f), Color.Transparent),
+                                    center = Offset(vpX, vpY),
+                                    radius = (size.minDimension * (0.09f + beat * 0.08f)).coerceAtLeast(1f)
+                                ),
+                                radius = size.minDimension * (0.09f + beat * 0.08f),
+                                center = Offset(vpX, vpY)
+                            )
+                        }
+                        // 30. KALEIDOSCOPE MANDALA (8-fold rotational geometric symmetry driven by FFT harmonics)
+                        29 -> {
+                            val maxR = size.minDimension * 0.47f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF19152B), Color(0xFF0A0A12)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.45f).coerceAtLeast(1f)
+                                )
+                            )
+                            val folds = 8
+                            val sectorAngle = twoPi / folds
+                            val baseRot = tSec * 0.38f + beat * 0.14f
+                            for (layer in 2 downTo 0) {
+                                val layerCol = paletteRamp(palette, layer * 0.28f + tSec * 0.12f)
+                                val layerScale = when (layer) {
+                                    0 -> 0.44f + bass * 0.18f
+                                    1 -> 0.72f + mid * 0.18f
+                                    else -> 0.96f + treble * 0.14f
+                                }
+                                val layerRot = baseRot * (if (layer % 2 == 0) 1f else -1.25f)
+                                for (s in 0 until folds) {
+                                    val axis = s * sectorAngle + layerRot
+                                    for (mirror in listOf(-1f, 1f)) {
+                                        val p = Path()
+                                        val r0 = maxR * (0.08f + layer * 0.08f)
+                                        val r1 = maxR * layerScale * (0.48f + fftAt(0.15f + layer * 0.25f) * 0.46f)
+                                        val r2 = maxR * layerScale * (0.64f + fftAt(0.45f + layer * 0.2f) * 0.42f)
+                                        val r3 = maxR * layerScale * (0.78f + fftAt(0.75f - layer * 0.15f) * 0.32f)
+                                        val a1 = axis + mirror * sectorAngle * (0.16f + mid * 0.10f)
+                                        val a2 = axis + mirror * sectorAngle * (0.36f + treble * 0.08f)
+                                        val a3 = axis + mirror * sectorAngle * 0.48f
+                                        p.moveTo(cx + cos(axis) * r0, cy + sin(axis) * r0)
+                                        p.lineTo(cx + cos(a1) * r1, cy + sin(a1) * r1)
+                                        p.lineTo(cx + cos(a2) * r2, cy + sin(a2) * r2)
+                                        p.lineTo(cx + cos(a3) * r3, cy + sin(a3) * r3)
+                                        p.lineTo(cx + cos(axis) * (r2 * 0.58f), cy + sin(axis) * (r2 * 0.58f))
+                                        p.close()
+                                        drawPath(p, layerCol.copy(alpha = 0.16f + loudness * 0.14f))
+                                        drawPath(p, blendRgb(layerCol, Color.White, 0.28f).copy(alpha = 0.78f), style = Stroke(width = 1.8f + (2 - layer) * 0.5f, join = StrokeJoin.Round))
+                                    }
+                                }
+                            }
+                            // Outer 8-point crystalline lattice + jewel nodes
+                            val latticePath = Path()
+                            for (s in 0 until folds) {
+                                val a = s * sectorAngle + baseRot * 1.3f
+                                val rr = maxR * (0.58f + fftAt(s / folds.toFloat()) * 0.38f)
+                                val px = cx + cos(a) * rr
+                                val py = cy + sin(a) * rr
+                                if (s == 0) latticePath.moveTo(px, py) else latticePath.lineTo(px, py)
+                                drawCircle(palette[s % palette.size], 3.5f + treble * 4.5f, Offset(px, py))
+                                drawCircle(Color.White.copy(alpha = 0.85f), 1.6f + beat * 1.8f, Offset(px, py))
+                            }
+                            latticePath.close()
+                            drawPath(latticePath, Color.White.copy(alpha = 0.42f), style = Stroke(width = 1.6f))
+                            // Center iris core
+                            val irisR = maxR * (0.14f + bass * 0.08f)
+                            drawCircle(Color(0xFF0C0B14), irisR, Offset(cx, cy))
+                            drawCircle(palette[0], irisR, Offset(cx, cy), style = Stroke(width = 3f + beat * 2.5f))
+                            drawCircle(Color.White.copy(alpha = 0.8f), irisR * 0.35f, Offset(cx, cy))
+                        }
+                        // 31. LIQUID MERCURY RIBBONS (flowing specular metallic sine ribbons with treble shimmer)
+                        30 -> {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFF090B10), Color(0xFF161B26), Color(0xFF090B10))
+                                )
+                            )
+                            val ribbons = 7
+                            val segs = 44
+                            for (r in 0 until ribbons) {
+                                val rf = r / (ribbons - 1f)
+                                val baseY = size.height * (0.16f + rf * 0.68f)
+                                val tint = palette[r % palette.size]
+                                val topPts = ArrayList<Offset>(segs + 1)
+                                val botPts = ArrayList<Offset>(segs + 1)
+                                val ribbonBand = fftAt(rf)
+                                for (i in 0..segs) {
+                                    val u = i / segs.toFloat()
+                                    val x = u * size.width
+                                    val waveSample = waveAt(u + r * 0.09f)
+                                    val spec = fftAt(u)
+                                    val flow = sin(u * 5.2f + tSec * (1.7f + r * 0.22f) + r * 1.1f) * size.height * (0.06f + bass * 0.09f) +
+                                        cos(u * 9.5f - tSec * 2.3f + r) * size.height * (0.025f + mid * 0.055f) +
+                                        waveSample * size.height * (0.04f + ribbonBand * 0.08f)
+                                    val halfThick = (5.5f + spec * 13f + bass * 7f) * (0.65f + 0.35f * sin(u * PI.toFloat()))
+                                    val yCenter = baseY + flow
+                                    topPts.add(Offset(x, yCenter - halfThick))
+                                    botPts.add(Offset(x, yCenter + halfThick))
+                                }
+                                val body = Path()
+                                val crest = Path()
+                                for (i in 0..segs) {
+                                    val pt = topPts[i]
+                                    if (i == 0) {
+                                        body.moveTo(pt.x, pt.y)
+                                        crest.moveTo(pt.x, pt.y + 1.5f)
+                                    } else {
+                                        body.lineTo(pt.x, pt.y)
+                                        crest.lineTo(pt.x, pt.y + 1.5f)
+                                    }
+                                }
+                                for (i in segs downTo 0) {
+                                    body.lineTo(botPts[i].x, botPts[i].y)
+                                }
+                                body.close()
+                                drawPath(
+                                    path = body,
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color(0xFF1F2633).copy(alpha = 0.88f),
+                                            Color(0xFFB4C0D4).copy(alpha = 0.92f),
+                                            Color(0xFFF8FAFC).copy(alpha = 0.96f),
+                                            blendRgb(Color(0xFF64748B), tint, 0.38f + treble * 0.25f).copy(alpha = 0.88f),
+                                            Color(0xFF141822).copy(alpha = 0.90f)
+                                        ),
+                                        startY = (baseY - size.height * 0.18f).coerceAtLeast(0f),
+                                        endY = (baseY + size.height * 0.18f).coerceAtMost(size.height)
+                                    )
+                                )
+                                drawPath(
+                                    path = crest,
+                                    color = Color.White.copy(alpha = (0.48f + treble * 0.45f).coerceIn(0f, 1f)),
+                                    style = Stroke(width = 1.9f, cap = StrokeCap.Round)
+                                )
+                                drawPath(
+                                    path = body,
+                                    color = tint.copy(alpha = 0.24f + beat * 0.24f),
+                                    style = Stroke(width = 1.1f)
+                                )
+                            }
+                            // Treble mercury shimmer droplets
+                            for (d in 0 until 16) {
+                                val u = ((d * 0.137f + tSec * (0.14f + (d % 3) * 0.04f)) % 1f)
+                                val x = u * size.width
+                                val y = size.height * (0.14f + ((d * 0.29f) % 0.72f)) + sin(tSec * 3f + d) * 10f
+                                val dropR = 1.6f + treble * 4.2f + (if (d % 4 == 0) beat * 2.5f else 0f)
+                                drawCircle(Color(0xFFE2E8F0).copy(alpha = 0.65f + treble * 0.35f), dropR, Offset(x, y))
+                                drawCircle(Color.White, dropR * 0.42f, Offset(x - dropR * 0.25f, y - dropR * 0.25f))
+                            }
+                        }
+                        // 32. POLAR CHROMATIC VORTEX (spiraling radial energy arms rotating with beat torque)
+                        31 -> {
+                            val maxR = size.minDimension * 0.48f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF1A102B), Color(0xFF090910)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.4f).coerceAtLeast(1f)
+                                )
+                            )
+                            val arms = 10
+                            val steps = 30
+                            val torque = tSec * (1.35f + bass * 0.85f) + beat * 0.42f
+                            for (arm in 0 until arms) {
+                                val armFrac = arm / arms.toFloat()
+                                val baseAng = armFrac * twoPi + torque
+                                val colA = paletteRamp(palette, armFrac + tSec * 0.12f)
+                                val colB = paletteRamp(palette, armFrac + 0.35f + tSec * 0.12f)
+                                val spiral = Path()
+                                for (s in 0..steps) {
+                                    val sf = s / steps.toFloat()
+                                    val spec = fftAt(sf)
+                                    val r = maxR * (0.06f + sf * (0.86f + bass * 0.14f)) + waveAt(sf + armFrac) * (8f + mid * 14f) * sf
+                                    val twist = sf * (2.5f + bass * 1.9f + beat * 1.1f) + sin(sf * 6f - tSec * 3f) * 0.14f
+                                    val ang = baseAng + twist
+                                    val px = cx + cos(ang) * r
+                                    val py = cy + sin(ang) * r
+                                    if (s == 0) spiral.moveTo(px, py) else spiral.lineTo(px, py)
+                                    if (s > 3 && s % 5 == 0) {
+                                        val sparkR = (2.2f + spec * 5.2f) * (0.5f + sf * 0.6f)
+                                        drawCircle(blendRgb(colA, colB, sf).copy(alpha = 0.78f), sparkR, Offset(px, py))
+                                    }
+                                }
+                                drawPath(
+                                    path = spiral,
+                                    color = colA.copy(alpha = 0.20f + beat * 0.15f),
+                                    style = Stroke(width = 9f + bass * 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                                drawPath(
+                                    path = spiral,
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(Color.White, colA, colB),
+                                        center = Offset(cx, cy),
+                                        radius = maxR.coerceAtLeast(1f)
+                                    ),
+                                    style = Stroke(width = 2.4f + treble * 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            }
+                            // Rotating beat-reactive turbine core
+                            val coreR = maxR * (0.12f + beat * 0.06f)
+                            drawCircle(Color(0xFF0A0912), coreR, Offset(cx, cy))
+                            drawCircle(
+                                brush = Brush.sweepGradient(colors = palette + palette.first(), center = Offset(cx, cy)),
+                                radius = coreR,
+                                center = Offset(cx, cy),
+                                style = Stroke(width = 4.2f)
+                            )
+                        }
+                        // 33. DUAL LISSAJOUS PHOSPHOR (true X-Y harmonic phase curves with persistence trails)
+                        32 -> {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF0B1418), Color(0xFF05080A)),
+                                    center = Offset(cx, cy),
+                                    radius = (size.maxDimension * 0.68f).coerceAtLeast(1f)
+                                )
+                            )
+                            val rad = size.minDimension * 0.42f
+                            // Subtle vector CRT phase graticule
+                            drawLine(Color(0xFF4BE3B0).copy(alpha = 0.12f), Offset(cx - rad * 1.1f, cy), Offset(cx + rad * 1.1f, cy), strokeWidth = 1.2f)
+                            drawLine(Color(0xFF4BE3B0).copy(alpha = 0.12f), Offset(cx, cy - rad * 1.1f), Offset(cx, cy + rad * 1.1f), strokeWidth = 1.2f)
+                            drawCircle(Color(0xFF4BE3B0).copy(alpha = 0.12f), rad * 0.5f, Offset(cx, cy), style = Stroke(1.2f))
+                            drawCircle(Color(0xFF4BE3B0).copy(alpha = 0.16f), rad, Offset(cx, cy), style = Stroke(1.4f))
+
+                            val freqA = 3f
+                            val freqB = if (mid > 0.52f) 4f else 2f
+                            val ampX = rad * (0.58f + bass * 0.36f)
+                            val ampY = rad * (0.58f + treble * 0.36f)
+                            val colPrimary = palette[0]
+                            val colGhost = palette[1]
+                            val pts = 108
+
+                            // Persistence trails (oldest to freshest)
+                            for (trail in 3 downTo 0) {
+                                val phaseLag = tSec * 1.35f - trail * 0.13f
+                                val trailAlpha = when (trail) {
+                                    3 -> 0.14f
+                                    2 -> 0.28f
+                                    1 -> 0.50f
+                                    else -> 0.96f
+                                }
+                                val pathA = Path()
+                                val pathB = Path()
+                                for (i in 0..pts) {
+                                    val u = i / pts.toFloat()
+                                    val theta = u * twoPi
+                                    val wX = waveAt(u) * 0.28f
+                                    val wY = waveAt((u + 0.25f) % 1f) * 0.28f
+                                    val px1 = cx + (sin(freqA * theta + phaseLag) * 0.84f + wX) * ampX
+                                    val py1 = cy + (sin(freqB * theta + phaseLag * 0.5f) * 0.84f + wY) * ampY
+                                    val px2 = cx + (cos((freqA + 1f) * theta - phaseLag * 0.7f) * 0.76f + wY * 0.8f) * (ampX * 0.88f)
+                                    val py2 = cy + (sin(freqA * theta + phaseLag * 1.15f) * 0.76f - wX * 0.8f) * (ampY * 0.88f)
+                                    if (i == 0) {
+                                        pathA.moveTo(px1, py1); pathB.moveTo(px2, py2)
+                                    } else {
+                                        pathA.lineTo(px1, py1); pathB.lineTo(px2, py2)
+                                    }
+                                }
+                                if (trail == 0) {
+                                    drawPath(pathA, colPrimary.copy(alpha = 0.26f), style = Stroke(width = 10f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                    drawPath(pathB, colGhost.copy(alpha = 0.22f), style = Stroke(width = 9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                                }
+                                drawPath(pathB, colGhost.copy(alpha = trailAlpha * 0.78f), style = Stroke(width = 2.0f, cap = StrokeCap.Round))
+                                drawPath(pathA, blendRgb(colPrimary, Color.White, if (trail == 0) 0.45f else 0f).copy(alpha = trailAlpha), style = Stroke(width = if (trail == 0) 2.8f else 1.8f, cap = StrokeCap.Round))
+                            }
+                            // Traveling electron beam head
+                            val headTheta = (tSec * 2.4f) % twoPi
+                            val hx = cx + sin(freqA * headTheta + tSec * 1.35f) * 0.84f * ampX
+                            val hy = cy + sin(freqB * headTheta + tSec * 0.675f) * 0.84f * ampY
+                            drawCircle(colPrimary.copy(alpha = 0.45f), 11f + beat * 7f, Offset(hx, hy))
+                            drawCircle(Color.White, 3.6f + beat * 1.8f, Offset(hx, hy))
+                        }
+                        // 34. SPIRAL GALAXY PARTICLES (logarithmic starfield arms pulsing with sub-bass shockwaves)
+                        33 -> {
+                            val maxR = size.minDimension * 0.49f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        blendRgb(palette[0], Color(0xFF2B184A), 0.68f).copy(alpha = 0.48f + bass * 0.25f),
+                                        Color(0xFF0A0918),
+                                        Color(0xFF04040A)
+                                    ),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.35f).coerceAtLeast(1f)
+                                )
+                            )
+                            val arms = 4
+                            val starsPerArm = 36
+                            val spin = tSec * (0.42f + mid * 0.25f)
+                            val shockR = ((bPhase + tSec * 0.15f) % 1f)
+                            val tiltY = 0.64f + sin(tSec * 0.35f) * 0.08f
+                            // Expanding sub-bass shockwave halo
+                            val waveRadius = maxR * (0.12f + shockR * 0.92f)
+                            drawOval(
+                                color = palette[0].copy(alpha = ((1f - shockR) * (0.28f + bass * 0.42f)).coerceIn(0f, 0.7f)),
+                                topLeft = Offset(cx - waveRadius, cy - waveRadius * tiltY),
+                                size = Size(waveRadius * 2f, waveRadius * 2f * tiltY),
+                                style = Stroke(width = 2.2f + bass * 3.5f)
+                            )
+                            for (arm in 0 until arms) {
+                                val armBase = (arm / arms.toFloat()) * twoPi + spin
+                                for (s in 0 until starsPerArm) {
+                                    val sf = (s + 0.5f) / starsPerArm.toFloat()
+                                    val hash1 = ((arm * 73 + s * 131) % 97) / 97f - 0.5f
+                                    val hash2 = ((arm * 41 + s * 89) % 83) / 83f - 0.5f
+                                    val distToShock = abs(sf - shockR)
+                                    val shockKick = if (distToShock < 0.14f) (1f - distToShock / 0.14f) * (0.14f + bass * 0.24f) else 0f
+                                    val rNorm = (0.08f + sf * 0.88f + shockKick).coerceIn(0.05f, 1.05f)
+                                    val theta = armBase + sf * 3.65f + hash1 * (0.34f + sf * 0.24f)
+                                    val px = cx + cos(theta) * (maxR * rNorm)
+                                    val py = cy + sin(theta) * (maxR * rNorm * tiltY) + hash2 * 10f
+                                    val spec = fftAt(sf)
+                                    val starCol = blendRgb(paletteRamp(palette, sf + arm * 0.22f), Color.White, 0.35f + shockKick * 2f)
+                                    val starR = 1.4f + spec * 4.2f + shockKick * 9f
+                                    drawCircle(starCol.copy(alpha = (0.28f + spec * 0.65f + shockKick).coerceIn(0.18f, 1f)), starR, Offset(px, py))
+                                    if (spec > 0.58f && s % 3 == 0) {
+                                        val flare = starR * (2.0f + treble * 1.6f)
+                                        drawLine(Color.White.copy(alpha = 0.55f), Offset(px - flare, py), Offset(px + flare, py), strokeWidth = 1.1f)
+                                        drawLine(Color.White.copy(alpha = 0.55f), Offset(px, py - flare), Offset(px, py + flare), strokeWidth = 1.1f)
+                                    }
+                                }
+                            }
+                            // Galactic core bulge
+                            val bulgeR = maxR * (0.17f + bass * 0.09f)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color.White, palette[0].copy(alpha = 0.72f), Color.Transparent),
+                                    center = Offset(cx, cy),
+                                    radius = bulgeR.coerceAtLeast(1f)
+                                ),
+                                radius = bulgeR,
+                                center = Offset(cx, cy)
+                            )
+                        }
+                        // 35. HARMONIC FLAME CURTAIN (vertical aurora spectral waves rising from bottom rail)
+                        34 -> {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFF060914), Color(0xFF0D1426), Color(0xFF130E22))
+                                )
+                            )
+                            val layers = 4
+                            val cols = 36
+                            for (layer in 0 until layers) {
+                                val lf = layer / (layers - 1f)
+                                val colBase = paletteRamp(palette, lf * 0.75f + tSec * 0.08f)
+                                val colTip = paletteRamp(palette, lf * 0.75f + 0.35f + tSec * 0.08f)
+                                val curtain = Path()
+                                curtain.moveTo(0f, size.height)
+                                for (i in 0..cols) {
+                                    val u = i / cols.toFloat()
+                                    val x = u * size.width
+                                    val spec = fftAt((u + layer * 0.08f) % 1f)
+                                    val sway = sin(u * 7.5f + tSec * (1.8f + layer * 0.45f) + layer * 1.4f) * 0.10f +
+                                        cos(u * 13f - tSec * 2.6f) * 0.05f * (0.4f + treble)
+                                    val hFrac = (0.18f + (1f - lf) * 0.16f + spec * (0.58f - lf * 0.08f) + sway + beat * 0.10f).coerceIn(0.08f, 0.94f)
+                                    curtain.lineTo(x, size.height * (1f - hFrac))
+                                }
+                                curtain.lineTo(size.width, size.height)
+                                curtain.close()
+                                drawPath(
+                                    path = curtain,
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            colTip.copy(alpha = 0.28f + treble * 0.18f),
+                                            colBase.copy(alpha = 0.56f + bass * 0.22f),
+                                            blendRgb(colBase, Color.White, 0.35f).copy(alpha = 0.80f)
+                                        ),
+                                        startY = size.height * 0.08f,
+                                        endY = size.height
+                                    )
+                                )
+                            }
+                            // Vertical aurora filament striations
+                            val rays = 32
+                            val dx = size.width / rays
+                            for (i in 0 until rays) {
+                                val u = (i + 0.5f) / rays.toFloat()
+                                val spec = fftAt(u)
+                                val rayH = size.height * (0.20f + spec * 0.72f)
+                                val x = i * dx + dx * 0.5f + sin(tSec * 2.2f + i * 0.6f) * 4f
+                                val col = paletteRamp(palette, u + tSec * 0.1f)
+                                drawLine(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, col.copy(alpha = 0.52f + treble * 0.35f), Color.White.copy(alpha = 0.75f)),
+                                        startY = (size.height - rayH).coerceAtLeast(0f),
+                                        endY = size.height
+                                    ),
+                                    start = Offset(x, size.height - rayH),
+                                    end = Offset(x, size.height),
+                                    strokeWidth = 2.0f + spec * 2.2f,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                        // 36. ISOMETRIC PRISM MATRIX (3D-projected isometric equalizer pillars extruded by FFT)
+                        35 -> {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFF0C0E16), Color(0xFF141824))
+                                )
+                            )
+                            val gridN = 6
+                            val tileW = (size.width * 0.42f) / gridN
+                            val tileH = tileW * 0.52f
+                            val originY = size.height * 0.50f - (gridN - 1) * tileH * 0.35f
+                            val maxExtrude = size.height * 0.44f
+                            // Painter's order back-to-front (gx + gy ascending)
+                            for (gx in 0 until gridN) {
+                                for (gy in 0 until gridN) {
+                                    val isoX = cx + (gx - gy) * tileW
+                                    val isoY = originY + (gx + gy) * tileH
+                                    val distCenter = kotlin.math.sqrt((gx - 2.5f) * (gx - 2.5f) + (gy - 2.5f) * (gy - 2.5f)) / 3.6f
+                                    val binFrac = ((gx * gridN + gy) / (gridN * gridN - 1f))
+                                    val ripple = 0.5f + 0.5f * sin(distCenter * 6f - tSec * 4.2f)
+                                    val e = (fftAt(binFrac) * 0.72f + ripple * (0.14f + bass * 0.24f) + beat * 0.14f).coerceIn(0.08f, 1f)
+                                    val h = maxExtrude * e
+                                    val col = paletteRamp(palette, binFrac * 0.85f + tSec * 0.08f)
+                                    val topCol = blendRgb(col, Color.White, 0.30f + e * 0.18f)
+                                    val leftCol = blendRgb(col, Color(0xFF0B0D14), 0.28f)
+                                    val rightCol = blendRgb(col, Color(0xFF05060A), 0.56f)
+
+                                    val w2 = tileW * 0.86f
+                                    val h2 = tileH * 0.86f
+                                    val topY = isoY - h
+
+                                    val leftFace = Path().apply {
+                                        moveTo(isoX - w2, topY)
+                                        lineTo(isoX, topY + h2)
+                                        lineTo(isoX, isoY + h2)
+                                        lineTo(isoX - w2, isoY)
+                                        close()
+                                    }
+                                    val rightFace = Path().apply {
+                                        moveTo(isoX + w2, topY)
+                                        lineTo(isoX, topY + h2)
+                                        lineTo(isoX, isoY + h2)
+                                        lineTo(isoX + w2, isoY)
+                                        close()
+                                    }
+                                    val topFace = Path().apply {
+                                        moveTo(isoX, topY - h2)
+                                        lineTo(isoX + w2, topY)
+                                        lineTo(isoX, topY + h2)
+                                        lineTo(isoX - w2, topY)
+                                        close()
+                                    }
+                                    drawPath(leftFace, leftCol)
+                                    drawPath(rightFace, rightCol)
+                                    drawPath(topFace, topCol)
+                                    drawPath(topFace, Color.White.copy(alpha = 0.55f), style = Stroke(width = 1.2f))
+                                }
+                            }
+                        }
+                        // 37. MIRROR WATERFALL 64 (symmetrical dual-mirror 64-band studio analyzer with peak hold caps)
+                        36 -> {
+                            drawRect(Color(0xFF0A0C10))
+                            // Studio dB reference graticule
+                            for (g in 1..4) {
+                                val frac = g / 4f
+                                val dy = size.height * 0.44f * frac
+                                drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, cy - dy), Offset(size.width, cy - dy), strokeWidth = 1f)
+                                drawLine(Color.White.copy(alpha = 0.06f), Offset(0f, cy + dy), Offset(size.width, cy + dy), strokeWidth = 1f)
+                            }
+                            drawLine(Color.White.copy(alpha = 0.24f), Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.4f)
+
+                            val bands = 64
+                            val padX = size.width * 0.03f
+                            val slotW = (size.width - padX * 2f) / bands
+                            val barW = (slotW * 0.72f).coerceAtLeast(1.8f)
+                            val maxHalfH = size.height * 0.43f
+
+                            for (i in 0 until bands) {
+                                // Symmetrical stereo center-outward frequency mapping (sub-bass at center, highs at wings)
+                                val distFromCenter = abs((i + 0.5f) - bands * 0.5f) / (bands * 0.5f)
+                                val peakIdx = (distFromCenter * 63f).toInt().coerceIn(0, 63)
+                                val amp = fftAt(distFromCenter)
+                                val peakVal = max(amp, peakHold64[peakIdx])
+                                val h = (amp * maxHalfH).coerceAtLeast(2.5f)
+                                val peakYOffset = (peakVal * maxHalfH).coerceIn(3f, maxHalfH)
+                                val x = padX + i * slotW + (slotW - barW) * 0.5f
+
+                                val lowCol = palette[2 % palette.size]
+                                val midCol = palette[0]
+                                val hotCol = palette[1 % palette.size]
+
+                                // Upper crisp studio bar
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(hotCol, midCol, lowCol),
+                                        startY = cy - maxHalfH,
+                                        endY = cy
+                                    ),
+                                    topLeft = Offset(x, cy - h),
+                                    size = Size(barW, h)
+                                )
+                                // Lower glass-mirror reflection bar
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(lowCol.copy(alpha = 0.44f), midCol.copy(alpha = 0.24f), Color.Transparent),
+                                        startY = cy,
+                                        endY = cy + maxHalfH
+                                    ),
+                                    topLeft = Offset(x, cy + 1.5f),
+                                    size = Size(barW, h * 0.88f)
+                                )
+                                // Ballistic floating peak-hold cap (top + faint mirror)
+                                drawRect(
+                                    color = if (peakVal > 0.78f) Color.White else hotCol,
+                                    topLeft = Offset(x, cy - peakYOffset - 2.6f),
+                                    size = Size(barW, 2.4f)
+                                )
+                                drawRect(
+                                    color = hotCol.copy(alpha = 0.32f),
+                                    topLeft = Offset(x, cy + peakYOffset * 0.88f + 1.5f),
+                                    size = Size(barW, 2.0f)
+                                )
+                            }
+                        }
+                        // 38. SYNTHWAVE HORIZON GRID (perspective retro wireframe terrain + pulsing solar disc)
+                        37 -> {
+                            val horizonY = size.height * 0.48f
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFF0A061C), Color(0xFF280B3F), Color(0xFF6B1452), Color(0xFF140924), Color(0xFF07050F)),
+                                    startY = 0f,
+                                    endY = size.height
+                                )
+                            )
+                            // Pulsing sliced solar disc
+                            val sunR = size.minDimension * (0.24f + bass * 0.055f + beat * 0.025f)
+                            val sunCy = horizonY - sunR * 0.28f
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFFFF4D8D).copy(alpha = 0.45f), Color.Transparent),
+                                    center = Offset(cx, sunCy),
+                                    radius = (sunR * 1.75f).coerceAtLeast(1f)
+                                ),
+                                radius = sunR * 1.75f,
+                                center = Offset(cx, sunCy)
+                            )
+                            drawCircle(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFFFFF275), Color(0xFFFF8811), Color(0xFFFF1E70)),
+                                    startY = (sunCy - sunR).coerceAtLeast(0f),
+                                    endY = sunCy + sunR
+                                ),
+                                radius = sunR,
+                                center = Offset(cx, sunCy)
+                            )
+                            // Retro scanline slices across lower sun hemisphere
+                            for (slice in 0 until 6) {
+                                val sy = sunCy + sunR * (0.08f + slice * 0.14f)
+                                val sh = 2.0f + slice * 1.3f
+                                if (sy < horizonY) {
+                                    drawRect(Color(0xFF260B3A), Offset(cx - sunR, sy), Size(sunR * 2f, sh))
+                                }
+                            }
+                            // Twin FFT mountain silhouettes along horizon
+                            val mtPath = Path().apply {
+                                moveTo(0f, horizonY)
+                                val peaks = 28
+                                for (i in 0..peaks) {
+                                    val u = i / peaks.toFloat()
+                                    val valley = abs(u - 0.5f) * 2f
+                                    val ridge = fftAt(valley) * size.height * (0.20f * valley + 0.03f)
+                                    val jag = if (i % 2 == 0) 1f else 0.62f
+                                    lineTo(u * size.width, horizonY - ridge * jag)
+                                }
+                                lineTo(size.width, horizonY)
+                                close()
+                            }
+                            drawPath(mtPath, Color(0xFF100720))
+                            drawPath(mtPath, palette[1 % palette.size].copy(alpha = 0.85f), style = Stroke(width = 2.2f))
+
+                            // Floor backdrop below horizon
+                            drawRect(Color(0xFF0A0618), Offset(0f, horizonY), Size(size.width, size.height - horizonY))
+                            drawLine(palette[0], Offset(0f, horizonY), Offset(size.width, horizonY), strokeWidth = 2.6f)
+
+                            // Perspective wireframe terrain mesh
+                            val gridCols = 14
+                            val floorH = size.height - horizonY
+                            for (i in -gridCols / 2..gridCols / 2) {
+                                val topX = cx + i * (size.width * 0.045f)
+                                val botX = cx + i * (size.width * 0.24f)
+                                drawLine(
+                                    color = palette[1 % palette.size].copy(alpha = 0.55f),
+                                    start = Offset(topX, horizonY),
+                                    end = Offset(botX, size.height),
+                                    strokeWidth = 1.6f
+                                )
+                            }
+                            val scroll = (tSec * (1.25f + bass * 0.85f)) % 1f
+                            val latLines = 11
+                            for (j in 0 until latLines) {
+                                val z = ((j + scroll) / latLines.toFloat()).coerceIn(0.02f, 1f)
+                                val perspY = horizonY + z * z * floorH
+                                val latPath = Path()
+                                val segs = 24
+                                for (s in 0..segs) {
+                                    val u = s / segs.toFloat()
+                                    val sideWeight = abs(u - 0.5f) * 2f
+                                    val elev = fftAt(sideWeight) * 18f * z * (0.25f + sideWeight)
+                                    val px = u * size.width
+                                    val py = perspY - elev
+                                    if (s == 0) latPath.moveTo(px, py) else latPath.lineTo(px, py)
+                                }
+                                drawPath(
+                                    path = latPath,
+                                    color = blendRgb(palette[2 % palette.size], palette[0], z).copy(alpha = 0.25f + z * 0.72f),
+                                    style = Stroke(width = 1.3f + z * 2.0f)
+                                )
+                            }
+                        }
+                        // 39. SOLAR CORONA RING (radial plasma filaments erupting off a dark eclipse core)
+                        38 -> {
+                            val coreR = size.minDimension * (0.21f + bass * 0.032f)
+                            val maxR = size.minDimension * 0.49f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF421406), Color(0xFF14070B), Color(0xFF050408)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.45f).coerceAtLeast(1f)
+                                )
+                            )
+                            val filaments = 72
+                            for (i in 0 until filaments) {
+                                val u = i / filaments.toFloat()
+                                val ang = u * twoPi + tSec * 0.14f
+                                val spec = fftAt((u * 2f) % 1f)
+                                val turb = sin(u * 18f + tSec * 3.4f) * 0.14f + cos(u * 9f - tSec * 2.2f) * 0.10f
+                                val len = (maxR - coreR) * (0.22f + spec * 0.78f + bass * 0.26f + turb).coerceIn(0.12f, 1.15f)
+                                val curl = sin(tSec * 2.6f + i * 0.45f) * (0.14f + treble * 0.18f)
+                                val p0 = Offset(cx + cos(ang) * (coreR * 0.96f), cy + sin(ang) * (coreR * 0.96f))
+                                val pm = Offset(cx + cos(ang + curl) * (coreR + len * 0.55f), cy + sin(ang + curl) * (coreR + len * 0.55f))
+                                val p1 = Offset(cx + cos(ang + curl * 1.4f) * (coreR + len), cy + sin(ang + curl * 1.4f) * (coreR + len))
+                                val fPath = Path().apply {
+                                    moveTo(p0.x, p0.y)
+                                    quadraticTo(pm.x, pm.y, p1.x, p1.y)
+                                }
+                                val heat = (0.35f + spec * 0.65f + beat * 0.18f).coerceIn(0f, 1f)
+                                drawPath(fPath, thermalColor(heat * 0.72f).copy(alpha = 0.24f), style = Stroke(width = 7.5f, cap = StrokeCap.Round))
+                                drawPath(fPath, thermalColor(heat).copy(alpha = 0.84f), style = Stroke(width = 2.4f + spec * 2.0f, cap = StrokeCap.Round))
+                            }
+                            // 6 arcing coronal mass prominence loops
+                            for (loop in 0 until 6) {
+                                val a0 = (loop / 6f) * twoPi + tSec * 0.22f
+                                val span = 0.36f + mid * 0.18f
+                                val peakR = coreR + (maxR - coreR) * (0.48f + fftAt(loop / 6f) * 0.52f)
+                                val lp = Path().apply {
+                                    moveTo(cx + cos(a0) * coreR, cy + sin(a0) * coreR)
+                                    quadraticTo(
+                                        cx + cos(a0 + span * 0.5f) * peakR,
+                                        cy + sin(a0 + span * 0.5f) * peakR,
+                                        cx + cos(a0 + span) * coreR,
+                                        cy + sin(a0 + span) * coreR
+                                    )
+                                }
+                                drawPath(lp, Color(0xFFFFA834).copy(alpha = 0.45f + beat * 0.35f), style = Stroke(width = 3.2f, cap = StrokeCap.Round))
+                            }
+                            // Total eclipse dark core + diamond-ring rim
+                            drawCircle(Color(0xFF040406), coreR, Offset(cx, cy))
+                            drawCircle(
+                                brush = Brush.sweepGradient(
+                                    colors = listOf(Color(0xFFFFFCE8), Color(0xFFFFB800), Color(0xFFFF4D00), Color(0xFFFFD84D), Color(0xFFFFFCE8)),
+                                    center = Offset(cx, cy)
+                                ),
+                                radius = coreR,
+                                center = Offset(cx, cy),
+                                style = Stroke(width = 3.4f + beat * 2.2f)
+                            )
+                            val flareAng = tSec * 0.55f - 0.8f
+                            val fx = cx + cos(flareAng) * coreR
+                            val fy = cy + sin(flareAng) * coreR
+                            drawCircle(Color(0xFFFFFCE8).copy(alpha = 0.55f), 11f + beat * 9f, Offset(fx, fy))
+                            drawCircle(Color.White, 4f + beat * 2.5f, Offset(fx, fy))
+                        }
+                        // 40. FERROFLUID SPIKES (organic magnetic liquid spikes oscillating dynamically on bass/mid)
+                        39 -> {
+                            val maxR = size.minDimension * 0.44f
+                            // High-contrast studio rim-lit backdrop so obsidian ferrofluid pops sharply
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF282E3E), Color(0xFF141822), Color(0xFF090B10)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.55f).coerceAtLeast(1f)
+                                )
+                            )
+                            // Magnetic field aura rings
+                            for (ring in 1..3) {
+                                val rr = maxR * (0.48f + ring * 0.20f)
+                                drawCircle(palette[0].copy(alpha = 0.08f + bass * 0.12f), rr, Offset(cx, cy), style = Stroke(1.4f))
+                            }
+                            val verts = 120
+                            val spikes = 14
+                            val outerPath = Path()
+                            val innerPath = Path()
+                            val coreR = maxR * (0.44f + bass * 0.12f)
+                            for (i in 0 until verts) {
+                                val u = i / verts.toFloat()
+                                val theta = u * twoPi
+                                val spec = fftAt((u * 2f) % 1f)
+                                val rawSpike = abs(sin(theta * (spikes * 0.5f) + tSec * 1.6f))
+                                val sharpSpike = rawSpike * rawSpike * kotlin.math.sqrt(rawSpike)
+                                val secondHarm = abs(cos(theta * 5f - tSec * 2.2f))
+                                val r = coreR + maxR * (0.08f + sharpSpike * (0.20f + bass * 0.28f + spec * 0.22f) + secondHarm * mid * 0.10f)
+                                val px = cx + cos(theta) * r
+                                val py = cy + sin(theta) * r
+                                val ix = cx + cos(theta) * (r * 0.80f)
+                                val iy = cy + sin(theta) * (r * 0.80f)
+                                if (i == 0) {
+                                    outerPath.moveTo(px, py); innerPath.moveTo(ix, iy)
+                                } else {
+                                    outerPath.lineTo(px, py); innerPath.lineTo(ix, iy)
+                                }
+                            }
+                            outerPath.close()
+                            innerPath.close()
+
+                            // Outer chromatic magnetic rim glow
+                            drawPath(outerPath, palette[0].copy(alpha = 0.24f + beat * 0.24f), style = Stroke(width = 8f, join = StrokeJoin.Round))
+                            // Liquid obsidian chrome body
+                            drawPath(
+                                path = outerPath,
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF475569), Color(0xFF141821), Color(0xFF050608)),
+                                    center = Offset(cx - coreR * 0.34f, cy - coreR * 0.34f),
+                                    radius = (maxR * 1.15f).coerceAtLeast(1f)
+                                )
+                            )
+                            // Crisp specular liquid edge
+                            drawPath(
+                                path = outerPath,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color.White.copy(alpha = 0.85f), palette[0], Color(0xFF475569), palette[1 % palette.size]),
+                                    start = Offset(cx - maxR, cy - maxR),
+                                    end = Offset(cx + maxR, cy + maxR)
+                                ),
+                                style = Stroke(width = 2.4f, join = StrokeJoin.Round)
+                            )
+                            drawPath(innerPath, Color.White.copy(alpha = 0.16f + treble * 0.14f), style = Stroke(width = 1.4f))
+                            // Glossy top-left liquid reflection crescent
+                            drawOval(
+                                color = Color.White.copy(alpha = 0.28f + treble * 0.18f),
+                                topLeft = Offset(cx - coreR * 0.56f, cy - coreR * 0.56f),
+                                size = Size(coreR * 0.44f, coreR * 0.22f)
+                            )
+                            // Detached ferrofluid droplets hovering on beat peaks
+                            for (d in 0 until 8) {
+                                val ang = (d / 8f) * twoPi + tSec * 0.65f
+                                val dist = coreR + maxR * (0.44f + fftAt(d / 8f) * 0.24f + beat * 0.10f)
+                                val dx = cx + cos(ang) * dist
+                                val dy = cy + sin(ang) * dist
+                                val dr = 2.6f + bass * 3.8f
+                                drawCircle(Color(0xFF090B10), dr, Offset(dx, dy))
+                                drawCircle(Color.White.copy(alpha = 0.72f), dr, Offset(dx, dy), style = Stroke(1.3f))
+                            }
+                        }
+                        // 41. ANALOG TAPE SCOPE (warm amber CRT dual-trace oscilloscope with graticule ticks)
+                        40 -> {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF1A1207), Color(0xFF0D0904), Color(0xFF050301)),
+                                    center = Offset(cx, cy),
+                                    radius = (size.maxDimension * 0.72f).coerceAtLeast(1f)
+                                )
+                            )
+                            val amber = Color(0xFFFFB636)
+                            val amberHot = Color(0xFFFFF2C6)
+                            val honey = Color(0xFFFF7A18)
+                            val padX = size.width * 0.05f
+                            val padY = size.height * 0.08f
+                            val gw = size.width - padX * 2f
+                            val gh = size.height - padY * 2f
+
+                            // Precision 10x8 instrument graticule + center axis subdivisions
+                            val divX = 10; val divY = 8
+                            for (i in 0..divX) {
+                                val x = padX + (i / divX.toFloat()) * gw
+                                drawLine(amber.copy(alpha = if (i == divX / 2) 0.28f else 0.11f), Offset(x, padY), Offset(x, padY + gh), strokeWidth = if (i == divX / 2) 1.5f else 1f)
+                            }
+                            for (j in 0..divY) {
+                                val y = padY + (j / divY.toFloat()) * gh
+                                drawLine(amber.copy(alpha = if (j == divY / 2) 0.28f else 0.11f), Offset(padX, y), Offset(padX + gw, y), strokeWidth = if (j == divY / 2) 1.5f else 1f)
+                            }
+                            // Fine 5-subdivision ticks along center X & Y axes
+                            for (t in 0..divX * 5) {
+                                val x = padX + (t / (divX * 5f)) * gw
+                                drawLine(amber.copy(alpha = 0.28f), Offset(x, cy - 3.5f), Offset(x, cy + 3.5f), strokeWidth = 1f)
+                            }
+                            for (t in 0..divY * 5) {
+                                val y = padY + (t / (divY * 5f)) * gh
+                                drawLine(amber.copy(alpha = 0.28f), Offset(cx - 3.5f, y), Offset(cx + 3.5f, y), strokeWidth = 1f)
+                            }
+
+                            // Dual CRT traces (Ch1 live waveform + Ch2 stereo/spectral harmonic trace)
+                            val samples = 64
+                            val trace1 = Path()
+                            val trace2 = Path()
+                            val stereoBias = (telemetry.leftVu - telemetry.rightVu) * 0.22f
+                            for (i in 0 until samples) {
+                                val u = i / (samples - 1f)
+                                val x = padX + u * gw
+                                val w1 = waveAt(u)
+                                val w2 = waveAt((u + 0.14f) % 1f) * 0.65f + (fftAt(u) - 0.35f) * 0.55f + stereoBias
+                                val y1 = (cy - w1 * gh * (0.36f + bass * 0.14f)).coerceIn(padY, padY + gh)
+                                val y2 = (cy - w2 * gh * (0.30f + mid * 0.14f)).coerceIn(padY, padY + gh)
+                                if (i == 0) {
+                                    trace1.moveTo(x, y1); trace2.moveTo(x, y2)
+                                } else {
+                                    trace1.lineTo(x, y1); trace2.lineTo(x, y2)
+                                }
+                            }
+                            // Trace 2 (honey phosphor)
+                            drawPath(trace2, honey.copy(alpha = 0.20f), style = Stroke(width = 9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(trace2, honey.copy(alpha = 0.78f), style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            // Trace 1 (3-pass warm amber phosphor bloom)
+                            drawPath(trace1, amber.copy(alpha = 0.18f), style = Stroke(width = 13f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(trace1, amber.copy(alpha = 0.52f), style = Stroke(width = 5.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(trace1, amberHot.copy(alpha = 0.96f), style = Stroke(width = 2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                            // Subtle CRT horizontal scanlines + left trigger marker
+                            var sy = padY
+                            while (sy < padY + gh) {
+                                drawLine(Color.Black.copy(alpha = 0.14f), Offset(padX, sy), Offset(padX + gw, sy), strokeWidth = 1.2f)
+                                sy += 6f
+                            }
+                            val trigY = (cy - (bass - 0.35f) * gh * 0.35f).coerceIn(padY + 6f, padY + gh - 6f)
+                            drawCircle(amber, 3.6f, Offset(padX - 6f, trigY))
+                        }
+                        // 42. CIRCULAR CHROMATIC FIRE (concentric thermal-colormap frequency rings)
+                        41 -> {
+                            val maxR = size.minDimension * 0.47f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF28081C), Color(0xFF0A0512), Color(0xFF05030A)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.4f).coerceAtLeast(1f)
+                                )
+                            )
+                            val rings = 10
+                            val segs = 48
+                            for (rIdx in rings downTo 1) {
+                                val rf = rIdx / rings.toFloat()
+                                val ringBand = fftAt(1f - rf)
+                                val baseR = maxR * (0.10f + rf * 0.84f) * (1f + bass * 0.08f * (1f - rf))
+                                val ringPath = Path()
+                                for (s in 0 until segs) {
+                                    val sf = s / segs.toFloat()
+                                    val ang = sf * twoPi + tSec * (if (rIdx % 2 == 0) 0.42f else -0.36f)
+                                    val spec = fftAt((sf + rf * 0.5f) % 1f)
+                                    val flame = sin(ang * (4 + rIdx % 4) + tSec * 3.8f + rIdx) * (4f + spec * 12f) +
+                                        waveAt(sf) * (3f + ringBand * 9f)
+                                    val rr = baseR + flame
+                                    val px = cx + cos(ang) * rr
+                                    val py = cy + sin(ang) * rr
+                                    if (s == 0) ringPath.moveTo(px, py) else ringPath.lineTo(px, py)
+                                }
+                                ringPath.close()
+                                val heat = ((1f - rf) * 0.45f + ringBand * 0.65f + beat * 0.16f).coerceIn(0.05f, 1f)
+                                val tCol = thermalColor(heat)
+                                drawPath(ringPath, tCol.copy(alpha = 0.24f), style = Stroke(width = 8.5f, join = StrokeJoin.Round))
+                                drawPath(ringPath, tCol.copy(alpha = 0.90f), style = Stroke(width = 2.4f + ringBand * 2.4f, join = StrokeJoin.Round))
+                            }
+                            // Incandescent furnace core + outer thermal embers
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFFFFFCE8), Color(0xFFFF8800).copy(alpha = 0.65f), Color.Transparent),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * (0.19f + beat * 0.08f)).coerceAtLeast(1f)
+                                ),
+                                radius = maxR * (0.19f + beat * 0.08f),
+                                center = Offset(cx, cy)
+                            )
+                            for (e in 0 until 22) {
+                                val a = (e / 22f) * twoPi + tSec * 0.65f
+                                val drift = ((e * 0.17f + tSec * 0.45f) % 1f)
+                                val rad = maxR * (0.62f + drift * 0.44f)
+                                val col = thermalColor(1f - drift * 0.75f)
+                                drawCircle(col.copy(alpha = (1f - drift) * (0.45f + treble * 0.55f)), 1.8f + treble * 3.4f, Offset(cx + cos(a) * rad, cy + sin(a) * rad))
+                            }
+                        }
+                        // 43. RIBBON PARTICLE SWIRL (orbital glowing light ribbons chasing beat phase)
+                        42 -> {
+                            val maxR = size.minDimension * 0.46f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF151228), Color(0xFF07070E)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.45f).coerceAtLeast(1f)
+                                )
+                            )
+                            val ribbons = 6
+                            val tailPts = 32
+                            val phaseOrb = tSec * 1.85f + bPhase * twoPi * 0.25f
+                            for (r in 0 until ribbons) {
+                                val rf = r / ribbons.toFloat()
+                                val col = paletteRamp(palette, rf + tSec * 0.10f)
+                                val freqX = 1f + (r % 3) * 0.5f
+                                val freqY = 1.5f + ((r + 1) % 3) * 0.5f
+                                val offsetPh = rf * twoPi
+                                val band = fftAt(rf)
+                                val rx = maxR * (0.48f + band * 0.44f)
+                                val ry = maxR * (0.42f + mid * 0.42f)
+                                var prevPt: Offset? = null
+                                var headPt = Offset(cx, cy)
+                                for (p in 0 until tailPts) {
+                                    val pf = p / (tailPts - 1f) // 0 = tail tip, 1 = bright comet head
+                                    val tau = phaseOrb - (1f - pf) * 1.45f
+                                    val zScale = 0.76f + 0.24f * cos(tau * 0.8f + offsetPh)
+                                    val px = cx + cos(tau * freqX + offsetPh) * rx * zScale
+                                    val py = cy + sin(tau * freqY + offsetPh * 1.3f) * ry * zScale
+                                    val cur = Offset(px, py)
+                                    if (prevPt != null) {
+                                        val segAlpha = (pf * pf * 0.92f).coerceIn(0.04f, 0.96f)
+                                        val segW = (1.2f + pf * (5.2f + bass * 4.5f)) * zScale
+                                        drawLine(col.copy(alpha = segAlpha * 0.30f), prevPt, cur, strokeWidth = segW * 2.4f, cap = StrokeCap.Round)
+                                        drawLine(blendRgb(col, Color.White, pf * 0.45f).copy(alpha = segAlpha), prevPt, cur, strokeWidth = segW, cap = StrokeCap.Round)
+                                    }
+                                    prevPt = cur
+                                    headPt = cur
+                                }
+                                drawCircle(col.copy(alpha = 0.42f), 9f + beat * 8f, headPt)
+                                drawCircle(Color.White, 3.2f + beat * 2.2f, headPt)
+                            }
+                            // Shedding beat-reactive micro-sparkles
+                            for (s in 0 until 24) {
+                                val sf = s / 24f
+                                val a = sf * twoPi + tSec * (0.8f + (s % 3) * 0.3f)
+                                val dist = maxR * (0.24f + ((sf * 3.1f + bPhase * 0.6f) % 0.78f)) * (1f + beat * 0.14f)
+                                val px = cx + cos(a) * dist
+                                val py = cy + sin(a) * dist
+                                drawCircle(palette[s % palette.size].copy(alpha = 0.45f + treble * 0.5f), 1.6f + fftAt(sf) * 3.6f, Offset(px, py))
+                            }
+                        }
+                        // 44. BASS SHOCKWAVE RADAR (expanding sonar interference rings with radial peak needles)
+                        else -> {
+                            val maxR = size.minDimension * 0.44f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0xFF0A1A1E), Color(0xFF060B10)),
+                                    center = Offset(cx, cy),
+                                    radius = (maxR * 1.45f).coerceAtLeast(1f)
+                                )
+                            )
+                            val radarCol = palette[0]
+                            val alertCol = palette[1 % palette.size]
+                            // Tactical range circles + azimuth degree hairlines
+                            for (ring in 1..4) {
+                                drawCircle(radarCol.copy(alpha = if (ring == 4) 0.32f else 0.14f), maxR * (ring / 4f), Offset(cx, cy), style = Stroke(if (ring == 4) 1.8f else 1.2f))
+                            }
+                            for (az in 0 until 8) {
+                                val a = (az / 8f) * twoPi
+                                drawLine(radarCol.copy(alpha = 0.12f), Offset(cx, cy), Offset(cx + cos(a) * maxR, cy + sin(a) * maxR), strokeWidth = 1.1f)
+                            }
+                            // Tapered acoustic sonar sweep fan
+                            val sweepAng = (tSec * (1.85f * (bpm.coerceIn(60, 200) / 120f))) % twoPi
+                            for (trail in 0 until 10) {
+                                val a = sweepAng - trail * 0.055f
+                                val alpha = ((1f - trail / 10f) * 0.42f).coerceIn(0.03f, 0.45f)
+                                drawLine(radarCol.copy(alpha = alpha), Offset(cx, cy), Offset(cx + cos(a) * maxR, cy + sin(a) * maxR), strokeWidth = if (trail == 0) 3.2f else 2.0f, cap = StrokeCap.Round)
+                            }
+                            // Expanding beat-triggered sonar interference shockwaves
+                            var anyRing = false
+                            for (i in shockRings.indices) {
+                                val prog = shockRings[i]
+                                if (prog >= 0f && prog <= 1.1f) {
+                                    anyRing = true
+                                    val r = maxR * (0.06f + prog * 0.96f)
+                                    val fade = (1f - prog).coerceIn(0f, 1f)
+                                    val amp = shockAmps[i]
+                                    drawCircle(radarCol.copy(alpha = fade * (0.28f + amp * 0.55f)), r, Offset(cx, cy), style = Stroke(width = 2.0f + fade * 5.0f * amp))
+                                    if (r > 12f) {
+                                        drawCircle(alertCol.copy(alpha = fade * 0.32f), r - 7f, Offset(cx, cy), style = Stroke(width = 1.4f))
+                                    }
+                                }
+                            }
+                            if (!anyRing) {
+                                val idleProg = (tSec * 0.45f) % 1f
+                                drawCircle(radarCol.copy(alpha = (1f - idleProg) * 0.35f), maxR * (0.12f + idleProg * 0.85f), Offset(cx, cy), style = Stroke(width = 2.2f))
+                            }
+                            // 48 radial FFT peak needles around perimeter + target blips
+                            val needles = 48
+                            val ringBase = maxR * 0.70f
+                            for (i in 0 until needles) {
+                                val u = i / needles.toFloat()
+                                val ang = u * twoPi
+                                val spec = fftAt((u * 2f) % 1f)
+                                val needleLen = maxR * (0.05f + spec * 0.30f)
+                                val col = if (spec > 0.66f) alertCol else radarCol
+                                val pIn = Offset(cx + cos(ang) * (ringBase - needleLen * 0.35f), cy + sin(ang) * (ringBase - needleLen * 0.35f))
+                                val pOut = Offset(cx + cos(ang) * (ringBase + needleLen), cy + sin(ang) * (ringBase + needleLen))
+                                drawLine(col.copy(alpha = 0.45f + spec * 0.55f), pIn, pOut, strokeWidth = 2.3f, cap = StrokeCap.Round)
+                                val angDiff = abs(((ang - sweepAng + PI.toFloat() * 3f) % twoPi) - PI.toFloat())
+                                if (angDiff < 0.24f && spec > 0.34f) {
+                                    val blipD = maxR * (0.22f + spec * 0.56f)
+                                    val bx = cx + cos(ang) * blipD
+                                    val by = cy + sin(ang) * blipD
+                                    drawCircle(alertCol.copy(alpha = 0.42f), 7f + beat * 5f, Offset(bx, by))
+                                    drawCircle(Color.White, 2.8f, Offset(bx, by))
+                                }
+                            }
+                            drawCircle(Color.White.copy(alpha = 0.9f), 4.2f + beat * 2.5f, Offset(cx, cy))
+                        }
+                    }
                     }
                 }
 
@@ -2721,7 +3974,10 @@ fun NeoBrutalCanvasVisualizerStage(
                             Text(
                                 lbl,
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 8.5.sp),
-                                color = Color.White.copy(alpha = 0.72f)
+                                color = Color.White.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Box(
                                 modifier = Modifier
@@ -2743,7 +3999,10 @@ fun NeoBrutalCanvasVisualizerStage(
                 Text(
                     text = if (isPlaying) "$bpm BPM" else "IDLE",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = tokens.monoFont, fontWeight = FontWeight.Black, fontSize = 9.sp),
-                    color = Color(0xFFCCFF00)
+                    color = Color(0xFFCCFF00),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

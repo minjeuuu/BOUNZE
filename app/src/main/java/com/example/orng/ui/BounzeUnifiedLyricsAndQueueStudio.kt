@@ -490,10 +490,24 @@ fun BounzeStudioFullLyricsScreen(
     val tokens = LocalOrngTokens.current
     val view = LocalView.current
     val listState = rememberLazyListState()
+    val stageLyricFamily = remember(settings.nowPlayingStageMode, settings.activeSkinId) {
+        com.example.orng.ui.studio.resolveStageLyricFamily(settings.nowPlayingStageMode, settings.activeSkinId)
+    }
     var showToolsTray by remember { mutableStateOf(false) }
-    var posterLyricsMode by remember { mutableStateOf(false) }
-    var terminalLyricsMode by remember { mutableStateOf(false) }
-    var motionPreset by remember { mutableStateOf(com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW) }
+    var posterLyricsMode by remember(stageLyricFamily) {
+        mutableStateOf(stageLyricFamily == com.example.orng.ui.studio.StageLyricFamily.POSTER_DISPLAY)
+    }
+    var motionPreset by remember(stageLyricFamily) {
+        mutableStateOf(
+            when (stageLyricFamily) {
+                com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.FLOAT_LIFT
+                com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> com.example.orng.ui.studio.BounzeLyricMotionPreset.KARAOKE_WAVE
+                com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> com.example.orng.ui.studio.BounzeLyricMotionPreset.KINETIC_BOUNCE
+                com.example.orng.ui.studio.StageLyricFamily.MINIMAL_SLEEVE -> com.example.orng.ui.studio.BounzeLyricMotionPreset.APPLE_FLUID
+                else -> com.example.orng.ui.studio.BounzeLyricMotionPreset.LIQUID_GLOW
+            }
+        )
+    }
 
     // Frame-steered zero-jitter lyric clock driving both Concert Poster and Fluid word-sync modes
     val precisionLyricClock = com.example.orng.ui.studio.rememberBounzePrecisionLyricClock(
@@ -651,7 +665,6 @@ fun BounzeStudioFullLyricsScreen(
                                 motionPreset = presets.first()
                             } else if (motionPreset.ordinal == presets.lastIndex) {
                                 posterLyricsMode = true
-                                terminalLyricsMode = false
                             } else {
                                 motionPreset = presets[motionPreset.ordinal + 1]
                             }
@@ -694,16 +707,20 @@ fun BounzeStudioFullLyricsScreen(
             }
         }
 
-        // Collapsible Lyrics Tools Tray (Sync Offset + Vocal Remover)
+        // Collapsible Lyrics Tools Tray (Sync Offset + Vocal Remover + Pure Motion Modes)
         AnimatedVisibility(visible = showToolsTray) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(bc.surface)
-                    .border(1.6.dp, bc.border, RoundedCornerShape(14.dp))
+                    .background(if (bc.isDark) Color(0xD9141519) else bc.surface)
+                    .border(
+                        width = 1.dp,
+                        color = if (bc.isDark) Color.White.copy(alpha = 0.14f) else bc.border.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(14.dp)
+                    )
                     .padding(12.dp)
             ) {
                 Row(
@@ -714,21 +731,37 @@ fun BounzeStudioFullLyricsScreen(
                     Text(
                         text = "Sync ${if (offsetMs >= 0L) "+$offsetMs" else "$offsetMs"} ms",
                         color = bc.ink,
-                        fontFamily = tokens.bodyFont,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = tokens.monoFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("-500" to -500L, "-100" to -100L, "0" to 0L, "+100" to 100L, "+500" to 500L).forEach { (lbl, delta) ->
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (delta == 0L) tokens.palette.accent else bc.surface2)
-                                    .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
-                                    .clickable { onAdjustSyncOffset(delta) }
+                                    .border(1.dp, if (bc.isDark) Color.White.copy(alpha = 0.14f) else bc.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onAdjustSyncOffset(delta)
+                                    }
                                     .padding(horizontal = 7.dp, vertical = 4.dp)
                             ) {
-                                Text(lbl, color = if (delta == 0L) tokens.palette.onAccent else bc.ink, fontFamily = tokens.monoFont, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = lbl,
+                                    color = if (delta == 0L) tokens.palette.onAccent else bc.ink,
+                                    fontFamily = tokens.monoFont,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -744,20 +777,36 @@ fun BounzeStudioFullLyricsScreen(
                         color = bc.ink,
                         fontFamily = tokens.bodyFont,
                         fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("Off" to 0f, "50%" to 0.50f, "85%" to 0.85f, "Max" to 0.98f).forEach { (lbl, lvl) ->
                             val selectedLvl = kotlin.math.abs(settings.karaokeStrength - lvl) < 0.08f
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (selectedLvl) tokens.palette.accent else bc.surface2)
-                                    .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
-                                    .clickable { onKaraokeChange(lvl) }
+                                    .border(1.dp, if (bc.isDark) Color.White.copy(alpha = 0.14f) else bc.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onKaraokeChange(lvl)
+                                    }
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Text(lbl, color = if (selectedLvl) tokens.palette.onAccent else bc.ink, fontFamily = tokens.bodyFont, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = lbl,
+                                    color = if (selectedLvl) tokens.palette.onAccent else bc.ink,
+                                    fontFamily = tokens.bodyFont,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -773,27 +822,49 @@ fun BounzeStudioFullLyricsScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(tokens.palette.accent)
-                                .border(1.2.dp, tokens.palette.borderColor, RoundedCornerShape(8.dp))
+                                .border(1.dp, tokens.palette.borderColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                                 .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     com.example.orng.ui.studio.BounzeChorusJumpDetector.nextChorusMs(chorusStartsMs, playback.positionMs)?.let(onSeekLyricLine)
                                 }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Jump to Chorus", color = tokens.palette.onAccent, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "Jump to Chorus",
+                                color = tokens.palette.onAccent,
+                                fontFamily = tokens.bodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (terminalLyricsMode) tokens.palette.accent else bc.surface2)
-                            .border(1.2.dp, bc.border, RoundedCornerShape(8.dp))
-                            .clickable { terminalLyricsMode = !terminalLyricsMode }
+                            .background(if (posterLyricsMode) tokens.palette.accent else bc.surface2)
+                            .border(1.dp, if (bc.isDark) Color.White.copy(alpha = 0.14f) else bc.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .clickable {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                posterLyricsMode = !posterLyricsMode
+                            }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (terminalLyricsMode) "Mono View: On" else "Mono View", color = if (terminalLyricsMode) tokens.palette.onAccent else bc.ink, fontFamily = tokens.bodyFont, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (posterLyricsMode) "Concert Poster: On" else "Concert Poster",
+                            color = if (posterLyricsMode) tokens.palette.onAccent else bc.ink,
+                            fontFamily = tokens.bodyFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 com.example.orng.ui.studio.BounzeLyricMotionPresetBar(
@@ -801,7 +872,11 @@ fun BounzeStudioFullLyricsScreen(
                     isDarkBackdrop = bc.isDark,
                     accentColor = tokens.palette.accent,
                     inkColor = bc.ink,
-                    onSelect = { motionPreset = it },
+                    onSelect = {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        posterLyricsMode = false
+                        motionPreset = it
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -824,27 +899,22 @@ fun BounzeStudioFullLyricsScreen(
                         .fillMaxSize()
                         .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 58.dp)
                 )
-            } else if (terminalLyricsMode && triLineBundle.items.isNotEmpty()) {
-                com.example.orng.ui.studio.BounzeTerminalLyricsView(
-                    lines = triLineBundle.items.mapIndexed { idx, item ->
-                        com.example.orng.ui.studio.BounzeChorusJumpDetector.TimedLine(
-                            timeMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: (idx * 3000L),
-                            text = item.line1Original
-                        )
-                    },
-                    activeIndex = activeLyricIdx,
-                    trackTitle = track?.title.orEmpty(),
-                    trackArtist = track?.artist.orEmpty(),
-                    onSeekMs = onSeekLyricLine,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)
-                )
             } else if (triLineBundle.items.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     modifier = Modifier.fillMaxSize().padding(32.dp)
                 ) {
-                    Text("No synced lyrics yet", color = bc.ink, fontFamily = tokens.displayFont, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        text = "No synced lyrics yet",
+                        color = bc.ink,
+                        fontFamily = tokens.displayFont,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
@@ -853,10 +923,28 @@ fun BounzeStudioFullLyricsScreen(
                             .bouncyClick(onClick = onFetchLyrics)
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text("Find Lyrics", color = tokens.palette.onAccent, fontFamily = tokens.displayFont, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = "Find Lyrics",
+                            color = tokens.palette.onAccent,
+                            fontFamily = tokens.displayFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             } else {
+                val activeGlowPulse by rememberInfiniteTransition(label = "lyric_active_glow").animateFloat(
+                    initialValue = 0.86f,
+                    targetValue = 1.0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1900, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "lyric_glow_breath"
+                )
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 92.dp),
@@ -883,11 +971,13 @@ fun BounzeStudioFullLyricsScreen(
                         val isPassed = activeLyricIdx >= 0 && idx < activeLyricIdx
                         val distFromActive = if (activeLyricIdx < 0) 0 else kotlin.math.abs(idx - activeLyricIdx)
                         val tsMs = parsedLyrics.lines.getOrNull(idx)?.timestampMs ?: 0L
+                        val nextTsMs = parsedLyrics.lines.getOrNull(idx + 1)?.timestampMs
+                            ?: (if (tsMs > 0L) tsMs + 4200L else playback.durationMs.coerceAtLeast(tsMs + 3600L))
                         val targetBlurPx = when {
-                            isActive || listState.isScrollInProgress || activeLyricIdx < 0 -> 0f
-                            distFromActive == 1 -> 2.4f
-                            distFromActive == 2 -> 4.6f
-                            else -> 6.8f
+                            isActive || listState.isScrollInProgress || activeLyricIdx < 0 || settings.reducedMotion -> 0f
+                            distFromActive == 1 -> 2.1f
+                            distFromActive == 2 -> 4.2f
+                            else -> 6.4f
                         }
                         val opticalBlurPx by animateFloatAsState(
                             targetValue = targetBlurPx,
@@ -897,27 +987,51 @@ fun BounzeStudioFullLyricsScreen(
 
                         val lineScale by animateFloatAsState(
                             targetValue = when {
-                                isActive -> 1.02f
-                                distFromActive == 1 -> 0.955f
-                                else -> 0.925f
+                                isActive -> 1.025f
+                                distFromActive == 1 -> 0.965f
+                                else -> 0.935f
                             },
                             animationSpec = spring(dampingRatio = 0.68f, stiffness = 240f),
                             label = "lyr_scale_$idx"
                         )
                         val lineLiftPx by animateFloatAsState(
-                            targetValue = if (isActive) -4f else 0f,
+                            targetValue = if (isActive) -3.5f else 0f,
                             animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
                             label = "lyr_lift_$idx"
                         )
                         val lineAlpha by animateFloatAsState(
                             targetValue = when {
                                 isActive -> 1.0f
-                                distFromActive == 1 -> if (isPassed) 0.48f else 0.56f
-                                distFromActive == 2 -> 0.34f
-                                else -> 0.22f
+                                distFromActive == 1 -> if (isPassed) 0.52f else 0.64f
+                                distFromActive == 2 -> 0.38f
+                                else -> 0.24f
                             },
                             animationSpec = tween(260),
                             label = "lyr_alpha_$idx"
+                        )
+
+                        val clockNowMs = precisionLyricClock.longValue
+                        val rawLineProgress = if (isActive) {
+                            val planStart = playerActiveLinePlan?.startMs ?: tsMs
+                            val planEnd = (playerActiveLinePlan?.endMs ?: nextTsMs).coerceAtLeast(planStart + 400L)
+                            val timeFrac = ((clockNowMs - planStart).toFloat() / (planEnd - planStart).toFloat()).coerceIn(0f, 1f)
+                            // When synced LRC timestamps exist, obey exact timestamp timing 1:1 without heuristic drift
+                            if (parsedLyrics.isSynced || tsMs > 0L) {
+                                timeFrac
+                            } else {
+                                val voiceProg = playerVocalSnap.voiceAdjustedProgress.coerceIn(0f, 1f)
+                                if (voiceProg > 0.02f) (timeFrac * 0.65f + voiceProg * 0.35f).coerceIn(0f, 1f) else timeFrac
+                            }
+                        } else if (isPassed) 1f else 0f
+                        val smoothSweepProgress by animateFloatAsState(
+                            targetValue = rawLineProgress,
+                            animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+                            label = "lyr_sweep_$idx"
+                        )
+                        val activeGlowStrength by animateFloatAsState(
+                            targetValue = if (isActive) (0.14f + playerVocalSnap.vocalEnergy.coerceIn(0f, 1f) * 0.14f) * activeGlowPulse else 0f,
+                            animationSpec = tween(220),
+                            label = "lyr_glow_$idx"
                         )
 
                         val hasBadArmenianLeak = item.line2Secondary.any { it in '\u0530'..'\u058F' } &&
@@ -929,51 +1043,178 @@ fun BounzeStudioFullLyricsScreen(
                         val l3 = item.line3Translation.ifBlank { healedTranslations[idx].orEmpty() }
                         val showLine3 = showTranslation && l3.isNotBlank()
 
-                        val parsedLine = parsedLyrics.lines.getOrNull(idx)
                         val prevTsMs = if (idx > 0) parsedLyrics.lines.getOrNull(idx - 1)?.timestampMs ?: 0L else 0L
-                        val showInterlude = isActive && ((idx == 0 && tsMs >= 4500L && playback.positionMs < tsMs - 800L) || (idx > 0 && tsMs - prevTsMs >= 7500L && playback.positionMs < tsMs - 1000L))
-
-                        if (showInterlude) {
-                            val gapTotal = (tsMs - prevTsMs).coerceAtLeast(1000L)
-                            val gapProg = ((playback.positionMs - prevTsMs).toFloat() / gapTotal.toFloat()).coerceIn(0f, 1f)
-                            com.example.orng.ui.studio.BounzeInstrumentalInterludeDots(
-                                progressFraction = gapProg,
-                                isPlaying = playback.isPlaying,
-                                accentColor = tokens.palette.accent,
-                                mutedColor = bc.inkMuted
+                        val showInterlude = isActive && (
+                            (idx == 0 && tsMs >= 4200L && clockNowMs < tsMs - 650L) ||
+                                (idx > 0 && tsMs - prevTsMs >= 6500L && clockNowMs < tsMs - 700L)
                             )
+
+                        AnimatedVisibility(visible = showInterlude) {
+                            val gapTotal = (tsMs - prevTsMs).coerceAtLeast(1000L)
+                            val gapProg = ((clockNowMs - prevTsMs).toFloat() / gapTotal.toFloat()).coerceIn(0f, 1f)
+                            val remainingSec = ((tsMs - clockNowMs).coerceAtLeast(0L) / 1000L).toInt()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                            ) {
+                                com.example.orng.ui.studio.BounzeInstrumentalInterludeDots(
+                                    progressFraction = gapProg,
+                                    isPlaying = playback.isPlaying,
+                                    accentColor = tokens.palette.accent,
+                                    mutedColor = bc.ink.copy(alpha = if (bc.isDark) 0.56f else 0.48f)
+                                )
+                                Text(
+                                    text = String.format(Locale.US, "0:%02d", remainingSec),
+                                    color = bc.ink.copy(alpha = if (bc.isDark) 0.62f else 0.58f),
+                                    fontFamily = tokens.monoFont,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
 
-                        Box(
-                            modifier = Modifier.graphicsLayer {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && opticalBlurPx > 0.5f) {
-                                    renderEffect = BlurEffect(opticalBlurPx, opticalBlurPx, TileMode.Decal)
+                        // Stage-native distinct lyric visual treatment per active stage family
+                        val stageAccentInk = when (stageLyricFamily) {
+                            com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> Color(0xFFFFB84D)
+                            com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> Color(0xFF4BE3B0)
+                            com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> Color(0xFFF3E2C4)
+                            else -> tokens.palette.accent
+                        }
+                        val secondaryContrastInk = when {
+                            isActive -> bc.ink.copy(alpha = if (bc.isDark) 0.82f else 0.76f)
+                            distFromActive == 1 -> bc.ink.copy(alpha = if (bc.isDark) 0.58f else 0.54f)
+                            else -> bc.inkMuted
+                        }
+                        val glowColor = if (bc.isDark) stageAccentInk else dynPal.canvasBottom
+                        val tsSecTotal = (tsMs / 1000L).coerceAtLeast(0L)
+                        val stagePrefixTag = when (stageLyricFamily) {
+                            com.example.orng.ui.studio.StageLyricFamily.VINYL_LINER -> String.format(Locale.US, "%02d", idx + 1)
+                            com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
+                            com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> String.format(Locale.US, "%02d:%02d", tsSecTotal / 60L, tsSecTotal % 60L)
+                            else -> ""
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    scaleX = lineScale
+                                    scaleY = lineScale
+                                    translationY = lineLiftPx
+                                    alpha = lineAlpha
+                                    transformOrigin = TransformOrigin(0f, 0.5f)
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && opticalBlurPx > 0.5f) {
+                                        renderEffect = BlurEffect(opticalBlurPx, opticalBlurPx, TileMode.Decal)
+                                    }
                                 }
-                            }
+                                .then(
+                                    when (stageLyricFamily) {
+                                        com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR -> Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (isActive) Color(0xFF0A1412).copy(alpha = 0.72f) else Color.Transparent)
+                                            .border(
+                                                width = if (isActive) 1.dp else 0.dp,
+                                                color = if (isActive) stageAccentInk.copy(alpha = 0.45f) else Color.Transparent,
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .padding(horizontal = if (isActive) 10.dp else 0.dp, vertical = if (isActive) 8.dp else 0.dp)
+                                        com.example.orng.ui.studio.StageLyricFamily.TAPE_COUNTER -> Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isActive) Color(0xFF1A140C).copy(alpha = 0.65f) else Color.Transparent)
+                                            .padding(horizontal = if (isActive) 10.dp else 0.dp, vertical = if (isActive) 6.dp else 0.dp)
+                                        else -> Modifier
+                                    }
+                                )
+                                .drawWithContent {
+                                    if (activeGlowStrength > 0.01f) {
+                                        val sweepX = (size.width * smoothSweepProgress).coerceIn(size.width * 0.14f, size.width)
+                                        drawRoundRect(
+                                            brush = Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    glowColor.copy(alpha = activeGlowStrength * 0.90f),
+                                                    glowColor.copy(alpha = activeGlowStrength * 0.42f),
+                                                    Color.Transparent
+                                                ),
+                                                startX = 0f,
+                                                endX = (sweepX + size.width * 0.28f).coerceAtMost(size.width * 1.15f)
+                                            ),
+                                            topLeft = androidx.compose.ui.geometry.Offset(-10.dp.toPx(), -4.dp.toPx()),
+                                            size = androidx.compose.ui.geometry.Size(size.width + 16.dp.toPx(), size.height + 8.dp.toPx()),
+                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                                        )
+                                    }
+                                    drawContent()
+                                    if (isActive && smoothSweepProgress > 0.01f) {
+                                        val barY = size.height + 5.dp.toPx()
+                                        val trackColor = if (bc.isDark) Color.White.copy(alpha = 0.11f) else bc.ink.copy(alpha = 0.10f)
+                                        drawLine(
+                                            color = trackColor,
+                                            start = androidx.compose.ui.geometry.Offset(0f, barY),
+                                            end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, barY),
+                                            strokeWidth = 2.dp.toPx(),
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
+                                        drawLine(
+                                            brush = Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    stageAccentInk.copy(alpha = 0.72f),
+                                                    if (bc.isDark) Color.White else stageAccentInk
+                                                )
+                                            ),
+                                            start = androidx.compose.ui.geometry.Offset(0f, barY),
+                                            end = androidx.compose.ui.geometry.Offset(size.width * 0.62f * smoothSweepProgress, barY),
+                                            strokeWidth = 2.2.dp.toPx(),
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
+                                    }
+                                }
                         ) {
-                        com.example.orng.ui.studio.BounzeKineticLyricLineCard(
-                            lineIndex = idx,
-                            activeIndex = activeLyricIdx,
-                            originalText = item.line1Original,
-                            pronunciationText = if (showLine2) item.line2Secondary else "",
-                            translationText = if (showLine3) l3 else "",
-                            showPronunciation = showLine2,
-                            showTranslation = showLine3,
-                            baseFontSizeSp = settings.lyricsFontSizeSp.coerceIn(18f, 34f),
-                            motionPreset = motionPreset,
-                            activeLinePlan = if (isActive) playerActiveLinePlan else null,
-                            vocalSnap = playerVocalSnap,
-                            positionMs = precisionLyricClock.longValue,
-                            isPlaying = playback.isPlaying,
-                            primaryInk = bc.ink,
-                            mutedInk = bc.inkMuted,
-                            accentColor = tokens.palette.accent,
-                            isDarkBackdrop = bc.isDark,
-                            onClickSeek = {
-                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                if (tsMs > 0L) onSeekLyricLine(tsMs)
+                            if (stagePrefixTag.isNotEmpty()) {
+                                Text(
+                                    text = stagePrefixTag,
+                                    color = if (isActive) stageAccentInk else bc.inkMuted.copy(alpha = 0.55f),
+                                    fontFamily = tokens.monoFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
                             }
-                        )
+                            Box(modifier = Modifier.weight(1f)) {
+                                com.example.orng.ui.studio.BounzeKineticLyricLineCard(
+                                    lineIndex = idx,
+                                    activeIndex = activeLyricIdx,
+                                    originalText = item.line1Original,
+                                    pronunciationText = if (showLine2) item.line2Secondary else "",
+                                    translationText = if (showLine3) l3 else "",
+                                    showPronunciation = showLine2,
+                                    showTranslation = showLine3,
+                                    baseFontSizeSp = settings.lyricsFontSizeSp.coerceIn(18f, 34f),
+                                    motionPreset = motionPreset,
+                                    activeLinePlan = if (isActive) playerActiveLinePlan else null,
+                                    vocalSnap = playerVocalSnap,
+                                    positionMs = clockNowMs,
+                                    isPlaying = playback.isPlaying,
+                                    primaryInk = if (isActive && stageLyricFamily == com.example.orng.ui.studio.StageLyricFamily.STUDIO_PHOSPHOR) stageAccentInk else bc.ink,
+                                    mutedInk = secondaryContrastInk,
+                                    accentColor = stageAccentInk,
+                                    isDarkBackdrop = bc.isDark,
+                                    onClickSeek = {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        if (tsMs > 0L) onSeekLyricLine(tsMs)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

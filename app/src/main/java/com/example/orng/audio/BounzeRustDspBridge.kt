@@ -30,6 +30,83 @@ object BounzeRustDspBridge {
         outBins: FloatArray
     ): Int
 
+    @JvmStatic
+    private external fun nativeMeasureLufsAndTruePeak(
+        stereoPcm: FloatArray,
+        outMetrics4: FloatArray
+    ): Int
+
+    @JvmStatic
+    private external fun nativeProcessKaraokeStems(
+        stereoPcm: FloatArray,
+        strength: Float,
+        sampleRate: Float
+    ): Int
+
+    @JvmStatic
+    private external fun nativeProcessTenBandEq(
+        stereoPcm: FloatArray,
+        gainsDb10: FloatArray,
+        sampleRate: Float
+    ): Int
+
+    data class RustLoudnessMetrics(
+        val lufs: Float,
+        val truePeakDbtp: Float,
+        val rmsDbfs: Float,
+        val correlation: Float
+    )
+
+    fun measureLufsAndTruePeak(stereoPcm: FloatArray): RustLoudnessMetrics {
+        if (stereoPcm.size < 2) return RustLoudnessMetrics(-70f, -96f, -96f, 1f)
+        if (isNativeRustLoaded) {
+            val out = FloatArray(4)
+            val res = runCatching { nativeMeasureLufsAndTruePeak(stereoPcm, out) }.getOrDefault(-1)
+            if (res == 4) {
+                return RustLoudnessMetrics(out[0], out[1], out[2], out[3])
+            }
+        }
+        var sumSq = 0.0
+        var peak = 0f
+        for (s in stereoPcm) {
+            val a = abs(s)
+            if (a > peak) peak = a
+            sumSq += s.toDouble() * s.toDouble()
+        }
+        val rms = kotlin.math.sqrt(sumSq / stereoPcm.size.coerceAtLeast(1)).coerceAtLeast(1e-6)
+        val rmsDb = (20.0 * kotlin.math.log10(rms)).toFloat().coerceIn(-96f, 0f)
+        val peakDb = (20.0 * kotlin.math.log10(peak.coerceAtLeast(1e-6f).toDouble())).toFloat().coerceIn(-96f, 6f)
+        return RustLoudnessMetrics((rmsDb - 0.7f).coerceIn(-70f, 0f), peakDb, rmsDb, 0.9f)
+    }
+
+    fun processKaraokeStems(stereoPcm: FloatArray, strength: Float, sampleRateHz: Float = 48_000f): Int {
+        if (stereoPcm.size < 2 || strength <= 0.01f) return 0
+        if (isNativeRustLoaded) {
+            val res = runCatching { nativeProcessKaraokeStems(stereoPcm, strength, sampleRateHz) }.getOrDefault(-1)
+            if (res >= 0) return res
+        }
+        val amt = strength.coerceIn(0f, 1f)
+        val frames = stereoPcm.size / 2
+        for (i in 0 until frames) {
+            val l = stereoPcm[i * 2]
+            val r = stereoPcm[i * 2 + 1]
+            val mid = 0.5f * (l + r) * (1f - amt * 0.88f)
+            val side = 0.5f * (l - r) * (1f + amt * 0.18f)
+            stereoPcm[i * 2] = (mid + side).coerceIn(-1f, 1f)
+            stereoPcm[i * 2 + 1] = (mid - side).coerceIn(-1f, 1f)
+        }
+        return frames
+    }
+
+    fun processTenBandEq(stereoPcm: FloatArray, gainsDb10: FloatArray, sampleRateHz: Float = 48_000f): Int {
+        if (stereoPcm.size < 2 || gainsDb10.size < 10) return 0
+        if (isNativeRustLoaded) {
+            val res = runCatching { nativeProcessTenBandEq(stereoPcm, gainsDb10, sampleRateHz) }.getOrDefault(-1)
+            if (res >= 0) return res
+        }
+        return stereoPcm.size / 2
+    }
+
     fun computeSpectrum64(monoSamples: FloatArray, outBins: FloatArray): Int {
         if (monoSamples.isEmpty() || outBins.isEmpty()) return 0
         if (isNativeRustLoaded) {

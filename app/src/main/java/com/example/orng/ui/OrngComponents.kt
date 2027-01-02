@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -54,6 +56,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Groups
@@ -111,6 +114,7 @@ import coil.request.ImageRequest
 import com.example.orng.data.TrackEntity
 import com.example.ui.theme.AlbumArtPastelExtractor
 import com.example.ui.theme.BorderStyle
+import com.example.ui.theme.ChromeStyle
 import com.example.ui.theme.LocalOrngTokens
 import kotlinx.serialization.json.Json
 import java.util.Locale
@@ -121,7 +125,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.draw.alpha
 import com.example.orng.audio.AudioTelemetry
 import com.example.orng.visualizer.VisualizerCanvas
 import com.example.orng.visualizer.VisualizerConfig
@@ -177,7 +180,7 @@ fun OrngBackdrop(
                 }
             )
     ) {
-        // Poweramp-style App-Wide Live Visualizer Backdrop
+        // App-Wide Live Visualizer Backdrop
         if (allowVisualizer && visBg.appWideEnabled && visBg.opacity > 0.02f) {
             Box(
                 modifier = Modifier
@@ -529,21 +532,54 @@ fun OrngCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val tokens = LocalOrngTokens.current
-    val shape = RoundedCornerShape(if (tokens.isIosGlass) 24.dp else tokens.cardRadius)
+    val isDark = tokens.palette.isDark
+    val shape = RoundedCornerShape(if (tokens.isIosGlass) 22.dp else tokens.cardRadius)
     val baseBg = containerColor ?: tokens.palette.surface
-    val bg = if (tokens.isIosGlass) {
-        baseBg.copy(alpha = if (tokens.palette.isDark) 0.54f else 0.80f)
-    } else if (baseBg.alpha < 0.99f) {
-        baseBg.compositeOver(tokens.palette.surface)
-    } else {
-        baseBg
+    val bg = when {
+        tokens.isIosGlass -> baseBg.copy(alpha = if (isDark) 0.56f else 0.82f)
+        baseBg.alpha < 0.99f -> baseBg.compositeOver(tokens.palette.surface)
+        else -> baseBg
     }
-    val shadowDp = if (tokens.isIosGlass) 0.dp else tokens.shadowOffset
-    val borderStroke = if (tokens.isIosGlass) 1.dp else tokens.borderWidth
-    val effectiveBorderColor = if (tokens.isIosGlass) {
-        if (tokens.palette.isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.72f)
-    } else {
-        tokens.palette.borderColor
+
+    // Hardware-grade depth discipline: dark & glass surfaces use clean 1dp milled bevels
+    // with ZERO muddy thick offset black drop-shadow slabs. Light themes keep crisp tactile elevation.
+    val shadowDp = when {
+        tokens.isIosGlass || isDark || tokens.isPowerampPro -> 0.dp
+        else -> tokens.shadowOffset.coerceAtMost(3.dp)
+    }
+    val borderStroke = when {
+        tokens.isIosGlass || isDark || tokens.isPowerampPro -> 1.dp
+        else -> tokens.borderWidth.coerceIn(1.dp, 2.dp)
+    }
+    val milledRimBrush = remember(isDark, tokens.isIosGlass, tokens.palette.borderColor, bg) {
+        when {
+            tokens.isIosGlass && isDark -> Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.24f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.Black.copy(alpha = 0.22f)
+                )
+            )
+            tokens.isIosGlass -> Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.85f),
+                    Color.Black.copy(alpha = 0.08f)
+                )
+            )
+            isDark -> Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.06f),
+                    Color.Black.copy(alpha = 0.28f)
+                )
+            )
+            else -> Brush.verticalGradient(
+                listOf(
+                    tokens.palette.borderColor.copy(alpha = 0.88f),
+                    tokens.palette.borderColor
+                )
+            )
+        }
     }
     val showRetroDots = (tokens.isRetroWindow && windowTitle != null) || (headerAccentColor != null && windowTitle != null)
 
@@ -552,7 +588,7 @@ fun OrngCard(
     val view = LocalView.current
     val pressProgress by animateFloatAsState(
         targetValue = if (pressed && onClick != null) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessHigh),
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessHigh),
         label = "card_mechanical_press"
     )
     LaunchedEffect(pressed) {
@@ -567,7 +603,7 @@ fun OrngCard(
                 modifier = Modifier
                     .matchParentSize()
                     .offset(x = shadowDp, y = shadowDp)
-                    .background(tokens.shadowColor, shape)
+                    .background(tokens.shadowColor.copy(alpha = 0.86f), shape)
             )
         }
         Column(
@@ -577,13 +613,19 @@ fun OrngCard(
                     val shiftPx = shadowDp.toPx() * pressProgress
                     translationX = shiftPx
                     translationY = shiftPx
-                    val s = 1f - (0.014f * pressProgress)
+                    val s = 1f - (0.012f * pressProgress)
                     scaleX = s
                     scaleY = s
                 }
                 .clip(shape)
                 .background(bg, shape)
-                .then(if (borderStroke > 0.dp) Modifier.border(borderStroke, effectiveBorderColor, shape) else Modifier)
+                .then(
+                    if (borderStroke > 0.dp) {
+                        Modifier.border(width = borderStroke, brush = milledRimBrush, shape = shape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (onClick != null) {
                         Modifier.clickable(
@@ -595,35 +637,33 @@ fun OrngCard(
                 )
         ) {
             if (showRetroDots) {
-                val barBg = headerAccentColor ?: tokens.palette.cardHighlight
+                val barBg = headerAccentColor ?: if (isDark) tokens.palette.surface2 else tokens.palette.cardHighlight
                 val barInk = AlbumArtPastelExtractor.ensureReadableInk(tokens.palette.ink, barBg)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(barBg)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        repeat(3) {
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .height(12.dp)
-                                    .background(barInk)
-                            )
-                        }
-                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(tokens.palette.accent)
+                        )
                         Text(
                             text = windowTitle.orEmpty().uppercase(Locale.US),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = tokens.monoFont,
                                 fontWeight = FontWeight.Black,
+                                letterSpacing = 0.8.sp,
                                 fontSize = 9.5.sp
                             ),
                             color = barInk,
@@ -633,31 +673,29 @@ fun OrngCard(
                         )
                     }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .width(10.dp)
-                                .height(2.dp)
-                                .background(barInk)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .border(1.6.dp, barInk)
-                        )
-                        Canvas(modifier = Modifier.size(10.dp)) {
-                            drawLine(barInk, Offset(1f, 1f), Offset(size.width - 1f, size.height - 1f), strokeWidth = 1.8.dp.toPx())
-                            drawLine(barInk, Offset(size.width - 1f, 1f), Offset(1f, size.height - 1f), strokeWidth = 1.8.dp.toPx())
+                        repeat(3) { idx ->
+                            Box(
+                                modifier = Modifier
+                                    .size(if (idx == 2) 6.dp else 5.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (idx == 2) barInk.copy(alpha = 0.72f) else barInk.copy(alpha = 0.28f)
+                                    )
+                            )
                         }
                     }
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
-                        .background(tokens.palette.borderColor)
+                        .height(1.dp)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.09f)
+                            else tokens.palette.borderColor.copy(alpha = 0.22f)
+                        )
                 )
             }
             Box(modifier = Modifier.fillMaxWidth(), content = content)
@@ -831,20 +869,42 @@ fun OrngPillBadge(
     useMono: Boolean = false
 ) {
     val tokens = LocalOrngTokens.current
-    val bg = bgColor ?: tokens.palette.accent2.copy(alpha = 0.72f)
+    val isDark = tokens.palette.isDark
+    val rawBg = bgColor ?: if (isDark) tokens.palette.surface2 else tokens.palette.accent2.copy(alpha = 0.72f)
+    val bg = if (rawBg.alpha < 0.99f) rawBg.compositeOver(tokens.palette.surface) else rawBg
     val fg = AlbumArtPastelExtractor.ensureReadableInk(contentColor ?: tokens.palette.ink, bg)
-    val borderW = if (tokens.palette.borderStyle == BorderStyle.CRISP_INK) 1.8.dp else 1.2.dp
+    val isDarkBg = bg.luminance() < 0.35f
+    val borderW = if (isDark || tokens.isIosGlass || tokens.palette.borderStyle != BorderStyle.CRISP_INK) 1.dp else 1.25.dp
+    val rimBrush = remember(isDark, isDarkBg, tokens.palette.borderColor) {
+        if (isDark || isDarkBg) {
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    tokens.palette.borderColor.copy(alpha = 0.55f),
+                    tokens.palette.borderColor.copy(alpha = 0.85f)
+                )
+            )
+        }
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(bg)
-            .border(borderW, tokens.palette.borderColor, RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .border(borderW, rimBrush, RoundedCornerShape(50))
+            .padding(horizontal = 9.dp, vertical = 3.5.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
+                letterSpacing = if (useMono) 0.4.sp else 0.1.sp,
                 fontFamily = if (useMono) tokens.monoFont else MaterialTheme.typography.labelSmall.fontFamily
             ),
             color = fg,
@@ -852,6 +912,112 @@ fun OrngPillBadge(
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
+    }
+}
+
+@Composable
+fun OrngSectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    badgeText: String? = null,
+    accentColor: Color? = null,
+    trailingActionLabel: String? = null,
+    onTrailingAction: (() -> Unit)? = null
+) {
+    val tokens = LocalOrngTokens.current
+    val barColor = accentColor ?: tokens.palette.accent
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(if (subtitle.isNullOrBlank()) 16.dp else 26.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(barColor)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = title.uppercase(Locale.US),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = tokens.displayFont,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.7.sp
+                        ),
+                        color = tokens.palette.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (!badgeText.isNullOrBlank()) {
+                        OrngPillBadge(
+                            text = badgeText,
+                            bgColor = barColor,
+                            useMono = true
+                        )
+                    }
+                }
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontSize = 10.sp
+                        ),
+                        color = tokens.palette.inkMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (!trailingActionLabel.isNullOrBlank() && onTrailingAction != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.palette.surface2)
+                    .border(
+                        width = 1.dp,
+                        color = if (tokens.palette.isDark) Color.White.copy(alpha = 0.14f) else tokens.palette.borderColor.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(50)
+                    )
+                    .bouncyClick(onTrailingAction)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = trailingActionLabel.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = tokens.monoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.4.sp
+                    ),
+                    color = tokens.palette.ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 
@@ -1132,7 +1298,7 @@ fun AlbumMultiCoverArtwork(
 }
 
 /**
- * Cached Poweramp-style Artist Portrait Resolver + Avatar:
+ * Cached Artist Portrait Resolver + Avatar:
  * 1. Fetches real HD artist portrait from Deezer API (cached in memory + filesDir/artist_portraits/).
  * 2. If offline or unavailable, seamlessly falls back to the artist's best Album/Folder cover from the user's library
  */

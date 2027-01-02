@@ -3008,6 +3008,10 @@ private fun AestheticLiveTvScreen(
                 !url.contains("localhost", ignoreCase = true) &&
                 !url.contains("127.0.0.1")
         }
+        .map { ch ->
+            val clean = BounzeOnlineService.cleanTvChannelDisplayName(ch.name)
+            if (clean != ch.name) ch.copy(name = clean) else ch
+        }
         .sortedBy { ch -> ch.name.trim().lowercase(Locale.US) }
 
     fun loadChannels() {

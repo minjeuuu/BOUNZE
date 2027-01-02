@@ -992,7 +992,7 @@ fun BounzeFlagshipQueueConsoleBody(
             }
 
             // Floating "Jump to Playing" Hardware Capsule when scrolled away from Now Playing
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = currentTab == QueueConsoleTab.UP_NEXT &&
                     !isCurrentTrackVisible &&
                     telemetry.currentTrack != null,

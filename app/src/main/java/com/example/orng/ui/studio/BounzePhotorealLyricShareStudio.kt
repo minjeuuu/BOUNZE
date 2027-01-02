@@ -2657,26 +2657,14 @@ private fun FrostedGlassPreview(
                         if (state.showBounzeStamp) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy((5f * scale).dp)
+                                horizontalArrangement = Arrangement.spacedBy((6f * scale).dp)
                             ) {
-                                Canvas(modifier = Modifier.size((16f * scale).dp)) {
-                                    val w = size.width
-                                    val h = size.height
-                                    drawRoundRect(
-                                        color = palette.accent,
-                                        cornerRadius = CornerRadius(w * 0.26f, w * 0.26f)
-                                    )
-                                    val inkC = Color(0xFF0E1016)
-                                    drawRoundRect(inkC, Offset(w * 0.19f, h * 0.36f), Size(w * 0.15f, h * 0.44f), CornerRadius(w * 0.06f, w * 0.06f))
-                                    drawRoundRect(inkC, Offset(w * 0.43f, h * 0.20f), Size(w * 0.15f, h * 0.60f), CornerRadius(w * 0.06f, w * 0.06f))
-                                    drawRoundRect(inkC, Offset(w * 0.67f, h * 0.30f), Size(w * 0.15f, h * 0.50f), CornerRadius(w * 0.06f, w * 0.06f))
-                                }
                                 Text(
                                     text = "BOUNZE!",
                                     color = palette.accent,
-                                    fontSize = (9.5f * scale).sp,
+                                    fontSize = (10f * scale).sp,
                                     fontWeight = FontWeight.Black,
-                                    letterSpacing = (1.2f * scale).sp,
+                                    letterSpacing = (1.4f * scale).sp,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
@@ -4953,9 +4941,9 @@ private fun drawFrostedGlassBitmap(
         val mascotRight = cardRect.right - pad
         val mascotLeft = mascotRight - mascotSize
         val mascotTop = footerTop + 2f
-        val mBody = RectF(mascotLeft, mascotTop + 8f, mascotRight, mascotTop + mascotSize)
+        val mBody = android.graphics.RectF(mascotLeft, mascotTop + 8f, mascotRight, mascotTop + mascotSize)
         canvas.drawArc(
-            RectF(mascotLeft - 4f, mascotTop - 2f, mascotRight + 4f, mascotTop + 34f),
+            android.graphics.RectF(mascotLeft - 4f, mascotTop - 2f, mascotRight + 4f, mascotTop + 34f),
             180f, 180f, false,
             AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                 color = glassInk; style = AndroidPaint.Style.STROKE; strokeWidth = 5f
@@ -4966,7 +4954,7 @@ private fun drawFrostedGlassBitmap(
         canvas.drawCircle(mascotLeft + 16f, mascotTop + 26f, 3.2f, eyeP)
         canvas.drawCircle(mascotLeft + 32f, mascotTop + 26f, 3.2f, eyeP)
         canvas.drawArc(
-            RectF(mascotLeft + 16f, mascotTop + 29f, mascotLeft + 32f, mascotTop + 40f),
+            android.graphics.RectF(mascotLeft + 16f, mascotTop + 29f, mascotLeft + 32f, mascotTop + 40f),
             15f, 150f, false,
             AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                 color = inkArgb; style = AndroidPaint.Style.STROKE; strokeWidth = 3f
@@ -4982,16 +4970,6 @@ private fun drawFrostedGlassBitmap(
         }
         val textRight = mascotLeft - 14f
         canvas.drawText("BOUNZE!", textRight, footerTop + 36f, brandPaint)
-
-        // 3-Bar BOUNZE! Icon Emblem directly left of wordmark
-        val textW = brandPaint.measureText("BOUNZE!")
-        val iconSize = 40f
-        val iconRight = textRight - textW - 12f
-        val iconRect = RectF(iconRight - iconSize, footerTop + 6f, iconRight, footerTop + 6f + iconSize)
-        canvas.drawRoundRect(iconRect, 11f, 11f, AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply { color = accentArgb })
-        canvas.drawRoundRect(RectF(iconRect.left + 8f, iconRect.top + 14f, iconRect.left + 14f, iconRect.bottom - 8f), 3f, 3f, eyeP)
-        canvas.drawRoundRect(RectF(iconRect.left + 17f, iconRect.top + 8f, iconRect.left + 23f, iconRect.bottom - 8f), 3f, 3f, eyeP)
-        canvas.drawRoundRect(RectF(iconRect.left + 26f, iconRect.top + 12f, iconRect.left + 32f, iconRect.bottom - 8f), 3f, 3f, eyeP)
     }
 }
 

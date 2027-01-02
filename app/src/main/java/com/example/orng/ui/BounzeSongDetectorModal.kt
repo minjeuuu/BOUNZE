@@ -833,7 +833,7 @@ private fun ShazamBrutalRadarCanvas(
     ) {
         Box(
             modifier = Modifier
-                .size(218.dp)
+                .size(228.dp)
                 .clickable(onClick = onTapRadar),
             contentAlignment = Alignment.Center
         ) {
@@ -841,51 +841,101 @@ private fun ShazamBrutalRadarCanvas(
                 val cx = size.width * 0.5f
                 val cy = size.height * 0.5f
                 val maxR = size.minDimension * 0.48f
+                val accent = Color(0xFFD8F568)
 
+                // Ambient acoustic halo
+                drawCircle(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = if (isListening) 0.18f + smoothLevel * 0.12f else 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy),
+                        radius = maxR.coerceAtLeast(1f)
+                    ),
+                    radius = maxR,
+                    center = Offset(cx, cy)
+                )
+
+                // Expanding ultrasonic sonar rings
                 if (isListening) {
                     for (i in 0..2) {
                         val phaseOffset = (ringExpand + i * 0.33f) % 1f
-                        val r = maxR * (0.42f + phaseOffset * 0.58f)
-                        val alpha = (1f - phaseOffset).coerceIn(0f, 1f) * 0.55f
+                        val r = maxR * (0.44f + phaseOffset * 0.56f)
+                        val alpha = (1f - phaseOffset).coerceIn(0f, 1f) * 0.48f
                         drawCircle(
-                            color = Color(0xFFCCFF00).copy(alpha = alpha),
+                            color = accent.copy(alpha = alpha),
                             radius = r,
                             center = Offset(cx, cy),
-                            style = Stroke(width = 3.dp.toPx())
+                            style = Stroke(width = 1.6.dp.toPx())
                         )
                     }
                 }
 
-                // Hard shadow + main Neo-Brutalist radar disc
-                val coreR = maxR * (0.48f + smoothLevel * 0.09f)
-                drawCircle(Color(0xFF111111), coreR, Offset(cx + 5.dp.toPx(), cy + 5.dp.toPx()))
-                drawCircle(Color(0xFF14151E), coreR, Offset(cx, cy))
-                drawCircle(Color(0xFF2F3447), coreR, Offset(cx, cy), style = Stroke(width = 3.dp.toPx()))
+                // Calibrated precision bezel + 24-bar radial spectrum
+                val coreR = maxR * (0.48f + smoothLevel * 0.06f)
+                val tickBase = coreR + 6.dp.toPx()
+                for (i in 0 until 24) {
+                    val deg = i * 15f + (if (isListening) spin * 0.25f else 0f)
+                    val rad = deg * (PI.toFloat() / 180f)
+                    val wave = if (isListening) {
+                        (0.35f + 0.65f * abs(sin(rad * 3f + spin * 0.05f))) * smoothLevel
+                    } else 0.18f
+                    val len = (3.dp + (9.dp * wave)).toPx()
+                    val sx = cx + kotlin.math.cos(rad) * tickBase
+                    val sy = cy + sin(rad) * tickBase
+                    val ex = cx + kotlin.math.cos(rad) * (tickBase + len)
+                    val ey = cy + sin(rad) * (tickBase + len)
+                    drawLine(
+                        color = if (i % 3 == 0) accent.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.24f),
+                        start = Offset(sx, sy),
+                        end = Offset(ex, ey),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
 
-                // Capture Progress Arc around outer rim of radar disc
+                // Milled dark-glass acoustic lens chassis (zero harsh offset shadow)
+                drawCircle(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(Color(0xFF232734), Color(0xFF11131B)),
+                        center = Offset(cx - coreR * 0.22f, cy - coreR * 0.24f),
+                        radius = (coreR * 1.4f).coerceAtLeast(1f)
+                    ),
+                    radius = coreR,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.14f),
+                    radius = coreR,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 1.4.dp.toPx())
+                )
+
+                // Capture Progress Arc around outer rim of acoustic lens
                 if (smoothProgress > 0.01f) {
                     drawArc(
-                        color = Color(0xFFCCFF00),
+                        color = accent,
                         startAngle = -90f,
                         sweepAngle = 360f * smoothProgress,
                         useCenter = false,
                         topLeft = Offset(cx - coreR, cy - coreR),
                         size = Size(coreR * 2f, coreR * 2f),
-                        style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
 
-                // Rotating scanner arc
+                // Subtle rotating radar vernier arc
                 if (isListening) {
                     rotate(spin, Offset(cx, cy)) {
                         drawArc(
-                            color = Color(0xFFFF9DE2),
+                            color = Color(0xFF7CD4FF).copy(alpha = 0.85f),
                             startAngle = 0f,
-                            sweepAngle = 78f,
+                            sweepAngle = 64f,
                             useCenter = false,
                             topLeft = Offset(cx - coreR * 0.80f, cy - coreR * 0.80f),
                             size = Size(coreR * 1.60f, coreR * 1.60f),
-                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
                 }
@@ -893,16 +943,16 @@ private fun ShazamBrutalRadarCanvas(
 
             Box(
                 modifier = Modifier
-                    .size(74.dp)
+                    .size(66.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFCCFF00))
-                    .border(2.6.dp, Color(0xFF111111), CircleShape),
+                    .background(Color(0xFF1A1D28))
+                    .border(1.5.dp, Color(0xFFD8F568).copy(alpha = 0.72f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Hearing,
+                    imageVector = Icons.Rounded.GraphicEq,
                     contentDescription = "Listen",
-                    tint = Color(0xFF111111),
+                    tint = Color(0xFFD8F568),
                     modifier = Modifier.size(36.dp)
                 )
             }

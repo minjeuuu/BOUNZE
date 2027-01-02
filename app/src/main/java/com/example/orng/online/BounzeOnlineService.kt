@@ -745,6 +745,20 @@ object BounzeOnlineService {
         IptvChannel("tv_nasa_web", "Space & Astronomy Live TV", "https://rakuten-africanews-1-gb.samsung.wurl.tv/playlist.m3u8", "https://www.google.com/s2/favicons?domain=nasa.gov&sz=128", "SCIENCE", "US", "OFFICIAL")
     )
 
+    fun cleanTvChannelDisplayName(raw: String): String {
+        val cleaned = raw
+            .replace(
+                Regex(
+                    """\s*(?:[\[\(]\s*(?:\d{3,4}p(?:\d{2})?|4k|8k|uhd|fhd|hd|sd|geo[- ]?blocked|not\s*24/?7|backup(?:\s*\d+)?|alt(?:\s*\d+)?|live|hls|m3u8|hevc|h\.?26[45]|60fps|50fps|30fps)\s*[\]\)]|\b(?:\d{3,4}p(?:\d{2})?|uhd|fhd)\b)""",
+                    RegexOption.IGNORE_CASE
+                ),
+                ""
+            )
+            .replace(Regex("""\s{2,}"""), " ")
+            .trim()
+        return cleaned.ifBlank { raw.trim().ifBlank { "Live Channel" } }
+    }
+
     fun clearCaches() {
         artworkCache.clear()
         creditsCache.clear()
@@ -2033,7 +2047,8 @@ object BounzeOnlineService {
                 while (j < lines.size && lines[j].startsWith("#")) j++
                 val nextUrl = lines.getOrNull(j).orEmpty()
                 if (nextUrl.startsWith("http://") || nextUrl.startsWith("https://")) {
-                    val name = line.substringAfterLast(',', "").trim().ifBlank { "Live Channel" }
+                    val rawName = line.substringAfterLast(',', "").trim().ifBlank { "Live Channel" }
+                    val name = cleanTvChannelDisplayName(rawName)
                     val rawLogo = logoRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.startsWith("http") }
                     val group = groupRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() } ?: defaultCategory
                     val cid = idRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }

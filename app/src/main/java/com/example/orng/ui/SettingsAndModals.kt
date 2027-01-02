@@ -10,10 +10,12 @@ import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -29,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,67 +67,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.BluetoothAudio
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FolderCopy
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SpeakerGroup
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VerticalAlignTop
-import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -145,6 +99,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -332,11 +287,16 @@ private fun buildDirectSettingsSearchIndex(exactLangCount: Int): List<DirectSett
     DirectSettingIndexEntry("Seekbar Style", "Wave, Squiggle, ECG Pulse, Pixel & Cassette", "LOOK", "Look & Feel", Color(0xFFD2F56F), "seekbar progress bar wave squiggle ecg pixel"),
     DirectSettingIndexEntry("Font Pairing & Scale", "Display/mono fonts and scale (85%-130%)", "LOOK", "Look & Feel", Color(0xFFD2F56F), "font typography size scale"),
     DirectSettingIndexEntry("Paper & Grid Backdrop", "Graph, Checker, Dot Matrix, Notebook", "LOOK", "Look & Feel", Color(0xFFD2F56F), "paper grid checker dot notebook background"),
-    DirectSettingIndexEntry("App Language (10 Locales)", "English, Korean, Japanese, Chinese, Tagalog & more", "LOOK", "Look & Feel", Color(0xFFD2F56F), "language locale english korean japanese chinese spanish french portuguese tagalog"),
+    DirectSettingIndexEntry("Start Screen (Local / Online)", "Launch into Local Library or Online Hub first", "LOOK", "Look & Feel", Color(0xFFD2F56F), "start screen launch tab local library online hub first"),
+    DirectSettingIndexEntry("App Language (1,406+ Locales)", "Instant packs + world languages selector", "LOOK", "Look & Feel", Color(0xFFD2F56F), "language locale english korean japanese chinese spanish french portuguese tagalog"),
+    DirectSettingIndexEntry("Replay Walkthrough", "Revisit the BOUNZE! onboarding setup", "LOOK", "Look & Feel", Color(0xFFD2F56F), "walkthrough onboarding intro replay guide"),
     DirectSettingIndexEntry("Keep Screen Awake", "Prevent screen timeout across the app", "LOOK", "Look & Feel", Color(0xFFD2F56F), "keep screen awake timeout on display"),
     DirectSettingIndexEntry("Ghost / Incognito Mode", "Pause play history, scrobbling & stats logging", "LISTS", "Lists", Color(0xFFFFC98B), "ghost incognito private history stats scrobble pause"),
     DirectSettingIndexEntry("Family Safe Mode", "Filter explicit titles and lyrics safely", "LISTS", "Lists", Color(0xFFFFC98B), "family safe clean explicit filter"),
     DirectSettingIndexEntry("Smart Shuffle & Interruption Rewind", "Anti-repeat, album shuffle & auto-rewind on resume", "LISTS", "Lists", Color(0xFFFFC98B), "smart shuffle random anti repeat least played album rewind interruption"),
+    DirectSettingIndexEntry("Connected Platforms & Sign-Ins", "Sync streaming, Hi-Res & self-hosted accounts", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "connected platforms sign in login sync spotify youtube apple tidal qobuz deezer"),
+    DirectSettingIndexEntry("Cloud Sources (Drive / WebDAV / Jellyfin)", "Stream Google Drive, WebDAV NAS & Jellyfin", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "cloud sources google drive webdav nas jellyfin synology nextcloud usb dac"),
+    DirectSettingIndexEntry("In-App Feedback & Bug Report", "Send ideas, questions, or bug reports directly", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "in-app feedback report problem bug suggestion contact"),
     DirectSettingIndexEntry("About & Updates", "Matthew Corpuz, GitHub release check & Ko-fi", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "about update github release kofi matthew corpuz minjeuuu version"),
     DirectSettingIndexEntry("Licenses, Diagnostics & Permissions", "Open-source licenses, reports & Android permissions", "ABOUT", "About & Updates", Color(0xFF7CD4FF), "licenses open source report diagnostic acra permissions feedback help"),
     DirectSettingIndexEntry("Audio Output Engine", "AAudio, Hi-Res Direct, OpenSL, AudioTrack", "AUDIO", "Audio", Color(0xFFFF785A), "aaudio opensl audiotrack hi-res output"),
@@ -636,29 +596,21 @@ fun BounzeFullBleedDialog(
                             .widthIn(max = compactCardMaxWidth!!)
                             .fillMaxWidth()
                             .heightIn(max = 720.dp)
-                            .padding(end = 6.dp, bottom = 6.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(tokens.palette.surface)
+                            .border(
+                                1.dp,
+                                tokens.palette.ink.copy(alpha = if (tokens.palette.isDark) 0.16f else 0.14f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {}
+                            )
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .offset(x = 6.dp, y = 6.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(Color(0xFF111111))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
-                                .border(2.8.dp, Color(0xFF111111), RoundedCornerShape(22.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {}
-                                )
-                        ) {
-                            androidx.compose.runtime.CompositionLocalProvider(LocalInsideCompactModalCard provides true) {
-                                content()
-                            }
+                        androidx.compose.runtime.CompositionLocalProvider(LocalInsideCompactModalCard provides true) {
+                            content()
                         }
                     }
                 }
@@ -685,92 +637,90 @@ fun BrutalModalTopHeader(
     val tokens = LocalOrngTokens.current
     val insideCompactCard = LocalInsideCompactModalCard.current
     val safeTop = if (insideCompactCard) 0.dp else rememberSafeEdgeTopPadding()
-    val isDarkHeader = headerBg.luminance() < 0.35f
-    val primaryInk = if (isDarkHeader) Color.White else Color(0xFF111111)
-    val secondaryInk = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFF282433)
+    val isDarkHeader = headerBg.luminance() < 0.38f
+    val primaryInk = AlbumArtPastelExtractor.ensureReadableInk(
+        if (isDarkHeader) Color(0xFFF6F5F0) else Color(0xFF141519),
+        headerBg
+    )
+    val secondaryInk = primaryInk.copy(alpha = if (isDarkHeader) 0.72f else 0.68f)
+    val hairlineColor = primaryInk.copy(alpha = if (isDarkHeader) 0.14f else 0.12f)
+    val closeWellBg = if (isDarkHeader) Color.White.copy(alpha = 0.09f) else Color(0xFF141519).copy(alpha = 0.08f)
+    val closeWellBorder = primaryInk.copy(alpha = if (isDarkHeader) 0.20f else 0.18f)
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(headerBg)
     ) {
-        // Subtle Neo-Brutalist risograph halftone dot texture along header right edge
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val dotColor = if (isDarkHeader) Color.White.copy(alpha = 0.08f) else Color(0xFF111111).copy(alpha = 0.08f)
-            val step = 11.dp.toPx()
-            val startX = size.width * 0.58f
-            var y = step * 0.6f
-            var row = 0
-            while (y < size.height - 4.dp.toPx()) {
-                var x = startX + if (row % 2 == 0) 0f else step * 0.5f
-                while (x < size.width - 4.dp.toPx()) {
-                    val weight = ((x - startX) / (size.width - startX)).coerceIn(0f, 1f)
-                    drawCircle(dotColor, radius = (1.1f + weight * 1.3f).dp.toPx(), center = Offset(x, y))
-                    x += step
-                }
-                y += step
-                row++
-            }
+        if (safeTop > 0.dp) {
+            Spacer(modifier = Modifier.fillMaxWidth().height(safeTop))
         }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (safeTop > 0.dp) {
-                Spacer(modifier = Modifier.fillMaxWidth().height(safeTop))
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                NeoBrutalCircleButton(
-                    onClick = onClose,
-                    bgColor = if (isDarkHeader) Color(0xFFCCFF00) else Color(0xFF111111),
-                    size = 42.dp
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = if (isDarkHeader) Color(0xFF111111) else Color(0xFFCCFF00),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.4.sp
-                        ),
-                        color = primaryInk,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = tokens.monoFont,
-                                fontWeight = FontWeight.Black
-                            ),
-                            color = secondaryInk,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                if (trailingAction != null) {
-                    trailingAction.invoke()
-                }
-            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.4.dp)
-                    .background(Color(0xFF111111))
-            )
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(closeWellBg)
+                    .border(1.dp, closeWellBorder, RoundedCornerShape(11.dp))
+                    .bouncyClick(onClose),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    tint = primaryInk,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = tokens.displayFont,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.2).sp,
+                        fontSize = 19.sp
+                    ),
+                    color = primaryInk,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = tokens.monoFont,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp,
+                            letterSpacing = 0.4.sp
+                        ),
+                        color = secondaryInk,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (trailingAction != null) {
+                trailingAction.invoke()
+            }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(hairlineColor)
+        )
     }
 }
 
@@ -925,100 +875,119 @@ fun SeekbarStyleVisualSelectorList(
         label = "seekSweep"
     )
 
+    val accent = tokens.palette.accent
+    val hairline = tokens.palette.ink.copy(alpha = if (tokens.palette.isDark) 0.14f else 0.12f)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF14151E))
-                .border(2.dp, Color(0xFFCCFF00), RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .background(Color(0xFF141519))
+                .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "LIVE PREVIEW",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = tokens.monoFont,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 9.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        letterSpacing = 0.8.sp
                     ),
-                    color = Color(0xFFCCFF00),
+                    color = accent,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = SeekbarStyle.entries.firstOrNull { it.id == selectedStyleId }?.label ?: selectedStyleId,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
-                    color = Color.White,
-                    softWrap = true
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFF4F1EA),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(10.dp))
             SeekbarStyleMiniPreview(
                 styleId = selectedStyleId,
-                activeColor = Color(0xFFCCFF00),
-                trackColor = Color.White.copy(alpha = 0.22f),
-                inkColor = Color.White,
+                activeColor = accent,
+                trackColor = Color.White.copy(alpha = 0.20f),
+                inkColor = Color(0xFFF4F1EA),
                 progressOverride = animatedSweep,
                 modifier = Modifier.width(136.dp).height(26.dp)
             )
         }
 
-        SeekbarStyle.entries.forEach { style ->
-            val selected = selectedStyleId == style.id
-            val rowBg = if (selected) Color(0xFFCCFF00) else tokens.palette.surface2
-            val rowInk = if (selected) Color(0xFF111111) else tokens.palette.ink
-            val barActive = if (selected) Color(0xFF111111) else tokens.palette.accent
-            val barTrack = if (selected) Color(0xFF111111).copy(alpha = 0.22f) else tokens.palette.ink.copy(alpha = 0.20f)
-            val shape = RoundedCornerShape(12.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(tokens.palette.surface2)
+                .border(1.dp, hairline, RoundedCornerShape(12.dp))
+        ) {
+            SeekbarStyle.entries.forEachIndexed { idx, style ->
+                val selected = selectedStyleId == style.id
+                val rowBg = if (selected) accent.copy(alpha = if (tokens.palette.isDark) 0.16f else 0.14f) else Color.Transparent
+                val rowInk = tokens.palette.ink
+                val barActive = if (selected) accent else tokens.palette.ink.copy(alpha = 0.65f)
+                val barTrack = tokens.palette.ink.copy(alpha = 0.16f)
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(rowBg)
-                    .border(if (selected) 2.4.dp else 1.6.dp, tokens.palette.borderColor, shape)
-                    .bouncyClick { onSelectStyle(style.id) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(rowBg)
+                        .bouncyClick { onSelectStyle(style.id) }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (selected) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Active",
-                            tint = rowInk,
-                            modifier = Modifier.size(16.dp)
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) accent else tokens.palette.inkMuted.copy(alpha = 0.25f))
+                        )
+                        Text(
+                            text = style.label,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 13.5.sp
+                            ),
+                            color = rowInk,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = style.label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = tokens.displayFont,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 13.sp
-                        ),
-                        color = rowInk,
-                        softWrap = true
+
+                    Spacer(Modifier.width(10.dp))
+
+                    SeekbarStyleMiniPreview(
+                        styleId = style.id,
+                        activeColor = barActive,
+                        trackColor = barTrack,
+                        inkColor = rowInk,
+                        progressOverride = if (selected) animatedSweep else 0.62f
                     )
                 }
-
-                Spacer(Modifier.width(10.dp))
-
-                SeekbarStyleMiniPreview(
-                    styleId = style.id,
-                    activeColor = barActive,
-                    trackColor = barTrack,
-                    inkColor = rowInk,
-                    progressOverride = if (selected) animatedSweep else 0.62f
-                )
+                if (idx < SeekbarStyle.entries.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .height(1.dp)
+                            .background(hairline)
+                    )
+                }
             }
         }
     }
@@ -3205,7 +3174,7 @@ private fun VisualizationSettingsPage(
     SettingsGroupCard("Spectrum & Reactivity", Color(0xFF7CD4FF)) {
         NeoSettingToggle(
             title = "Apply Visualizer Across Entire App",
-            subtitle = "Poweramp-style live visualizer behind all screens",
+            subtitle = "Live audio-reactive visualizer behind all screens",
             checked = settings.appWideVisualizerBg
         ) { on -> onUpdateSettings { it.copy(appWideVisualizerBg = on) } }
         if (settings.appWideVisualizerBg) {
